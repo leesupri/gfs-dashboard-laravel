@@ -10,7 +10,7 @@
   ];
 @endphp
 
-<div x-data="salesPage()" x-init="init()" class="space-y-6">
+<div x-data="salesPage()" class="space-y-6">
 
   {{-- Header --}}
   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

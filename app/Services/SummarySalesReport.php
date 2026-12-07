@@ -54,7 +54,12 @@ class SummarySalesReport
             'outstanding'         => $this->outstandingInvoices(),
             'downPayments'        => $this->downPayments(),
             'arPayments'          => $this->arPayments(),
+            'arPaymentDetails'    => $this->arPaymentDetails(),
+            'arCharges'           => $this->arCharges(),
+            'outstandingAr'       => $this->outstandingAr(),
             'monthToDate'         => $this->monthToDate(),
+            'sectionRevenue'      => $this->sectionRevenue(),
+            'itemsPerCategory'    => $this->itemsPerCategory(),
         ];
     }
 
@@ -185,6 +190,55 @@ class SummarySalesReport
             ->get();
     }
 
+    /* ─────────────────────── Account receivable ───────────────────────
+     * A bill goes on AR when it is closed with an AR-type payment method:
+     * a tbl_sales_lines payment row (type 3) carrying the reason in `remark`.
+     * The guest settles it later; each settlement is a row in tbl_ar_payments
+     * linked back by sales_id.
+     */
+
+    /** @var int[]|null */
+    private ?array $arMethodIds = null;
+
+    /** Payment methods that put a bill on account (type or name "AR"). */
+    private function arMethodIds(): array
+    {
+        return $this->arMethodIds ??= $this->db->table('tbl_payment_methods')
+            ->where('type', 'AR')
+            ->orWhere('name', 'AR')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
+    /** AR payment lines on live (non-void, closed) bills, before any date filter. */
+    private function arChargeLines()
+    {
+        return $this->db->table('tbl_sales_lines as sl')
+            ->join('tbl_sales as s', 's.id', '=', 'sl.sales_id')
+            ->where('sl.type', 3)
+            ->where('sl.voidPayment', 0)
+            ->whereIn('sl.paymentMethod_id', $this->arMethodIds() ?: [0])
+            ->where('s.closed', 1)
+            ->where('s.voidCheck', 0);
+    }
+
+    /** Bills put on AR within the period (the "AR" payment line, with its remark). */
+    public function arCharges(): Collection
+    {
+        return $this->arChargeLines()
+            ->whereBetween('s.date', [$this->from, $this->to])
+            ->selectRaw("
+                s.id sales_id, s.invoice_id, s.date, s.tableName,
+                TRIM(COALESCE(NULLIF(s.customerName,''), NULLIF(s.memberName,''), '')) customer,
+                TRIM(COALESCE(sl.remark,'')) remark,
+                sl.amount
+            ")
+            ->orderBy('s.date')
+            ->get();
+    }
+
+    /** AR settlements received in the period, grouped by how they were paid. */
     public function arPayments(): Collection
     {
         return $this->db->table('tbl_ar_payments')
@@ -193,6 +247,74 @@ class SummarySalesReport
             ->groupBy('paymentDescription')
             ->orderBy('paymentDescription')
             ->get();
+    }
+
+    /** Each AR settlement received in the period, with the bill it pays. */
+    public function arPaymentDetails(): Collection
+    {
+        return $this->db->table('tbl_ar_payments as ap')
+            ->leftJoin('tbl_sales as s', 's.id', '=', 'ap.sales_id')
+            ->whereBetween('ap.date', [$this->from, $this->to])
+            ->selectRaw("
+                ap.date, ap.sales_id,
+                COALESCE(ap.invoiceId, s.invoice_id) invoice_id,
+                s.date bill_date,
+                COALESCE(NULLIF(ap.tableName,''), s.tableName, '') tableName,
+                TRIM(COALESCE(NULLIF(ap.customerName,''), NULLIF(s.customerName,''), '')) customer,
+                COALESCE(NULLIF(ap.paymentDescription,''),'-') description,
+                TRIM(COALESCE(ap.paymentRemark,'')) remark,
+                ap.amount
+            ")
+            ->orderBy('ap.date')
+            ->get();
+    }
+
+    /**
+     * AR bills still unpaid at the end of the period: everything put on AR up to
+     * that date, less what was settled up to that date. Not limited to the period
+     * start, because an old AR bill stays outstanding until it is paid.
+     */
+    public function outstandingAr(): Collection
+    {
+        $charged = $this->arChargeLines()
+            ->where('s.date', '<=', $this->to)
+            ->groupBy('s.id', 's.invoice_id', 's.date', 's.tableName', 's.customerName', 's.memberName')
+            ->selectRaw("
+                s.id sales_id, s.invoice_id, s.date, s.tableName,
+                TRIM(COALESCE(NULLIF(s.customerName,''), NULLIF(s.memberName,''), '')) customer,
+                GROUP_CONCAT(DISTINCT NULLIF(sl.remark,'') SEPARATOR ', ') remark,
+                SUM(sl.amount) charged
+            ")
+            ->get();
+
+        if ($charged->isEmpty()) {
+            return collect();
+        }
+
+        $paid = $this->db->table('tbl_ar_payments')
+            ->whereIn('sales_id', $charged->pluck('sales_id'))
+            ->where('date', '<=', $this->to)
+            ->selectRaw('sales_id, SUM(amount) paid, MAX(date) last_paid')
+            ->groupBy('sales_id')
+            ->get()
+            ->keyBy('sales_id');
+
+        $asOf = $this->to->copy()->startOfDay();
+
+        return $charged
+            ->map(function ($r) use ($paid, $asOf) {
+                $p = $paid->get($r->sales_id);
+                $r->remark   = trim((string) $r->remark);
+                $r->charged  = (float) $r->charged;
+                $r->paid     = (float) ($p->paid ?? 0);
+                $r->balance  = $r->charged - $r->paid;
+                $r->lastPaid = $p->last_paid ?? null;
+                $r->ageDays  = (int) Carbon::parse($r->date)->startOfDay()->diffInDays($asOf);
+                return $r;
+            })
+            ->filter(fn ($r) => $r->balance > 0.5)
+            ->sortBy('date')
+            ->values();
     }
 
     /* ─────────────────────── Department / category ─────────────────────── */
@@ -373,6 +495,79 @@ class SummarySalesReport
             ")
             ->orderBy('sl.created')
             ->get();
+    }
+
+    /* ───────────────────────── Sections / tables ───────────────────────── */
+
+    /**
+     * Revenue per dining section (BALKON, HALL, VIP …) with its tables (generateSectionRevenue).
+     * Tables link to sections via tbl_tables.section_id; bills without a table are "Take Away / No Table".
+     */
+    public function sectionRevenue(): Collection
+    {
+        $tables = $this->db->table('v_sales_index as s')
+            ->leftJoin('tbl_tables as t', 't.name', '=', 's.tableName')
+            ->leftJoin('tbl_sections as sec', 'sec.id', '=', 't.section_id')
+            ->whereBetween('s.date', [$this->from, $this->to])
+            ->selectRaw("
+                CASE WHEN COALESCE(s.tableName,'') = '' THEN 'Take Away / No Table'
+                     ELSE COALESCE(sec.name, 'Other') END            section,
+                COALESCE(sec.position, 999)                         pos,
+                COALESCE(NULLIF(s.tableName,''), '-')               tableName,
+                COUNT(*)                                            qty,
+                COALESCE(SUM(s.pax),0)                              pax,
+                COALESCE(SUM(s.total),0)                            total
+            ")
+            ->groupBy('section', 'pos', 'tableName')
+            ->get();
+
+        $grand = (float) $tables->sum('total');
+
+        return $tables->groupBy('section')
+            ->map(fn ($rows, $name) => (object) [
+                'section' => $name,
+                'pos'     => $rows->first()->pos,
+                'qty'     => (int) $rows->sum('qty'),
+                'pax'     => (int) $rows->sum('pax'),
+                'total'   => (float) $rows->sum('total'),
+                'percent' => $grand > 0 ? $rows->sum('total') / $grand * 100 : 0,
+                'tables'  => $rows->sortByDesc('total')->values(),
+            ])
+            ->sortBy([['pos', 'asc'], ['total', 'desc']])
+            ->values();
+    }
+
+    /* ───────────────────────── Items per category ───────────────────────── */
+
+    /**
+     * Item sales inside each category (generateItemPerCategory). Same source as the
+     * Category section, so each category's items add up to its category total.
+     */
+    public function itemsPerCategory(): Collection
+    {
+        $rows = $this->db->table('v_order_index as o')
+            ->leftJoin('tbl_items as i', 'i.id', '=', 'o.item_id')
+            ->whereBetween('o.date', [$this->from, $this->to])
+            ->selectRaw("
+                COALESCE(NULLIF(o.category,''), '-')   category,
+                o.item_id,
+                COALESCE(i.code, '')                   code,
+                MAX(o.description)                     description,
+                SUM(o.quantity)                        qty,
+                SUM(o.quantity * o.unitPrice)          price
+            ")
+            ->groupBy('category', 'o.item_id', 'i.code')
+            ->get();
+
+        return $rows->groupBy('category')
+            ->map(fn ($items, $cat) => (object) [
+                'category' => $cat,
+                'qty'      => (float) $items->sum('qty'),
+                'price'    => (float) $items->sum('price'),
+                'items'    => $items->sortByDesc('price')->values(),
+            ])
+            ->sortByDesc('price')
+            ->values();
     }
 
     /* ───────────────────────── Month to date ───────────────────────── */

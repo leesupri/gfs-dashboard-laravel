@@ -39,6 +39,12 @@
         </svg>
         Print
       </a>
+      <a href="{{ route('print.summarySales', array_filter(['start' => request('start', $filters['from']->toDateString()), 'end' => request('end', $filters['to']->toDateString()), 'items' => 1])) }}"
+         target="_blank" title="Print including every item per category (long)"
+         class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50"
+         style="color:var(--text-secondary)">
+        + Items
+      </a>
       <button type="button" @click="showFilter = !showFilter"
         class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition active:scale-95"
         :class="showFilter ? 'bg-green-700' : 'bg-green-600 hover:bg-green-700'">
@@ -545,6 +551,99 @@
     @endforeach
   </div>
 
+  {{-- Section revenue (BALKON / HALL / VIP / take away) --}}
+  <div class="gfs-card overflow-hidden">
+    <div class="border-b border-gray-100 px-5 py-4">
+      <h2 class="font-semibold" style="color:var(--text-primary)">Section Revenue</h2>
+      <p class="text-xs" style="color:var(--text-muted)">Click a section to see its tables.</p>
+    </div>
+    <div class="divide-y divide-gray-100">
+      @forelse($sectionRevenue as $sec)
+        <details class="group px-5 py-3">
+          <summary class="cursor-pointer list-none">
+            <div class="mb-1.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <svg class="h-3.5 w-3.5 shrink-0 transition group-open:rotate-90" style="color:var(--text-muted)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                <span class="text-sm font-medium" style="color:var(--text-primary)">{{ $sec->section }}</span>
+                <span class="text-xs" style="color:var(--text-muted)">{{ number_format($sec->qty) }} bills · {{ number_format($sec->pax) }} pax · {{ $sec->tables->count() }} {{ \Illuminate\Support\Str::plural('table', $sec->tables->count()) }}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-sm font-semibold" style="color:var(--text-primary)">{{ number_format($sec->total, 0, ',', '.') }}</span>
+                <span class="ml-1 text-xs" style="color:var(--text-muted)">({{ number_format($sec->percent, 0) }}%)</span>
+              </div>
+            </div>
+            <div class="h-1.5 w-full overflow-hidden rounded-full bg-gray-100">
+              <div class="h-full rounded-full bg-green-500" style="width:{{ number_format($sec->percent, 1) }}%"></div>
+            </div>
+          </summary>
+          <div class="mt-3 grid grid-cols-1 gap-x-6 pl-5 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($sec->tables as $tb)
+              <div class="flex justify-between py-1 text-xs" style="color:var(--text-secondary)">
+                <span>{{ $tb->tableName }} <span style="color:var(--text-muted)">· {{ number_format($tb->qty) }}×</span></span>
+                <span class="font-medium" style="color:var(--text-primary)">{{ number_format((float)$tb->total, 0, ',', '.') }}</span>
+              </div>
+            @endforeach
+          </div>
+        </details>
+      @empty
+        <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No data.</p>
+      @endforelse
+    </div>
+  </div>
+
+  {{-- Item per category --}}
+  <div class="gfs-card overflow-hidden" x-data="{ all: false }">
+    <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+      <div>
+        <h2 class="font-semibold" style="color:var(--text-primary)">Item per Category</h2>
+        <p class="text-xs" style="color:var(--text-muted)">{{ $itemsPerCategory->count() }} categories · {{ $itemsPerCategory->sum(fn ($c) => $c->items->count()) }} items</p>
+      </div>
+      @if($itemsPerCategory->isNotEmpty())
+        <button type="button" class="text-xs font-medium hover:text-green-600" style="color:var(--text-secondary)"
+          @click="all = !all; $root.querySelectorAll('details').forEach(d => d.open = all)"
+          x-text="all ? 'Collapse all' : 'Expand all'">Expand all</button>
+      @endif
+    </div>
+    <div class="divide-y divide-gray-100">
+      @forelse($itemsPerCategory as $cat)
+        <details class="group">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 hover:bg-gray-50/60">
+            <span class="flex items-center gap-2">
+              <svg class="h-3.5 w-3.5 shrink-0 transition group-open:rotate-90" style="color:var(--text-muted)" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              <span class="text-sm font-medium" style="color:var(--text-primary)">{{ $cat->category }}</span>
+              <span class="text-xs" style="color:var(--text-muted)">{{ $cat->items->count() }} items · {{ number_format($cat->qty) }} qty</span>
+            </span>
+            <span class="text-sm font-semibold" style="color:var(--text-primary)">{{ number_format($cat->price, 0, ',', '.') }}</span>
+          </summary>
+          <div class="overflow-x-auto px-5 pb-3">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+                  <th class="py-1.5 pr-3">Code</th>
+                  <th class="py-1.5 pr-3">Item</th>
+                  <th class="py-1.5 pr-3 text-right">Qty</th>
+                  <th class="py-1.5 text-right">Sales</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-50">
+                @foreach($cat->items as $it)
+                  <tr>
+                    <td class="py-1.5 pr-3 font-mono" style="color:var(--text-muted)">{{ $it->code ?: '—' }}</td>
+                    <td class="py-1.5 pr-3" style="color:var(--text-primary)">{{ $it->description }}</td>
+                    <td class="py-1.5 pr-3 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$it->qty) }}</td>
+                    <td class="py-1.5 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ number_format((float)$it->price, 0, ',', '.') }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+        </details>
+      @empty
+        <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No data.</p>
+      @endforelse
+    </div>
+  </div>
+
   {{-- Discount + Void Check + Month to Date --}}
   @php $rp = fn ($v) => number_format((float) $v, 0, ',', '.'); @endphp
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -644,7 +743,111 @@
 
   </div>
 
-  {{-- Open bills / Down payment / AR payment — only when there is something to show --}}
+  {{-- Account receivable: bills put on AR, settlements, and what is still owed --}}
+  @php
+    $arOutstandingTotal = $outstandingAr->sum('balance');
+    $arBill = fn ($r) => $r->invoice_id ? '#'.$r->invoice_id : 'Bill '.$r->sales_id;
+  @endphp
+  <div class="gfs-card overflow-hidden">
+    <div class="flex flex-wrap items-center gap-3 border-b border-gray-100 px-5 py-4">
+      <div>
+        <h2 class="font-semibold" style="color:var(--text-primary)">Account Receivable (AR)</h2>
+        <p class="text-xs" style="color:var(--text-muted)">Bills closed with the AR payment method, and their later settlements</p>
+      </div>
+      @if($outstandingAr->isEmpty())
+        <span class="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">All AR settled as of {{ $filters['to']->format('d M Y') }}</span>
+      @else
+        <span class="ml-auto rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">{{ $outstandingAr->count() }} unpaid bill(s)</span>
+      @endif
+    </div>
+
+    <div class="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 border-b border-gray-100">
+      @foreach([
+        ['Outstanding AR', $arOutstandingTotal, 'as of '.$filters['to']->format('d M Y'), $arOutstandingTotal > 0 ? 'text-amber-600' : ''],
+        ['Put on AR', $arCharges->sum('amount'), $arCharges->count().' bill(s) this period', ''],
+        ['AR Settled', $arPaymentDetails->sum('amount'), $arPaymentDetails->count().' payment(s) this period', 'text-green-600'],
+      ] as [$lbl, $val, $sub, $cls])
+        <div class="px-5 py-4">
+          <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ $lbl }}</p>
+          <p class="mt-1 text-xl font-bold tabular-nums {{ $cls }}" @if(!$cls) style="color:var(--text-primary)" @endif>{{ $rp($val) }}</p>
+          <p class="text-xs" style="color:var(--text-muted)">{{ $sub }}</p>
+        </div>
+      @endforeach
+    </div>
+
+    <div class="grid grid-cols-1 divide-y divide-gray-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
+      {{-- Outstanding --}}
+      <div>
+        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Outstanding AR</p>
+        <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+          @forelse($outstandingAr as $o)
+            <div class="flex items-start justify-between gap-3 py-2.5">
+              <div class="min-w-0">
+                <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $arBill($o) }}
+                  <span class="text-xs font-normal" style="color:var(--text-muted)">· {{ \Carbon\Carbon::parse($o->date)->format('d M Y') }} · {{ $o->ageDays }}d</span></p>
+                <p class="truncate text-xs" style="color:var(--text-muted)">{{ collect([$o->customer, $o->remark, $o->tableName])->filter()->implode(' · ') ?: '—' }}</p>
+                @if($o->paid > 0)
+                  <p class="text-xs" style="color:var(--text-muted)">{{ $rp($o->charged) }} − paid {{ $rp($o->paid) }}</p>
+                @endif
+              </div>
+              <span class="shrink-0 text-sm font-semibold text-amber-600">{{ $rp($o->balance) }}</span>
+            </div>
+          @empty
+            <p class="py-8 text-center text-sm" style="color:var(--text-muted)">Nothing outstanding.</p>
+          @endforelse
+        </div>
+      </div>
+
+      {{-- Charged in period --}}
+      <div>
+        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Put on AR this period</p>
+        <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+          @forelse($arCharges as $c)
+            <div class="flex items-start justify-between gap-3 py-2.5">
+              <div class="min-w-0">
+                <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $arBill($c) }}
+                  <span class="text-xs font-normal" style="color:var(--text-muted)">· {{ \Carbon\Carbon::parse($c->date)->format('d M') }} · {{ $c->tableName }}</span></p>
+                <p class="truncate text-xs" style="color:var(--text-muted)">{{ collect([$c->customer, $c->remark])->filter()->implode(' · ') ?: '—' }}</p>
+              </div>
+              <span class="shrink-0 text-sm font-semibold" style="color:var(--text-primary)">{{ $rp($c->amount) }}</span>
+            </div>
+          @empty
+            <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No bills put on AR.</p>
+          @endforelse
+        </div>
+      </div>
+
+      {{-- Settled in period --}}
+      <div>
+        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">AR Payment (settled this period)</p>
+        <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+          @forelse($arPaymentDetails as $p)
+            <div class="flex items-start justify-between gap-3 py-2.5">
+              <div class="min-w-0">
+                <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $arBill($p) }}
+                  <span class="text-xs font-normal" style="color:var(--text-muted)">· {{ $p->description }} · {{ \Carbon\Carbon::parse($p->date)->format('d M') }}</span></p>
+                <p class="truncate text-xs" style="color:var(--text-muted)">{{ collect([$p->customer, $p->remark])->filter()->implode(' · ') ?: '—' }}</p>
+              </div>
+              <span class="shrink-0 text-sm font-semibold text-green-600">{{ $rp($p->amount) }}</span>
+            </div>
+          @empty
+            <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No AR payments received.</p>
+          @endforelse
+        </div>
+        @if($arPayments->isNotEmpty())
+          <div class="border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+            @foreach($arPayments as $ap)
+              <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
+                <span>{{ $ap->description }} ({{ number_format($ap->qty) }})</span><span>{{ $rp($ap->amount) }}</span>
+              </div>
+            @endforeach
+          </div>
+        @endif
+      </div>
+    </div>
+  </div>
+
+  {{-- Open bills / Down payment — only when there is something to show --}}
   @php
     $extraCards = array_filter([
       ['title' => 'Outstanding (Open Bills)', 'rows' => $outstanding,
@@ -652,9 +855,6 @@
        'value' => 'total'],
       ['title' => 'Down Payment', 'rows' => $downPayments,
        'label' => fn ($d) => $d->description . ' · ' . ($d->tableName ?: ($d->invoice_id ? '#'.$d->invoice_id : 'Bill '.$d->sales_id)),
-       'value' => 'amount'],
-      ['title' => 'AR Payment', 'rows' => $arPayments,
-       'label' => fn ($a) => $a->description . ' (' . number_format($a->qty) . ')',
        'value' => 'amount'],
     ], fn ($c) => $c['rows']->isNotEmpty());
   @endphp

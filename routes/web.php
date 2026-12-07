@@ -78,7 +78,11 @@ Route::middleware(['staff.auth', 'route.permission', 'restrict.today.report'])->
     Route::get('/item-sales', [ItemSalesController::class, 'index'])->name('itemSales.index');
     Route::get('/item-sales/export', [ItemSalesController::class, 'exportCsv'])->name('itemSales.export');
     Route::get('/no-sales', [NoSalesController::class, 'index'])->name('noSales.index');
-    Route::get('/reports/void', [VoidReportController::class, 'index'])->name('reports.void');
+    Route::get('/reports/void', [VoidReportController::class, 'index'])->name('reports.void');                       // Void Item
+    Route::get('/reports/void/check', [VoidReportController::class, 'voidCheck'])->name('reports.voidCheck');
+    Route::get('/reports/void/check-detail', [VoidReportController::class, 'voidCheckDetail'])->name('reports.voidCheckDetail');
+    Route::get('/reports/void/payment', [VoidReportController::class, 'voidPayment'])->name('reports.voidPayment');
+    Route::get('/reports/void/pre-order', [VoidReportController::class, 'preOrderVoid'])->name('reports.preOrderVoid');
     Route::get('/summary-sales', [SummarySalesController::class, 'index'])->name('summarySales.index');
     Route::get('/summary-sales/export', [SummarySalesController::class,'exportCsv'])->name('summarySales.export');
     Route::get('/no-sales/export', [NoSalesController::class, 'export'])->name('noSales.export');

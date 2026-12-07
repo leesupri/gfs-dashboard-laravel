@@ -128,12 +128,21 @@ class SummarySalesController extends Controller
             $bill($d), $d->tableName, $d->description, $num($d->amount),
         ])->values()->all();
 
-        $arRows = $r['arPayments']->map(fn ($a) => [$a->description, (int) $a->qty, $num($a->amount)])->values()->all();
-
         $mtdRows = $this->withTotal(
             $r['monthToDate']->map(fn ($m) => [Carbon::parse($m->day)->format('d M Y'), (int) $m->qty, $num($m->total)])->values()->all(),
             ['Total', (int) $r['monthToDate']->sum('qty'), $num($r['monthToDate']->sum('total'))]
         );
+
+        $sectionRows = $this->withTotal(
+            $r['sectionRevenue']->map(fn ($s) => [$s->section, $s->qty, $s->pax, $num($s->total), $pct($s->percent)])->values()->all(),
+            ['Total', (int) $r['sectionRevenue']->sum('qty'), (int) $r['sectionRevenue']->sum('pax'), $num($r['sectionRevenue']->sum('total')), '']
+        );
+
+        $tableRows = $r['sectionRevenue']
+            ->flatMap(fn ($s) => $s->tables->map(fn ($t) => [$s->section, $t->tableName, (int) $t->qty, (int) $t->pax, $num($t->total)]))
+            ->values()->all();
+
+        $itemRows = $this->itemPerCategoryRows($r['itemsPerCategory'], $qty, $num);
 
         $sections = [
             ['heading' => 'SUMMARY SALES',            'headers' => ['Item', 'Value'], 'rows' => $summaryRows],
@@ -143,9 +152,11 @@ class SummarySalesController extends Controller
             ['heading' => 'PAYMENT',                  'headers' => ['Method', 'Qty', 'Amount', 'Percent'], 'rows' => $paymentRows],
             ['heading' => 'CASHIER',                  'headers' => ['Cashier', 'Method', 'Qty', 'Amount'], 'rows' => $cashierRows],
             ['heading' => 'VOID PAYMENT',             'headers' => ['Bill', 'Table', 'Method', 'Voided By', 'Amount'], 'rows' => $voidPaymentRows],
-            ['heading' => 'AR PAYMENT',               'headers' => ['Description', 'Qty', 'Amount'], 'rows' => $arRows],
+            ...$this->arSections($r, $to, $bill, $num),
             ['heading' => 'DEPARTMENT',               'headers' => ['Department', 'Qty', 'Sales', 'Percent'], 'rows' => $deptRows],
             ['heading' => 'CATEGORY',                 'headers' => ['Category', 'Qty', 'Sales', 'Percent'], 'rows' => $catRows],
+            ['heading' => 'SECTION REVENUE',          'headers' => ['Section', 'Bills', 'Pax', 'Total', 'Percent'], 'rows' => $sectionRows],
+            ['heading' => 'TABLE REVENUE',            'headers' => ['Section', 'Table', 'Bills', 'Pax', 'Total'], 'rows' => $tableRows],
             ['heading' => 'DISCOUNT',                 'headers' => ['Discount', 'Qty', 'Amount'], 'rows' => $discountRows],
             ['heading' => 'DISCOUNT PER DEPARTMENT',  'headers' => ['Department', 'Lines', 'Amount'], 'rows' => $discDeptRows],
             ['heading' => 'VOID ITEMS',               'headers' => ['Reason', 'Qty', 'Amount'], 'rows' => $voidRows],
@@ -157,10 +168,11 @@ class SummarySalesController extends Controller
             ['heading' => 'OUTSTANDING (OPEN BILLS)', 'headers' => ['Bill', 'Type', 'Table', 'Pax', 'Total'], 'rows' => $outstandingRows],
             ['heading' => 'DOWN PAYMENT',             'headers' => ['Bill', 'Table', 'Method', 'Amount'], 'rows' => $downPaymentRows],
             ['heading' => 'MONTH TO DATE',            'headers' => ['Date', 'Trx', 'Total'], 'rows' => $mtdRows],
+            ['heading' => 'ITEM PER CATEGORY',        'headers' => ['Category', 'Code', 'Item', 'Qty', 'Sales'], 'rows' => $itemRows],
         ];
 
         // Optional sections are left out when empty, like the POS printout.
-        $optional = ['VOID PAYMENT', 'AR PAYMENT', 'DISCOUNT', 'DISCOUNT PER DEPARTMENT', 'VOID ITEMS', 'VOID CHECK',
+        $optional = ['VOID PAYMENT', 'AR CHARGES', 'AR PAYMENT', 'AR PAYMENT BY METHOD', 'DISCOUNT', 'DISCOUNT PER DEPARTMENT', 'VOID ITEMS', 'VOID CHECK',
                      'NO SALES', 'NO SALES COST', 'OUTSTANDING (OPEN BILLS)', 'DOWN PAYMENT'];
         $sections = array_values(array_filter(
             $sections,
@@ -187,6 +199,64 @@ class SummarySalesController extends Controller
             : now()->endOfDay();
 
         return [$from, $to];
+    }
+
+    /** Category line, then its items, so it reads like the POS printout. */
+    private function itemPerCategoryRows($categories, callable $qty, callable $num): array
+    {
+        $rows = [];
+        foreach ($categories as $cat) {
+            $rows[] = [$cat->category, '', '(' . $cat->items->count() . ' items)', $qty($cat->qty), $num($cat->price)];
+            foreach ($cat->items as $it) {
+                $rows[] = ['', $it->code, $it->description, $qty($it->qty), $num($it->price)];
+            }
+        }
+        return $rows;
+    }
+
+    /**
+     * AR sections: bills put on AR in the period, settlements received in the
+     * period, and the AR balance still owed at the end date (always shown).
+     */
+    private function arSections(array $r, Carbon $to, callable $bill, callable $num): array
+    {
+        $date = fn ($v) => $v ? Carbon::parse($v)->format('d M Y') : '';
+
+        $charges = $this->withTotal(
+            $r['arCharges']->map(fn ($c) => [
+                $bill($c), $date($c->date), $c->tableName, $c->customer, $c->remark, $num($c->amount),
+            ])->values()->all(),
+            ['Total', '', '', '', '', $num($r['arCharges']->sum('amount'))]
+        );
+
+        $payments = $this->withTotal(
+            $r['arPaymentDetails']->map(fn ($p) => [
+                $date($p->date), $bill($p), $date($p->bill_date), $p->tableName, $p->customer,
+                $p->description, $p->remark, $num($p->amount),
+            ])->values()->all(),
+            ['Total', '', '', '', '', '', '', $num($r['arPaymentDetails']->sum('amount'))]
+        );
+
+        $byMethod = $r['arPayments']->map(fn ($a) => [$a->description, (int) $a->qty, $num($a->amount)])->values()->all();
+
+        $outstanding = $r['outstandingAr'];
+        $outRows = $outstanding->isEmpty()
+            ? [['All AR settled', '', '', '', '', '', 0, 0, 0]]
+            : $this->withTotal(
+                $outstanding->map(fn ($o) => [
+                    $bill($o), $date($o->date), $o->ageDays, $o->tableName, $o->customer, $o->remark,
+                    $num($o->charged), $num($o->paid), $num($o->balance),
+                ])->values()->all(),
+                ['Total', '', '', '', '', '', $num($outstanding->sum('charged')), $num($outstanding->sum('paid')), $num($outstanding->sum('balance'))]
+            );
+
+        return [
+            ['heading' => 'AR CHARGES',           'headers' => ['Bill', 'Date', 'Table', 'Customer', 'Remark', 'Amount'], 'rows' => $charges],
+            ['heading' => 'AR PAYMENT',           'headers' => ['Paid On', 'Bill', 'Bill Date', 'Table', 'Customer', 'Method', 'Remark', 'Amount'], 'rows' => $payments],
+            ['heading' => 'AR PAYMENT BY METHOD', 'headers' => ['Method', 'Qty', 'Amount'], 'rows' => $byMethod],
+            ['heading' => 'OUTSTANDING AR (AS OF ' . strtoupper($to->format('d M Y')) . ')',
+             'headers' => ['Bill', 'Date', 'Age (days)', 'Table', 'Customer', 'Remark', 'Charged', 'Paid', 'Balance'], 'rows' => $outRows],
+        ];
     }
 
     private function withTotal(array $rows, array $total): array

@@ -25,9 +25,20 @@
       'items' => [
         ['label' => 'No Sales',         'href' => route('noSales.index'),                  'key' => 'noSales.index',                  'icon' => 'x'],
         ['label' => 'No Sales Receipt', 'href' => route('reports.noSalesReceiptDetail'),   'key' => 'reports.noSalesReceiptDetail',   'icon' => 'receipt'],
-        ['label' => 'Void Report',      'href' => route('reports.void'),                   'key' => 'reports.void',                   'icon' => 'alert'],
         ['label' => 'Cashier Shift',    'href' => route('reports.cashierShift'),            'key' => 'reports.cashierShift',           'icon' => 'card'],
         ['label' => 'Opening Day',      'href' => route('reports.openingDay'),              'key' => 'reports.openingDay',             'icon' => 'activity'],
+      ],
+    ],
+    [
+      'key'   => 'void',
+      'label' => 'Void Reports',
+      'icon'  => 'alert',
+      'items' => [
+        ['label' => 'Void Item',         'href' => route('reports.void'),            'key' => 'reports.void',            'icon' => 'x'],
+        ['label' => 'Void Check',        'href' => route('reports.voidCheck'),       'key' => 'reports.voidCheck',       'icon' => 'receipt'],
+        ['label' => 'Void Check Detail', 'href' => route('reports.voidCheckDetail'), 'key' => 'reports.voidCheckDetail', 'icon' => 'file'],
+        ['label' => 'Void Payment',      'href' => route('reports.voidPayment'),     'key' => 'reports.voidPayment',     'icon' => 'card'],
+        ['label' => 'Pre Order Void',    'href' => route('reports.preOrderVoid'),    'key' => 'reports.preOrderVoid',    'icon' => 'clipboard'],
       ],
     ],
     [

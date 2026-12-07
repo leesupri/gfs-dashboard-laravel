@@ -161,6 +161,8 @@ class PrintController extends Controller
             'title'     => 'Summary Sales',
             'dateRange' => $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' – ' . $to->format('d M Y')),
             'mtdLabel'  => $to->copy()->startOfMonth()->format('d M') . ' – ' . $to->format('d M Y'),
+            'asOf'      => $to->format('d M Y'),                  // outstanding AR is as of the end date
+            'withItems' => $request->boolean('items'),   // ?items=1 adds Item per Category (long)
         ]);
     }
 

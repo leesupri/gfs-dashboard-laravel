@@ -236,7 +236,6 @@
   <div
     id="toast-container"
     x-data="gfsToast()"
-    x-init="init()"
     class="pointer-events-none fixed right-4 top-4 z-[99999] flex flex-col gap-2"
     style="width:min(360px, calc(100vw - 2rem))"
     aria-live="polite"
@@ -304,7 +303,11 @@
       toasts: [],
       _id: 0,
 
+      // Alpine v3 calls init() automatically. Do not also call it from an x-init attribute: every toast would show twice.
       init() {
+        if (window.__gfsToastReady) return;
+        window.__gfsToastReady = true;
+
         // Expose window.toast API
         window.toast = {
           success: (msg, body, dur) => this.show('success', msg, body, dur),

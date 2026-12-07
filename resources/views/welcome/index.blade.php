@@ -13,7 +13,6 @@
         ['group' => 'Overview',  'icon' => 'costalert',   'label' => 'Email Reports',          'route' => 'reports.email',                    'desc' => 'Send report exports as email attachments'],
         ['group' => 'Overview',  'icon' => 'nosales',     'label' => 'No Sales',               'route' => 'noSales.index',                    'desc' => 'Compliment and duty meal items'],
         ['group' => 'Overview',  'icon' => 'board',       'label' => 'Order Board',            'route' => 'reports.orderBoard',               'desc' => 'Per-bill order board view'],
-        ['group' => 'Overview',  'icon' => 'void',        'label' => 'Void Report',            'route' => 'reports.void',                     'desc' => 'Voided transactions and reasons'],
         // Reports
         ['group' => 'Reports',   'icon' => 'activity',    'label' => 'Activity Logs',          'route' => 'reports.activityLog',              'desc' => 'Staff login, payment, and system events'],
         ['group' => 'Reports',   'icon' => 'market',      'label' => 'Market List',            'route' => 'reports.marketList',               'desc' => 'Active items with pricing and UOM'],
@@ -36,6 +35,12 @@
         ['group' => 'Reports',   'icon' => 'activity',   'label' => 'Daily Hour Sales',       'route' => 'reports.dailyHour',                 'desc' => 'Pivot: quantity sold per hour per day by sales type'],
         ['group' => 'Reports',   'icon' => 'itemcount',   'label' => 'Daily Item Count',       'route' => 'reports.dailyItemCount',            'desc' => 'Item-level daily count split by sales and no-sales'],
         ['group' => 'Reports',   'icon' => 'forecast',    'label' => 'Sales Forecast',         'route' => 'reports.salesForecast',            'desc' => 'Projected sales by item, category & dept'],
+        // Void reports
+        ['group' => 'Void Reports', 'icon' => 'void',     'label' => 'Void Item',              'route' => 'reports.void',                     'desc' => 'Items voided from bills that were still paid'],
+        ['group' => 'Void Reports', 'icon' => 'void',     'label' => 'Void Check',             'route' => 'reports.voidCheck',                'desc' => 'Whole bills that were voided'],
+        ['group' => 'Void Reports', 'icon' => 'receipt',  'label' => 'Void Check Detail',      'route' => 'reports.voidCheckDetail',          'desc' => 'Item lines on the voided bills'],
+        ['group' => 'Void Reports', 'icon' => 'void',     'label' => 'Void Payment',           'route' => 'reports.voidPayment',              'desc' => 'Payments voided at the POS and by whom'],
+        ['group' => 'Void Reports', 'icon' => 'void',     'label' => 'Pre Order Void',         'route' => 'reports.preOrderVoid',             'desc' => 'Items removed before the order was sent'],
         // Inventory
         ['group' => 'Inventory', 'icon' => 'stockcount',  'label' => 'Stock Counts',           'route' => 'stock.counts.index',               'desc' => 'Review and approve field stock count submissions'],
         // Settings
@@ -60,11 +65,12 @@
         'Overview'  => 'bg-green-50 text-green-600 group-hover:bg-green-100',
         'Reports'   => 'bg-blue-50 text-blue-600 group-hover:bg-blue-100',
         'Inventory' => 'bg-amber-50 text-amber-600 group-hover:bg-amber-100',
+        'Void Reports' => 'bg-red-50 text-red-600 group-hover:bg-red-100',
         'Settings'  => 'bg-slate-100 text-slate-600 group-hover:bg-slate-200',
         'Support'   => 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100',
     ];
 
-    $groupOrder = ['Overview', 'Reports', 'Inventory', 'Settings', 'Support'];
+    $groupOrder = ['Overview', 'Reports', 'Void Reports', 'Inventory', 'Settings', 'Support'];
 
     $groupMeta = [
         'Overview' => [
@@ -78,6 +84,10 @@
         'Settings' => [
             'icon'  => 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
             'color' => 'bg-slate-100 text-slate-600',
+        ],
+        'Void Reports' => [
+            'icon'  => 'M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z',
+            'color' => 'bg-red-50 text-red-600',
         ],
         'Inventory' => [
             'icon'  => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4',

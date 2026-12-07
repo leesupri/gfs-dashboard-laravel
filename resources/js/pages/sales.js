@@ -9,9 +9,8 @@ export default function registerSalesPage(Alpine) {
         receiptError: "",
         loadingReceipt: false,
 
+        // Called automatically by Alpine; don't also add x-init="init()" (listeners would bind twice).
         init() {
-            console.log("salesPage mounted");
-
             const url = new URL(window.location.href);
             const hasFilters =
                 url.searchParams.get("q") ||

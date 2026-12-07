@@ -117,15 +117,50 @@
 </table>
 @endif
 
-@if($arPayments->isNotEmpty())
+{{-- ── Account receivable ───────────────────────────── --}}
+@if($arCharges->isNotEmpty())
+<hr class="t-divider">
+<div class="sec">AR Charges</div>
+<table class="rows">
+  @foreach($arCharges as $ac)
+    <tr><td>{{ $bill($ac) }} <span class="muted">{{ $ac->tableName }}</span>
+      @if($ac->customer || $ac->remark)<div class="muted">{{ collect([$ac->customer, $ac->remark])->filter()->implode(' · ') }}</div>@endif</td>
+      <td class="a">{{ $m($ac->amount) }}</td></tr>
+  @endforeach
+  <tr class="sum"><td>Total ({{ $arCharges->count() }})</td><td class="a">{{ $m($arCharges->sum('amount')) }}</td></tr>
+</table>
+@endif
+
+@if($arPaymentDetails->isNotEmpty())
 <hr class="t-divider">
 <div class="sec">AR Payment</div>
 <table class="rows">
-  @foreach($arPayments as $ar)
-    <tr><td>{{ $ar->description }}</td><td class="n">{{ $q($ar->qty) }}×</td><td class="a">{{ $m($ar->amount) }}</td></tr>
+  @foreach($arPaymentDetails as $ap)
+    <tr><td>{{ $bill($ap) }} <span class="muted">{{ $ap->description }}</span>
+      @if($ap->customer || $ap->remark)<div class="muted">{{ collect([$ap->customer, $ap->remark])->filter()->implode(' · ') }}</div>@endif</td>
+      <td class="a">{{ $m($ap->amount) }}</td></tr>
   @endforeach
+  @foreach($arPayments as $ar)
+    <tr class="sub"><td>{{ $ar->description }} ({{ $q($ar->qty) }})</td><td class="a">{{ $m($ar->amount) }}</td></tr>
+  @endforeach
+  <tr class="sum"><td>Total</td><td class="a">{{ $m($arPaymentDetails->sum('amount')) }}</td></tr>
 </table>
 @endif
+
+<hr class="t-divider">
+<div class="sec">Outstanding AR <span class="muted" style="text-transform:none">(as of {{ $asOf }})</span></div>
+<table class="rows">
+  @forelse($outstandingAr as $oa)
+    <tr><td>{{ $bill($oa) }} <span class="muted">{{ \Carbon\Carbon::parse($oa->date)->format('d/m/y') }} · {{ $oa->ageDays }}d</span>
+      @if($oa->customer || $oa->remark)<div class="muted">{{ collect([$oa->customer, $oa->remark])->filter()->implode(' · ') }}</div>@endif</td>
+      <td class="a">{{ $m($oa->balance) }}</td></tr>
+  @empty
+    <tr><td class="muted">All AR settled</td><td class="a">0</td></tr>
+  @endforelse
+  @if($outstandingAr->isNotEmpty())
+    <tr class="sum"><td>Total ({{ $outstandingAr->count() }})</td><td class="a">{{ $m($outstandingAr->sum('balance')) }}</td></tr>
+  @endif
+</table>
 
 <hr class="t-divider">
 
@@ -145,6 +180,18 @@
 </table>
 <hr class="t-divider">
 @endforeach
+
+{{-- ── Section Revenue ──────────────────────────────── --}}
+@if($sectionRevenue->isNotEmpty())
+<div class="sec">Section</div>
+<table class="rows">
+  @foreach($sectionRevenue as $sr)
+    <tr><td>{{ $sr->section }}</td><td class="n">{{ $q($sr->qty) }}×</td><td class="a">{{ $m($sr->total) }}</td></tr>
+    <tr class="sub"><td colspan="3">{{ $q($sr->pax) }} pax · {{ number_format($sr->percent, 1) }}%</td></tr>
+  @endforeach
+</table>
+<hr class="t-divider">
+@endif
 
 {{-- ── Discount ─────────────────────────────────────── --}}
 @if($discounts->isNotEmpty())
@@ -256,6 +303,20 @@
     <tr><td>{{ \Carbon\Carbon::parse($md->day)->format('d/m') }}</td><td class="n">{{ $q($md->qty) }}×</td><td class="a">{{ $m($md->total) }}</td></tr>
   @endforeach
   <tr class="sum"><td>Total</td><td class="n">{{ $q($monthToDate->sum('qty')) }}×</td><td class="a">{{ $m($monthToDate->sum('total')) }}</td></tr>
+</table>
+@endif
+
+{{-- ── Item per Category (only with ?items=1) ─────────── --}}
+@if($withItems && $itemsPerCategory->isNotEmpty())
+<hr class="t-divider">
+<div class="sec">Item per Category</div>
+<table class="rows">
+  @foreach($itemsPerCategory as $ic)
+    <tr class="grp"><td>{{ $ic->category }}</td><td class="n">{{ $q($ic->qty) }}</td><td class="a">{{ $m($ic->price) }}</td></tr>
+    @foreach($ic->items as $it)
+      <tr class="sub"><td>{{ $it->description }}</td><td class="n">{{ $q($it->qty) }}</td><td class="a" style="font-weight:normal">{{ $m($it->price) }}</td></tr>
+    @endforeach
+  @endforeach
 </table>
 @endif
 

@@ -23,6 +23,7 @@ use App\Http\Controllers\Reports\SalesConsumptionWarehouseController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SummarySalesController;
 use App\Http\Controllers\TransferDetailController;
+use App\Http\Controllers\VoidReportController;
 use App\Http\Controllers\WasteSummaryController;
 use App\Mail\ReportExportMail;
 use App\Models\ReportEmailLog;
@@ -59,6 +60,13 @@ class ReportMailer
         'noSalesReceiptDetail'      => ['group' => 'Sales', 'label' => 'No Sales Receipt',     'permission' => 'reports.noSalesReceiptDetail', 'action' => [NoSalesReceiptDetailController::class, 'index'], 'dated' => true, 'query' => ['export' => 'csv']],
         'cashierShift'              => ['group' => 'Sales', 'label' => 'Cashier Shift',        'permission' => 'reports.cashierShift',         'action' => [CashierShiftController::class, 'index'],     'dated' => true, 'query' => ['export' => 'csv']],
         'openingDay'                => ['group' => 'Sales', 'label' => 'Opening Day',          'permission' => 'reports.openingDay',           'action' => [OpeningDayController::class, 'index'],       'dated' => true, 'query' => ['export' => 'csv']],
+
+        // Void
+        'voidItem'                  => ['group' => 'Void', 'label' => 'Void Item',             'permission' => 'reports.void',                 'action' => [VoidReportController::class, 'index'],           'dated' => true, 'query' => ['export' => 'csv']],
+        'voidCheck'                 => ['group' => 'Void', 'label' => 'Void Check',            'permission' => 'reports.voidCheck',            'action' => [VoidReportController::class, 'voidCheck'],       'dated' => true, 'query' => ['export' => 'csv']],
+        'voidCheckDetail'           => ['group' => 'Void', 'label' => 'Void Check Detail',     'permission' => 'reports.voidCheckDetail',      'action' => [VoidReportController::class, 'voidCheckDetail'], 'dated' => true, 'query' => ['export' => 'csv']],
+        'voidPayment'               => ['group' => 'Void', 'label' => 'Void Payment',          'permission' => 'reports.voidPayment',          'action' => [VoidReportController::class, 'voidPayment'],     'dated' => true, 'query' => ['export' => 'csv']],
+        'preOrderVoid'              => ['group' => 'Void', 'label' => 'Pre Order Void',        'permission' => 'reports.preOrderVoid',         'action' => [VoidReportController::class, 'preOrderVoid'],    'dated' => true, 'query' => ['export' => 'csv']],
 
         // Daily
         'dailyCategory'             => ['group' => 'Daily', 'label' => 'Daily Category',       'permission' => 'reports.dailyCategory',        'action' => [DailyCategoryController::class, 'index'],    'dated' => true, 'query' => ['export' => 'csv']],
