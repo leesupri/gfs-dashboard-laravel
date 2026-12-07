@@ -86,11 +86,11 @@
                 <div class="flex items-center justify-between mb-2">
                   <div class="flex items-center gap-2">
                     <div class="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white"
-                      style="background:rgba(34,197,94,0.25);">
+                      style="background:rgba(168,195,142,0.25);">
                       {{ strtoupper(substr($reply->reply_by_name, 0, 1)) }}
                     </div>
                     <span class="text-sm font-semibold text-white">{{ $reply->reply_by_name }}</span>
-                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" style="background:rgba(34,197,94,0.15);color:#4ade80;">Staff</span>
+                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" style="background:rgba(168,195,142,0.15);color:#A8C38E;">Staff</span>
                   </div>
                   <span class="text-[11px]" style="color:rgba(255,255,255,0.35);">{{ $reply->created_at->format('d M Y, H:i') }}</span>
                 </div>
@@ -131,7 +131,7 @@
           <div class="mt-3 flex justify-end">
             <button type="submit"
               class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5"
-              style="background:#16a34a;">
+              style="background:#30553A;">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
               </svg>

@@ -1,0 +1,467 @@
+/* ==========================================================================
+   Gundaling Farmstead — "Natural Frost" theme
+   --------------------------------------------------------------------------
+   One place for the look of the whole dashboard: tokens, glass surfaces,
+   the app shell (sidebar / header / footer), tables, forms and motion.
+
+   How it is wired
+   - Pages style themselves with the legacy tokens (--text-primary,
+     --card-border, --content-bg, --sidebar-bg …) and the .gfs-card class,
+     plus Tailwind palette classes (green-600, gray-100 …). Those tokens are
+     defined here, and the Tailwind palette is re-tuned in app.css (@theme),
+     so existing and future pages follow the theme without per-page edits.
+   - Element defaults live in @layer base and components in @layer
+     components, so a Tailwind utility written on a page always wins.
+   - Shell rules are scoped to body.gfs-app (layouts/app.blade.php), so the
+     login, error and print pages are not affected by them.
+   ========================================================================== */
+
+:root {
+  /* ── Brand palette ──────────────────────────────────────────────────── */
+  --gfs-primary:        #30553A;   /* forest green   */
+  --gfs-primary-hover:  #527C42;   /* secondary green */
+  --gfs-secondary:      #A8C38E;   /* sage           */
+  --gfs-olive:          #789369;
+  --gfs-cream:          #FFFDF7;
+  --gfs-background:     #EFF1E8;
+  --gfs-earth:          #795B3C;
+  --gfs-beige:          #BBA57D;
+  --gfs-text:           #27352A;
+  --gfs-text-muted:     #606B5C;
+  --gfs-border:         #DCE0D5;
+
+  --gfs-success:        #386B43;
+  --gfs-warning:        #B88632;
+  --gfs-danger:         #A64B36;
+  --gfs-info:           #427B91;
+
+  /* ── Glass surfaces (≈70% of the reference intensity) ───────────────── */
+  --gfs-glass-surface:  rgba(255, 253, 247, 0.80);  /* dashboard cards        */
+  --gfs-glass-dense:    rgba(255, 253, 247, 0.96);  /* tables, forms          */
+  --gfs-glass-raised:   rgba(255, 255, 255, 0.92);
+  --gfs-glass-sidebar:  rgba(239, 241, 232, 0.86);
+  --gfs-glass-header:   rgba(255, 253, 247, 0.86);
+  --gfs-glass-footer:   rgba(255, 253, 247, 0.72);
+  --gfs-glass-border:   rgba(48, 85, 58, 0.13);
+  --gfs-glass-border-strong: rgba(48, 85, 58, 0.22);
+  --gfs-glass-highlight: rgba(255, 255, 255, 0.65);
+  --gfs-scrim:          rgba(25, 34, 25, 0.42);
+
+  --gfs-blur-sm: 4px;
+  --gfs-blur-md: 8px;
+  --gfs-blur-shell: 10px;
+  --gfs-blur-lg: 12px;
+
+  --gfs-shadow-sm: 0 1px 2px rgba(39, 53, 42, 0.04), 0 2px 8px rgba(39, 53, 42, 0.05);
+  --gfs-shadow-md: 0 1px 2px rgba(39, 53, 42, 0.04), 0 8px 24px rgba(39, 53, 42, 0.07);
+  --gfs-shadow-lg: 0 2px 4px rgba(39, 53, 42, 0.05), 0 14px 32px rgba(39, 53, 42, 0.11);
+  --gfs-shadow-primary: 0 1px 2px rgba(48, 85, 58, 0.18), 0 6px 16px rgba(48, 85, 58, 0.16);
+
+  --gfs-radius-sm: 8px;
+  --gfs-radius-md: 12px;
+  --gfs-radius-lg: 18px;
+
+  --gfs-ease:      cubic-bezier(0.22, 1, 0.36, 1);   /* entrances (Tailwind: ease-gfs) */
+  --gfs-ease-in:   cubic-bezier(0.4, 0, 1, 1);       /* exits     */
+  --gfs-transition-fast:   180ms;   /* button hover, input focus */
+  --gfs-transition-normal: 250ms;   /* card hover                */
+  --gfs-transition-slow:   400ms;
+
+  /* Motion timings. Markup uses the matching Tailwind classes
+     (duration-200 / duration-300 + ease-gfs on x-transition). */
+  --gfs-dur-button:   180ms;
+  --gfs-dur-input:    180ms;
+  --gfs-dur-card:     250ms;
+  --gfs-dur-dropdown: 200ms;
+  --gfs-dur-sidebar:  300ms;
+  --gfs-dur-modal-in: 300ms;
+  --gfs-dur-modal-out: 200ms;
+  --gfs-dur-page:     400ms;
+  --gfs-dur-stagger:  50ms;
+  --gfs-dur-logo:     500ms;
+
+  /* ── Legacy tokens used throughout the page templates ───────────────── */
+  --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif;
+
+  /* --sidebar-bg doubles as the dark "highlight" surface of primary KPI
+     cards and tooltips on many pages, so it is the solid forest green. */
+  --sidebar-bg:          #30553A;
+  --sidebar-border:      rgba(48, 85, 58, 0.12);
+  --sidebar-text:        #606B5C;
+  --sidebar-text-hover:  #27352A;
+  --sidebar-active-bg:   #30553A;
+  --sidebar-active-text: #FFFFFF;
+  --sidebar-pill:        #A8C38E;
+
+  --content-bg:   #EEF1E7;   /* inset strips: table heads, totals — opaque (used under sticky headers) */
+  --card-bg:      #FFFDF7;   /* solid panels: modals, dropdowns */
+  --card-border:  rgba(48, 85, 58, 0.12);
+  --card-shadow:  var(--gfs-shadow-md);
+
+  --header-bg:     var(--gfs-glass-header);
+  --header-blur:   var(--gfs-blur-shell);
+  --header-border: var(--gfs-glass-border);
+
+  --text-primary:   #27352A;
+  --text-secondary: #606B5C;
+  --text-muted:     #7F8A7A;
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+@layer base {
+  ::selection { background: rgba(168, 195, 142, 0.45); color: var(--gfs-text); }
+
+  :focus-visible {
+    outline: 2px solid var(--gfs-primary-hover);
+    outline-offset: 2px;
+  }
+
+  /* App background: warm cream with soft sage / beige light, no photo behind data. */
+  body.gfs-app {
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+    background-color: var(--gfs-background);
+    background-image:
+      radial-gradient(56rem 38rem at -8% -10%, rgba(168, 195, 142, 0.42), transparent 62%),
+      radial-gradient(48rem 34rem at 108% -6%, rgba(187, 165, 125, 0.24), transparent 60%),
+      radial-gradient(52rem 40rem at 104% 108%, rgba(120, 147, 105, 0.22), transparent 62%),
+      radial-gradient(44rem 32rem at 18% 112%, rgba(255, 253, 247, 0.95), transparent 64%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Numbers line up in every table. */
+  :where(.gfs-app .main-content) table { font-variant-numeric: tabular-nums; }
+  :where(.gfs-app .main-content) thead { background-color: rgba(168, 195, 142, 0.10); }
+  :where(.gfs-app .main-content) tbody tr { transition: background-color var(--gfs-transition-fast) ease; }
+  :where(.gfs-app .main-content) tbody tr:hover { background-color: rgba(168, 195, 142, 0.10); }
+  :where(.gfs-app .main-content) tfoot { background-color: rgba(168, 195, 142, 0.14); }
+
+  /* divide-y / divide-x without a colour class would draw in currentColor
+     (Tailwind v4 default), i.e. a dark rule between rows: use the card border. */
+  :where(.gfs-app .main-content :is(.divide-y, .divide-x)) > :not(:last-child) { border-color: var(--card-border); }
+
+  /* Inputs: nearly opaque, clear focus. */
+  :where(.gfs-app) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) {
+    transition: border-color var(--gfs-transition-fast) ease, box-shadow var(--gfs-transition-fast) ease, background-color var(--gfs-transition-fast) ease;
+  }
+  :where(.gfs-app) :is(input, select, textarea)::placeholder { color: #8b9586; }
+  :where(.gfs-app) :is(input[type=checkbox], input[type=radio]) { accent-color: var(--gfs-primary); }
+
+  ::-webkit-scrollbar       { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(48, 85, 58, 0.20); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(48, 85, 58, 0.34); }
+}
+
+/* ==========================================================================
+   Components
+   ========================================================================== */
+@layer components {
+
+  /* ── Glass card ─────────────────────────────────────────────────────── */
+  .gfs-card {
+    background: var(--gfs-glass-surface);
+    border: 1px solid var(--gfs-glass-border);
+    border-radius: var(--gfs-radius-lg);
+    box-shadow: inset 0 1px 0 var(--gfs-glass-highlight), var(--gfs-shadow-md);
+    transition:
+      transform var(--gfs-transition-normal) var(--gfs-ease),
+      box-shadow var(--gfs-transition-normal) var(--gfs-ease),
+      border-color var(--gfs-transition-normal) ease;
+  }
+  /* Dense content (tables, forms, item lists) gets a stronger, unblurred surface. */
+  .gfs-card:has(table, form, textarea, select) { background: var(--gfs-glass-dense); }
+  /* Small cards lift on hover; big data / interactive cards stay still. */
+  .gfs-card:not(:has(table, form, canvas, details, input, select, textarea, [x-data])):hover {
+    transform: translateY(-2px);
+    border-color: var(--gfs-glass-border-strong);
+    box-shadow: inset 0 1px 0 var(--gfs-glass-highlight), var(--gfs-shadow-lg);
+  }
+
+  /* Reusable glass surfaces for new work. */
+  .gfs-glass {
+    background: var(--gfs-glass-surface);
+    border: 1px solid var(--gfs-glass-border);
+    border-radius: var(--gfs-radius-lg);
+    box-shadow: inset 0 1px 0 var(--gfs-glass-highlight), var(--gfs-shadow-md);
+  }
+  .gfs-glass-dense {
+    background: var(--gfs-glass-dense);
+    border: 1px solid var(--gfs-glass-border);
+    border-radius: var(--gfs-radius-lg);
+    box-shadow: var(--gfs-shadow-sm);
+  }
+
+  /* ── App shell ──────────────────────────────────────────────────────── */
+  .gfs-app .sidebar {
+    background: var(--gfs-glass-sidebar);
+    border-right: 1px solid var(--gfs-glass-border);
+    box-shadow: 1px 0 0 rgba(255, 255, 255, 0.5), 8px 0 24px rgba(39, 53, 42, 0.04);
+    transition: width var(--gfs-dur-sidebar) var(--gfs-ease);
+    will-change: width;
+  }
+  .gfs-app .app-header {
+    position: relative;
+    z-index: 30;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--header-border);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.5), 0 4px 16px rgba(39, 53, 42, 0.04);
+  }
+  .gfs-app .app-footer {
+    background: var(--gfs-glass-footer);
+    border-top: 1px solid var(--gfs-glass-border);
+  }
+  .gfs-app .main-content { background: transparent; }
+
+  /* Sidebar navigation */
+  .gfs-nav-link {
+    color: var(--sidebar-text);
+    transition:
+      background-color 200ms ease,
+      color 200ms ease,
+      box-shadow 250ms var(--gfs-ease),
+      transform 200ms var(--gfs-ease);
+  }
+  .gfs-nav-link:hover { background-color: rgba(168, 195, 142, 0.26); color: var(--sidebar-text-hover); }
+  .gfs-nav-link:hover > svg { transform: translateX(1px); }
+  .gfs-nav-link.is-active {
+    background-color: var(--sidebar-active-bg);
+    color: var(--sidebar-active-text);
+    box-shadow: var(--gfs-shadow-primary);
+  }
+  .gfs-nav-link.is-active:hover { background-color: #2b4c34; color: var(--sidebar-active-text); }
+  /* Active item settles in on page load; its pill grows in (and, from
+     resources/js/theme.js, glides over from the previously active item). */
+  .gfs-nav-link.is-active { animation: gfs-nav-active-in 360ms var(--gfs-ease) backwards; }
+  .gfs-nav-link.is-active .gfs-nav-pill { animation: gfs-pill-in 420ms var(--gfs-ease) 120ms backwards; }
+  .gfs-nav-link:active { transform: scale(0.98); transition-duration: 80ms; }
+  .gfs-nav-group.is-open { color: var(--sidebar-text-hover); }
+  .gfs-nav-count { background: rgba(168, 195, 142, 0.28); color: var(--gfs-primary); }
+
+  /* Tooltips beside the collapsed sidebar */
+  .gfs-tooltip {
+    background: var(--gfs-primary);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--gfs-shadow-lg);
+  }
+
+  /* ── Buttons (existing Tailwind classes, refined) ───────────────────── */
+  .gfs-app :is(a, button)[class*="bg-green-600"] { box-shadow: var(--gfs-shadow-primary); }
+  .gfs-app :is(a, button)[class*="bg-green-600"]:not(:disabled):hover { transform: translateY(-1px); }
+  /* Press feedback */
+  .gfs-app :is(a, button)[class*="bg-green-600"]:not(:disabled):active,
+  .gfs-app :is(a, button).bg-white[class*="border"]:not(:disabled):active {
+    transform: translateY(0) scale(0.98);
+    transition-duration: 80ms;
+  }
+  .gfs-app :is(a, button)[class*="bg-green-600"],
+  .gfs-app :is(a, button).bg-white[class*="border"] {
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      box-shadow 200ms var(--gfs-ease),
+      transform var(--gfs-dur-button) var(--gfs-ease),
+      scale 120ms ease;
+  }
+
+  /* ── Modal scrims (inline rgba(0,0,0,.5) or bg-black/40 on the pages) ── */
+  .gfs-app .fixed.inset-0[style*="rgba(0,0,0,0.5)"],
+  .gfs-app .fixed.inset-0.bg-black\/40,
+  .gfs-scrim {
+    background-color: var(--gfs-scrim) !important;
+    -webkit-backdrop-filter: blur(var(--gfs-blur-lg));
+    backdrop-filter: blur(var(--gfs-blur-lg));
+  }
+
+  /* ── Loading overlay ────────────────────────────────────────────────── */
+  .loading-overlay {
+    background: rgba(25, 34, 25, 0.55);
+    -webkit-backdrop-filter: blur(var(--gfs-blur-lg));
+    backdrop-filter: blur(var(--gfs-blur-lg));
+  }
+  .loading-card {
+    background: rgba(255, 253, 247, 0.12);
+    border: 1px solid rgba(255, 253, 247, 0.20);
+    border-radius: 22px;
+    padding: 2rem 2.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    box-shadow: 0 12px 36px rgba(15, 29, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    animation: gfs-pop-in 300ms var(--gfs-ease) both;
+  }
+  .loading-logo { height: 100px; width: auto; opacity: 0.95; animation: gfs-breathe 2.4s ease-in-out infinite; }
+  .loading-dots { display: flex; align-items: center; gap: 6px; }
+  .loading-dots span {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #A8C38E;
+    animation: gfs-dot 1.2s ease-in-out infinite;
+  }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  /* Skeleton shimmer, for loading placeholders. */
+  .gfs-skeleton {
+    border-radius: var(--gfs-radius-sm);
+    background: linear-gradient(90deg, rgba(168, 195, 142, 0.16) 0%, rgba(255, 253, 247, 0.7) 50%, rgba(168, 195, 142, 0.16) 100%);
+    background-size: 200% 100%;
+    animation: gfs-shimmer 1.4s ease-in-out infinite;
+  }
+
+  /* Long report lists (one card per bill …): skip layout and paint of cards
+     that are off screen. The placeholder height keeps the scrollbar steady
+     and is replaced by the real height once a card has been rendered. */
+  .gfs-defer { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+
+  /* Chart placeholders: a chart area shimmers until its chart is drawn
+     (the dashboard adds .gfs-chart-ready to the canvas wrapper). */
+  .main-content .relative:has(> canvas:only-child):not(.gfs-chart-ready) {
+    border-radius: var(--gfs-radius-md);
+    background: linear-gradient(90deg, rgba(168, 195, 142, 0.10) 0%, rgba(168, 195, 142, 0.22) 50%, rgba(168, 195, 142, 0.10) 100%);
+    background-size: 200% 100%;
+    animation: gfs-shimmer 1.4s ease-in-out infinite;
+  }
+
+  /* ── Motion ─────────────────────────────────────────────────────────── */
+  /* Page entrance on the content area only. backwards fill: nothing is left
+     on the element afterwards, so fixed-position children are unaffected. */
+  .page-animate { animation: gfs-page-enter var(--gfs-dur-page) var(--gfs-ease) backwards; }
+
+  /* Card stagger, added by resources/js/theme.js on first paint only. */
+  .gfs-enter {
+    animation: gfs-card-enter 480ms var(--gfs-ease) backwards;
+    animation-delay: calc(var(--gfs-i, 0) * var(--gfs-dur-stagger) + 80ms);
+  }
+}
+
+/* ── KPI tiles ────────────────────────────────────────────────────────────
+   The pages share one tile shape: a flex card with an icon box followed by a
+   label/value block. In 4-6 column rows the tiles get narrower than the icon
+   plus a long number ("25.432.500"), so each tile is a size container and
+   drops its icon, then steps the value down, as it narrows. In the utilities
+   layer because the icon's `flex` and the value's `text-lg` are utilities. */
+@layer utilities {
+  .main-content .gfs-card.flex.items-center:has(> .shrink-0:first-child + div:last-child) {
+    container-type: inline-size;
+  }
+  .main-content .gfs-card.flex.items-center > .shrink-0:first-child + div:last-child {
+    min-width: 0;
+  }
+  /* Card header rows (label … icon): keep a gap so a long label never runs
+     into the icon. Zero specificity, so a gap utility on the row wins. */
+  :where(.main-content .gfs-card > .flex.items-center.justify-between) { column-gap: 0.5rem; }
+
+  @container (max-width: 13rem) {
+    .main-content .gfs-card > .shrink-0:first-child:has(+ div:last-child) { display: none; }
+  }
+  @container (max-width: 9.5rem) {
+    .main-content .gfs-card > .shrink-0:first-child + div:last-child p.font-bold { font-size: 1rem; }
+  }
+}
+
+/* Frosted backdrops: only where it is cheap and safe. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  /* The sidebar stays unblurred on purpose: a backdrop-filter would become the
+     containing block of its position:fixed tooltips. Nothing scrolls behind it,
+     so its translucent surface over the app background looks the same. */
+  .gfs-app .app-header {
+    -webkit-backdrop-filter: blur(var(--gfs-blur-shell)) saturate(1.08);
+    backdrop-filter: blur(var(--gfs-blur-shell)) saturate(1.08);
+  }
+  @media (min-width: 768px) {
+    /* Top-level cards only — never stacked glass inside glass, never on dense tables. */
+    .gfs-card:not(:has(table, form, textarea, select)) {
+      -webkit-backdrop-filter: blur(var(--gfs-blur-md)) saturate(1.06);
+      backdrop-filter: blur(var(--gfs-blur-md)) saturate(1.06);
+    }
+    .gfs-card .gfs-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
+
+/* No backdrop-filter support: solid surfaces. */
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  :root {
+    --gfs-glass-surface: #FFFDF7;
+    --gfs-glass-sidebar: #EFF1E8;
+    --gfs-glass-header:  #FFFDF7;
+    --header-bg:         #FFFDF7;
+  }
+}
+
+/* Reduced transparency: solid surfaces, no blur. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --gfs-glass-surface: #FFFDF7;
+    --gfs-glass-dense:   #FFFDF7;
+    --gfs-glass-sidebar: #EFF1E8;
+    --gfs-glass-header:  #FFFDF7;
+    --gfs-glass-footer:  #FFFDF7;
+    --header-bg:         #FFFDF7;
+  }
+  .gfs-app .sidebar, .gfs-app .app-header, .gfs-card, .loading-overlay, .gfs-scrim,
+  .gfs-app .fixed.inset-0[style*="rgba(0,0,0,0.5)"], .gfs-app .fixed.inset-0.bg-black\/40 {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Reduced motion: keep state changes, drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .gfs-card:hover, .gfs-app :is(a, button):hover { transform: none !important; }
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+@keyframes gfs-page-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes gfs-nav-active-in {
+  from { background-color: rgba(168, 195, 142, 0.26); color: var(--sidebar-text-hover); box-shadow: none; }
+}
+@keyframes gfs-pill-in {
+  from { transform: scaleY(0); opacity: 0; }
+  to   { transform: scaleY(1); opacity: 1; }
+}
+@keyframes gfs-modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes gfs-card-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes gfs-pop-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes gfs-breathe {
+  0%, 100% { transform: scale(1);    opacity: 0.92; }
+  50%      { transform: scale(1.03); opacity: 1; }
+}
+@keyframes gfs-dot {
+  0%, 80%, 100% { transform: scale(0.7); opacity: 0.45; }
+  40%           { transform: scale(1.1); opacity: 1; }
+}
+@keyframes gfs-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}

@@ -9,8 +9,8 @@
     {{-- Header --}}
     <div class="px-8 py-6" style="border-bottom:1px solid rgba(255,255,255,0.08);">
       <div class="flex items-center gap-3 mb-1">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.15);">
-          <svg class="h-5 w-5" style="color:#4ade80;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.15);">
+          <svg class="h-5 w-5" style="color:#A8C38E;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
           </svg>
         </div>
@@ -21,7 +21,7 @@
 
     {{-- Flash --}}
     @if(session('success'))
-      <div class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(34,197,94,0.15);border:1px solid rgba(34,197,94,0.3);color:#4ade80;">
+      <div class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(168,195,142,0.15);border:1px solid rgba(168,195,142,0.3);color:#A8C38E;">
         {{ session('success') }}
       </div>
     @endif
@@ -37,12 +37,12 @@
           style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
         <button type="submit"
           class="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
-          style="background:#16a34a;" onmouseover="this.style.background='#15803d'" onmouseout="this.style.background='#16a34a'">
+          style="background:#30553A;" onmouseover="this.style.background='#284A31'" onmouseout="this.style.background='#30553A'">
           Look Up
         </button>
       </div>
       @error('ticket_number')
-        <p class="mt-2 text-xs" style="color:#fca5a5;">{{ $message }}</p>
+        <p class="mt-2 text-xs" style="color:#EDC2B6;">{{ $message }}</p>
       @enderror
     </form>
 
@@ -51,9 +51,9 @@
       @if($ticket)
         @php
           $statusColors = [
-            'open'        => ['bg' => 'rgba(59,130,246,0.15)', 'border' => 'rgba(59,130,246,0.3)', 'text' => '#93c5fd', 'dot' => '#3b82f6'],
-            'in_progress' => ['bg' => 'rgba(245,158,11,0.15)', 'border' => 'rgba(245,158,11,0.3)', 'text' => '#fcd34d', 'dot' => '#f59e0b'],
-            'resolved'    => ['bg' => 'rgba(34,197,94,0.15)',  'border' => 'rgba(34,197,94,0.3)',  'text' => '#4ade80', 'dot' => '#22c55e'],
+            'open'        => ['bg' => 'rgba(59,130,246,0.15)', 'border' => 'rgba(59,130,246,0.3)', 'text' => '#93c5fd', 'dot' => '#5089A0'],
+            'in_progress' => ['bg' => 'rgba(245,158,11,0.15)', 'border' => 'rgba(245,158,11,0.3)', 'text' => '#fcd34d', 'dot' => '#C4953E'],
+            'resolved'    => ['bg' => 'rgba(168,195,142,0.15)',  'border' => 'rgba(168,195,142,0.3)',  'text' => '#A8C38E', 'dot' => '#527C42'],
             'closed'      => ['bg' => 'rgba(107,114,128,0.15)','border' => 'rgba(107,114,128,0.3)','text' => '#d1d5db', 'dot' => '#6b7280'],
           ];
           $sc = $statusColors[$ticket->status] ?? $statusColors['closed'];
@@ -101,8 +101,8 @@
       @else
         {{-- Not found --}}
         <div class="px-8 pb-8 slide-up-2">
-          <div class="rounded-xl px-4 py-4 text-center" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);">
-            <p class="text-sm font-semibold" style="color:#fca5a5;">Ticket not found</p>
+          <div class="rounded-xl px-4 py-4 text-center" style="background:rgba(184,90,67,0.1);border:1px solid rgba(184,90,67,0.25);">
+            <p class="text-sm font-semibold" style="color:#EDC2B6;">Ticket not found</p>
             <p class="mt-1 text-xs" style="color:rgba(255,255,255,0.4);">No ticket found for <span class="font-mono">{{ $number }}</span>. Please check the number and try again.</p>
           </div>
         </div>
@@ -116,8 +116,8 @@
           onmouseover="this.style.color='rgba(255,255,255,0.65)'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">
           &larr; Back to login
         </a>
-        <a href="{{ route('tickets.create') }}" class="text-xs transition" style="color:rgba(34,197,94,0.7);"
-          onmouseover="this.style.color='#4ade80'" onmouseout="this.style.color='rgba(34,197,94,0.7)'">
+        <a href="{{ route('tickets.create') }}" class="text-xs transition" style="color:rgba(168,195,142,0.7);"
+          onmouseover="this.style.color='#A8C38E'" onmouseout="this.style.color='rgba(168,195,142,0.7)'">
           Submit new ticket &rarr;
         </a>
       </div>

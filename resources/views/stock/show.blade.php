@@ -70,7 +70,7 @@
       <div class="mt-5 flex flex-wrap gap-2 border-t pt-4" style="border-color:var(--card-border);">
         <button type="button" @click="openApprove()"
           class="rounded-xl px-4 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 active:scale-95"
-          style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+          style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
           Approve
         </button>
         <button type="button" @click="openReject()"
@@ -131,12 +131,17 @@
 
   {{-- Approve modal --}}
   <template x-teleport="body">
-    <div x-show="showApproveModal" x-cloak>
+    <div x-show="showApproveModal" x-cloak
+         x-transition:enter="transition ease-gfs duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
       <div class="fixed inset-0 z-40" style="background:rgba(0,0,0,0.5)" @click="closeApprove()"></div>
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="closeApprove()">
         <div class="w-full max-w-md rounded-2xl p-6" style="background:var(--card-bg); box-shadow:0 25px 60px rgba(0,0,0,0.3)"
-             @click.stop x-transition:enter="transition duration-200"
-             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+             @click.stop x-show="showApproveModal"
+             x-transition:enter="transition ease-gfs duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2 scale-[0.98]" x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-[0.98]">
           <h3 class="mb-3 text-base font-bold" style="color:var(--text-primary)">Approve Stock Count #{{ $count->id }}?</h3>
           <p class="mb-5 text-sm" style="color:var(--text-secondary)">This action cannot be undone.</p>
           <form action="{{ route('stock.counts.approve', $count->id) }}" method="POST" class="flex justify-end gap-3">
@@ -146,7 +151,7 @@
               style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)">Cancel</button>
             <button type="submit"
               class="rounded-xl px-5 py-2 text-sm font-semibold text-white"
-              style="background:linear-gradient(135deg,#22c55e,#16a34a)">Approve</button>
+              style="background:linear-gradient(135deg,#527C42,#30553A)">Approve</button>
           </form>
         </div>
       </div>
@@ -155,12 +160,17 @@
 
   {{-- Reject modal --}}
   <template x-teleport="body">
-    <div x-show="showRejectModal" x-cloak>
+    <div x-show="showRejectModal" x-cloak
+         x-transition:enter="transition ease-gfs duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
       <div class="fixed inset-0 z-40" style="background:rgba(0,0,0,0.5)" @click="closeReject()"></div>
       <div class="fixed inset-0 z-50 flex items-center justify-center p-4" @click.self="closeReject()">
         <div class="w-full max-w-md rounded-2xl p-6" style="background:var(--card-bg); box-shadow:0 25px 60px rgba(0,0,0,0.3)"
-             @click.stop x-transition:enter="transition duration-200"
-             x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100">
+             @click.stop x-show="showRejectModal"
+             x-transition:enter="transition ease-gfs duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2 scale-[0.98]" x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-[0.98]">
           <h3 class="mb-3 text-base font-bold" style="color:var(--text-primary)">Reject Stock Count #{{ $count->id }}</h3>
           <form action="{{ route('stock.counts.reject', $count->id) }}" method="POST" class="space-y-4">
             @csrf

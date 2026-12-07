@@ -25,7 +25,7 @@
 
       {{-- Brand header --}}
       <div class="flex flex-col items-center gap-3 px-6 py-8 text-center"
-        style="background: linear-gradient(135deg, #0f1117 0%, #1a1f2e 100%)">
+        style="background: linear-gradient(135deg, #1F3326 0%, #30553A 100%)">
         <img src="{{ asset('images/brand/62.png') }}" alt="Gundaling Farmstead"
           class="h-14 w-auto" style="filter:brightness(0) invert(1); opacity:0.95">
         <div>
@@ -33,7 +33,7 @@
           <p class="mt-0.5 text-sm" style="color:rgba(255,255,255,0.50)">Official Sales Receipt</p>
         </div>
         <span class="mt-1 rounded-full px-3 py-1 text-xs font-semibold"
-          style="background:rgba(34,197,94,0.2); color:#4ade80">
+          style="background:rgba(168,195,142,0.2); color:#A8C38E">
           Invoice #{{ $invoice_id }}
         </span>
       </div>
@@ -190,7 +190,7 @@
 
             <div class="flex items-center justify-between rounded-b-xl px-4 py-3
               {{ $diff == 0 ? 'bg-green-50' : 'bg-red-50' }}"
-              style="border-top:1px solid {{ $diff == 0 ? '#dcfce7' : '#fee2e2' }}">
+              style="border-top:1px solid {{ $diff == 0 ? '#E5EEDB' : '#fee2e2' }}">
               <span class="text-sm font-semibold {{ $diff == 0 ? 'text-green-700' : 'text-red-700' }}">
                 {{ $diff == 0 ? '✓ Balanced' : 'Difference' }}
               </span>

@@ -42,7 +42,7 @@
   {{-- Filter panel --}}
   <div
     x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -136,9 +136,9 @@
   </div>
 
   {{-- KPI Cards --}}
-  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
 
-    <div class="gfs-card p-5 lg:col-span-2">
+    <div class="gfs-card p-5 sm:col-span-2">
       <div class="flex items-center justify-between">
         <span class="text-xs font-medium" style="color:var(--text-muted)">Gross Sales</span>
         <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-green-50 text-green-600">
@@ -254,27 +254,27 @@
           $totalCount = is_object($rows) && method_exists($rows, 'total') ? $rows->total() : null;
         @endphp
         <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
-          Showing {{ $rowCount }} rows@if($totalCount) of {{ number_format($totalCount, 0, ',', '.') }} total@endif
+          Showing {{ $rowCount }} rows @if($totalCount) of {{ number_format($totalCount, 0, ',', '.') }} total @endif
         </p>
       </div>
     </div>
 
     <div class="overflow-x-auto">
-      <table class="w-full table-fixed" style="min-width:860px">
+      <table class="w-full table-fixed" style="min-width:664px">
         <thead>
-          <tr class="text-left text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted); background:var(--content-bg); border-bottom:1px solid var(--card-border)">
-            <th class="w-[130px] px-4 py-3">Created</th>
-            <th class="w-[130px] px-4 py-3 hidden md:table-cell">Closed</th>
-            <th class="w-[90px] px-4 py-3">Invoice</th>
-            <th class="w-[120px] px-4 py-3">Table</th>
-            <th class="w-[110px] px-4 py-3 hidden lg:table-cell">Cashier</th>
-            <th class="w-[140px] px-4 py-3">Payment</th>
-            <th class="w-[110px] px-4 py-3 text-right hidden xl:table-cell">Gross</th>
-            <th class="w-[90px] px-4 py-3 text-right hidden xl:table-cell">Disc</th>
-            <th class="w-[90px] px-4 py-3 text-right hidden xl:table-cell">Svc</th>
-            <th class="w-[90px] px-4 py-3 text-right hidden xl:table-cell">Tax</th>
-            <th class="w-[120px] px-4 py-3 text-right">Total</th>
-            <th class="w-[80px] px-4 py-3 text-right">Receipt</th>
+          <tr class="whitespace-nowrap text-left text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted); background:var(--content-bg); border-bottom:1px solid var(--card-border)">
+            <th class="w-[132px] py-3 pl-4 pr-3">Created</th>
+            <th class="w-[128px] px-3 py-3 hidden xl:table-cell">Closed</th>
+            <th class="w-[76px] px-3 py-3">Invoice</th>
+            <th class="w-[108px] px-3 py-3">Table</th>
+            <th class="w-[96px] px-3 py-3 hidden xl:table-cell">Cashier</th>
+            <th class="w-[124px] px-3 py-3">Payment</th>
+            <th class="w-[100px] px-3 py-3 text-right hidden min-[1600px]:table-cell">Gross</th>
+            <th class="w-[84px] px-3 py-3 text-right hidden min-[1600px]:table-cell">Disc</th>
+            <th class="w-[84px] px-3 py-3 text-right hidden min-[1600px]:table-cell">Svc</th>
+            <th class="w-[84px] px-3 py-3 text-right hidden min-[1600px]:table-cell">Tax</th>
+            <th class="w-[128px] px-3 py-3 text-right">Total</th>
+            <th class="w-[96px] py-3 pl-3 pr-4 text-right">Receipt</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-100">
@@ -286,13 +286,13 @@
               $badgeCss = $paymentColors[$bucket] ?? 'bg-gray-100 text-gray-600';
             @endphp
             <tr class="text-sm hover:bg-gray-50/60 transition-colors" style="color:var(--text-primary)">
-              <td class="px-4 py-3 whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ $created }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-xs hidden md:table-cell" style="color:var(--text-secondary)">{{ $closed }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-xs font-semibold" style="color:var(--text-primary)">{{ $r->invoice_id }}</td>
-              <td class="px-4 py-3 whitespace-nowrap truncate text-sm">{{ $r->tableName ?: '-' }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-sm hidden lg:table-cell" style="color:var(--text-secondary)">{{ $r->cashier ?: '-' }}</td>
-              <td class="px-4 py-3 whitespace-nowrap">
-                <div class="flex flex-col gap-0.5">
+              <td class="py-3 pl-4 pr-3 whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ $created }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-xs hidden xl:table-cell" style="color:var(--text-secondary)">{{ $closed }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-xs font-semibold" style="color:var(--text-primary)">{{ $r->invoice_id }}</td>
+              <td class="px-3 py-3 whitespace-nowrap truncate text-sm">{{ $r->tableName ?: '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap truncate text-sm hidden xl:table-cell" style="color:var(--text-secondary)">{{ $r->cashier ?: '-' }}</td>
+              <td class="px-3 py-3 whitespace-nowrap">
+                <div class="flex min-w-0 flex-col gap-0.5">
                   <span class="inline-flex w-fit items-center rounded-full px-2 py-0.5 text-xs font-medium {{ $badgeCss }}">
                     {{ $r->paymentBucket ?? '-' }}
                   </span>
@@ -301,12 +301,12 @@
                   @endif
                 </div>
               </td>
-              <td class="px-4 py-3 whitespace-nowrap text-right text-sm hidden xl:table-cell">{{ number_format((int)round($r->subtotal ?? 0), 0, ',', '.') }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-right text-sm hidden xl:table-cell text-red-500">{{ number_format((int)round($r->discountAmount ?? 0), 0, ',', '.') }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-right text-sm hidden xl:table-cell">{{ number_format((int)round($r->serviceChargeAmount ?? 0), 0, ',', '.') }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-right text-sm hidden xl:table-cell">{{ number_format((int)round($r->tax1Amount ?? 0), 0, ',', '.') }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-right font-semibold text-sm">Rp {{ number_format((int)round($r->total ?? 0), 0, ',', '.') }}</td>
-              <td class="px-4 py-3 whitespace-nowrap text-right">
+              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->subtotal ?? 0), 0, ',', '.') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell text-red-500">{{ number_format((int)round($r->discountAmount ?? 0), 0, ',', '.') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->serviceChargeAmount ?? 0), 0, ',', '.') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->tax1Amount ?? 0), 0, ',', '.') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-right font-semibold text-sm">Rp {{ number_format((int)round($r->total ?? 0), 0, ',', '.') }}</td>
+              <td class="py-3 pl-3 pr-4 whitespace-nowrap text-right">
                 @if(!empty($r->invoice_id))
                   <button type="button"
                     class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition hover:bg-gray-50 hover:border-gray-300"
@@ -344,10 +344,10 @@
     x-show="receiptOpen" x-cloak
     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
     style="background:rgba(15,17,23,0.72); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);"
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-300"
     x-transition:enter-start="opacity-0"
     x-transition:enter-end="opacity-100"
-    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave="transition ease-in duration-200"
     x-transition:leave-start="opacity-100"
     x-transition:leave-end="opacity-0"
     @keydown.escape.window="closeReceipt()"
@@ -358,10 +358,10 @@
       x-show="receiptOpen"
       class="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white"
       style="max-height:92vh; box-shadow:0 24px 80px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.2);"
-      x-transition:enter="transition ease-out duration-[250ms]"
+      x-transition:enter="transition ease-gfs duration-300"
       x-transition:enter-start="opacity-0 translate-y-6 scale-[0.98]"
       x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave="transition ease-in duration-200"
       x-transition:leave-start="opacity-100 translate-y-0 scale-100"
       x-transition:leave-end="opacity-0 translate-y-4"
       @click.stop
@@ -390,13 +390,19 @@
       <div class="min-h-0 flex-1 overflow-y-auto">
 
         <template x-if="loadingReceipt">
-          <div class="flex flex-col items-center justify-center gap-3 py-16">
-            <div class="flex gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-green-500" style="animation:dot-pulse 1.2s ease-in-out infinite"></span>
-              <span class="h-2 w-2 rounded-full bg-green-500" style="animation:dot-pulse 1.2s ease-in-out 0.2s infinite"></span>
-              <span class="h-2 w-2 rounded-full bg-green-500" style="animation:dot-pulse 1.2s ease-in-out 0.4s infinite"></span>
-            </div>
+<div class="space-y-4 py-2" role="status" aria-live="polite">
             <p class="text-sm" style="color:var(--text-muted)">Loading receipt…</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="gfs-skeleton h-14"></div>
+              <div class="gfs-skeleton h-14"></div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="gfs-skeleton h-4 w-3/4"></div>
+              <div class="gfs-skeleton h-4 w-full"></div>
+              <div class="gfs-skeleton h-4 w-5/6"></div>
+              <div class="gfs-skeleton h-4 w-2/3"></div>
+            </div>
+            <div class="gfs-skeleton h-10"></div>
           </div>
         </template>
 

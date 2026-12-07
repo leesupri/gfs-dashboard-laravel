@@ -1,14 +1,14 @@
 @php
   function activityType(string $text): array {
     $t = strtoupper($text);
-    if (str_contains($t, 'LOGIN'))   return ['label' => 'Login',   'css' => 'bg-green-100 text-green-700',  'dot' => '#22c55e'];
+    if (str_contains($t, 'LOGIN'))   return ['label' => 'Login',   'css' => 'bg-green-100 text-green-700',  'dot' => '#527C42'];
     if (str_contains($t, 'LOGOUT'))  return ['label' => 'Logout',  'css' => 'bg-gray-100 text-gray-600',   'dot' => '#9ca3af'];
-    if (str_contains($t, 'VOID'))    return ['label' => 'Void',    'css' => 'bg-red-100 text-red-600',     'dot' => '#ef4444'];
-    if (str_contains($t, 'PAYMENT')) return ['label' => 'Payment', 'css' => 'bg-blue-100 text-blue-700',   'dot' => '#3b82f6'];
+    if (str_contains($t, 'VOID'))    return ['label' => 'Void',    'css' => 'bg-red-100 text-red-600',     'dot' => '#B85A43'];
+    if (str_contains($t, 'PAYMENT')) return ['label' => 'Payment', 'css' => 'bg-blue-100 text-blue-700',   'dot' => '#5089A0'];
     if (str_contains($t, 'CLOSE'))   return ['label' => 'Close',   'css' => 'bg-purple-100 text-purple-700','dot' => '#a855f7'];
     if (str_contains($t, 'OPEN'))    return ['label' => 'Open',    'css' => 'bg-sky-100 text-sky-700',     'dot' => '#0ea5e9'];
     if (str_contains($t, 'DISCOUNT') || str_contains($t, 'DISC')) return ['label' => 'Discount', 'css' => 'bg-orange-100 text-orange-700', 'dot' => '#f97316'];
-    return ['label' => 'Activity', 'css' => 'bg-amber-100 text-amber-700', 'dot' => '#f59e0b'];
+    return ['label' => 'Activity', 'css' => 'bg-amber-100 text-amber-700', 'dot' => '#C4953E'];
   }
 @endphp
 
@@ -37,7 +37,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"

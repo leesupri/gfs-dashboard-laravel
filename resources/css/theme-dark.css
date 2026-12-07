@@ -1,0 +1,182 @@
+/* ==========================================================================
+   Gundaling Farmstead — "Natural Frost", dark
+   --------------------------------------------------------------------------
+   Turned on by the `dark` class on <html>: the header toggle sets it and
+   remembers the choice in localStorage ("gfs-theme"); a small inline script
+   in layouts/app.blade.php applies it before first paint. Light is the
+   default.
+
+   How it works
+   - The theme tokens (--text-primary, --card-bg, glass surfaces …) get dark
+     values, so everything styled with them follows.
+   - The Tailwind palette is re-pointed: the neutral scales (gray, slate …)
+     are inverted, colour tints (red-50 … red-300) become dark tints of their
+     hue, and colour text shades (red-500 … red-950) become light ones. A
+     page's `bg-red-50 text-red-700` badge therefore stays a red badge.
+   - The few solid fills that carry white text (bg-green-600 buttons …) and
+     the light text used on the forest KPI cards keep their light-theme
+     colours, restored below.
+   - Everything is inside `@media screen`, so printing a page in dark mode
+     still prints light. Emails and thermal print views do not use this file.
+   ========================================================================== */
+
+@media screen {
+html.dark {
+  color-scheme: dark;
+
+  --gfs-background:     #192219;
+  --gfs-cream:          #263126;
+  --gfs-text:           #EDF1E6;
+  --gfs-text-muted:     #B9C5B6;
+  --gfs-border:         #3C4B3A;
+
+  --gfs-glass-surface:  rgba(40, 52, 40, 0.80);
+  --gfs-glass-dense:    rgba(38, 49, 38, 0.97);
+  --gfs-glass-raised:   rgba(46, 59, 46, 0.95);
+  --gfs-glass-sidebar:  rgba(27, 36, 27, 0.94);
+  --gfs-glass-header:   rgba(29, 38, 29, 0.86);
+  --gfs-glass-footer:   rgba(29, 38, 29, 0.74);
+  --gfs-glass-border:   rgba(168, 195, 142, 0.12);
+  --gfs-glass-border-strong: rgba(168, 195, 142, 0.24);
+  --gfs-glass-highlight: rgba(255, 255, 255, 0.04);
+  --gfs-scrim:          rgba(6, 10, 6, 0.62);
+
+  --gfs-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.20), 0 2px 8px rgba(0, 0, 0, 0.16);
+  --gfs-shadow-md: 0 1px 2px rgba(0, 0, 0, 0.22), 0 8px 24px rgba(0, 0, 0, 0.22);
+  --gfs-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.24), 0 14px 32px rgba(0, 0, 0, 0.32);
+  --gfs-shadow-primary: 0 1px 2px rgba(0, 0, 0, 0.30), 0 6px 16px rgba(0, 0, 0, 0.26);
+
+  /* --sidebar-bg stays forest: it is the highlight surface of KPI cards. */
+  --sidebar-border:      rgba(168, 195, 142, 0.10);
+  --sidebar-text:        #B9C5B6;
+  --sidebar-text-hover:  #EDF1E6;
+  --sidebar-active-bg:   #3B6446;
+  --sidebar-pill:        #A8C38E;
+
+  --content-bg:   #2C392C;   /* opaque, as in light: sits under sticky headers */
+  --card-bg:      #263126;
+  --card-border:  rgba(168, 195, 142, 0.13);
+
+  --text-primary:   #EDF1E6;
+  --text-secondary: #B9C5B6;
+  --text-muted:     #8E9B8B;
+
+  /* ── Tailwind palette ─────────────────────────────────────────────── */
+  --color-gray-50: #2c382c; --color-gray-100: #324032; --color-gray-200: #3c4b3a; --color-gray-300: #4b5b49; --color-gray-400: #6f7d6c; --color-gray-500: #8e9b8b; --color-gray-600: #a7b3a4; --color-gray-700: #b9c5b6; --color-gray-800: #d6ded2; --color-gray-900: #edf1e6; --color-gray-950: #f6f8f2;
+  --color-slate-50: #2c382c; --color-slate-100: #324032; --color-slate-200: #3c4b3a; --color-slate-300: #4b5b49; --color-slate-400: #6f7d6c; --color-slate-500: #8e9b8b; --color-slate-600: #a7b3a4; --color-slate-700: #b9c5b6; --color-slate-800: #d6ded2; --color-slate-900: #edf1e6; --color-slate-950: #f6f8f2;
+  --color-zinc-50: #2c382c; --color-zinc-100: #324032; --color-zinc-200: #3c4b3a; --color-zinc-300: #4b5b49; --color-zinc-400: #6f7d6c; --color-zinc-500: #8e9b8b; --color-zinc-600: #a7b3a4; --color-zinc-700: #b9c5b6; --color-zinc-800: #d6ded2; --color-zinc-900: #edf1e6; --color-zinc-950: #f6f8f2;
+  --color-neutral-50: #2c382c; --color-neutral-100: #324032; --color-neutral-200: #3c4b3a; --color-neutral-300: #4b5b49; --color-neutral-400: #6f7d6c; --color-neutral-500: #8e9b8b; --color-neutral-600: #a7b3a4; --color-neutral-700: #b9c5b6; --color-neutral-800: #d6ded2; --color-neutral-900: #edf1e6; --color-neutral-950: #f6f8f2;
+  --color-stone-50: #2c382c; --color-stone-100: #324032; --color-stone-200: #3c4b3a; --color-stone-300: #4b5b49; --color-stone-400: #6f7d6c; --color-stone-500: #8e9b8b; --color-stone-600: #a7b3a4; --color-stone-700: #b9c5b6; --color-stone-800: #d6ded2; --color-stone-900: #edf1e6; --color-stone-950: #f6f8f2;
+  /* green */ --color-green-50: color-mix(in oklab, #a8c38e 12%, #263126); --color-green-100: color-mix(in oklab, #a8c38e 20%, #263126); --color-green-200: color-mix(in oklab, #a8c38e 32%, #263126); --color-green-300: color-mix(in oklab, #a8c38e 46%, #263126); --color-green-500: #a8c38e; --color-green-600: #bdd2a7; --color-green-700: #bdd2a7; --color-green-800: #d0e0c0; --color-green-900: #d0e0c0; --color-green-950: #e5eedb;
+  /* emerald */ --color-emerald-50: color-mix(in oklab, #a8c38e 12%, #263126); --color-emerald-100: color-mix(in oklab, #a8c38e 20%, #263126); --color-emerald-200: color-mix(in oklab, #a8c38e 32%, #263126); --color-emerald-300: color-mix(in oklab, #a8c38e 46%, #263126); --color-emerald-500: #a8c38e; --color-emerald-600: #bdd2a7; --color-emerald-700: #bdd2a7; --color-emerald-800: #d0e0c0; --color-emerald-900: #d0e0c0; --color-emerald-950: #e5eedb;
+  /* red */ --color-red-50: color-mix(in oklab, #cc7660 12%, #263126); --color-red-100: color-mix(in oklab, #cc7660 20%, #263126); --color-red-200: color-mix(in oklab, #cc7660 32%, #263126); --color-red-300: color-mix(in oklab, #cc7660 46%, #263126); --color-red-500: #cc7660; --color-red-600: #e09e8c; --color-red-700: #e09e8c; --color-red-800: #edc2b6; --color-red-900: #edc2b6; --color-red-950: #f6e0d9;
+  /* amber */ --color-amber-50: color-mix(in oklab, #d4a654 12%, #263126); --color-amber-100: color-mix(in oklab, #d4a654 20%, #263126); --color-amber-200: color-mix(in oklab, #d4a654 32%, #263126); --color-amber-300: color-mix(in oklab, #d4a654 46%, #263126); --color-amber-500: #d4a654; --color-amber-600: #e4c27b; --color-amber-700: #e4c27b; --color-amber-800: #efd9a9; --color-amber-900: #efd9a9; --color-amber-950: #f7ecd3;
+  /* blue */ --color-blue-50: color-mix(in oklab, #6aa0b4 12%, #263126); --color-blue-100: color-mix(in oklab, #6aa0b4 20%, #263126); --color-blue-200: color-mix(in oklab, #6aa0b4 32%, #263126); --color-blue-300: color-mix(in oklab, #6aa0b4 46%, #263126); --color-blue-500: #6aa0b4; --color-blue-600: #97bfcd; --color-blue-700: #97bfcd; --color-blue-800: #c0d9e2; --color-blue-900: #c0d9e2; --color-blue-950: #dfecf1;
+  /* indigo */ --color-indigo-50: color-mix(in oklab, oklch(58.5% 0.233 277.117) 12%, #263126); --color-indigo-100: color-mix(in oklab, oklch(58.5% 0.233 277.117) 20%, #263126); --color-indigo-200: color-mix(in oklab, oklch(58.5% 0.233 277.117) 32%, #263126); --color-indigo-300: color-mix(in oklab, oklch(58.5% 0.233 277.117) 46%, #263126); --color-indigo-500: oklch(78.5% 0.115 274.713); --color-indigo-600: oklch(78.5% 0.115 274.713); --color-indigo-700: oklch(78.5% 0.115 274.713); --color-indigo-800: oklch(87% 0.065 274.039); --color-indigo-900: oklch(87% 0.065 274.039); --color-indigo-950: oklch(93% 0.034 272.788);
+  /* violet */ --color-violet-50: color-mix(in oklab, oklch(60.6% 0.25 292.717) 12%, #263126); --color-violet-100: color-mix(in oklab, oklch(60.6% 0.25 292.717) 20%, #263126); --color-violet-200: color-mix(in oklab, oklch(60.6% 0.25 292.717) 32%, #263126); --color-violet-300: color-mix(in oklab, oklch(60.6% 0.25 292.717) 46%, #263126); --color-violet-500: oklch(81.1% 0.111 293.571); --color-violet-600: oklch(81.1% 0.111 293.571); --color-violet-700: oklch(81.1% 0.111 293.571); --color-violet-800: oklch(89.4% 0.057 293.283); --color-violet-900: oklch(89.4% 0.057 293.283); --color-violet-950: oklch(94.3% 0.029 294.588);
+  /* purple */ --color-purple-50: color-mix(in oklab, oklch(62.7% 0.265 303.9) 12%, #263126); --color-purple-100: color-mix(in oklab, oklch(62.7% 0.265 303.9) 20%, #263126); --color-purple-200: color-mix(in oklab, oklch(62.7% 0.265 303.9) 32%, #263126); --color-purple-300: color-mix(in oklab, oklch(62.7% 0.265 303.9) 46%, #263126); --color-purple-500: oklch(82.7% 0.119 306.383); --color-purple-600: oklch(82.7% 0.119 306.383); --color-purple-700: oklch(82.7% 0.119 306.383); --color-purple-800: oklch(90.2% 0.063 306.703); --color-purple-900: oklch(90.2% 0.063 306.703); --color-purple-950: oklch(94.6% 0.033 307.174);
+  /* orange */ --color-orange-50: color-mix(in oklab, oklch(70.5% 0.213 47.604) 12%, #263126); --color-orange-100: color-mix(in oklab, oklch(70.5% 0.213 47.604) 20%, #263126); --color-orange-200: color-mix(in oklab, oklch(70.5% 0.213 47.604) 32%, #263126); --color-orange-300: color-mix(in oklab, oklch(70.5% 0.213 47.604) 46%, #263126); --color-orange-500: oklch(83.7% 0.128 66.29); --color-orange-600: oklch(83.7% 0.128 66.29); --color-orange-700: oklch(83.7% 0.128 66.29); --color-orange-800: oklch(90.1% 0.076 70.697); --color-orange-900: oklch(90.1% 0.076 70.697); --color-orange-950: oklch(95.4% 0.038 75.164);
+  /* teal */ --color-teal-50: color-mix(in oklab, oklch(70.4% 0.14 182.503) 12%, #263126); --color-teal-100: color-mix(in oklab, oklch(70.4% 0.14 182.503) 20%, #263126); --color-teal-200: color-mix(in oklab, oklch(70.4% 0.14 182.503) 32%, #263126); --color-teal-300: color-mix(in oklab, oklch(70.4% 0.14 182.503) 46%, #263126); --color-teal-500: oklch(85.5% 0.138 181.071); --color-teal-600: oklch(85.5% 0.138 181.071); --color-teal-700: oklch(85.5% 0.138 181.071); --color-teal-800: oklch(91% 0.096 180.426); --color-teal-900: oklch(91% 0.096 180.426); --color-teal-950: oklch(95.3% 0.051 180.801);
+  /* sky */ --color-sky-50: color-mix(in oklab, oklch(68.5% 0.169 237.323) 12%, #263126); --color-sky-100: color-mix(in oklab, oklch(68.5% 0.169 237.323) 20%, #263126); --color-sky-200: color-mix(in oklab, oklch(68.5% 0.169 237.323) 32%, #263126); --color-sky-300: color-mix(in oklab, oklch(68.5% 0.169 237.323) 46%, #263126); --color-sky-500: oklch(82.8% 0.111 230.318); --color-sky-600: oklch(82.8% 0.111 230.318); --color-sky-700: oklch(82.8% 0.111 230.318); --color-sky-800: oklch(90.1% 0.058 230.902); --color-sky-900: oklch(90.1% 0.058 230.902); --color-sky-950: oklch(95.1% 0.026 236.824);
+  /* rose */ --color-rose-50: color-mix(in oklab, oklch(64.5% 0.246 16.439) 12%, #263126); --color-rose-100: color-mix(in oklab, oklch(64.5% 0.246 16.439) 20%, #263126); --color-rose-200: color-mix(in oklab, oklch(64.5% 0.246 16.439) 32%, #263126); --color-rose-300: color-mix(in oklab, oklch(64.5% 0.246 16.439) 46%, #263126); --color-rose-500: oklch(81% 0.117 11.638); --color-rose-600: oklch(81% 0.117 11.638); --color-rose-700: oklch(81% 0.117 11.638); --color-rose-800: oklch(89.2% 0.058 10.001); --color-rose-900: oklch(89.2% 0.058 10.001); --color-rose-950: oklch(94.1% 0.03 12.58);
+  /* yellow */ --color-yellow-50: color-mix(in oklab, oklch(79.5% 0.184 86.047) 12%, #263126); --color-yellow-100: color-mix(in oklab, oklch(79.5% 0.184 86.047) 20%, #263126); --color-yellow-200: color-mix(in oklab, oklch(79.5% 0.184 86.047) 32%, #263126); --color-yellow-300: color-mix(in oklab, oklch(79.5% 0.184 86.047) 46%, #263126); --color-yellow-500: oklch(90.5% 0.182 98.111); --color-yellow-600: oklch(90.5% 0.182 98.111); --color-yellow-700: oklch(90.5% 0.182 98.111); --color-yellow-800: oklch(94.5% 0.129 101.54); --color-yellow-900: oklch(94.5% 0.129 101.54); --color-yellow-950: oklch(97.3% 0.071 103.193);
+  /* pink */ --color-pink-50: color-mix(in oklab, oklch(65.6% 0.241 354.308) 12%, #263126); --color-pink-100: color-mix(in oklab, oklch(65.6% 0.241 354.308) 20%, #263126); --color-pink-200: color-mix(in oklab, oklch(65.6% 0.241 354.308) 32%, #263126); --color-pink-300: color-mix(in oklab, oklch(65.6% 0.241 354.308) 46%, #263126); --color-pink-500: oklch(82.3% 0.12 346.018); --color-pink-600: oklch(82.3% 0.12 346.018); --color-pink-700: oklch(82.3% 0.12 346.018); --color-pink-800: oklch(89.9% 0.061 343.231); --color-pink-900: oklch(89.9% 0.061 343.231); --color-pink-950: oklch(94.8% 0.028 342.258);
+  /* lime */ --color-lime-50: color-mix(in oklab, oklch(76.8% 0.233 130.85) 12%, #263126); --color-lime-100: color-mix(in oklab, oklch(76.8% 0.233 130.85) 20%, #263126); --color-lime-200: color-mix(in oklab, oklch(76.8% 0.233 130.85) 32%, #263126); --color-lime-300: color-mix(in oklab, oklch(76.8% 0.233 130.85) 46%, #263126); --color-lime-500: oklch(89.7% 0.196 126.665); --color-lime-600: oklch(89.7% 0.196 126.665); --color-lime-700: oklch(89.7% 0.196 126.665); --color-lime-800: oklch(93.8% 0.127 124.321); --color-lime-900: oklch(93.8% 0.127 124.321); --color-lime-950: oklch(96.7% 0.067 122.328);
+  /* cyan */ --color-cyan-50: color-mix(in oklab, oklch(71.5% 0.143 215.221) 12%, #263126); --color-cyan-100: color-mix(in oklab, oklch(71.5% 0.143 215.221) 20%, #263126); --color-cyan-200: color-mix(in oklab, oklch(71.5% 0.143 215.221) 32%, #263126); --color-cyan-300: color-mix(in oklab, oklch(71.5% 0.143 215.221) 46%, #263126); --color-cyan-500: oklch(86.5% 0.127 207.078); --color-cyan-600: oklch(86.5% 0.127 207.078); --color-cyan-700: oklch(86.5% 0.127 207.078); --color-cyan-800: oklch(91.7% 0.08 205.041); --color-cyan-900: oklch(91.7% 0.08 205.041); --color-cyan-950: oklch(95.6% 0.045 203.388);
+  /* fuchsia */ --color-fuchsia-50: color-mix(in oklab, oklch(66.7% 0.295 322.15) 12%, #263126); --color-fuchsia-100: color-mix(in oklab, oklch(66.7% 0.295 322.15) 20%, #263126); --color-fuchsia-200: color-mix(in oklab, oklch(66.7% 0.295 322.15) 32%, #263126); --color-fuchsia-300: color-mix(in oklab, oklch(66.7% 0.295 322.15) 46%, #263126); --color-fuchsia-500: oklch(83.3% 0.145 321.434); --color-fuchsia-600: oklch(83.3% 0.145 321.434); --color-fuchsia-700: oklch(83.3% 0.145 321.434); --color-fuchsia-800: oklch(90.3% 0.076 319.62); --color-fuchsia-900: oklch(90.3% 0.076 319.62); --color-fuchsia-950: oklch(95.2% 0.037 318.852);
+}
+}
+
+@layer base {
+  @media screen {
+    html.dark ::selection { background: rgba(168, 195, 142, 0.35); color: #fff; }
+    html.dark :focus-visible { outline-color: #A8C38E; }
+
+    html.dark body.gfs-app {
+      background-image:
+        radial-gradient(56rem 38rem at -8% -10%, rgba(82, 124, 66, 0.30), transparent 62%),
+        radial-gradient(48rem 34rem at 108% -6%, rgba(121, 91, 60, 0.20), transparent 60%),
+        radial-gradient(52rem 40rem at 104% 108%, rgba(48, 85, 58, 0.34), transparent 62%),
+        radial-gradient(44rem 32rem at 18% 112%, rgba(15, 29, 20, 0.80), transparent 64%);
+    }
+
+    html.dark :where(.gfs-app .main-content) thead { background-color: rgba(168, 195, 142, 0.07); }
+    html.dark :where(.gfs-app .main-content) tbody tr:hover { background-color: rgba(168, 195, 142, 0.07); }
+    html.dark :where(.gfs-app .main-content) tfoot { background-color: rgba(168, 195, 142, 0.09); }
+    html.dark :where(.gfs-app) :is(input, select, textarea)::placeholder { color: #7F8A7A; }
+    html.dark :where(.gfs-app) :is(input[type=checkbox], input[type=radio]) { accent-color: #A8C38E; }
+
+    html.dark ::-webkit-scrollbar-thumb { background: rgba(168, 195, 142, 0.18); }
+    html.dark ::-webkit-scrollbar-thumb:hover { background: rgba(168, 195, 142, 0.32); }
+  }
+}
+
+@layer components {
+  @media screen {
+    html.dark .gfs-app .sidebar { box-shadow: 1px 0 0 rgba(255, 255, 255, 0.02), 8px 0 24px rgba(0, 0, 0, 0.18); }
+    html.dark .gfs-app .app-header { box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.02), 0 4px 16px rgba(0, 0, 0, 0.16); }
+
+    html.dark .gfs-nav-link:hover { background-color: rgba(168, 195, 142, 0.12); }
+    html.dark .gfs-nav-link.is-active:hover { background-color: #44704F; }
+    html.dark .gfs-nav-count { background: rgba(168, 195, 142, 0.18); color: #D0E0C0; }
+    html.dark .gfs-tooltip { background: #3B6446; }
+
+    /* The logo artwork is made for a white ground: give it a small cream plate. */
+    html.dark .gfs-app .sidebar img[src*="on-white"] {
+      background: #FFFDF7;
+      border-radius: 8px;
+      padding: 2px 6px;
+    }
+
+    html.dark .gfs-skeleton {
+      background: linear-gradient(90deg, rgba(168, 195, 142, 0.08) 0%, rgba(168, 195, 142, 0.18) 50%, rgba(168, 195, 142, 0.08) 100%);
+      background-size: 200% 100%;
+    }
+  }
+}
+
+@layer utilities {
+  @media screen {
+    /* White surfaces become the dark card surface; inputs sit a step deeper. */
+    :where(html.dark) .bg-white { background-color: var(--card-bg); }
+    :where(html.dark) .bg-white\/60 { background-color: color-mix(in oklab, var(--card-bg) 60%, transparent); }
+    :where(html.dark) :is(input, select, textarea).bg-white { background-color: #1F291F; }
+    :where(html.dark) .hover\:bg-white:hover { background-color: #2F3C2F; }
+    /* Toggle-switch knobs stay light. */
+    :where(html.dark) .rounded-full.bg-white.shadow { background-color: #EDF1E6; }
+
+    /* Solid fills that carry white text keep their light-theme colour. */
+    :where(html.dark) .bg-green-500 { background-color: #527c42; }
+    :where(html.dark) .bg-green-600 { background-color: #30553a; }
+    :where(html.dark) .bg-green-700,
+    :where(html.dark) .hover\:bg-green-700:hover { background-color: #284a31; }
+    :where(html.dark) .bg-green-900\/50 { background-color: rgba(27, 50, 34, 0.5); }
+    :where(html.dark) .bg-amber-500 { background-color: #c4953e; }
+    :where(html.dark) .hover\:bg-amber-600:hover { background-color: #b88632; }
+    :where(html.dark) .bg-red-500 { background-color: #b85a43; }
+    :where(html.dark) .bg-red-600 { background-color: #a64b36; }
+    :where(html.dark) .bg-blue-500 { background-color: #5089a0; }
+    :where(html.dark) .bg-blue-600 { background-color: #427b91; }
+    :where(html.dark) .bg-gray-900,
+    :where(html.dark) .bg-slate-900 { background-color: #27352a; }
+    :where(html.dark) .bg-gray-800,
+    :where(html.dark) .bg-slate-800 { background-color: #353f33; }
+
+    /* Light text on the forest KPI cards keeps its light-theme colour. */
+    :where(html.dark) .text-green-100, :where(html.dark) .text-emerald-100 { color: #e5eedb; }
+    :where(html.dark) .text-green-200, :where(html.dark) .text-emerald-200 { color: #d0e0c0; }
+    :where(html.dark) .text-green-300, :where(html.dark) .text-emerald-300 { color: #bdd2a7; }
+    :where(html.dark) .text-red-100   { color: #f6e0d9; }
+    :where(html.dark) .text-red-200   { color: #edc2b6; }
+    :where(html.dark) .text-red-300   { color: #e09e8c; }
+    :where(html.dark) .text-amber-200 { color: #efd9a9; }
+    :where(html.dark) .text-amber-300 { color: #e4c27b; }
+    :where(html.dark) .text-blue-200  { color: #c0d9e2; }
+    :where(html.dark) .text-blue-300  { color: #97bfcd; }
+
+    /* A few rows carry an inline light background. */
+    html.dark .gfs-app tr[style*="background:#fafafa"] { background: var(--content-bg) !important; }
+    html.dark .gfs-app [style*="border-color:#fecaca"] { border-color: rgba(204, 118, 96, 0.45) !important; }
+    html.dark .gfs-app [style*="color:#b91c1c"] { color: #E09E8C !important; }
+  }
+}

@@ -49,7 +49,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -229,7 +229,7 @@
 
         {{-- Category sub-header --}}
         <div class="flex items-center justify-between px-5 py-2"
-          style="background:var(--content-bg); border-left:3px solid #22c55e; border-bottom:1px solid var(--card-border)">
+          style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
           <span class="text-xs font-semibold" style="color:var(--text-secondary)">{{ $categoryGroup['category'] }}</span>
           <span class="text-xs font-semibold tabular-nums {{ $cDiffCost < 0 ? 'text-red-500' : ($cDiffCost > 0 ? 'text-green-600' : '') }}"
             @if($cDiffCost == 0) style="color:var(--text-muted)" @endif>
@@ -291,7 +291,7 @@
               @endforeach
             </tbody>
             <tfoot>
-              <tr style="background:rgba(34,197,94,0.04); border-top:1px solid rgba(34,197,94,0.15)">
+              <tr style="background:rgba(168,195,142,0.04); border-top:1px solid rgba(168,195,142,0.15)">
                 <td colspan="6" class="px-5 py-2 text-xs font-semibold text-right" style="color:var(--text-secondary)">
                   Total {{ $categoryGroup['category'] }}
                 </td>

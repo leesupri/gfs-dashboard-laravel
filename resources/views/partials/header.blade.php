@@ -124,6 +124,27 @@
   {{-- Right: clock + user menu --}}
   <div class="flex items-center gap-3">
 
+    {{-- Light / dark mode --}}
+    <button
+      type="button"
+      x-data="{ dark: document.documentElement.classList.contains('dark') }"
+      @gfs-theme-change.window="dark = $event.detail.dark"
+      @click="window.gfsTheme && window.gfsTheme.toggle()"
+      :aria-pressed="dark ? 'true' : 'false'"
+      :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'"
+      :title="dark ? 'Light mode' : 'Dark mode'"
+      aria-label="Switch to dark mode"
+      class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white p-2 transition hover:bg-gray-50 active:scale-95"
+      style="color:var(--text-secondary)"
+    >
+      <svg x-show="!dark" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z"/>
+      </svg>
+      <svg x-show="dark" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z"/>
+      </svg>
+    </button>
+
     {{-- Live clock --}}
     <div class="hidden text-right lg:block">
       <p class="text-xs tabular-nums font-semibold leading-tight" style="color:var(--text-primary)" x-text="clock"></p>
@@ -171,10 +192,10 @@
         <div
           x-show="userOpen"
           x-cloak
-          x-transition:enter="transition ease-out duration-150"
+          x-transition:enter="transition ease-gfs duration-200"
           x-transition:enter-start="opacity-0 translate-y-1 scale-95"
           x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-          x-transition:leave="transition ease-in duration-100"
+          x-transition:leave="transition ease-in duration-150"
           x-transition:leave-start="opacity-100 translate-y-0 scale-100"
           x-transition:leave-end="opacity-0 translate-y-1 scale-95"
           :style="`position:fixed; top:${dropdownTop}px; right:${dropdownRight}px; z-index:99999; border-color:var(--card-border); box-shadow:var(--card-shadow), 0 20px 40px rgba(0,0,0,0.12);`"

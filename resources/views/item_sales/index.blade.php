@@ -54,7 +54,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
   {{-- Filter panel --}}
   <div
     x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -304,7 +304,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
             @foreach($cats as $cat => $items)
 
               {{-- Category sub-header --}}
-              <tr style="background:var(--content-bg); border-top:1px solid var(--card-border); border-left:3px solid #22c55e">
+              <tr style="background:var(--content-bg); border-top:1px solid var(--card-border); border-left:3px solid #527C42">
                 <td colspan="{{ $totalCols }}" class="py-2 pl-6 pr-4">
                   <div class="flex items-center gap-2">
                     <span class="text-xs font-semibold" style="color:var(--text-primary)">{{ $cat ?: 'UNCATEGORIZED' }}</span>
@@ -350,7 +350,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
 
               {{-- Category TOTAL --}}
               @php $ct = $catKpi[$dept][$cat]; @endphp
-              <tr style="background:rgba(34,197,94,0.05); border-top:1px solid rgba(34,197,94,0.15)">
+              <tr style="background:rgba(168,195,142,0.05); border-top:1px solid rgba(168,195,142,0.15)">
                 <td class="pl-6 pr-4 py-2 text-xs font-semibold" colspan="2" style="color:var(--text-secondary)">
                   {{ $cat ?: 'UNCATEGORIZED' }} total
                 </td>
@@ -394,7 +394,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
           @endforelse
 
           {{-- Grand Total --}}
-          <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(34,197,94,0.4)">
+          <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(168,195,142,0.4)">
             <td class="px-4 py-3.5 text-sm font-bold text-white" colspan="2">GRAND TOTAL</td>
             <td class="px-4 py-3.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.60)">{{ number_format((float)$kpi['qty'], 0) }}</td>
             <td class="px-4 py-3.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.60)">{{ number_format((float)$kpi['revenue'], 0, ',', '.') }}</td>

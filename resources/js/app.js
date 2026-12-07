@@ -4,6 +4,7 @@ import Collapse from "@alpinejs/collapse";
 import registerSalesPage from "./pages/sales";
 import registerRecipeBoardPage from "./pages/recipe-board";
 import registerStockCountsPage from "./pages/stock-counts";
+import { fitKpiValues, glideNavIndicator, playCardEntrance, playCountUp } from "./theme";   // also sets window.gfsTheme
  
 window.Alpine = Alpine;
  
@@ -15,4 +16,12 @@ registerRecipeBoardPage(Alpine);
 registerStockCountsPage(Alpine);
  
 Alpine.start();
+
+// Theme motion runs once Alpine has shown/hidden its elements.
+requestAnimationFrame(() => {
+    fitKpiValues();      // before the count-up measures the final width
+    glideNavIndicator();
+    playCardEntrance();
+    playCountUp();
+});
  

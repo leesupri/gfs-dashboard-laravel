@@ -89,7 +89,7 @@
     <div class="flex justify-end border-t pt-4" style="border-color:var(--card-border)">
       <button type="submit" :disabled="sending" @disabled(empty($allowed))
         class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95 disabled:opacity-60"
-        style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+        style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
         <span x-text="sending ? 'Sending…' : 'Send Email'">Send Email</span>
       </button>
     </div>

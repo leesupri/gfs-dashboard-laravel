@@ -58,7 +58,7 @@
 
   {{-- Filter panel --}}
   <div x-show="showFilter" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -189,7 +189,7 @@
 
     {{-- Total --}}
     <div class="gfs-card flex items-center gap-4 p-5" style="background:var(--sidebar-bg)">
-      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+      <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
         <svg class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
         </svg>
@@ -204,11 +204,11 @@
   {{-- Payment + P&L row --}}
   @php
     $costPct   = (float)$profit->costPercent;
-    $costColor = $costPct > 70 ? '#ef4444' : ($costPct > 55 ? '#f59e0b' : '#22c55e');
+    $costColor = $costPct > 70 ? '#B85A43' : ($costPct > 55 ? '#C4953E' : '#527C42');
     $pColors = [
-      'CASH' => ['bg' => 'bg-green-100', 'text' => 'text-green-700', 'bar' => '#22c55e'],
-      'EDC'  => ['bg' => 'bg-blue-100',  'text' => 'text-blue-700',  'bar' => '#3b82f6'],
-      'QRIS' => ['bg' => 'bg-amber-100', 'text' => 'text-amber-700', 'bar' => '#f59e0b'],
+      'CASH' => ['bg' => 'bg-green-100', 'text' => 'text-green-700', 'bar' => '#527C42'],
+      'EDC'  => ['bg' => 'bg-blue-100',  'text' => 'text-blue-700',  'bar' => '#5089A0'],
+      'QRIS' => ['bg' => 'bg-amber-100', 'text' => 'text-amber-700', 'bar' => '#C4953E'],
     ];
     $pTotal = $payments->sum('amount');
   @endphp
@@ -294,7 +294,7 @@
   </div>
 
   {{-- Sales Type + Cashier row --}}
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
 
     {{-- Sales Type --}}
     <div class="gfs-card overflow-hidden">
@@ -304,7 +304,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+            <tr class="whitespace-nowrap text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
               <th class="px-5 py-2">Type</th>
               <th class="px-3 py-2 text-right">Trx</th>
               <th class="px-3 py-2 text-right">Pax</th>
@@ -616,9 +616,11 @@
             <span class="text-sm font-semibold" style="color:var(--text-primary)">{{ number_format($cat->price, 0, ',', '.') }}</span>
           </summary>
           <div class="overflow-x-auto px-5 pb-3">
-            <table class="w-full text-xs">
+            {{-- Fixed layout: every category's table gets the same column widths. --}}
+            <table class="w-full text-xs" style="table-layout:fixed; min-width:26rem">
+              <colgroup><col style="width:5.5rem"><col><col style="width:4rem"><col style="width:6.5rem"></colgroup>
               <thead>
-                <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+                <tr class="whitespace-nowrap text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted); border-bottom:1px solid var(--card-border)">
                   <th class="py-1.5 pr-3">Code</th>
                   <th class="py-1.5 pr-3">Item</th>
                   <th class="py-1.5 pr-3 text-right">Qty</th>
@@ -628,8 +630,8 @@
               <tbody class="divide-y divide-gray-50">
                 @foreach($cat->items as $it)
                   <tr>
-                    <td class="py-1.5 pr-3 font-mono" style="color:var(--text-muted)">{{ $it->code ?: '—' }}</td>
-                    <td class="py-1.5 pr-3" style="color:var(--text-primary)">{{ $it->description }}</td>
+                    <td class="py-1.5 pr-3 font-mono wrap-anywhere" style="color:var(--text-muted)">{{ $it->code ?: '—' }}</td>
+                    <td class="py-1.5 pr-3 wrap-anywhere" style="color:var(--text-primary)">{{ $it->description }}</td>
                     <td class="py-1.5 pr-3 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$it->qty) }}</td>
                     <td class="py-1.5 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ number_format((float)$it->price, 0, ',', '.') }}</td>
                   </tr>

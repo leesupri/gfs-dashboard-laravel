@@ -9,6 +9,10 @@ use Carbon\Carbon;
 
 class OrderBoardController extends Controller
 {
+    /** Bills per page: each bill is a card with its own table, so pages stay small. */
+    private const PER_PAGE_OPTIONS = [10, 20, 50];
+    private const PER_PAGE_DEFAULT = 20;
+
     public function index(Request $request)
     {
         $start = $request->query('start', now()->toDateString());
@@ -20,29 +24,14 @@ class OrderBoardController extends Controller
         $department = trim((string) $request->query('department', ''));
         $category   = trim((string) $request->query('category', ''));
         $q          = trim((string) $request->query('q', ''));
+        $perPage    = in_array((int) $request->query('per_page'), self::PER_PAGE_OPTIONS, true)
+            ? (int) $request->query('per_page')
+            : self::PER_PAGE_DEFAULT;
 
-        $rows = DB::connection('reports_mysql')->table('v_order_all')
-            ->select([
-                'id',
-                'invoice_id',
-                'date',
-                'salesType',
-                'description',
-                'quantity',
-                'unitPrice',
-                'unitCost',
-                'category',
-                'department',
-                'employee',
-                'discountAmount',
-                'created',
-                'closedBy',
-                'closedTime',
-                'closedAt',
-                'createdAtHo',
-                'tableName',
-                'customer',
-            ])
+        // One filtered line query, used twice: once to page the bills, once to
+        // load the lines of the bills on this page only. A bill therefore shows
+        // exactly the lines (and totals) it showed before paging existed.
+        $filtered = DB::connection('reports_mysql')->table('v_order_all')
             ->whereBetween('date', [
                 $start . ' 00:00:00',
                 $end . ' 23:59:59',
@@ -72,14 +61,64 @@ class OrderBoardController extends Controller
                       ->orWhere('closedBy', 'like', "%{$q}%")
                       ->orWhere('customer', 'like', "%{$q}%");
                 });
-            })
-            ->orderByDesc('date')
-            ->orderByDesc('invoice_id')
-            ->orderBy('created')
-            ->orderBy('id')
-            ->get();
+            });
 
-        $byBill = $rows->groupBy('invoice_id')->map(function ($items, $invoiceId) {
+        // Bills, newest first: the same order the full list had (by each
+        // bill's latest line, then invoice number).
+        $bills = (clone $filtered)
+            ->select('invoice_id')
+            ->selectRaw('MAX(`date`) AS last_date')
+            ->groupBy('invoice_id')
+            ->orderByDesc('last_date')
+            ->orderByDesc('invoice_id')
+            ->paginate($perPage)
+            ->withQueryString();
+
+        $pageInvoices = collect($bills->items())->pluck('invoice_id')->all();
+        // Lines without an invoice number form one bill (as the full list
+        // grouped them); IN (…) never matches NULL, so ask for it separately.
+        $invoiceIds  = array_values(array_filter($pageInvoices, fn ($id) => $id !== null));
+        $withoutId   = count($invoiceIds) !== count($pageInvoices);
+
+        $rows = empty($pageInvoices) ? collect() : (clone $filtered)
+            ->select([
+                'id',
+                'invoice_id',
+                'date',
+                'salesType',
+                'description',
+                'quantity',
+                'unitPrice',
+                'unitCost',
+                'category',
+                'department',
+                'employee',
+                'discountAmount',
+                'created',
+                'closedBy',
+                'closedTime',
+                'closedAt',
+                'createdAtHo',
+                'tableName',
+                'customer',
+            ])
+            ->where(function ($w) use ($invoiceIds, $withoutId) {
+                if ($invoiceIds) $w->whereIn('invoice_id', $invoiceIds);
+                if ($withoutId)  $w->orWhereNull('invoice_id');
+            })
+            ->orderByDesc('date')      // same line order as before paging: the first
+            ->orderBy('created')       // line (latest) supplies the bill header fields
+            ->orderBy('id')
+            ->get()
+            ->groupBy('invoice_id');
+
+        // Keep the paged bill order (groupBy keys a NULL invoice as '').
+        $rows = collect($pageInvoices)
+            ->map(fn ($id) => $id ?? '')
+            ->filter(fn ($key) => $rows->has($key))
+            ->mapWithKeys(fn ($key) => [$key => $rows->get($key)]);
+
+        $byBill = $rows->map(function ($items, $invoiceId) {
             $first = $items->first();
 
             $gross = $items->sum(function ($r) {
@@ -114,6 +153,9 @@ class OrderBoardController extends Controller
             'title'      => 'Order Board',
             'active'     => 'reports-order-board',
             'byBill'     => $byBill,
+            'bills'      => $bills,
+            'perPage'    => $perPage,
+            'perPageOptions' => self::PER_PAGE_OPTIONS,
             'start'      => $start,
             'end'        => $end,
             'invoice'    => $invoice,

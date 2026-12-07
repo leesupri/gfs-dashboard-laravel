@@ -39,9 +39,15 @@
   <template x-teleport="body">
     <div x-show="open" x-cloak @keydown.escape.window="open = false"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-      x-transition.opacity>
+      x-transition:enter="transition ease-gfs duration-300" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+      x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
       <form method="POST" action="{{ route('reports.email.send') }}" @click.outside="open = false"
         @submit="sending = true"
+        x-show="open"
+        x-transition:enter="transition ease-gfs duration-300"
+        x-transition:enter-start="opacity-0 translate-y-2 scale-[0.98]" x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-[0.98]"
         class="gfs-card w-full max-w-md space-y-4 p-6 text-left">
         @csrf
         <input type="hidden" name="_email_report" value="{{ $report }}">

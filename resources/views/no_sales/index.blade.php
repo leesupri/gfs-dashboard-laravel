@@ -48,7 +48,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -146,7 +146,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="text-right text-[10px] font-semibold uppercase tracking-wider"
+            <tr class="whitespace-nowrap text-right text-[10px] font-semibold uppercase tracking-wider"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-3 text-left w-64">Description</th>
               <th class="px-3 py-3 w-16">Qty</th>
@@ -201,7 +201,7 @@
                 @endphp
 
                 {{-- Category sub-header --}}
-                <tr style="background:var(--content-bg); border-left:3px solid #22c55e">
+                <tr style="background:var(--content-bg); border-left:3px solid #527C42">
                   <td class="py-2 font-semibold text-xs" style="padding-left:1.5rem; color:var(--text-secondary)">
                     {{ $catName }}
                   </td>
@@ -228,7 +228,7 @@
                 @endforeach
 
                 {{-- Category TOTAL --}}
-                <tr style="background:rgba(34,197,94,0.05); border-top:1px solid rgba(34,197,94,0.15); border-bottom:1px solid rgba(34,197,94,0.15)">
+                <tr style="background:rgba(168,195,142,0.05); border-top:1px solid rgba(168,195,142,0.15); border-bottom:1px solid rgba(168,195,142,0.15)">
                   <td class="py-2 text-xs font-semibold" style="padding-left:1.5rem; color:var(--text-secondary)">TOTAL {{ $catName }}</td>
                   <td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-primary)">{{ number_format($catQty, 0) }}</td>
                   <td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-primary)">{{ number_format($catNet, 0, ',', '.') }}</td>
@@ -250,12 +250,12 @@
                 <td class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider" style="color:rgba(255,255,255,0.75)">TOTAL {{ $deptName }}</td>
                 <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.9)">{{ number_format($deptQty, 0) }}</td>
                 <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.9)">{{ number_format($deptNet, 0, ',', '.') }}</td>
-                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptDisc > 0 ? '#f87171' : 'rgba(255,255,255,0.3)' }}">
+                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptDisc > 0 ? '#E09E8C' : 'rgba(255,255,255,0.3)' }}">
                   {{ $deptDisc > 0 ? number_format($deptDisc, 0, ',', '.') : '—' }}
                 </td>
                 <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($deptCost, 0, ',', '.') }}</td>
-                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptProfit >= 0 ? '#4ade80' : '#f87171' }}">{{ number_format($deptProfit, 0, ',', '.') }}</td>
-                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptPct >= 20 ? '#4ade80' : ($deptPct >= 0 ? '#fbbf24' : '#f87171') }}">{{ number_format($deptPct, 1) }}%</td>
+                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptProfit >= 0 ? '#A8C38E' : '#E09E8C' }}">{{ number_format($deptProfit, 0, ',', '.') }}</td>
+                <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:{{ $deptPct >= 20 ? '#A8C38E' : ($deptPct >= 0 ? '#D4A654' : '#E09E8C') }}">{{ number_format($deptPct, 1) }}%</td>
                 @if($hasService)<td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($deptService, 0, ',', '.') }}</td>@endif
                 @if($hasTax)<td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($deptTax, 0, ',', '.') }}</td>@endif
                 <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:rgba(255,255,255,0.9)">{{ number_format($deptTotal, 0, ',', '.') }}</td>
@@ -263,7 +263,7 @@
             @endforeach
 
             {{-- Grand Total --}}
-            <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(34,197,94,0.4)">
+            <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(168,195,142,0.4)">
               <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
               <td class="px-3 py-3 text-right text-sm font-bold text-green-400">{{ number_format($totals->quantity, 0) }}</td>
               <td class="px-3 py-3 text-right text-sm font-bold text-white">{{ number_format($totals->netSales, 0, ',', '.') }}</td>
@@ -273,7 +273,7 @@
               </td>
               <td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->cost, 0, ',', '.') }}</td>
               <td class="px-3 py-3 text-right text-sm font-bold {{ $totals->profit >= 0 ? 'text-green-400' : 'text-red-400' }}">{{ number_format($totals->profit, 0, ',', '.') }}</td>
-              <td class="px-3 py-3 text-right text-sm font-bold" style="color:{{ $totals->profitPct >= 20 ? '#4ade80' : ($totals->profitPct >= 0 ? '#fbbf24' : '#f87171') }}">{{ number_format($totals->profitPct, 1) }}%</td>
+              <td class="px-3 py-3 text-right text-sm font-bold" style="color:{{ $totals->profitPct >= 20 ? '#A8C38E' : ($totals->profitPct >= 0 ? '#D4A654' : '#E09E8C') }}">{{ number_format($totals->profitPct, 1) }}%</td>
               @if($hasService)<td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->service, 0, ',', '.') }}</td>@endif
               @if($hasTax)<td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->tax, 0, ',', '.') }}</td>@endif
               <td class="px-3 py-3 text-right text-sm font-bold text-green-400">{{ number_format($totals->total, 0, ',', '.') }}</td>

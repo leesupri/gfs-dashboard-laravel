@@ -36,7 +36,7 @@
 
   {{-- Filters --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -93,7 +93,7 @@
         <table class="min-w-full text-sm">
           <thead>
             {{-- Column header row --}}
-            <tr class="text-right text-[10px] font-semibold uppercase tracking-wider"
+            <tr class="whitespace-nowrap text-right text-[10px] font-semibold uppercase tracking-wider"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-2.5 text-left w-32" style="min-width:9rem">Date</th>
               <th class="px-3 py-2.5 text-left w-28" style="min-width:7rem">Type</th>
@@ -147,7 +147,7 @@
           </tbody>
           {{-- Grand total row --}}
           <tfoot>
-            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(34,197,94,0.3)">
+            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.3)">
               <td class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-green-400" colspan="2">Grand Total</td>
               @foreach($hours as $h)
                 <td class="px-2 py-2.5 text-right tabular-nums text-xs font-bold"

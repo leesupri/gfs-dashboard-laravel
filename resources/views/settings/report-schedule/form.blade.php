@@ -133,7 +133,7 @@
         style="color:var(--text-secondary)">Cancel</a>
       <button type="submit"
         class="inline-flex items-center gap-2 rounded-xl px-5 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-        style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+        style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
         {{ $isNew ? 'Create Schedule' : 'Save Schedule' }}
       </button>
     </div>

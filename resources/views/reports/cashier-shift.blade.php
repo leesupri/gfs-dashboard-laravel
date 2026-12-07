@@ -36,7 +36,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -87,7 +87,7 @@
   @php $varColor = $totalVariance < 0 ? 'text-red-400' : ($totalVariance > 0 ? 'text-green-400' : 'text-white'); @endphp
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
         <svg class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 13h.01M13 13h.01M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
         </svg>
@@ -138,7 +138,7 @@
     </div>
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
       <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-        style="background:{{ $totalVariance < 0 ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.2)' }}">
+        style="background:{{ $totalVariance < 0 ? 'rgba(184,90,67,0.2)' : 'rgba(168,195,142,0.2)' }}">
         <svg class="h-5 w-5 {{ $totalVariance < 0 ? 'text-red-400' : 'text-green-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
         </svg>
@@ -189,7 +189,7 @@
 
           {{-- Cashier sub-header --}}
           <div class="flex items-center justify-between px-5 py-2"
-            style="background:var(--content-bg); border-left:3px solid #22c55e; border-bottom:1px solid var(--card-border)">
+            style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
             <div class="flex items-center gap-2">
               <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
                 style="background:var(--sidebar-bg)">
@@ -210,7 +210,7 @@
           <div class="overflow-x-auto">
             <table class="min-w-full text-sm">
               <thead>
-                <tr class="text-right text-[10px] font-semibold uppercase tracking-wider"
+                <tr class="whitespace-nowrap text-right text-[10px] font-semibold uppercase tracking-wider"
                   style="background:var(--content-bg); border-bottom:1px solid var(--card-border); color:var(--text-muted)">
                   <th class="px-4 py-2 text-left w-36">Opening Time</th>
                   <th class="px-4 py-2 text-left w-36">Closing Time</th>

@@ -26,7 +26,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -85,12 +85,12 @@
     $avgPerPax   = (float)($kpi->avgPerPax   ?? 0);
   @endphp
 
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+  <div class="grid grid-cols-2 gap-4 xl:grid-cols-4">
     {{-- Total Sales --}}
     <div class="gfs-card flex flex-col gap-2 p-5" style="background:var(--sidebar-bg)">
       <div class="flex items-center justify-between">
         <span class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Sales</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
           <svg class="h-4 w-4 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
@@ -257,17 +257,28 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script>
   const P = {
-    green:  '#22c55e', teal:   '#14b8a6', blue:   '#3b82f6',
-    amber:  '#f59e0b', red:    '#ef4444', purple: '#a855f7',
-    slate:  '#64748b', lime:   '#84cc16', orange: '#f97316', pink: '#ec4899',
+    // Natural Frost chart palette (same keys, earthy tones)
+    green:  '#527C42', teal:   '#4E8A7C', blue:   '#427B91',
+    amber:  '#B88632', red:    '#A64B36', purple: '#7D6A9A',
+    slate:  '#7F8A7A', lime:   '#8FA65A', orange: '#C07A3C', pink: '#B0647A',
   };
   const palette = Object.values(P);
 
   Chart.defaults.font.family = "'Sora', ui-sans-serif, system-ui, sans-serif";
   Chart.defaults.font.size   = 11;
-  Chart.defaults.color       = '#6b6b6b';
+  // Theme-aware chart chrome (light / dark); data colours stay the same in both.
+  const chartTheme = () => document.documentElement.classList.contains('dark')
+    ? { text: '#B9C5B6', grid: 'rgba(168,195,142,0.10)', arc: '#2A362A' }
+    : { text: '#606B5C', grid: 'rgba(48,85,58,0.08)',    arc: '#FFFDF7' };
+  Chart.defaults.color       = chartTheme().text;
+  Chart.defaults.elements.arc.borderColor = chartTheme().arc;
+  Chart.defaults.animation   = { duration: 650, easing: 'easeOutQuart' };
+  Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(39,53,42,0.92)';
+  Chart.defaults.plugins.tooltip.cornerRadius    = 10;
+  Chart.defaults.plugins.tooltip.padding         = 10;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
 
-  const grid   = { color: 'rgba(0,0,0,0.05)', lineWidth: 1 };
+  const grid   = { color: chartTheme().grid, lineWidth: 1 };
   const money  = v => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
   const tip    = ctx => money(ctx.raw);
 
@@ -279,6 +290,9 @@
   const paymentData = @json($paymentRows);
   const outletData  = @json($outletRows);
 
+  // Charts are drawn once the web font has loaded: Chart.js measures axis labels
+  // when it draws, and measuring with the fallback font clipped the long rupiah ticks.
+  function gfsDrawCharts() {
   // ── Daily Trend ──────────────────────────────────────────────────────────
   @if($days > 1)
   new Chart(document.getElementById('dailyChart'), {
@@ -288,7 +302,7 @@
       datasets: [{
         label: 'Sales',
         data:  dailyData.map(x => x.total),
-        backgroundColor: 'rgba(34,197,94,0.7)',
+        backgroundColor: 'rgba(82,124,66,0.7)',
         borderColor:     P.green,
         borderWidth: 1,
         borderRadius: 4,
@@ -320,7 +334,7 @@
         tension: 0.4,
         fill: true,
         borderColor:     P.green,
-        backgroundColor: 'rgba(34,197,94,0.08)',
+        backgroundColor: 'rgba(82,124,66,0.08)',
         pointBackgroundColor: P.green,
         pointRadius: 3, pointHoverRadius: 5, borderWidth: 2,
       }]
@@ -428,14 +442,14 @@
         {
           label: 'Qty',
           data:  topData.map(x => x.qty),
-          backgroundColor: 'rgba(34,197,94,0.75)',
+          backgroundColor: 'rgba(82,124,66,0.75)',
           borderRadius: 4, borderSkipped: false,
           yAxisID: 'yQty',
         },
         {
           label: 'Revenue',
           data:  topData.map(x => x.total),
-          backgroundColor: 'rgba(59,130,246,0.55)',
+          backgroundColor: 'rgba(66,123,145,0.55)',
           borderRadius: 4, borderSkipped: false,
           yAxisID: 'yRev',
         }
@@ -461,6 +475,31 @@
         x:    { display: false }
       }
     }
+  });
+  } // gfsDrawCharts
+
+  // Chart areas shimmer (theme.css) until drawn; cleared even if a chart fails.
+  function gfsChartsReady() {
+    document.querySelectorAll('.main-content canvas').forEach((c) => c.parentElement.classList.add('gfs-chart-ready'));
+  }
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve())
+    .then(gfsDrawCharts)
+    .finally(gfsChartsReady);
+
+  // Follow the light / dark switch without redrawing the data.
+  window.addEventListener('gfs-theme-change', () => {
+    const c = chartTheme();
+    Chart.defaults.color = c.text;
+    Chart.defaults.elements.arc.borderColor = c.arc;
+    Object.values(Chart.instances).forEach(chart => {
+      Object.values(chart.options.scales || {}).forEach(sc => {
+        if (sc.ticks) sc.ticks.color = c.text;
+        if (sc.grid && sc.grid.display !== false) sc.grid.color = c.grid;
+      });
+      if (chart.options.plugins?.legend?.labels) chart.options.plugins.legend.labels.color = c.text;
+      chart.data.datasets.forEach(ds => { if (chart.config.type === 'doughnut' || chart.config.type === 'pie') ds.borderColor = c.arc; });
+      chart.update('none');
+    });
   });
 </script>
 @endpush

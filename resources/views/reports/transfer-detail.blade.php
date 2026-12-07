@@ -36,7 +36,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -217,7 +217,7 @@
 
         {{-- Item sub-header --}}
         <div class="flex items-center justify-between px-5 py-2.5"
-          style="background:var(--content-bg); border-left:3px solid #22c55e; border-bottom:1px solid var(--card-border)">
+          style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
           <div>
             <p class="text-sm font-semibold" style="color:var(--text-primary)">{{ $itemGroup['item_name'] }}</p>
             <p class="text-[10px]" style="color:var(--text-muted)">

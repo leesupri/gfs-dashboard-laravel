@@ -23,7 +23,9 @@ class DashboardController extends Controller
             ->whereBetween('date', [$from, $to]);
 
         $kpi         = $this->kpi($salesBase);
-        $days        = max(1, $from->diffInDays($to) + 1);
+        // Whole calendar days. Carbon 3's diffInDays() is fractional, and $to is end-of-day,
+        // so the raw diff was 1.9999… for two days ("2.9999999999884 days").
+        $days        = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
         $dateRange   = $this->dailyTrend($salesBase, $from, $days);
         $hourlySales = $this->hourlySales($salesBase);
         $byDept      = $this->byDept($from, $to);

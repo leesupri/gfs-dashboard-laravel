@@ -127,7 +127,7 @@
   {{-- KPI strip --}}
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
         <svg class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
         </svg>
@@ -211,7 +211,7 @@
           @php
             $idx     = $indices[$dow] ?? 1.0;
             $barPct  = ($idx / $maxIndex) * 100;
-            $barColor = $idx > 1.2 ? '#22c55e' : ($idx > 0.9 ? '#3b82f6' : '#f59e0b');
+            $barColor = $idx > 1.2 ? '#527C42' : ($idx > 0.9 ? '#5089A0' : '#C4953E');
             $textColor = $idx > 1.2 ? 'text-green-600' : ($idx > 0.9 ? 'text-blue-600' : 'text-amber-500');
           @endphp
           <div class="flex flex-1 flex-col items-center gap-1">
@@ -245,7 +245,7 @@
             <span class="w-8 text-[10px] font-bold" style="color:var(--text-muted)">{{ $day['day'] }}</span>
             <div class="flex-1 overflow-hidden rounded-full bg-gray-100" style="height:6px">
               <div class="h-full rounded-full transition-all"
-                style="width:{{ min(100, $idx * 66.7) }}%; background:{{ $idx > 1.2 ? '#22c55e' : ($idx > 0.9 ? '#3b82f6' : '#f59e0b') }}">
+                style="width:{{ min(100, $idx * 66.7) }}%; background:{{ $idx > 1.2 ? '#527C42' : ($idx > 0.9 ? '#5089A0' : '#C4953E') }}">
               </div>
             </div>
             <span class="w-12 text-right text-[10px] font-semibold tabular-nums {{ $idx > 1.2 ? 'text-green-600' : ($idx > 0.9 ? 'text-blue-600' : 'text-amber-500') }}">
@@ -321,7 +321,7 @@
                 @endphp
 
                 {{-- Category sub-header --}}
-                <tr style="background:var(--content-bg); border-left:3px solid #22c55e; border-bottom:1px solid var(--card-border)">
+                <tr style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
                   <td class="py-2 text-xs font-semibold" style="padding-left:1.5rem; color:var(--text-secondary)">
                     {{ $catName }}
                   </td>
@@ -363,7 +363,7 @@
                 @endforeach
 
                 {{-- Category TOTAL --}}
-                <tr style="background:rgba(34,197,94,0.05); border-top:1px solid rgba(34,197,94,0.15); border-bottom:1px solid rgba(34,197,94,0.15)">
+                <tr style="background:rgba(168,195,142,0.05); border-top:1px solid rgba(168,195,142,0.15); border-bottom:1px solid rgba(168,195,142,0.15)">
                   <td class="py-2 text-xs font-semibold" style="padding-left:1.5rem; color:var(--text-secondary)">
                     TOTAL {{ $catName }}
                   </td>
@@ -393,7 +393,7 @@
             @endforeach
 
             {{-- Grand Total --}}
-            <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(34,197,94,0.4)">
+            <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(168,195,142,0.4)">
               <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($grandHistQty, 1, ',', '.') }}</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($grandHistRev, 0, ',', '.') }}</td>

@@ -38,8 +38,8 @@
 
     /* ── Error number glow pulse ── */
     @keyframes glowPulse {
-      0%, 100% { text-shadow: 0 0 20px rgba(34,197,94,0.3), 0 0 60px rgba(34,197,94,0.1); }
-      50%       { text-shadow: 0 0 40px rgba(34,197,94,0.6), 0 0 80px rgba(34,197,94,0.3); }
+      0%, 100% { text-shadow: 0 0 20px rgba(168,195,142,0.3), 0 0 60px rgba(168,195,142,0.1); }
+      50%       { text-shadow: 0 0 40px rgba(168,195,142,0.6), 0 0 80px rgba(168,195,142,0.3); }
     }
 
     /* ── Dot grid sparkle ── */
@@ -68,15 +68,15 @@
   </style>
 </head>
 
-<body style="background:#0f1117; min-height:100vh; color:#fff; display:flex; flex-direction:column;">
+<body style="background:#192219; min-height:100vh; color:#fff; display:flex; flex-direction:column;">
 
   {{-- Dot-grid background --}}
   <div class="dot-bg pointer-events-none fixed inset-0"
     style="background-image:radial-gradient(circle, rgba(255,255,255,0.5) 1px, transparent 1px); background-size:28px 28px;"></div>
 
   {{-- Green glow orbs --}}
-  <div class="pointer-events-none fixed" style="top:-80px; right:-80px; width:320px; height:320px; border-radius:50%; background:radial-gradient(circle, rgba(34,197,94,0.12), transparent 70%);"></div>
-  <div class="pointer-events-none fixed" style="bottom:-60px; left:-60px; width:240px; height:240px; border-radius:50%; background:radial-gradient(circle, rgba(34,197,94,0.08), transparent 70%);"></div>
+  <div class="pointer-events-none fixed" style="top:-80px; right:-80px; width:320px; height:320px; border-radius:50%; background:radial-gradient(circle, rgba(168,195,142,0.12), transparent 70%);"></div>
+  <div class="pointer-events-none fixed" style="bottom:-60px; left:-60px; width:240px; height:240px; border-radius:50%; background:radial-gradient(circle, rgba(168,195,142,0.08), transparent 70%);"></div>
 
   {{-- Header --}}
   <header class="relative z-10 flex items-center justify-between px-6 py-4" style="border-bottom:1px solid rgba(255,255,255,0.07)">
@@ -86,7 +86,7 @@
       <span class="text-sm font-semibold" style="color:rgba(255,255,255,0.75)">Gundaling Farmstead</span>
     </a>
     <span class="rounded-full px-3 py-1 text-xs font-semibold"
-      style="background:rgba(34,197,94,0.15); color:#4ade80; border:1px solid rgba(34,197,94,0.3)">
+      style="background:rgba(168,195,142,0.15); color:#A8C38E; border:1px solid rgba(168,195,142,0.3)">
       GFS Dashboard
     </span>
   </header>

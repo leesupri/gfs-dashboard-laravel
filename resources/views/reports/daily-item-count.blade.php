@@ -46,7 +46,7 @@
 
   {{-- ── Filters ──────────────────────────────────────────────────────────── --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -125,7 +125,7 @@
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
 
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
         <svg class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
         </svg>
@@ -196,7 +196,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr style="background:var(--content-bg); border-bottom:2px solid var(--card-border);">
+            <tr class="whitespace-nowrap" style="background:var(--content-bg); border-bottom:2px solid var(--card-border);">
               <th class="px-5 py-3 text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted);">Category / Item</th>
               <th class="px-4 py-3 w-28 text-right text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted);">Sales</th>
               <th class="px-4 py-3 w-28 text-right text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted);">No Sales</th>
@@ -258,7 +258,7 @@
             @endforeach
           </tbody>
           <tfoot>
-            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(34,197,94,0.3)">
+            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.3)">
               <td class="px-5 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($totalSales, 0) }}</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-amber-400">{{ number_format($totalNoSales, 0) }}</td>

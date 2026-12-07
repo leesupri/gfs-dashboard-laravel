@@ -11,6 +11,83 @@ function deptBadge($dept) {
 @extends('layouts.app')
 
 @section('content')
+{{-- Item-line cells styled once here instead of on every cell, so each
+     row carries only its data (pages can hold many bills × many lines). --}}
+<style>
+  /* Item lines. Cells are styled here once instead of on every cell, and the
+     layout follows the width of the bill card (container query), so it adapts
+     to the sidebar being open, collapsed or off-canvas, from 2560px to phones:
+       ≥ 1200px  full table, one line per item
+       900–1199  same table, tighter; date/time and source may wrap
+       < 900px   stacked rows: item + amount / qty × price · time / dept · category · user · source
+     Column classes: t created · i item · q qty · u unit price · a amount ·
+                     c category · d department · e user · s source
+     Fixed table layout with widths set on the header cells: the columns
+     depend only on the card width, so every invoice lines up the same. */
+  .ob-wrap { container-type: inline-size; }
+  .ob-lines { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .ob-lines th.t { width: 8.5rem; }
+  .ob-lines th.q { width: 3.5rem; }
+  .ob-lines th.u { width: 8rem; }
+  .ob-lines th.a { width: 8.5rem; }
+  .ob-lines th.c { width: 12%; }
+  .ob-lines th.d { width: 7.5rem; }
+  .ob-lines th.e { width: 8%; }
+  .ob-lines th.s { width: 11%; }
+  /* th.i: no width, it takes the rest */
+  .ob-lines th { padding: 0.75rem 1rem; font-size: 11px; font-weight: 600; letter-spacing: 0.025em; text-transform: uppercase; text-align: left; white-space: nowrap; color: var(--text-muted); }
+  .ob-lines td { padding: 0.625rem 1rem; font-size: 0.75rem; line-height: 1rem; color: var(--text-secondary); vertical-align: top; }
+  .ob-lines tbody tr:hover { background-color: color-mix(in oklab, var(--color-gray-50) 60%, transparent); }
+  .ob-lines .q, .ob-lines .u, .ob-lines .a { text-align: right; }
+  .ob-lines .t, .ob-lines .q, .ob-lines .u, .ob-lines .a, .ob-lines .d { white-space: nowrap; }
+  .ob-lines td.i { font-size: 0.875rem; line-height: 1.25rem; font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+  .ob-lines td.c, .ob-lines td.e, .ob-lines td.s { overflow-wrap: anywhere; }
+  .ob-lines td.q, .ob-lines td.u { font-size: 0.875rem; line-height: 1.25rem; }
+  .ob-lines td.a { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--text-primary); }
+  .ob-lines .dept { display: inline-flex; align-items: center; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+
+  @container (max-width: 1199px) {
+    .ob-lines th, .ob-lines td { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .ob-lines th:first-child, .ob-lines td:first-child { padding-left: 1rem; }
+    .ob-lines th:last-child, .ob-lines td:last-child { padding-right: 1rem; }
+    .ob-lines th.t { width: 5.5rem; }   /* date over time */
+    .ob-lines th.q { width: 3rem; }
+    .ob-lines th.u { width: 7rem; }
+    .ob-lines th.a { width: 7.5rem; }
+    .ob-lines th.c { width: 12%; }
+    .ob-lines th.d { width: 7rem; }
+    .ob-lines th.e { width: 9%; }
+    .ob-lines th.s { width: 11%; }
+    .ob-lines td.t { white-space: normal; }
+    .ob-lines td.u, .ob-lines td.a { font-size: 0.8125rem; }
+  }
+
+  @container (max-width: 899px) {
+    .ob-lines, .ob-lines tbody { display: block; }
+    .ob-lines thead { display: none; }
+    .ob-lines tbody tr {
+      display: flex; flex-wrap: wrap; align-items: baseline;
+      column-gap: 0.5rem; row-gap: 0.25rem; padding: 0.75rem 1rem;
+    }
+    /* invisible full-width breaks between the three lines */
+    .ob-lines tbody tr::before, .ob-lines tbody tr::after { content: ''; flex-basis: 100%; height: 0; }
+    .ob-lines tbody td { padding: 0; min-width: 0; width: auto; }
+    .ob-lines tbody td.i { order: 1; flex: 1 1 0; white-space: normal; }
+    .ob-lines tbody td.a { order: 2; }
+    .ob-lines tbody tr::before { order: 3; }
+    .ob-lines tbody td.q { order: 4; font-size: 0.75rem; }
+    .ob-lines tbody td.q::after { content: ' ×'; }
+    .ob-lines tbody td.u { order: 5; font-size: 0.75rem; text-align: left; }
+    .ob-lines tbody td.t { order: 6; white-space: nowrap; }
+    .ob-lines tbody td.t::before { content: '· '; }
+    .ob-lines tbody tr::after { order: 7; }
+    .ob-lines tbody td.d { order: 8; }
+    .ob-lines tbody td.c { order: 9; }
+    .ob-lines tbody td.e { order: 10; }
+    .ob-lines tbody td.s { order: 11; white-space: nowrap; }
+    .ob-lines tbody td.c::before, .ob-lines tbody td.e::before, .ob-lines tbody td.s::before { content: '· '; }
+  }
+</style>
 <div x-data="{ filtersOpen: {{ request()->except('page') ? 'true' : 'false' }} }" class="space-y-6">
 
   {{-- Header --}}
@@ -34,7 +111,7 @@ function deptBadge($dept) {
   {{-- Filter panel --}}
   <div
     x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -42,7 +119,7 @@ function deptBadge($dept) {
     x-transition:leave-end="opacity-0 -translate-y-2"
   >
   <form method="GET" class="gfs-card p-5">
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
 
       <div>
         <label for="f-start" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Start</label>
@@ -100,6 +177,17 @@ function deptBadge($dept) {
           style="border-color:var(--card-border); color:var(--text-primary)">
       </div>
 
+      <div>
+        <label for="f-per-page" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Bills per page</label>
+        <select id="f-per-page" name="per_page"
+          class="w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20"
+          style="border-color:var(--card-border); color:var(--text-primary)">
+          @foreach($perPageOptions as $n)
+            <option value="{{ $n }}" @selected($perPage === $n)>{{ $n }}</option>
+          @endforeach
+        </select>
+      </div>
+
     </div>
 
     <div class="mt-4 flex items-center justify-end gap-2 border-t pt-4" style="border-color:var(--card-border)">
@@ -128,12 +216,24 @@ function deptBadge($dept) {
       </div>
     </div>
   @else
+    {{-- Page summary --}}
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm" style="color:var(--text-secondary)">
+      <p>
+        Showing bills <span class="font-semibold" style="color:var(--text-primary)">{{ number_format($bills->firstItem(), 0, ',', '.') }}–{{ number_format($bills->lastItem(), 0, ',', '.') }}</span>
+        of <span class="font-semibold" style="color:var(--text-primary)">{{ number_format($bills->total(), 0, ',', '.') }}</span>
+      </p>
+      @if($bills->hasPages())
+        <p class="text-xs" style="color:var(--text-muted)">Page {{ $bills->currentPage() }} of {{ $bills->lastPage() }}</p>
+      @endif
+    </div>
+
     <div class="space-y-5">
       @foreach($byBill as $bill)
-        <div class="gfs-card overflow-hidden">
+        {{-- gfs-defer: the browser skips rendering bill cards until they scroll near view --}}
+        <div class="gfs-card gfs-defer overflow-hidden">
 
           {{-- Bill header --}}
-          <div class="px-5 py-4" style="background:var(--content-bg); border-bottom:1px solid var(--card-border)">
+          <div class="px-4 py-4 sm:px-5" style="background:var(--content-bg); border-bottom:1px solid var(--card-border)">
             <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
 
               {{-- Left: identity + meta --}}
@@ -205,56 +305,25 @@ function deptBadge($dept) {
           </div>
 
           {{-- Items table --}}
-          <div class="overflow-x-auto">
-            <table class="min-w-full text-sm" style="min-width:860px">
+          <div class="ob-wrap overflow-x-auto">
+            <table class="ob-lines">
               <thead>
-                <tr class="text-left text-[11px] font-semibold uppercase tracking-wide"
-                  style="color:var(--text-muted); background:var(--content-bg); border-bottom:1px solid var(--card-border)">
-                  <th class="px-4 py-3 w-32">Created</th>
-                  <th class="px-4 py-3">Item</th>
-                  <th class="px-4 py-3 text-right w-14">Qty</th>
-                  <th class="px-4 py-3 text-right w-28">Unit Price</th>
-                  <th class="px-4 py-3 text-right w-28">Amount</th>
-                  <th class="px-4 py-3 w-36">Category</th>
-                  <th class="px-4 py-3 w-32">Department</th>
-                  <th class="px-4 py-3 w-28">User</th>
-                  <th class="px-4 py-3 w-36">Source</th>
+                <tr style="background:var(--content-bg); border-bottom:1px solid var(--card-border)">
+                  <th class="t">Created</th>
+                  <th class="i">Item</th>
+                  <th class="q">Qty</th>
+                  <th class="u">Unit Price</th>
+                  <th class="a">Amount</th>
+                  <th class="c">Category</th>
+                  <th class="d">Department</th>
+                  <th class="e">User</th>
+                  <th class="s">Source</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
                 @foreach($bill->lines as $line)
-                  @php $dept = deptBadge($line->department); @endphp
-                  <tr class="hover:bg-gray-50/60 transition-colors">
-                    <td class="px-4 py-2.5 whitespace-nowrap text-xs" style="color:var(--text-secondary)">
-                      {{ $line->created ? \Carbon\Carbon::parse($line->created)->format('d/m/Y H:i') : '-' }}
-                    </td>
-                    <td class="px-4 py-2.5 font-medium" style="color:var(--text-primary)">
-                      {{ $line->description ?: '-' }}
-                    </td>
-                    <td class="px-4 py-2.5 text-right text-sm" style="color:var(--text-secondary)">
-                      {{ number_format((float)$line->quantity, 0) }}
-                    </td>
-                    <td class="px-4 py-2.5 text-right text-sm" style="color:var(--text-secondary)">
-                      Rp {{ number_format((float)$line->unitPrice, 0, ',', '.') }}
-                    </td>
-                    <td class="px-4 py-2.5 text-right font-semibold text-sm" style="color:var(--text-primary)">
-                      Rp {{ number_format(((float)$line->quantity * (float)$line->unitPrice) - (float)($line->discountAmount ?? 0), 0, ',', '.') }}
-                    </td>
-                    <td class="px-4 py-2.5 text-xs" style="color:var(--text-secondary)">
-                      {{ $line->category ?: '-' }}
-                    </td>
-                    <td class="px-4 py-2.5">
-                      <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium {{ $dept['class'] }}">
-                        {{ $dept['label'] }}
-                      </span>
-                    </td>
-                    <td class="px-4 py-2.5 text-xs" style="color:var(--text-secondary)">
-                      {{ $line->employee ?: '-' }}
-                    </td>
-                    <td class="px-4 py-2.5 text-xs" style="color:var(--text-secondary)">
-                      {{ $line->createdAtHo ?: '-' }}
-                    </td>
-                  </tr>
+@php $dept = deptBadge($line->department); @endphp
+<tr><td class="t">{{ $line->created ? \Carbon\Carbon::parse($line->created)->format('d/m/Y H:i') : '-' }}</td><td class="i">{{ $line->description ?: '-' }}</td><td class="q">{{ number_format((float)$line->quantity, 0) }}</td><td class="u">Rp {{ number_format((float)$line->unitPrice, 0, ',', '.') }}</td><td class="a">Rp {{ number_format(((float)$line->quantity * (float)$line->unitPrice) - (float)($line->discountAmount ?? 0), 0, ',', '.') }}</td><td class="c">{{ $line->category ?: '-' }}</td><td class="d"><span class="dept {{ $dept['class'] }}">{{ $dept['label'] }}</span></td><td class="e">{{ $line->employee ?: '-' }}</td><td class="s">{{ $line->createdAtHo ?: '-' }}</td></tr>
                 @endforeach
               </tbody>
             </table>
@@ -263,6 +332,13 @@ function deptBadge($dept) {
         </div>
       @endforeach
     </div>
+
+    {{-- Pagination --}}
+    @if($bills->hasPages())
+      <div class="gfs-card px-5 py-4">
+        {{ $bills->onEachSide(1)->links() }}
+      </div>
+    @endif
   @endif
 
 </div>

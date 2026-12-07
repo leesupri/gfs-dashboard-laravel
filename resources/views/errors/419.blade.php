@@ -34,7 +34,7 @@
   <div class="slide-up-4 mt-8 flex flex-wrap justify-center gap-3">
     <button onclick="history.back()"
       class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-      style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 20px rgba(34,197,94,0.3)">
+      style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 20px rgba(168,195,142,0.3)">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
       </svg>

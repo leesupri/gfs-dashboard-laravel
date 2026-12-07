@@ -75,11 +75,11 @@
         <div class="flex flex-wrap items-center gap-3">
           <input type="file" name="logo" accept="image/png,image/jpeg,image/jpg,image/svg+xml"
                  class="block text-sm file:mr-3 file:rounded-lg file:border-0 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white cursor-pointer"
-                 style="file:background:#22c55e; color:var(--text-primary)"
+                 style="file:background:#527C42; color:var(--text-primary)"
                  @change="previewLogo($event)">
           <button type="submit"
                   class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-                  style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+                  style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
             Upload
           </button>
         </div>
@@ -98,7 +98,7 @@
       <h2 class="text-sm font-semibold uppercase tracking-wider" style="color:var(--text-secondary)">Printer Stations</h2>
       <button @click="openAdd()"
               class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-              style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+              style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
         </svg>
@@ -131,8 +131,8 @@
               <td class="py-3 text-center">
                 <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
                       style="{{ $station->is_active
-                          ? 'background:rgba(34,197,94,0.15);color:#22c55e;border:1px solid rgba(34,197,94,0.25)'
-                          : 'background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.2)' }}">
+                          ? 'background:rgba(168,195,142,0.15);color:#527C42;border:1px solid rgba(168,195,142,0.25)'
+                          : 'background:rgba(184,90,67,0.1);color:#B85A43;border:1px solid rgba(184,90,67,0.2)' }}">
                   {{ $station->is_active ? 'Active' : 'Inactive' }}
                 </span>
               </td>
@@ -153,7 +153,7 @@
                     @csrf @method('DELETE')
                     <button type="submit"
                             class="rounded-lg px-3 py-1.5 text-xs font-medium transition hover:opacity-80"
-                            style="background:rgba(239,68,68,0.1);color:#ef4444">
+                            style="background:rgba(184,90,67,0.1);color:#B85A43">
                       Remove
                     </button>
                   </form>
@@ -216,7 +216,7 @@
                    placeholder="e.g. Kitchen Printer"
                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-                   onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+                   onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           </div>
 
           {{-- IP Address --}}
@@ -226,7 +226,7 @@
                    placeholder="e.g. 192.168.1.100"
                    class="w-full rounded-xl px-3 py-2.5 text-sm font-mono outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-                   onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+                   onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           </div>
 
           {{-- Location --}}
@@ -236,7 +236,7 @@
                    placeholder="e.g. Main Kitchen"
                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-                   onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+                   onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           </div>
 
           {{-- Active toggle --}}
@@ -267,7 +267,7 @@
             </button>
             <button type="submit"
                     class="rounded-xl px-5 py-2 text-sm font-semibold text-white transition hover:-translate-y-0.5 active:scale-95"
-                    style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)"
+                    style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)"
                     x-text="isEditing ? 'Save Changes' : 'Add Station'">
             </button>
           </div>

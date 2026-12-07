@@ -36,7 +36,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -169,7 +169,7 @@
 
         {{-- Recipe sub-header --}}
         <div class="flex items-center justify-between px-5 py-2.5"
-          style="background:var(--content-bg); border-left:3px solid #22c55e; border-bottom:1px solid var(--card-border)">
+          style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
           <div>
             <p class="text-sm font-semibold" style="color:var(--text-primary)">{{ $desc }}</p>
             <p class="text-xs" style="color:var(--text-muted)">
@@ -183,13 +183,14 @@
 
         {{-- Ingredient rows --}}
         <div class="overflow-x-auto">
-          <table class="min-w-full text-sm">
+          {{-- Fixed layout: every invoice table gets the same column widths. --}}
+          <table class="w-full text-sm" style="table-layout:fixed; min-width:42rem">
             <thead>
-              <tr class="text-right text-[10px] font-semibold uppercase tracking-wider"
+              <tr class="whitespace-nowrap text-right text-[10px] font-semibold uppercase tracking-wider"
                 style="background:var(--content-bg); border-bottom:1px solid var(--card-border); color:var(--text-muted)">
                 <th class="px-5 py-2.5 text-left">Item</th>
-                <th class="px-4 py-2.5 w-20">Qty</th>
-                <th class="px-4 py-2.5 w-16 text-left">UOM</th>
+                <th class="px-4 py-2.5 w-28">Qty</th>
+                <th class="px-4 py-2.5 w-24 text-left">UOM</th>
                 <th class="px-4 py-2.5 w-32">Total Cost</th>
                 <th class="px-4 py-2.5 w-36 text-left">Warehouse</th>
               </tr>
@@ -197,11 +198,11 @@
             <tbody class="divide-y" style="border-color:var(--card-border)">
               @foreach($lines as $r)
                 <tr class="transition-colors hover:bg-gray-50/60">
-                  <td class="px-5 py-2.5 font-medium" style="color:var(--text-primary)">{{ $r->item }}</td>
+                  <td class="px-5 py-2.5 font-medium wrap-anywhere" style="color:var(--text-primary)">{{ $r->item }}</td>
                   <td class="px-4 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($r->quantity, 2) }}</td>
                   <td class="px-4 py-2.5" style="color:var(--text-muted)">{{ $r->uom }}</td>
                   <td class="px-4 py-2.5 text-right font-semibold" style="color:var(--text-primary)">{{ number_format($r->totalCost, 0, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-xs" style="color:var(--text-secondary)">{{ $r->warehouse }}</td>
+                  <td class="px-4 py-2.5 text-xs wrap-anywhere" style="color:var(--text-secondary)">{{ $r->warehouse }}</td>
                 </tr>
               @endforeach
             </tbody>
@@ -240,14 +241,21 @@
   {{-- Receipt modal --}}
   <div x-show="receiptOpen" x-cloak
     class="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-    style="background:rgba(15,17,23,0.72); backdrop-filter:blur(10px)">
+    style="background:rgba(15,17,23,0.72); backdrop-filter:blur(10px)"
+    x-transition:enter="transition ease-gfs duration-300"
+    x-transition:enter-start="opacity-0"
+    x-transition:enter-end="opacity-100"
+    x-transition:leave="transition ease-in duration-200"
+    x-transition:leave-start="opacity-100"
+    x-transition:leave-end="opacity-0">
     <div
+      x-show="receiptOpen"
       class="relative flex w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
       style="max-height:92vh"
-      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter="transition ease-gfs duration-300"
       x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
       x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave="transition ease-in duration-200"
       x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
       x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
       @click.stop>
@@ -272,12 +280,19 @@
       <div class="flex-1 overflow-y-auto p-5 space-y-4">
 
         <template x-if="loadingReceipt">
-          <div class="flex items-center justify-center gap-2 py-10" style="color:var(--text-muted)">
-            <svg class="h-4 w-4 animate-spin text-green-500" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-            </svg>
-            <span class="text-sm">Loading receipt…</span>
+<div class="space-y-4 py-2" role="status" aria-live="polite">
+            <p class="text-sm" style="color:var(--text-muted)">Loading receipt…</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="gfs-skeleton h-14"></div>
+              <div class="gfs-skeleton h-14"></div>
+            </div>
+            <div class="space-y-2.5">
+              <div class="gfs-skeleton h-4 w-3/4"></div>
+              <div class="gfs-skeleton h-4 w-full"></div>
+              <div class="gfs-skeleton h-4 w-5/6"></div>
+              <div class="gfs-skeleton h-4 w-2/3"></div>
+            </div>
+            <div class="gfs-skeleton h-10"></div>
           </div>
         </template>
 

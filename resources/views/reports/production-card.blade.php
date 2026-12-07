@@ -56,7 +56,7 @@
         <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Saved By</p>
         <div class="mt-1 flex items-center gap-2">
           <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
-            style="background:rgba(34,197,94,0.25); color:#4ade80">
+            style="background:rgba(168,195,142,0.25); color:#A8C38E">
             {{ strtoupper(substr($header->savedBy ?? '?', 0, 1)) }}
           </div>
           <p class="text-sm font-semibold text-white">{{ $header->savedBy ?: '—' }}</p>
@@ -93,7 +93,7 @@
           @foreach($products as $product)
 
             {{-- Product row (dark header) --}}
-            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(34,197,94,0.2)">
+            <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.2)">
               <td class="px-4 py-3">
                 <span class="font-mono text-xs font-semibold text-green-400">{{ $product->product_code ?: '—' }}</span>
               </td>

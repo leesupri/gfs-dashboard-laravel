@@ -1,6 +1,7 @@
 <!-- resources\views\partials\footer.blade.php -->
-<footer class="border-t border-gray-200 bg-white">
-  <div class="px-4 py-3 text-xs sm:px-6 lg:px-8" style="color:var(--text-muted)">
-  © {{ date('Y') }} Gundaling Farmstead — Dashboard
-</div>
+<footer>
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-xs sm:px-6 lg:px-8" style="color:var(--text-muted)">
+    <span>© {{ date('Y') }} Gundaling Farmstead — Dashboard</span>
+    <span class="tabular-nums" title="Application version">v{{ ltrim(config('app.version'), 'vV') }}</span>
+  </div>
 </footer>

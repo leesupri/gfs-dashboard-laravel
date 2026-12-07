@@ -24,7 +24,7 @@
                placeholder="e.g. manager@example.com, owner@example.com"
                class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-               onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+               onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
         <p class="mt-1 text-xs" style="color:var(--text-secondary)">Comma-separated for multiple recipients.</p>
         @error('cost_alert_email')
           <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
@@ -39,7 +39,7 @@
                  step="0.1" min="0" max="1000" required
                  class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                  style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-                 onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+                 onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           <p class="mt-1 text-xs" style="color:var(--text-secondary)">Alert when total cost / revenue exceeds this %.</p>
           @error('cost_threshold')
             <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
@@ -53,7 +53,7 @@
                  step="0.1" min="0" max="1000" required
                  class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                  style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-                 onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+                 onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           <p class="mt-1 text-xs" style="color:var(--text-secondary)">Flag individual items whose cost % exceeds this.</p>
           @error('item_cost_threshold')
             <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
@@ -64,7 +64,7 @@
       <div class="flex flex-wrap items-center gap-3 pt-2">
         <button type="submit"
                 class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-                style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 16px rgba(34,197,94,0.25)">
+                style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 16px rgba(168,195,142,0.25)">
           Save Settings
         </button>
       </div>
@@ -98,7 +98,7 @@
                max="{{ now()->toDateString() }}"
                class="rounded-xl px-3 py-2.5 text-sm outline-none transition"
                style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
-               onfocus="this.style.borderColor='#22c55e'" onblur="this.style.borderColor='var(--card-border)'">
+               onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
         @error('check_date')
           <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
         @enderror

@@ -36,7 +36,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -85,7 +85,7 @@
   {{-- KPI strip --}}
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(34,197,94,0.2)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
         <svg class="h-5 w-5 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
         </svg>
@@ -149,15 +149,15 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider"
+            <tr class="whitespace-nowrap text-left text-[10px] font-semibold uppercase tracking-wider"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
-              <th class="px-4 py-3 w-32">Date</th>
-              <th class="px-4 py-3 w-20">Status</th>
-              <th class="px-4 py-3 w-36">Opening Day By</th>
-              <th class="px-4 py-3 w-36">Opening Time</th>
-              <th class="px-4 py-3 w-36">End of Day By</th>
-              <th class="px-4 py-3 w-36">EOD Time</th>
-              <th class="px-4 py-3 w-28 text-right">Duration</th>
+              <th class="py-3 pl-4 pr-3 w-32">Date</th>
+              <th class="px-3 py-3 w-20">Status</th>
+              <th class="px-3 py-3 w-36">Opening Day By</th>
+              <th class="px-3 py-3 w-36">Opening Time</th>
+              <th class="px-3 py-3 w-36">End of Day By</th>
+              <th class="px-3 py-3 w-36">EOD Time</th>
+              <th class="px-3 py-3 w-28 text-right">Duration</th>
             </tr>
           </thead>
           <tbody class="divide-y" style="border-color:var(--card-border)">
@@ -166,7 +166,7 @@
                 $isClosed = !is_null($row->closedBy_id);
                 $duration = null;
                 if ($isClosed && $row->created && $row->closed) {
-                    $diffMins = \Carbon\Carbon::parse($row->created)->diffInMinutes(\Carbon\Carbon::parse($row->closed));
+                    $diffMins = (int) \Carbon\Carbon::parse($row->created)->diffInMinutes(\Carbon\Carbon::parse($row->closed));
                     $hours = intdiv($diffMins, 60);
                     $mins  = $diffMins % 60;
                     $duration = "{$hours}h {$mins}m";
@@ -175,7 +175,7 @@
               <tr class="transition-colors hover:bg-gray-50/60 {{ !$isClosed ? 'bg-amber-50/30' : '' }}">
 
                 {{-- Date --}}
-                <td class="px-4 py-3">
+                <td class="py-3 pl-4 pr-3">
                   <p class="text-sm font-bold" style="color:var(--text-primary)">
                     {{ $row->date ? \Carbon\Carbon::parse($row->date)->format('d M Y') : '—' }}
                   </p>
@@ -185,7 +185,7 @@
                 </td>
 
                 {{-- Status badge --}}
-                <td class="px-4 py-3">
+                <td class="px-3 py-3">
                   @if($isClosed)
                     <span class="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-1 text-[10px] font-bold text-green-700">
                       <span class="h-1.5 w-1.5 rounded-full bg-green-500"></span>
@@ -200,7 +200,7 @@
                 </td>
 
                 {{-- Opening Day By --}}
-                <td class="px-4 py-3">
+                <td class="px-3 py-3">
                   @if($row->opening)
                     <div class="flex items-center gap-2">
                       <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
@@ -215,7 +215,7 @@
                 </td>
 
                 {{-- Opening Time --}}
-                <td class="px-4 py-3">
+                <td class="px-3 py-3">
                   @if($row->created)
                     <p class="text-xs tabular-nums font-medium" style="color:var(--text-primary)">
                       {{ \Carbon\Carbon::parse($row->created)->format('d M Y') }}
@@ -229,11 +229,11 @@
                 </td>
 
                 {{-- EOD By --}}
-                <td class="px-4 py-3">
+                <td class="px-3 py-3">
                   @if($row->closing)
                     <div class="flex items-center gap-2">
                       <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
-                        style="background:#16a34a">
+                        style="background:#30553A">
                         {{ strtoupper(substr($row->closing, 0, 1)) }}
                       </div>
                       <span class="text-xs font-medium" style="color:var(--text-primary)">{{ $row->closing }}</span>
@@ -244,7 +244,7 @@
                 </td>
 
                 {{-- EOD Time --}}
-                <td class="px-4 py-3">
+                <td class="px-3 py-3">
                   @if($row->closed)
                     <p class="text-xs tabular-nums font-medium" style="color:var(--text-primary)">
                       {{ \Carbon\Carbon::parse($row->closed)->format('d M Y') }}
@@ -258,7 +258,7 @@
                 </td>
 
                 {{-- Duration --}}
-                <td class="px-4 py-3 text-right">
+                <td class="px-3 py-3 text-right">
                   @if($duration)
                     <span class="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 tabular-nums">
                       {{ $duration }}

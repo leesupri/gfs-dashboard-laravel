@@ -139,11 +139,26 @@
 {{-- ── Grouped nav macro (shared between mobile + desktop expanded) ──── --}}
 {{-- Rendered inline in each sidebar below to avoid scope issues.          --}}
 
+{{-- Mobile drawer backdrop: dims the page; tap to close --}}
+<div
+  x-show="mobileMenuOpen"
+  x-cloak
+  x-transition:enter="transition ease-gfs duration-300"
+  x-transition:enter-start="opacity-0"
+  x-transition:enter-end="opacity-100"
+  x-transition:leave="transition ease-in duration-200"
+  x-transition:leave-start="opacity-100"
+  x-transition:leave-end="opacity-0"
+  @click="mobileMenuOpen = false"
+  class="gfs-scrim fixed inset-0 z-40 md:hidden"
+  aria-hidden="true"
+></div>
+
 {{-- Mobile sidebar --}}
 <aside
   x-show="mobileMenuOpen"
   x-cloak
-  x-transition:enter="transform transition ease-out duration-300"
+  x-transition:enter="transform transition ease-gfs duration-300"
   x-transition:enter-start="-translate-x-full opacity-0 scale-[0.98]"
   x-transition:enter-end="translate-x-0 opacity-100 scale-100"
   x-transition:leave="transform transition ease-in duration-200"
@@ -157,15 +172,15 @@
       <a href="{{ route('welcome') }}" class="flex items-center gap-2" @click="mobileMenuOpen = false">
         <img src="{{ asset('images/brand/Logo_GUNDALING_full-color_tall_on-white.png') }}"
           alt="Gundaling Farmstead"
-          class="h-8 w-auto opacity-0 -translate-y-2 scale-95 transition-all duration-500 ease-out"
+          class="h-8 w-auto opacity-0 -translate-y-2 scale-95 transition-all duration-500 ease-gfs"
           x-init="$nextTick(() => { $el.classList.remove('opacity-0','-translate-y-2','scale-95') })" />
       </a>
       <button type="button" @click="mobileMenuOpen = false"
-        class="rounded-lg border border-white/20 px-2 py-1 text-sm text-white/70 hover:bg-white/10">✕</button>
+        class="rounded-lg border border-gray-200 px-2 py-1 text-sm text-gray-500 transition hover:bg-gray-100">✕</button>
     </div>
 
     <div class="border-b px-4 py-2 leading-tight" style="border-color:var(--sidebar-border)">
-      <div class="text-sm font-semibold text-white">GFS Dashboard</div>
+      <div class="text-sm font-semibold" style="color:var(--text-primary)">GFS Dashboard</div>
       <div class="text-xs" style="color:var(--sidebar-text)">{{ $currentStaffUser->title ?? 'User' }}</div>
     </div>
 
@@ -175,13 +190,11 @@
         @php $groupActive = collect($group['items'])->contains(fn($i) => $routeName === $i['key']); @endphp
         <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="mb-0.5">
           <button @click="open = !open"
-            class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider transition hover:bg-white/8"
-            :class="open ? 'text-white' : ''"
-            style="color:var(--sidebar-text)">
+            class="gfs-nav-link gfs-nav-group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider"
+            :class="open ? 'is-open' : ''">
             <x-nav-icon name="{{ $group['icon'] }}" class="h-4 w-4 shrink-0 text-gray-400" />
             <span class="flex-1 text-left">{{ $group['label'] }}</span>
-            <span class="rounded-full px-1.5 py-0.5 text-[10px]"
-              style="background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.35)">
+            <span class="gfs-nav-count rounded-full px-1.5 py-0.5 text-[10px]">
               {{ count($group['items']) }}
             </span>
             <svg class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
@@ -190,13 +203,13 @@
             </svg>
           </button>
           <div x-show="open" x-cloak
-            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter="transition ease-gfs duration-200"
             x-transition:enter-start="opacity-0 -translate-y-1"
             x-transition:enter-end="opacity-100 translate-y-0"
-            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 -translate-y-1"
-            class="mt-0.5 space-y-0.5 pl-2" style="border-left:2px solid rgba(34,197,94,0.25); margin-left:0.875rem">
+            class="mt-0.5 space-y-0.5 pl-2" style="border-left:2px solid rgba(82,124,66,0.22); margin-left:0.875rem">
             @foreach($group['items'] as $item)
               @include('partials.sidebar-nav-item', [
                 'href'   => $item['href'],
@@ -214,8 +227,7 @@
     <div class="border-t p-3 space-y-2" style="border-color:var(--sidebar-border)">
       <div x-data="{ open: {{ $settingsOpen ? 'true' : 'false' }} }" class="space-y-2">
         <button type="button" @click="open = !open"
-          class="relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-white/8"
-          style="color:var(--sidebar-text)">
+          class="gfs-nav-link relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium">
           <x-nav-icon name="settings" class="h-5 w-5 text-gray-400" />
           <span>Settings</span>
           <svg class="ml-auto h-4 w-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
@@ -224,7 +236,7 @@
           </svg>
         </button>
         <div x-show="open" x-cloak
-          x-transition:enter="transition ease-out duration-200"
+          x-transition:enter="transition ease-gfs duration-200"
           x-transition:enter-start="opacity-0 -translate-y-1"
           x-transition:enter-end="opacity-100 translate-y-0"
           x-transition:leave="transition ease-in duration-150"
@@ -258,7 +270,7 @@
       <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit"
-          class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-red-400 transition hover:translate-x-1 hover:bg-red-500/15">
+          class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition hover:translate-x-1 hover:bg-red-50">
           <x-nav-icon name="logout" class="h-4 w-4 text-red-500" />
           <span>Logout</span>
         </button>
@@ -277,14 +289,14 @@
     <a href="{{ route('welcome') }}" class="flex items-center gap-2">
       <img src="{{ asset('images/brand/Logo_GUNDALING_full-color_tall_on-white.png') }}"
         alt="Gundaling Farmstead"
-        class="h-8 w-auto opacity-0 scale-90 transition-all duration-500 ease-out"
+        class="h-8 w-auto opacity-0 scale-90 transition-all duration-500 ease-gfs"
         x-init="$nextTick(() => {
           $el.classList.remove('opacity-0','scale-90');
           setTimeout(() => { $el.classList.add('scale-105'); setTimeout(() => $el.classList.remove('scale-105'), 120); }, 300);
         })" />
     </a>
-    <div class="leading-tight text-white" x-show="!collapsed" x-transition>
-      <div class="text-sm font-semibold text-white">GFS Dashboard</div>
+    <div class="leading-tight" x-show="!collapsed" x-transition>
+      <div class="text-sm font-semibold" style="color:var(--text-primary)">GFS Dashboard</div>
       <div class="text-xs" style="color:var(--sidebar-text)">{{ $currentStaffUser->title ?? 'User' }}</div>
     </div>
   </div>
@@ -309,13 +321,11 @@
         @php $groupActive = collect($group['items'])->contains(fn($i) => $routeName === $i['key']); @endphp
         <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="mb-0.5">
           <button @click="open = !open"
-            class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider transition hover:bg-white/8"
-            :class="open ? 'text-white' : ''"
-            style="color:var(--sidebar-text)">
+            class="gfs-nav-link gfs-nav-group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider"
+            :class="open ? 'is-open' : ''">
             <x-nav-icon name="{{ $group['icon'] }}" class="h-4 w-4 shrink-0 text-gray-400" />
             <span class="flex-1 text-left">{{ $group['label'] }}</span>
-            <span class="rounded-full px-1.5 py-0.5 text-[10px]"
-              style="background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.35)">
+            <span class="gfs-nav-count rounded-full px-1.5 py-0.5 text-[10px]">
               {{ count($group['items']) }}
             </span>
             <svg class="h-3.5 w-3.5 shrink-0 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
@@ -324,13 +334,13 @@
             </svg>
           </button>
           <div x-show="open" x-cloak
-            x-transition:enter="transition ease-out duration-150"
+            x-transition:enter="transition ease-gfs duration-200"
             x-transition:enter-start="opacity-0 -translate-y-1"
             x-transition:enter-end="opacity-100 translate-y-0"
-            x-transition:leave="transition ease-in duration-100"
+            x-transition:leave="transition ease-in duration-150"
             x-transition:leave-start="opacity-100 translate-y-0"
             x-transition:leave-end="opacity-0 -translate-y-1"
-            class="mt-0.5 space-y-0.5 pl-2" style="border-left:2px solid rgba(34,197,94,0.25); margin-left:0.875rem">
+            class="mt-0.5 space-y-0.5 pl-2" style="border-left:2px solid rgba(82,124,66,0.22); margin-left:0.875rem">
             @foreach($group['items'] as $item)
               @include('partials.sidebar-nav-item', [
                 'href'   => $item['href'],
@@ -351,8 +361,9 @@
     <div x-data="{ open: {{ $settingsOpen ? 'true' : 'false' }} }" class="space-y-2">
       <button type="button" @click="open = !open"
         :class="collapsed ? 'justify-center' : 'gap-3'"
-        class="relative flex w-full items-center rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-white/8"
-        style="color:var(--sidebar-text)">
+        x-data="{ tipX: 0, tipY: 0 }"
+        @mouseenter="const r = $el.getBoundingClientRect(); tipX = r.right + 12; tipY = r.top + r.height / 2"
+        class="gfs-nav-link group relative flex w-full items-center rounded-xl px-3 py-2 text-sm font-medium">
         <x-nav-icon name="settings" class="h-5 w-5 text-gray-400" />
         <span x-show="!collapsed" x-transition>Settings</span>
         <svg x-show="!collapsed" class="ml-auto h-4 w-4 transition-transform duration-200" :class="open ? 'rotate-180' : ''"
@@ -360,12 +371,13 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/>
         </svg>
         <div x-show="collapsed" x-cloak
-          class="pointer-events-none absolute left-full top-1/2 z-9999 ml-3 -translate-y-1/2 whitespace-nowrap rounded bg-gray-900 px-3 py-1.5 text-xs text-white shadow-xl opacity-0 transition group-hover:opacity-100">
+          :style="`left:${tipX}px; top:${tipY}px`"
+          class="gfs-tooltip pointer-events-none fixed z-9999 -translate-y-1/2 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium opacity-0 transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
           Settings
         </div>
       </button>
       <div x-show="open" x-cloak
-        x-transition:enter="transition ease-out duration-200"
+        x-transition:enter="transition ease-gfs duration-200"
         x-transition:enter-start="opacity-0 -translate-y-1"
         x-transition:enter-end="opacity-100 translate-y-0"
         x-transition:leave="transition ease-in duration-150"
@@ -397,7 +409,9 @@
       </div>
     </div>
 
-    <div class="relative group">
+    <div class="relative group"
+      x-data="{ tipX: 0, tipY: 0 }"
+      @mouseenter="const r = $el.getBoundingClientRect(); tipX = r.right + 12; tipY = r.top + r.height / 2">
       <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit" :class="collapsed ? 'justify-center' : 'gap-3'"
@@ -407,7 +421,8 @@
         </button>
       </form>
       <div x-show="collapsed" x-cloak
-        class="pointer-events-none absolute left-full top-1/2 z-9999 ml-3 -translate-y-1/2 whitespace-nowrap rounded bg-gray-900 px-3 py-1.5 text-xs text-white shadow-xl opacity-0 transition group-hover:opacity-100">
+        :style="`left:${tipX}px; top:${tipY}px`"
+          class="gfs-tooltip pointer-events-none fixed z-9999 -translate-y-1/2 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium opacity-0 transition duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
         Logout
       </div>
     </div>

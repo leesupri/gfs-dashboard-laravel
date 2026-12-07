@@ -36,7 +36,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -89,7 +89,7 @@
   @endphp
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
-      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(239,68,68,0.2)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(184,90,67,0.2)">
         <svg class="h-5 w-5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
           <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
         </svg>
@@ -215,7 +215,7 @@
             @endforeach
           </tbody>
           <tfoot>
-            <tr style="background:rgba(239,68,68,0.04); border-top:1px solid rgba(239,68,68,0.15)">
+            <tr style="background:rgba(184,90,67,0.04); border-top:1px solid rgba(184,90,67,0.15)">
               <td colspan="5" class="px-5 py-2.5 text-xs font-semibold text-right" style="color:var(--text-secondary)">
                 Total — {{ $group['category'] }}
               </td>

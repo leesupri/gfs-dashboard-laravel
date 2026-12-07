@@ -34,7 +34,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -233,7 +233,7 @@
               @endforeach
             </tbody>
             <tfoot>
-              <tr style="background:rgba(34,197,94,0.04); border-top:1px solid rgba(34,197,94,0.15)">
+              <tr style="background:rgba(168,195,142,0.04); border-top:1px solid rgba(168,195,142,0.15)">
                 <td colspan="2" class="px-5 py-2.5 text-xs font-semibold" style="color:var(--text-secondary)">
                   Subtotal — {{ $groupCategory ?: 'Uncategorized' }}
                 </td>

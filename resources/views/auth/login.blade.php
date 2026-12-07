@@ -20,58 +20,65 @@
             background-repeat: no-repeat;
         }
 
-        /* Frosted glass card */
+        /* Frosted glass card — Natural Frost: ~70% of the original intensity,
+           a touch more surface so the form reads clearly over the photo. */
         .glass-card {
-            background: rgba(255, 255, 255, 0.10);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.20);
+            background: rgba(255, 253, 247, 0.13);
+            backdrop-filter: blur(14px) saturate(1.1);
+            -webkit-backdrop-filter: blur(14px) saturate(1.1);
+            border: 1px solid rgba(255, 253, 247, 0.22);
             box-shadow:
-                0 8px 32px rgba(0, 0, 0, 0.30),
-                inset 0 1px 0 rgba(255, 255, 255, 0.15);
+                0 10px 32px rgba(15, 29, 20, 0.30),
+                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            animation: gfs-page-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+        @media (prefers-reduced-transparency: reduce) {
+            .glass-card { background: rgba(32, 42, 32, 0.92); backdrop-filter: none; -webkit-backdrop-filter: none; }
         }
 
         /* Frosted input */
         .glass-input {
-            background: rgba(255, 255, 255, 0.10);
-            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 253, 247, 0.12);
+            border: 1px solid rgba(255, 253, 247, 0.26);
             color: white;
             transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .glass-input::placeholder { color: rgba(255,255,255,0.40); }
+        .glass-input::placeholder { color: rgba(255,255,255,0.50); }
         .glass-input:focus {
-            background: rgba(255, 255, 255, 0.18);
-            border-color: rgba(255, 255, 255, 0.50);
-            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+            background: rgba(255, 253, 247, 0.18);
+            border-color: rgba(168, 195, 142, 0.85);
+            box-shadow: 0 0 0 3px rgba(168, 195, 142, 0.28);
             outline: none;
         }
 
         /* Login button */
         .btn-login {
-            background: rgba(255, 255, 255, 0.95);
-            color: #1a1a1a;
+            background: #30553A;
+            color: #ffffff;
             font-weight: 600;
             letter-spacing: 0.01em;
-            transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.20);
+            border: 1px solid rgba(168, 195, 142, 0.35);
+            transition: background 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+            box-shadow: 0 1px 2px rgba(15, 29, 20, 0.25), 0 6px 18px rgba(15, 29, 20, 0.30);
         }
         .btn-login:hover {
-            background: white;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            background: #527C42;
+            box-shadow: 0 2px 4px rgba(15, 29, 20, 0.25), 0 10px 24px rgba(15, 29, 20, 0.32);
             transform: translateY(-1px);
         }
         .btn-login:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.20);
+            transform: translateY(0) scale(0.98);
+            box-shadow: 0 1px 4px rgba(15, 29, 20, 0.25);
         }
+        .btn-login:focus-visible { outline: 2px solid #A8C38E; outline-offset: 2px; }
 
         /* Subtle gradient overlay on top of photo */
         .photo-overlay {
             background: linear-gradient(
                 135deg,
-                rgba(0, 0, 0, 0.55) 0%,
-                rgba(0, 0, 0, 0.25) 50%,
-                rgba(0, 0, 0, 0.50) 100%
+                rgba(25, 34, 25, 0.66) 0%,
+                rgba(48, 85, 58, 0.32) 50%,
+                rgba(25, 34, 25, 0.60) 100%
             );
         }
 
@@ -118,7 +125,7 @@
             {{-- Error alert --}}
             @if ($errors->any())
                 <div class="mb-5 rounded-xl px-4 py-3 text-sm text-red-200"
-                     style="background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.30);">
+                     style="background: rgba(184,90,67,0.18); border: 1px solid rgba(184,90,67,0.30);">
                     <div class="flex items-center gap-2">
                         <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round"

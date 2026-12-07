@@ -32,7 +32,7 @@
 
   {{-- Filter panel --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -286,20 +286,27 @@
 
         {{-- Ingredient table --}}
         <div class="overflow-x-auto">
-          <table class="min-w-full text-sm">
+          {{-- Fixed layout: every recipe's table gets the same column widths (sized to the
+               widest real values). Item takes what is left; below ~1440px the table scrolls. --}}
+          <table class="w-full text-sm" style="table-layout:fixed; min-width:69.5rem">
+            <colgroup>
+              <col style="width:6.5rem"><col>
+              <col style="width:6.75rem"><col style="width:4.5rem"><col style="width:6.25rem"><col style="width:4.5rem">
+              <col style="width:6.75rem"><col style="width:7.75rem"><col style="width:9rem"><col style="width:9rem">
+            </colgroup>
             <thead>
-              <tr class="text-right text-[10px] font-semibold uppercase tracking-wider"
+              <tr class="whitespace-nowrap text-right text-[10px] font-semibold uppercase tracking-wider"
                 style="background:var(--content-bg); border-bottom:1px solid var(--card-border); color:var(--text-muted)">
-                <th class="px-4 py-2.5 text-left w-24">Code</th>
-                <th class="px-4 py-2.5 text-left">Item</th>
-                <th class="px-4 py-2.5 w-20">Rec Qty</th>
-                <th class="px-4 py-2.5 w-16 text-left">R-UOM</th>
-                <th class="px-4 py-2.5 w-20">Inv Qty</th>
-                <th class="px-4 py-2.5 w-16 text-left">I-UOM</th>
-                <th class="px-4 py-2.5 w-28">Unit Cost</th>
-                <th class="px-4 py-2.5 w-28">Avg Cost</th>
-                <th class="px-4 py-2.5 w-28">Expected</th>
-                <th class="px-4 py-2.5 w-28">Actual</th>
+                <th class="py-2.5 pl-4 pr-2 text-left">Code</th>
+                <th class="px-3 py-2.5 text-left">Item</th>
+                <th class="px-3 py-2.5">Rec Qty</th>
+                <th class="px-3 py-2.5 text-left">R-UOM</th>
+                <th class="px-3 py-2.5">Inv Qty</th>
+                <th class="px-3 py-2.5 text-left">I-UOM</th>
+                <th class="px-3 py-2.5">Unit Cost</th>
+                <th class="px-3 py-2.5">Avg Cost</th>
+                <th class="px-3 py-2.5">Expected</th>
+                <th class="py-2.5 pl-3 pr-4">Actual</th>
               </tr>
             </thead>
             <tbody class="divide-y" style="border-color:var(--card-border)">
@@ -308,16 +315,16 @@
                   $rowVar = (float)$r->actualTotal - (float)$r->expectedTotal;
                 @endphp
                 <tr class="transition-colors hover:bg-gray-50/60">
-                  <td class="px-4 py-2.5 font-mono text-xs" style="color:var(--text-muted)">{{ $r->itemCode }}</td>
-                  <td class="px-4 py-2.5 font-medium" style="color:var(--text-primary)">{{ $r->itemName }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->RecQty, 2, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-xs" style="color:var(--text-muted)">{{ $r->recipeUom }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->InvQty, 2, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-xs" style="color:var(--text-muted)">{{ $r->InvUom }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->unitCost, 2, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->averageCost, 2, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ number_format((float)$r->expectedTotal, 2, ',', '.') }}</td>
-                  <td class="px-4 py-2.5 text-right tabular-nums font-semibold {{ $rowVar > 0.01 ? 'text-red-500' : ($rowVar < -0.01 ? 'text-green-600' : '') }}"
+                  <td class="py-2.5 pl-4 pr-2 font-mono text-xs wrap-anywhere" style="color:var(--text-muted)">{{ $r->itemCode }}</td>
+                  <td class="px-3 py-2.5 font-medium wrap-anywhere" style="color:var(--text-primary)">{{ $r->itemName }}</td>
+                  <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->RecQty, 2, ',', '.') }}</td>
+                  <td class="px-3 py-2.5 text-xs wrap-anywhere" style="color:var(--text-muted)">{{ $r->recipeUom }}</td>
+                  <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->InvQty, 2, ',', '.') }}</td>
+                  <td class="px-3 py-2.5 text-xs wrap-anywhere" style="color:var(--text-muted)">{{ $r->InvUom }}</td>
+                  <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->unitCost, 2, ',', '.') }}</td>
+                  <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->averageCost, 2, ',', '.') }}</td>
+                  <td class="px-3 py-2.5 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ number_format((float)$r->expectedTotal, 2, ',', '.') }}</td>
+                  <td class="py-2.5 pl-3 pr-4 text-right tabular-nums font-semibold {{ $rowVar > 0.01 ? 'text-red-500' : ($rowVar < -0.01 ? 'text-green-600' : '') }}"
                     @if(abs($rowVar) <= 0.01) style="color:var(--text-primary)" @endif>
                     {{ number_format((float)$r->actualTotal, 2, ',', '.') }}
                   </td>
@@ -327,8 +334,8 @@
             <tfoot>
               <tr style="background:var(--content-bg); border-top:2px solid var(--card-border)">
                 <td colspan="8" class="px-4 py-2.5 text-right text-xs font-semibold" style="color:var(--text-secondary)">Recipe Total</td>
-                <td class="px-4 py-2.5 text-right font-bold tabular-nums" style="color:var(--text-primary)">{{ number_format($expectedTotal, 2, ',', '.') }}</td>
-                <td class="px-4 py-2.5 text-right font-bold tabular-nums {{ $isOver ? 'text-red-500' : 'text-green-600' }}">{{ number_format($actualTotal, 2, ',', '.') }}</td>
+                <td class="px-3 py-2.5 text-right font-bold tabular-nums" style="color:var(--text-primary)">{{ number_format($expectedTotal, 2, ',', '.') }}</td>
+                <td class="py-2.5 pl-3 pr-4 text-right font-bold tabular-nums {{ $isOver ? 'text-red-500' : 'text-green-600' }}">{{ number_format($actualTotal, 2, ',', '.') }}</td>
               </tr>
             </tfoot>
           </table>

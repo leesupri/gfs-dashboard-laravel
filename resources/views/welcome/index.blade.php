@@ -150,7 +150,7 @@
 
   {{-- ── Hero greeting ── --}}
   <div class="relative overflow-hidden rounded-2xl p-6 sm:p-8"
-       style="background: linear-gradient(135deg, #0f1117 0%, #1a2035 60%, #0f2818 100%);">
+       style="background: linear-gradient(135deg, #1F3326 0%, #30553A 60%, #3B6446 100%);">
 
     {{-- Subtle dot grid overlay --}}
     <div class="absolute inset-0 opacity-[0.03]"
@@ -158,9 +158,9 @@
 
     {{-- Green glow accent --}}
     <div class="absolute -right-16 -top-16 h-48 w-48 rounded-full opacity-10"
-         style="background: radial-gradient(circle, #22c55e, transparent 70%);"></div>
+         style="background: radial-gradient(circle, #527C42, transparent 70%);"></div>
     <div class="absolute -bottom-8 left-1/3 h-32 w-32 rounded-full opacity-5"
-         style="background: radial-gradient(circle, #22c55e, transparent 70%);"></div>
+         style="background: radial-gradient(circle, #527C42, transparent 70%);"></div>
 
     <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>

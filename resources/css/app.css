@@ -1,5 +1,10 @@
 /* resources\css\app.css */
 @import 'tailwindcss';
+@import './theme.css';
+@import './theme-dark.css';
+
+/* `dark:` utilities, for new markup: follow the html.dark toggle. */
+@custom-variant dark (&:where(.dark, .dark *));
 
 [x-cloak] { display: none !important; }
 @source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php";
@@ -7,15 +12,155 @@
 @source "../**/*.blade.php";
 @source "../**/*.js";
 
+/*
+ * Gundaling Farmstead "Natural Frost" palette.
+ * The pages use Tailwind's color classes directly (bg-green-600, text-red-500,
+ * border-gray-100 …). Re-tuning the scales here moves every existing page onto
+ * the brand palette while each class keeps its meaning:
+ *   green / emerald → forest & sage (primary, success)
+ *   gray / slate / zinc / neutral / stone → warm sage neutrals
+ *   red → muted terracotta (danger) · amber → harvest ochre (warning) · blue → lake blue (info)
+ * Other hues (indigo, violet, purple, orange, teal …) are categorical and unchanged.
+ */
 @theme {
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+  /* Theme easing as a utility for x-transition: ease-gfs */
+  --ease-gfs: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+
+  --color-green-50:  #f3f7ee;
+  --color-green-100: #e5eedb;
+  --color-green-200: #d0e0c0;
+  --color-green-300: #bdd2a7;
+  --color-green-400: #a8c38e;
+  --color-green-500: #527c42;
+  --color-green-600: #30553a;
+  --color-green-700: #284a31;
+  --color-green-800: #213e29;
+  --color-green-900: #1b3222;
+  --color-green-950: #0f1d14;
+
+  --color-emerald-50:  #f3f7ee;
+  --color-emerald-100: #e5eedb;
+  --color-emerald-200: #d0e0c0;
+  --color-emerald-300: #bdd2a7;
+  --color-emerald-400: #a8c38e;
+  --color-emerald-500: #527c42;
+  --color-emerald-600: #386b43;
+  --color-emerald-700: #284a31;
+  --color-emerald-800: #213e29;
+  --color-emerald-900: #1b3222;
+  --color-emerald-950: #0f1d14;
+
+  --color-gray-50:  #f7f8f3;
+  --color-gray-100: #eff1e8;
+  --color-gray-200: #dce0d5;
+  --color-gray-300: #c4cabb;
+  --color-gray-400: #9aa294;
+  --color-gray-500: #737d6e;
+  --color-gray-600: #606b5c;
+  --color-gray-700: #4a5547;
+  --color-gray-800: #353f33;
+  --color-gray-900: #27352a;
+  --color-gray-950: #182019;
+
+  --color-slate-50:  #f7f8f3;
+  --color-slate-100: #eff1e8;
+  --color-slate-200: #dce0d5;
+  --color-slate-300: #c4cabb;
+  --color-slate-400: #9aa294;
+  --color-slate-500: #737d6e;
+  --color-slate-600: #606b5c;
+  --color-slate-700: #4a5547;
+  --color-slate-800: #353f33;
+  --color-slate-900: #27352a;
+  --color-slate-950: #182019;
+
+  --color-zinc-50:  #f7f8f3;
+  --color-zinc-100: #eff1e8;
+  --color-zinc-200: #dce0d5;
+  --color-zinc-300: #c4cabb;
+  --color-zinc-400: #9aa294;
+  --color-zinc-500: #737d6e;
+  --color-zinc-600: #606b5c;
+  --color-zinc-700: #4a5547;
+  --color-zinc-800: #353f33;
+  --color-zinc-900: #27352a;
+  --color-zinc-950: #182019;
+
+  --color-neutral-50:  #f7f8f3;
+  --color-neutral-100: #eff1e8;
+  --color-neutral-200: #dce0d5;
+  --color-neutral-300: #c4cabb;
+  --color-neutral-400: #9aa294;
+  --color-neutral-500: #737d6e;
+  --color-neutral-600: #606b5c;
+  --color-neutral-700: #4a5547;
+  --color-neutral-800: #353f33;
+  --color-neutral-900: #27352a;
+  --color-neutral-950: #182019;
+
+  --color-stone-50:  #f7f8f3;
+  --color-stone-100: #eff1e8;
+  --color-stone-200: #dce0d5;
+  --color-stone-300: #c4cabb;
+  --color-stone-400: #9aa294;
+  --color-stone-500: #737d6e;
+  --color-stone-600: #606b5c;
+  --color-stone-700: #4a5547;
+  --color-stone-800: #353f33;
+  --color-stone-900: #27352a;
+  --color-stone-950: #182019;
+
+  --color-red-50:  #fbf1ee;
+  --color-red-100: #f6e0d9;
+  --color-red-200: #edc2b6;
+  --color-red-300: #e09e8c;
+  --color-red-400: #cc7660;
+  --color-red-500: #b85a43;
+  --color-red-600: #a64b36;
+  --color-red-700: #8a3d2c;
+  --color-red-800: #6e3224;
+  --color-red-900: #592a1f;
+  --color-red-950: #33160f;
+
+  --color-amber-50:  #fcf7ec;
+  --color-amber-100: #f7ecd3;
+  --color-amber-200: #efd9a9;
+  --color-amber-300: #e4c27b;
+  --color-amber-400: #d4a654;
+  --color-amber-500: #c4953e;
+  --color-amber-600: #b88632;
+  --color-amber-700: #946a27;
+  --color-amber-800: #765421;
+  --color-amber-900: #60451d;
+  --color-amber-950: #36260e;
+
+  --color-blue-50:  #f1f7f9;
+  --color-blue-100: #dfecf1;
+  --color-blue-200: #c0d9e2;
+  --color-blue-300: #97bfcd;
+  --color-blue-400: #6aa0b4;
+  --color-blue-500: #5089a0;
+  --color-blue-600: #427b91;
+  --color-blue-700: #376678;
+  --color-blue-800: #2f5564;
+  --color-blue-900: #294854;
+  --color-blue-950: #1a2e36;
 }
 
+/* Used by existing pages. */
 @keyframes float {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-10px); }
 }
 .float {
   animation: float 3s ease-in-out infinite;
+}
+
+/* Page titles a touch larger (26px). Only h1 titles: KPI values also use
+   text-2xl and must keep their size to fit narrow cards. */
+@layer utilities {
+  .main-content h1.text-2xl { font-size: 1.625rem; line-height: 2.125rem; letter-spacing: -0.01em; }
 }

@@ -43,7 +43,7 @@
   {{-- ── Filters ── --}}
   <div
     x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0"
     x-transition:leave="transition ease-in duration-150"
@@ -316,7 +316,7 @@
             <div class="overflow-x-auto">
               <table class="min-w-full text-sm">
                 <thead>
-                  <tr class="border-b" style="background:#fafafa; border-color:var(--card-border)">
+                  <tr class="border-b" style="background:var(--content-bg); border-color:var(--card-border)">
                     <th class="px-5 py-2.5 text-left w-8 text-[11px] font-medium" style="color:var(--text-muted)">#</th>
                     <th class="px-4 py-2.5 text-left text-[11px] font-medium" style="color:var(--text-muted)">Code</th>
                     <th class="px-4 py-2.5 text-left text-[11px] font-medium" style="color:var(--text-muted)">Ingredient</th>
@@ -550,7 +550,7 @@
                 @endforeach
 
                 <tfoot>
-                  <tr class="border-t" style="background:#fafafa; border-color:var(--card-border)">
+                  <tr class="border-t" style="background:var(--content-bg); border-color:var(--card-border)">
                     <td colspan="2" class="px-5 py-2.5 text-[11px]" style="color:var(--text-muted)">
                       Production: <span class="font-semibold" style="color:var(--text-primary)">{{ number_format((float) $first->production, 2) }} {{ $first->uom }}</span>
                     </td>

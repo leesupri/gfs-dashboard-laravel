@@ -35,7 +35,7 @@
   <div class="slide-up-4 mt-8 flex flex-wrap justify-center gap-3">
     <a href="{{ route('welcome') }}"
        class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-       style="background:linear-gradient(135deg,#22c55e,#16a34a); box-shadow:0 4px 20px rgba(34,197,94,0.3)">
+       style="background:linear-gradient(135deg,#527C42,#30553A); box-shadow:0 4px 20px rgba(168,195,142,0.3)">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 4.5l9 5.25v9.75a1.5 1.5 0 01-1.5 1.5h-3.75v-6h-6v6H4.5A1.5 1.5 0 013 19.5V9.75z"/>
       </svg>

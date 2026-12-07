@@ -13,6 +13,26 @@
       };
   };
   $isNum   = fn ($c) => in_array($c[2] ?? null, ['money', 'qty'], true);
+  // Fixed column widths (rem, sized to the widest real values) so every group's table
+  // lines up the same way. Free-text columns (item, reason) have no width and share what
+  // is left. When grouping hides them, an empty spacer column ($spacerAt) takes that space,
+  // placed before the trailing number columns so amounts stay at the right edge.
+  // Below the full width ($colBase) every column scales by the same ratio, down to 78%;
+  // narrower than that (phones) the table scrolls sideways.
+  $colWidths = array_map(fn ($c) => match ($c[2] ?? null) {
+      'datetime' => 6.25, 'money' => 7.25, 'qty' => 3.5,
+      default    => ['bill' => 5.5, 'tableName' => 5.75, 'type' => 4.75, 'method' => 6.25, 'employee' => 6, 'station' => 8.5][$c[0]] ?? null,
+  }, $report['columns']);
+  if ($report['group'] === 'none' && $colWidths[0] !== null) $colWidths[0] += 1.25; // first cell's pl-5
+  $lastCol = count($colWidths) - 1;
+  if ($report['group'] === 'none' && $colWidths[$lastCol] !== null) $colWidths[$lastCol] += 0.5; // last cell's pr-5
+  $spacerAt = null;
+  if (! in_array(null, $colWidths, true)) {
+      $spacerAt = count($report['columns']);
+      while ($spacerAt > 1 && $isNum($report['columns'][$spacerAt - 1])) $spacerAt--;
+  }
+  $colBase  = array_sum(array_filter($colWidths)) + 9 * count(array_keys($colWidths, null, true)) + ($spacerAt !== null ? 2 : 0);
+  $tableMin = round($colBase * 0.78, 2);
   $keep    = array_filter(['start' => $filters['start'], 'end' => $filters['end'], 'q' => $filters['q'] ?: null]);
   $openAll = $report['count'] <= 150;
   $hasFilters = request()->hasAny(['start', 'end', 'q', 'group']);
@@ -68,7 +88,7 @@
 
   {{-- Filters --}}
   <div x-show="filtersOpen" x-cloak
-    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter="transition ease-gfs duration-200"
     x-transition:enter-start="opacity-0 -translate-y-2"
     x-transition:enter-end="opacity-100 translate-y-0">
     <form method="GET" action="{{ route($route) }}" class="gfs-card p-5">
@@ -132,6 +152,11 @@
   </div>
 
   {{-- Groups --}}
+  <style>
+    .vr-wrap { container-type: inline-size; }
+    .vr-col { width: var(--w); }
+    @container (max-width: {{ $colBase }}rem) { .vr-col { width: var(--p); } }
+  </style>
   <div class="gfs-card overflow-hidden">
     <div class="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
       <p class="text-sm" style="color:var(--text-secondary)">
@@ -166,23 +191,37 @@
               @endforeach
             </span>
           </summary>
+        @else
+          {{-- No heading when ungrouped: an empty, hidden summary stops the browser's default "Details" label. --}}
+          <summary class="hidden"></summary>
         @endif
-        <div class="overflow-x-auto {{ $report['group'] !== 'none' ? 'px-5 pb-3' : '' }}">
-          <table class="w-full text-xs">
+        <div class="vr-wrap overflow-x-auto {{ $report['group'] !== 'none' ? 'px-5 pb-3' : '' }}">
+          <table class="w-full text-xs" style="table-layout:fixed; min-width:{{ $tableMin }}rem">
+            <colgroup>
+              @foreach($colWidths as $w)
+                @if($loop->index === $spacerAt)<col>@endif
+                <col @if($w !== null) class="vr-col" style="--w:{{ $w }}rem; --p:{{ round($w / $colBase * 100, 3) }}%" @endif>
+              @endforeach
+              @if($spacerAt === count($colWidths))<col>@endif
+            </colgroup>
             <thead>
-              <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+              <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted); border-bottom:1px solid var(--card-border)">
                 @foreach($report['columns'] as $c)
-                  <th class="py-1.5 pr-3 {{ $report['group'] === 'none' && $loop->first ? 'pl-5' : '' }} {{ $isNum($c) ? 'text-right' : '' }}">{{ $c[1] }}</th>
+                  @if($loop->index === $spacerAt)<th></th>@endif
+                  <th class="whitespace-nowrap py-2 {{ $report['group'] === 'none' && $loop->last ? 'pr-5' : 'pr-3' }} {{ $report['group'] === 'none' && $loop->first ? 'pl-5' : '' }} {{ $isNum($c) ? 'text-right' : '' }}">{{ $c[1] }}</th>
                 @endforeach
+                @if($spacerAt === count($report['columns']))<th></th>@endif
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-50">
               @foreach($g['rows'] as $r)
                 <tr class="hover:bg-gray-50/60">
                   @foreach($report['columns'] as $c)
-                    <td class="py-1.5 pr-3 {{ $report['group'] === 'none' && $loop->first ? 'pl-5' : '' }} {{ $isNum($c) ? 'text-right tabular-nums' : '' }}"
+                    @if($loop->index === $spacerAt)<td></td>@endif
+                    <td class="py-1.5 align-top {{ $report['group'] === 'none' && $loop->last ? 'pr-5' : 'pr-3' }} {{ $report['group'] === 'none' && $loop->first ? 'pl-5' : '' }} {{ $isNum($c) ? 'text-right tabular-nums whitespace-nowrap' : 'wrap-anywhere' }}"
                         style="color:var({{ $loop->index === 0 || $isNum($c) ? '--text-primary' : '--text-secondary' }})">{{ $fmt($r->{$c[0]} ?? null, $c[2] ?? null) }}</td>
                   @endforeach
+                  @if($spacerAt === count($report['columns']))<td></td>@endif
                 </tr>
               @endforeach
             </tbody>

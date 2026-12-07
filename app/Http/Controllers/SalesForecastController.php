@@ -125,7 +125,8 @@ class SalesForecastController extends Controller
             ->get()
             ->keyBy('dow');
 
-        $totalDays = max(1, $from->diffInDays($to) + 1);
+        // Whole calendar days ($to is end-of-day; Carbon 3's diffInDays() is fractional).
+        $totalDays = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
         $totalRev  = $rows->sum('total_rev');
         $overallDailyAvg = $totalRev / $totalDays;
 
