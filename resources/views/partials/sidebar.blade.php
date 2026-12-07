@@ -14,6 +14,7 @@
         ['label' => 'Sales',         'href' => route('sales.index'),        'key' => 'sales.index',        'icon' => 'cart'],
         ['label' => 'Item Sales',    'href' => route('itemSales.index'),    'key' => 'itemSales.index',    'icon' => 'chart'],
         ['label' => 'Summary Sales', 'href' => route('summarySales.index'), 'key' => 'summarySales.index', 'icon' => 'trend'],
+        ['label' => 'Email Reports', 'href' => route('reports.email'),      'key' => 'reports.email',      'icon' => 'mail'],
         ['label' => 'Order Board',   'href' => route('reports.orderBoard'), 'key' => 'reports.orderBoard', 'icon' => 'clipboard'],
       ],
     ],
@@ -118,7 +119,7 @@
   $settingsRoutes = [
     'settings.staff', 'settings.security',
     'settings.changePassword', 'settings.pageLog', 'log-viewer.index',
-    'settings.printer', 'settings.costAlert',
+    'settings.printer', 'settings.costAlert', 'settings.reportSchedule',
   ];
   $settingsOpen = in_array($routeName, $settingsRoutes, true);
 @endphp
@@ -233,6 +234,9 @@
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('settings.costAlert'))
             @include('partials.sidebar-settings-item', ['href' => route('settings.costAlert'), 'label' => 'Cost Alert Settings', 'icon' => 'mail', 'active' => $routeName === 'settings.costAlert'])
+          @endif
+          @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
+            @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Email', 'icon' => 'mail', 'active' => $routeName === 'settings.reportSchedule'])
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
             @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])
@@ -371,6 +375,9 @@
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('settings.costAlert'))
           @include('partials.sidebar-settings-item', ['href' => route('settings.costAlert'), 'label' => 'Cost Alert Settings', 'icon' => 'mail', 'active' => $routeName === 'settings.costAlert'])
+        @endif
+        @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
+          @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Email', 'icon' => 'mail', 'active' => $routeName === 'settings.reportSchedule'])
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
           @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])

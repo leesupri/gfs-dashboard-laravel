@@ -3,32 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ExcelExport;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use App\Services\SummarySalesReport;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class SummarySalesController extends Controller
 {
     public function index(Request $request)
     {
-        $from = $request->start
-            ? Carbon::parse($request->start)->startOfDay()
-            : now()->startOfDay();
+        [$from, $to] = $this->dateRange($request);
 
-        $to = $request->end
-            ? Carbon::parse($request->end)->endOfDay()
-            : now()->endOfDay();
-
-        return view('summary_sales.index', [
-            'summary'   => $this->summaryTotals($from, $to),
-            'department'=> $this->departmentSummary($from, $to),
-            'category'  => $this->categorySummary($from, $to),
-            'payments'  => $this->paymentSummary($from, $to),
-            'profit'    => $this->profitSummary($from, $to),
-            'stats'     => $this->visitorStats($from, $to),
-            'voids'     => $this->voidSummary($from, $to),
-            'noSales'   => $this->noSalesSummary($from, $to),
-            'filters'   => compact('from','to')
+        return view('summary_sales.index', SummarySalesReport::forRange($from, $to)->all() + [
+            'filters' => compact('from', 'to'),
         ]);
     }
 
@@ -36,243 +22,178 @@ class SummarySalesController extends Controller
     public function exportCsv(Request $request)
     {
         [$from, $to] = $this->dateRange($request);
+        $r = SummarySalesReport::forRange($from, $to)->all();
 
-        $summary     = $this->summaryTotals($from, $to);
-        $payments    = $this->paymentSummary($from, $to);
-        $departments = $this->departmentSummary($from, $to);
-        $categories  = $this->categorySummary($from, $to);
-        $profit      = $this->profitSummary($from, $to);
-        $stats       = $this->visitorStats($from, $to);
-        $voids       = $this->voidSummary($from, $to);
-        $noSales     = $this->noSalesSummary($from, $to);
+        $pct   = fn ($v) => round((float) $v, 2) . '%';
+        $num   = fn ($v) => (int) round((float) $v);           // money: whole rupiah
+        $qty   = fn ($v) => round((float) $v, 2) + 0;          // quantities may be fractional (weights)
+        $bill  = fn ($row) => $row->invoice_id ? '#' . $row->invoice_id : 'Bill ' . ($row->sales_id ?? $row->id);
 
-        // Build SUMMARY SALES section as key-value rows
+        $s = $r['summary'];
         $summaryRows = [
-            ['Subtotal',  $summary->subtotal],
-            ['Discount',  $summary->discount],
-            ['Net Sales', $summary->subtotal - $summary->discount],
+            ['Subtotal',  $num($s->subtotal)],
+            ['Discount',  $num($s->discount)],
+            ['Net Sales', $num($s->subtotal - $s->discount)],
         ];
-        if ($summary->service > 0)   { $summaryRows[] = ['Service Charge', $summary->service]; }
-        if ($summary->tax > 0)       { $summaryRows[] = ['Tax',            $summary->tax]; }
-        if ($summary->rounding != 0) { $summaryRows[] = ['Rounding',       $summary->rounding]; }
-        $summaryRows[] = ['TOTAL', $summary->total];
+        if ($s->service  > 0)  { $summaryRows[] = ['Service Charge',  $num($s->service)]; }
+        if ($s->tax      > 0)  { $summaryRows[] = ['Tax',             $num($s->tax)]; }
+        if ($s->delivery > 0)  { $summaryRows[] = ['Delivery Charge', $num($s->delivery)]; }
+        if ($s->extra    > 0)  { $summaryRows[] = ['Extra Charge',    $num($s->extra)]; }
+        if ($s->rounding != 0) { $summaryRows[] = ['Rounding',        $num($s->rounding)]; }
+        $summaryRows[] = ['TOTAL',        $num($s->total)];
+        $summaryRows[] = ['Transactions', (int) $s->trxCount];
+        $summaryRows[] = ['Guests (Pax)', (int) $s->pax];
 
-        // PAYMENT rows
-        $paymentRows = $payments->map(fn ($p) => [
-            $p->name, $p->qty, $p->amount, round($p->percentage, 2) . '%',
-        ])->values()->toArray();
+        $se = $r['startEnd'];
+        $startEndRows = [
+            ['First', $se->first ? '#' . $se->first->invoice_id : '-', $se->first->closedTime ?? '-', $se->first ? $num($se->first->total) : ''],
+            ['Last',  $se->last  ? '#' . $se->last->invoice_id  : '-', $se->last->closedTime  ?? '-', $se->last  ? $num($se->last->total)  : ''],
+        ];
 
-        // DEPARTMENT rows
-        $deptRows = $departments->map(fn ($d) => [
-            $d->department, $d->qty, $d->price, round($d->percent, 2) . '%',
-        ])->values()->toArray();
+        $salesTypeRows = $r['salesTypes']->map(fn ($t) => [
+            $t->type, (int) $t->qty, (int) $t->pax, $num($t->subtotal), $num($t->discount),
+            $num($t->service), $num($t->tax), $num($t->total), $pct($t->percent),
+        ])->values()->all();
 
-        // CATEGORY rows
-        $catRows = $categories->map(fn ($c) => [
-            $c->category, $c->qty, $c->price, round($c->percent, 2) . '%',
-        ])->values()->toArray();
+        $shiftRows = $r['shifts']->map(fn ($x) => [$x->label, (int) $x->qty, $num($x->total)])->values()->all();
 
-        // VOID rows
-        $voidRows = $voids->map(fn ($v) => [
-            $v->description, $v->qty, $v->price,
-        ])->values()->toArray();
+        $paymentRows = $this->withTotal(
+            $r['payments']->map(fn ($p) => [$p->name, (int) $p->qty, $num($p->amount), $pct($p->percent)])->values()->all(),
+            ['Total', (int) $r['payments']->sum('qty'), $num($r['payments']->sum('amount')), '']
+        );
 
-        // NO SALES rows
-        $noSalesRows = $noSales->map(fn ($n) => [
-            $n->name, $n->qty, $n->amount,
-        ])->values()->toArray();
-        if ($noSales->isNotEmpty()) {
-            $noSalesRows[] = ['Total', $noSales->sum('qty'), $noSales->sum('amount')];
-        }
+        $cashierRows = $r['cashiers']->map(fn ($c) => [$c->employee, $c->name, (int) $c->qty, $num($c->amount)])->values()->all();
 
-        // PROFIT & LOSS rows
+        $voidPaymentRows = $r['voidPayments']->map(fn ($v) => [
+            $bill($v), $v->tableName, $v->description, $v->voidEmployee, $num($v->amount),
+        ])->values()->all();
+
+        $deptRows = $this->withTotal(
+            $r['department']->map(fn ($d) => [$d->department, $qty($d->qty), $num($d->price), $pct($d->percent)])->values()->all(),
+            ['Total', $num($r['department']->sum('qty')), $num($r['department']->sum('price')), '']
+        );
+
+        $catRows = $this->withTotal(
+            $r['category']->map(fn ($c) => [$c->category, $qty($c->qty), $num($c->price), $pct($c->percent)])->values()->all(),
+            ['Total', $num($r['category']->sum('qty')), $num($r['category']->sum('price')), '']
+        );
+
+        $discountRows = $this->withTotal(
+            $r['discounts']->map(fn ($d) => [$d->description, (int) $d->qty, $num($d->amount)])->values()->all(),
+            ['Total', (int) $r['discounts']->sum('qty'), $num($r['discounts']->sum('amount'))]
+        );
+
+        $discDeptRows = $r['discountDepartments']->map(fn ($d) => [$d->department, (int) $d->qty, $num($d->amount)])->values()->all();
+
+        $voidRows = $this->withTotal(
+            $r['voids']->map(fn ($v) => [$v->description, $qty($v->qty), $num($v->price)])->values()->all(),
+            ['Total', $num($r['voids']->sum('qty')), $num($r['voids']->sum('price'))]
+        );
+
+        $voidCheckRows = $r['voidChecks']->map(fn ($v) => [
+            $bill($v), $v->type, $v->tableName, $v->voidReason, $num($v->total),
+        ])->values()->all();
+
+        $noSalesRows = $this->withTotal(
+            $r['noSales']->map(fn ($n) => [$n->name, (int) $n->qty, $num($n->amount)])->values()->all(),
+            ['Total', (int) $r['noSales']->sum('qty'), $num($r['noSales']->sum('amount'))]
+        );
+
+        $noSalesCostRows = $r['noSalesCost']->map(fn ($n) => [$n->name, (int) $n->qty, $num($n->cost)])->values()->all();
+
+        $p = $r['profit'];
         $profitRows = [
-            ['Subtotal',   $profit->subtotal],
-            ['Discount',   $profit->discount],
-            ['Net Sales',  $profit->netSales],
-            ['Total Cost', $profit->totalCost],
-            ['Cost %',     round($profit->costPercent, 2) . '%'],
-            ['Profit',     $profit->profit],
+            ['Subtotal',   $num($p->subtotal)],
+            ['Discount',   $num($p->discount)],
+            ['Net Sales',  $num($p->netSales)],
+            ['Total Cost', $num($p->totalCost)],
+            ['Cost %',     $pct($p->costPercent)],
+            ['Profit',     $num($p->profit)],
         ];
 
-        // VISITOR STATISTIC rows
+        $st = $r['stats'];
         $statsRows = [
-            ['Total Sales',      $stats->ttl],
-            ['Total Guest',      $stats->guest],
-            ['Avg / Guest',      $stats->avgGuest],
-            ['Transactions',     $stats->trans],
-            ['Avg / Transaction',$stats->avgTrans],
+            ['Total Sales',       $num($st->ttl)],
+            ['Total Guest',       (int) $st->guest],
+            ['Avg / Guest',       $num($st->avgGuest)],
+            ['Transactions',      (int) $st->trans],
+            ['Avg / Transaction', $num($st->avgTrans)],
         ];
+
+        $outstandingRows = $r['outstanding']->map(fn ($o) => [
+            $bill($o), $o->type, $o->tableName, (int) $o->pax, $num($o->total),
+        ])->values()->all();
+
+        $downPaymentRows = $r['downPayments']->map(fn ($d) => [
+            $bill($d), $d->tableName, $d->description, $num($d->amount),
+        ])->values()->all();
+
+        $arRows = $r['arPayments']->map(fn ($a) => [$a->description, (int) $a->qty, $num($a->amount)])->values()->all();
+
+        $mtdRows = $this->withTotal(
+            $r['monthToDate']->map(fn ($m) => [Carbon::parse($m->day)->format('d M Y'), (int) $m->qty, $num($m->total)])->values()->all(),
+            ['Total', (int) $r['monthToDate']->sum('qty'), $num($r['monthToDate']->sum('total'))]
+        );
 
         $sections = [
-            ['heading' => 'SUMMARY SALES',    'headers' => ['Item', 'Value'],                    'rows' => $summaryRows],
-            ['heading' => 'PAYMENT',          'headers' => ['Method', 'Qty', 'Amount', 'Percent'], 'rows' => $paymentRows],
-            ['heading' => 'DEPARTMENT',       'headers' => ['Department', 'Qty', 'Sales', 'Percent'], 'rows' => $deptRows],
-            ['heading' => 'CATEGORY',         'headers' => ['Category', 'Qty', 'Sales', 'Percent'],   'rows' => $catRows],
-            ['heading' => 'VOID',             'headers' => ['Reason', 'Qty', 'Amount'],           'rows' => $voidRows],
-            ['heading' => 'NO SALES',         'headers' => ['Cashier', 'Count', 'Amount'],        'rows' => $noSalesRows],
-            ['heading' => 'PROFIT & LOSS',    'headers' => ['Item', 'Value'],                    'rows' => $profitRows],
-            ['heading' => 'VISITOR STATISTIC','headers' => ['Item', 'Value'],                    'rows' => $statsRows],
+            ['heading' => 'SUMMARY SALES',            'headers' => ['Item', 'Value'], 'rows' => $summaryRows],
+            ['heading' => 'START / END TRANSACTION',  'headers' => ['', 'Invoice', 'Closed', 'Total'], 'rows' => $startEndRows],
+            ['heading' => 'SALES TYPE',               'headers' => ['Type', 'Trx', 'Pax', 'Subtotal', 'Discount', 'Service', 'Tax', 'Total', 'Percent'], 'rows' => $salesTypeRows],
+            ['heading' => 'SHIFT',                    'headers' => ['Shift', 'Trx', 'Total'], 'rows' => $shiftRows],
+            ['heading' => 'PAYMENT',                  'headers' => ['Method', 'Qty', 'Amount', 'Percent'], 'rows' => $paymentRows],
+            ['heading' => 'CASHIER',                  'headers' => ['Cashier', 'Method', 'Qty', 'Amount'], 'rows' => $cashierRows],
+            ['heading' => 'VOID PAYMENT',             'headers' => ['Bill', 'Table', 'Method', 'Voided By', 'Amount'], 'rows' => $voidPaymentRows],
+            ['heading' => 'AR PAYMENT',               'headers' => ['Description', 'Qty', 'Amount'], 'rows' => $arRows],
+            ['heading' => 'DEPARTMENT',               'headers' => ['Department', 'Qty', 'Sales', 'Percent'], 'rows' => $deptRows],
+            ['heading' => 'CATEGORY',                 'headers' => ['Category', 'Qty', 'Sales', 'Percent'], 'rows' => $catRows],
+            ['heading' => 'DISCOUNT',                 'headers' => ['Discount', 'Qty', 'Amount'], 'rows' => $discountRows],
+            ['heading' => 'DISCOUNT PER DEPARTMENT',  'headers' => ['Department', 'Lines', 'Amount'], 'rows' => $discDeptRows],
+            ['heading' => 'VOID ITEMS',               'headers' => ['Reason', 'Qty', 'Amount'], 'rows' => $voidRows],
+            ['heading' => 'VOID CHECK',               'headers' => ['Bill', 'Type', 'Table', 'Reason', 'Total'], 'rows' => $voidCheckRows],
+            ['heading' => 'NO SALES',                 'headers' => ['Method', 'Count', 'Amount'], 'rows' => $noSalesRows],
+            ['heading' => 'NO SALES COST',            'headers' => ['Method', 'Bills', 'Cost'], 'rows' => $noSalesCostRows],
+            ['heading' => 'PROFIT & LOSS',            'headers' => ['Item', 'Value'], 'rows' => $profitRows],
+            ['heading' => 'VISITOR STATISTIC',        'headers' => ['Item', 'Value'], 'rows' => $statsRows],
+            ['heading' => 'OUTSTANDING (OPEN BILLS)', 'headers' => ['Bill', 'Type', 'Table', 'Pax', 'Total'], 'rows' => $outstandingRows],
+            ['heading' => 'DOWN PAYMENT',             'headers' => ['Bill', 'Table', 'Method', 'Amount'], 'rows' => $downPaymentRows],
+            ['heading' => 'MONTH TO DATE',            'headers' => ['Date', 'Trx', 'Total'], 'rows' => $mtdRows],
         ];
+
+        // Optional sections are left out when empty, like the POS printout.
+        $optional = ['VOID PAYMENT', 'AR PAYMENT', 'DISCOUNT', 'DISCOUNT PER DEPARTMENT', 'VOID ITEMS', 'VOID CHECK',
+                     'NO SALES', 'NO SALES COST', 'OUTSTANDING (OPEN BILLS)', 'DOWN PAYMENT'];
+        $sections = array_values(array_filter(
+            $sections,
+            fn ($sec) => !empty($sec['rows']) || !in_array($sec['heading'], $optional, true)
+        ));
 
         return ExcelExport::downloadMultiSection(
             'summary_sales_' . $from->format('Ymd') . '_' . $to->format('Ymd') . '.xlsx',
-            'Summary Sales',
+            'Summary Sales ' . $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' - ' . $to->format('d M Y')),
             $sections
         );
     }
 
     /* ===================== HELPERS ===================== */
 
-    private function dateRange(Request $request)
-{
-    $from = $request->filled('start')
-        ? Carbon::parse($request->start)->startOfDay()
-        : now()->startOfDay();
-
-    $to = $request->filled('end')
-        ? Carbon::parse($request->end)->endOfDay()
-        : now()->endOfDay();
-
-    return [$from, $to];
-}
-
-    private function summaryTotals($from,$to)
+    private function dateRange(Request $request): array
     {
-        return DB::connection('reports_mysql')->table('tbl_sales')
-            ->whereBetween('date', [$from,$to])
-            ->whereNotNull('invoice_id')
-            ->where('closed',1)
-            ->where('voidCheck',0)
-            ->selectRaw('
-                COALESCE(SUM(subtotal),0) subtotal,
-                COALESCE(SUM(discountAmount),0) discount,
-                COALESCE(SUM(serviceChargeAmount),0) service,
-                COALESCE(SUM(tax1Amount + tax2Amount + tax3Amount),0) tax,
-                COALESCE(SUM(roundingAmount),0) rounding,
-                COALESCE(SUM(total),0) total
-            ')
-            ->first();
-    }
-    private function departmentSummary($from, $to)
-{
-    $rows = DB::connection('reports_mysql')->table('v_order_index')
-        ->whereBetween('date', [$from, $to])
-        ->selectRaw('
-            department,
-            SUM(quantity) qty,
-            SUM(quantity * unitPrice) price
-        ')
-        ->groupBy('department')
-        ->get();
+        $from = $request->filled('start')
+            ? Carbon::parse($request->start)->startOfDay()
+            : now()->startOfDay();
 
-    $total = $rows->sum('price');
+        $to = $request->filled('end')
+            ? Carbon::parse($request->end)->endOfDay()
+            : now()->endOfDay();
 
-    return $rows->map(fn($r) => tap($r, function ($x) use ($total) {
-        $x->percent = $total > 0 ? ($x->price / $total) * 100 : 0;
-    }));
-}
-
-    private function paymentSummary($from, $to)
-{
-    $rows = DB::connection('reports_mysql')->table('v_payment_index')
-        ->whereBetween('date', [$from, $to])
-        ->selectRaw('
-            name,
-            COUNT(*) as qty,
-            SUM(amount) as amount,
-            SUM(subtotal) as subtotal
-        ')
-        ->groupBy('name')
-        ->orderBy('name')
-        ->get();
-
-    $totalAmount = $rows->sum('amount');
-
-    return $rows->map(function ($r) use ($totalAmount) {
-        $r->percentage = $totalAmount > 0
-            ? ($r->amount / $totalAmount) * 100
-            : 0;
-        return $r;
-    });
-}
-
-    private function profitSummary($from,$to)
-    {
-        $row = DB::connection('reports_mysql')->table('v_order_index')
-        ->whereBetween('date', [$from, $to])
-        ->selectRaw('
-            SUM(quantity * unitPrice) subtotal,
-            SUM(discountAmount) discount,
-            SUM((quantity * unitPrice) - discountAmount) netSales,
-            SUM(quantity * unitCost) totalCost,
-            SUM(((quantity * unitPrice)-discountAmount)-(quantity*unitCost)) profit
-        ')
-        ->first();
-
-    $row->costPercent = $row->netSales > 0
-        ? ($row->totalCost / $row->netSales) * 100
-        : 0;
-
-    return $row;
+        return [$from, $to];
     }
 
-   private function voidSummary($from, $to)
-{
-    return DB::connection('reports_mysql')->table('v_void_order_index')
-        ->whereBetween('date', [$from, $to])
-        ->selectRaw('
-            description,
-            SUM(quantity) qty,
-            SUM(quantity * unitPrice) price
-        ')
-        ->groupBy('description')
-        ->orderBy('description')
-        ->get();
-}
-
-    private function categorySummary($from, $to)
-{
-    $rows = DB::connection('reports_mysql')->table('v_order_index')
-        ->whereBetween('date', [$from, $to])
-        ->whereNotNull('invoice_id')
-        ->selectRaw('
-            category,
-            SUM(quantity) qty,
-            SUM(quantity * unitPrice) price
-        ')
-        ->groupBy('category')
-        ->get();
-
-    $total = $rows->sum('price');
-
-    return $rows->map(fn($r) => tap($r, function ($x) use ($total) {
-        $x->percent = $total > 0 ? ($x->price / $total) * 100 : 0;
-    }));
-}
-private function visitorStats($from, $to)
-{
-    return DB::connection('reports_mysql')->table('v_sales_index')
-        ->whereBetween('date', [$from, $to])
-        ->selectRaw('
-            SUM(total) ttl,
-            SUM(pax) guest,
-            SUM(total) / NULLIF(SUM(pax),0) avgGuest,
-            COUNT(*) trans,
-            SUM(total) / NULLIF(COUNT(*),0) avgTrans
-        ')
-        ->first();
-}
-
-private function noSalesSummary($from, $to)
-{
-    return DB::connection('reports_mysql')->table('v_nosales')
-        ->whereBetween('date', [$from, $to])
-        ->where('nosales', true)
-        ->selectRaw('COUNT(*) AS qty, name, SUM(amount) AS amount')
-        ->groupBy('name')
-        ->havingRaw('SUM(amount) <> 0')
-        ->orderBy('name')
-        ->get();
-}
+    private function withTotal(array $rows, array $total): array
+    {
+        if (!empty($rows)) {
+            $rows[] = $total;
+        }
+        return $rows;
+    }
 }

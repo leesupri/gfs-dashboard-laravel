@@ -24,3 +24,9 @@ Schedule::command('cost:check-daily')
     ->between('18:00', '23:59')   // Only check during realistic EOD hours
     ->withoutOverlapping()
     ->runInBackground();
+
+// Daily scheduled report email (Settings → Scheduled Report Email).
+// Runs every 5 minutes; the command itself sends once per day after the configured time.
+Schedule::command('reports:email-scheduled')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

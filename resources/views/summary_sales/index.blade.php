@@ -11,7 +11,14 @@
       <h1 class="text-2xl font-bold" style="color:var(--text-primary)">Summary Sales</h1>
       <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">
         {{ $filters['from']->format('d M Y') }} — {{ $filters['to']->format('d M Y') }}
+        · {{ number_format($summary->trxCount) }} transactions · {{ number_format($summary->pax) }} pax
       </p>
+      @if($startEnd->first)
+        <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
+          First #{{ $startEnd->first->invoice_id }} ({{ $startEnd->first->closedTime }})
+          · Last #{{ $startEnd->last->invoice_id }} ({{ $startEnd->last->closedTime }})
+        </p>
+      @endif
     </div>
     <div class="flex items-center gap-2">
       <a href="{{ route('summarySales.export', request()->query()) }}"
@@ -22,6 +29,7 @@
         </svg>
         Export Excel
       </a>
+      <x-email-report-button report="summarySales" />
       <a href="{{ route('print.summarySales', array_filter(['start' => request('start', $filters['from']->toDateString()), 'end' => request('end', $filters['to']->toDateString())])) }}"
          target="_blank"
          class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50"
@@ -279,6 +287,93 @@
 
   </div>
 
+  {{-- Sales Type + Cashier row --}}
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+
+    {{-- Sales Type --}}
+    <div class="gfs-card overflow-hidden">
+      <div class="border-b border-gray-100 px-5 py-4">
+        <h2 class="font-semibold" style="color:var(--text-primary)">Sales Type</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+              <th class="px-5 py-2">Type</th>
+              <th class="px-3 py-2 text-right">Trx</th>
+              <th class="px-3 py-2 text-right">Pax</th>
+              <th class="px-3 py-2 text-right">Discount</th>
+              <th class="px-5 py-2 text-right">Total</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            @forelse($salesTypes as $t)
+              <tr>
+                <td class="px-5 py-2.5 font-medium" style="color:var(--text-primary)">{{ $t->type }}
+                  <span class="ml-1 text-xs font-normal" style="color:var(--text-muted)">{{ number_format($t->percent, 0) }}%</span>
+                </td>
+                <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($t->qty) }}</td>
+                <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($t->pax) }}</td>
+                <td class="px-3 py-2.5 text-right text-red-500">{{ number_format((float)$t->discount, 0, ',', '.') }}</td>
+                <td class="px-5 py-2.5 text-right font-semibold" style="color:var(--text-primary)">{{ number_format((float)$t->total, 0, ',', '.') }}</td>
+              </tr>
+            @empty
+              <tr><td colspan="5" class="py-8 text-center text-sm" style="color:var(--text-muted)">No data.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+      @if($shifts->count() > 1)
+        <div class="border-t border-gray-100 px-5 py-3">
+          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">By Shift</p>
+          @foreach($shifts as $sh)
+            <div class="flex justify-between py-1 text-sm">
+              <span style="color:var(--text-secondary)">{{ $sh->label }} <span class="text-xs" style="color:var(--text-muted)">({{ number_format($sh->qty) }} trx)</span></span>
+              <span class="font-medium" style="color:var(--text-primary)">{{ number_format((float)$sh->total, 0, ',', '.') }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+
+    {{-- Cashier --}}
+    <div class="gfs-card overflow-hidden">
+      <div class="border-b border-gray-100 px-5 py-4">
+        <h2 class="font-semibold" style="color:var(--text-primary)">Cashier</h2>
+      </div>
+      <div class="divide-y divide-gray-100 px-5">
+        @forelse($cashiers->groupBy('employee') as $emp => $lines)
+          <div class="py-3">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-sm font-semibold" style="color:var(--text-primary)">{{ $emp }}</span>
+              <span class="text-sm font-semibold" style="color:var(--text-primary)">{{ number_format((float)$lines->sum('amount'), 0, ',', '.') }}</span>
+            </div>
+            @foreach($lines as $ln)
+              <div class="flex justify-between pl-3 text-xs" style="color:var(--text-secondary)">
+                <span>{{ $ln->name }} <span style="color:var(--text-muted)">· {{ number_format($ln->qty) }} txn</span></span>
+                <span>{{ number_format((float)$ln->amount, 0, ',', '.') }}</span>
+              </div>
+            @endforeach
+          </div>
+        @empty
+          <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No cashier data.</p>
+        @endforelse
+      </div>
+      @if($voidPayments->isNotEmpty())
+        <div class="border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider text-red-500">Voided Payments</p>
+          @foreach($voidPayments as $vp)
+            <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
+              <span>{{ $vp->description }} · {{ $vp->invoice_id ? '#'.$vp->invoice_id : 'Bill '.$vp->sales_id }}@if($vp->voidEmployee) · by {{ $vp->voidEmployee }}@endif</span>
+              <span class="text-red-500">{{ number_format((float)$vp->amount, 0, ',', '.') }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+
+  </div>
+
   {{-- Void + No Sales + Visitor row --}}
   <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
 
@@ -351,7 +446,8 @@
             <div class="mb-1.5 flex items-center justify-between">
               <div>
                 <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $ns->name }}</p>
-                <p class="text-xs" style="color:var(--text-muted)">{{ number_format($ns->qty) }} time(s)</p>
+                @php $nsCost = $noSalesCost->firstWhere('name', $ns->name); @endphp
+                <p class="text-xs" style="color:var(--text-muted)">{{ number_format($ns->qty) }} time(s)@if($nsCost) · cost {{ number_format((float)$nsCost->cost, 0, ',', '.') }}@endif</p>
               </div>
               <div class="text-right">
                 <span class="text-sm font-semibold text-amber-600">{{ number_format((float)$ns->amount, 0, ',', '.') }}</span>
@@ -448,6 +544,143 @@
       </div>
     @endforeach
   </div>
+
+  {{-- Discount + Void Check + Month to Date --}}
+  @php $rp = fn ($v) => number_format((float) $v, 0, ',', '.'); @endphp
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+
+    {{-- Discount --}}
+    <div class="gfs-card overflow-hidden">
+      <div class="border-b border-gray-100 px-5 py-4">
+        <h2 class="font-semibold" style="color:var(--text-primary)">Discount</h2>
+      </div>
+      <div class="divide-y divide-gray-100 px-5">
+        @forelse($discounts as $d)
+          <div class="flex items-center justify-between py-2.5">
+            <div>
+              <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $d->description }}</p>
+              <p class="text-xs" style="color:var(--text-muted)">{{ number_format($d->qty) }} time(s)</p>
+            </div>
+            <span class="text-sm font-semibold text-red-500">{{ $rp($d->amount) }}</span>
+          </div>
+        @empty
+          <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No discounts.</p>
+        @endforelse
+      </div>
+      @if($discountDepartments->isNotEmpty())
+        <div class="border-t border-gray-100 px-5 py-3">
+          <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">By Department</p>
+          @foreach($discountDepartments as $dd)
+            <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
+              <span>{{ $dd->department }}</span><span>{{ $rp($dd->amount) }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+      @if($discounts->isNotEmpty())
+        <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+          <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total Discount</span>
+          <span class="font-bold text-red-500">{{ $rp($discounts->sum('amount')) }}</span>
+        </div>
+      @endif
+    </div>
+
+    {{-- Void Check --}}
+    <div class="gfs-card overflow-hidden">
+      <div class="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
+        <h2 class="font-semibold" style="color:var(--text-primary)">Void Check</h2>
+        @if($voidChecks->isNotEmpty())
+          <span class="ml-auto rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-600">{{ $voidChecks->count() }} bill(s)</span>
+        @endif
+      </div>
+      <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+        @forelse($voidChecks as $vc)
+          <div class="flex items-center justify-between py-2.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium" style="color:var(--text-primary)">
+                {{ $vc->invoice_id ? '#'.$vc->invoice_id : 'Bill '.$vc->id }}
+                <span class="text-xs font-normal" style="color:var(--text-muted)">{{ $vc->type }} · {{ $vc->tableName }}</span>
+              </p>
+              @if($vc->voidReason)<p class="truncate text-xs" style="color:var(--text-muted)">{{ $vc->voidReason }}</p>@endif
+            </div>
+            <span class="text-sm font-semibold text-red-500">{{ $rp($vc->total) }}</span>
+          </div>
+        @empty
+          <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No voided bills.</p>
+        @endforelse
+      </div>
+      @if($voidChecks->isNotEmpty())
+        <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+          <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total</span>
+          <span class="font-bold text-red-500">{{ $rp($voidChecks->sum('total')) }}</span>
+        </div>
+      @endif
+    </div>
+
+    {{-- Month to Date --}}
+    <div class="gfs-card overflow-hidden">
+      <div class="border-b border-gray-100 px-5 py-4">
+        <h2 class="font-semibold" style="color:var(--text-primary)">Month to Date</h2>
+        <p class="text-xs" style="color:var(--text-muted)">{{ $filters['to']->copy()->startOfMonth()->format('d M') }} — {{ $filters['to']->format('d M Y') }}</p>
+      </div>
+      <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+        @forelse($monthToDate as $md)
+          <div class="flex items-center justify-between py-2 text-sm">
+            <span style="color:var(--text-secondary)">{{ \Carbon\Carbon::parse($md->day)->format('D, d M') }}
+              <span class="text-xs" style="color:var(--text-muted)">· {{ number_format($md->qty) }} trx</span></span>
+            <span class="font-medium" style="color:var(--text-primary)">{{ $rp($md->total) }}</span>
+          </div>
+        @empty
+          <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No sales this month.</p>
+        @endforelse
+      </div>
+      @if($monthToDate->isNotEmpty())
+        <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+          <span class="text-sm font-semibold" style="color:var(--text-secondary)">MTD Total</span>
+          <span class="font-bold" style="color:var(--text-primary)">{{ $rp($monthToDate->sum('total')) }}</span>
+        </div>
+      @endif
+    </div>
+
+  </div>
+
+  {{-- Open bills / Down payment / AR payment — only when there is something to show --}}
+  @php
+    $extraCards = array_filter([
+      ['title' => 'Outstanding (Open Bills)', 'rows' => $outstanding,
+       'label' => fn ($o) => ($o->invoice_id ? '#'.$o->invoice_id : 'Bill '.$o->id) . ' · ' . $o->type . ' · ' . $o->tableName,
+       'value' => 'total'],
+      ['title' => 'Down Payment', 'rows' => $downPayments,
+       'label' => fn ($d) => $d->description . ' · ' . ($d->tableName ?: ($d->invoice_id ? '#'.$d->invoice_id : 'Bill '.$d->sales_id)),
+       'value' => 'amount'],
+      ['title' => 'AR Payment', 'rows' => $arPayments,
+       'label' => fn ($a) => $a->description . ' (' . number_format($a->qty) . ')',
+       'value' => 'amount'],
+    ], fn ($c) => $c['rows']->isNotEmpty());
+  @endphp
+  @if($extraCards)
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      @foreach($extraCards as $card)
+        <div class="gfs-card overflow-hidden">
+          <div class="border-b border-gray-100 px-5 py-4">
+            <h2 class="font-semibold" style="color:var(--text-primary)">{{ $card['title'] }}</h2>
+          </div>
+          <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
+            @foreach($card['rows'] as $row)
+              <div class="flex items-center justify-between py-2.5 text-sm">
+                <span style="color:var(--text-secondary)">{{ $card['label']($row) }}</span>
+                <span class="font-medium" style="color:var(--text-primary)">{{ $rp($row->{$card['value']}) }}</span>
+              </div>
+            @endforeach
+          </div>
+          <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
+            <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total</span>
+            <span class="font-bold" style="color:var(--text-primary)">{{ $rp($card['rows']->sum($card['value'])) }}</span>
+          </div>
+        </div>
+      @endforeach
+    </div>
+  @endif
 
 </div>
 @endsection

@@ -30,6 +30,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
         </svg>
         Export Excel
       </a>
+      <x-email-report-button report="itemSales" />
       <a href="{{ route('print.itemSales', array_filter(['start' => request('start'), 'end' => request('end')])) }}"
          target="_blank"
          class="inline-flex items-center gap-1.5 rounded-lg border bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50"

@@ -41,6 +41,8 @@ use App\Http\Controllers\TicketManagementController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\PrinterSettingController;
 use App\Http\Controllers\CostAlertSettingController;
+use App\Http\Controllers\ReportEmailController;
+use App\Http\Controllers\ReportScheduleSettingController;
 use App\Http\Controllers\StockCountController;
 
 // ── Public ticket routes (no auth required) ──────────────────────────────────
@@ -166,6 +168,16 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::put('/settings/cost-alert',          [CostAlertSettingController::class, 'update'])->name('settings.costAlert.update');
     Route::post('/settings/cost-alert/test',    [CostAlertSettingController::class, 'sendTest'])->name('settings.costAlert.test');
     Route::post('/settings/cost-alert/run',     [CostAlertSettingController::class, 'runCheck'])->name('settings.costAlert.run');
+});
+
+// ── Email report exports ─────────────────────────────────────────────────────
+Route::middleware(['staff.auth', 'route.permission'])->group(function () {
+    Route::get('/reports/email',  [ReportEmailController::class, 'index'])->name('reports.email');
+    Route::post('/reports/email', [ReportEmailController::class, 'send'])->middleware('throttle:10,1')->name('reports.email.send');
+
+    Route::get('/settings/report-schedule',      [ReportScheduleSettingController::class, 'index'])->name('settings.reportSchedule');
+    Route::put('/settings/report-schedule',      [ReportScheduleSettingController::class, 'update'])->name('settings.reportSchedule.update');
+    Route::post('/settings/report-schedule/run', [ReportScheduleSettingController::class, 'run'])->middleware('throttle:5,1')->name('settings.reportSchedule.run');
 });
 
 // ── Stock counts ──────────────────────────────────────────────────────────────

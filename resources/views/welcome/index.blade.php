@@ -10,6 +10,7 @@
         ['group' => 'Overview',  'icon' => 'receipt',     'label' => 'Sales',                  'route' => 'sales.index',                      'desc' => 'Transactions and payment breakdown'],
         ['group' => 'Overview',  'icon' => 'tag',         'label' => 'Item Sales',             'route' => 'itemSales.index',                   'desc' => 'Per-item sales with cost analysis'],
         ['group' => 'Overview',  'icon' => 'summary',     'label' => 'Summary Sales',          'route' => 'summarySales.index',               'desc' => 'Revenue, payments, and P&L summary'],
+        ['group' => 'Overview',  'icon' => 'costalert',   'label' => 'Email Reports',          'route' => 'reports.email',                    'desc' => 'Send report exports as email attachments'],
         ['group' => 'Overview',  'icon' => 'nosales',     'label' => 'No Sales',               'route' => 'noSales.index',                    'desc' => 'Compliment and duty meal items'],
         ['group' => 'Overview',  'icon' => 'board',       'label' => 'Order Board',            'route' => 'reports.orderBoard',               'desc' => 'Per-bill order board view'],
         ['group' => 'Overview',  'icon' => 'void',        'label' => 'Void Report',            'route' => 'reports.void',                     'desc' => 'Voided transactions and reasons'],
@@ -44,6 +45,7 @@
         ['group' => 'Settings',  'icon' => 'password',    'label' => 'Change Password',        'route' => 'settings.changePassword',          'desc' => 'Update your account password'],
         ['group' => 'Settings',  'icon' => 'printer',     'label' => 'Printer Settings',       'route' => 'settings.printer',                 'desc' => 'Configure receipt printer stations'],
         ['group' => 'Settings',  'icon' => 'costalert',   'label' => 'Cost Alert Settings',    'route' => 'settings.costAlert',               'desc' => 'Set thresholds for cost variance email alerts'],
+        ['group' => 'Settings',  'icon' => 'costalert',   'label' => 'Scheduled Report Email', 'route' => 'settings.reportSchedule',          'desc' => 'Automatically email reports every day'],
         ['group' => 'Settings',  'icon' => 'terminal',    'label' => 'Log Viewer',             'route' => 'log-viewer.index',                 'desc' => 'Browse and search application logs'],
         // Support
         ['group' => 'Support',   'icon' => 'ticket',      'label' => 'Support Tickets',        'route' => 'support.tickets.index',            'desc' => 'Manage helpdesk tickets'],

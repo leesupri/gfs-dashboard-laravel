@@ -20,6 +20,7 @@
         </svg>
         Export Excel
       </a>
+      <x-email-report-button report="consumptionWarehouse" />
       <button type="button" @click="filtersOpen = !filtersOpen"
         class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition active:scale-95"
         :class="filtersOpen ? 'bg-green-700' : 'bg-green-600 hover:bg-green-700'">

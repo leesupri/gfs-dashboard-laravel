@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Models\PrinterStation;
+use App\Services\SummarySalesReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -155,63 +156,11 @@ class PrintController extends Controller
         $from = $request->start ? Carbon::parse($request->start)->startOfDay() : now()->startOfDay();
         $to   = $request->end   ? Carbon::parse($request->end)->endOfDay()     : now()->endOfDay();
 
-        $summary = DB::connection('reports_mysql')->table('tbl_sales')
-            ->whereBetween('date', [$from, $to])
-            ->whereNotNull('invoice_id')
-            ->where('closed', 1)->where('voidCheck', 0)
-            ->selectRaw('
-                COALESCE(SUM(subtotal), 0)                              AS subtotal,
-                COALESCE(SUM(discountAmount), 0)                        AS discount,
-                COALESCE(SUM(serviceChargeAmount), 0)                   AS service,
-                COALESCE(SUM(tax1Amount+tax2Amount+tax3Amount), 0)      AS tax,
-                COALESCE(SUM(roundingAmount), 0)                        AS rounding,
-                COALESCE(SUM(total), 0)                                 AS total,
-                COUNT(*)                                                AS trxCount
-            ')
-            ->first();
-
-        $payments = DB::connection('reports_mysql')->table('v_payment_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw('name, COUNT(*) AS qty, SUM(amount) AS amount')
-            ->groupBy('name')->orderBy('name')
-            ->get();
-        $payTotal = $payments->sum('amount');
-        $payments = $payments->map(function ($r) use ($payTotal) {
-            $r->pct = $payTotal > 0 ? ($r->amount / $payTotal) * 100 : 0;
-            return $r;
-        });
-
-        $departments = DB::connection('reports_mysql')->table('v_order_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw('department, SUM(quantity) AS qty, SUM(quantity * unitPrice) AS price')
-            ->groupBy('department')->orderBy('price', 'desc')
-            ->get();
-        $deptTotal = $departments->sum('price');
-        $departments = $departments->map(function ($r) use ($deptTotal) {
-            $r->pct = $deptTotal > 0 ? ($r->price / $deptTotal) * 100 : 0;
-            return $r;
-        });
-
-        $profit = DB::connection('reports_mysql')->table('v_order_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw('
-                SUM(quantity * unitPrice)                                    AS subtotal,
-                SUM(discountAmount)                                          AS discount,
-                SUM((quantity * unitPrice) - discountAmount)                 AS netSales,
-                SUM(quantity * unitCost)                                     AS totalCost,
-                SUM(((quantity*unitPrice)-discountAmount)-(quantity*unitCost)) AS profit
-            ')
-            ->first();
-        $profit->costPct = $profit->netSales > 0 ? ($profit->totalCost / $profit->netSales) * 100 : 0;
-
-        return view('print.summary-sales', [
-            'summary'     => $summary,
-            'payments'    => $payments,
-            'departments' => $departments,
-            'profit'      => $profit,
-            'logo'        => $this->logoUrl(),
-            'title'       => 'Summary Sales',
-            'dateRange'   => $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' – ' . $to->format('d M Y')),
+        return view('print.summary-sales', SummarySalesReport::forRange($from, $to)->all() + [
+            'logo'      => $this->logoUrl(),
+            'title'     => 'Summary Sales',
+            'dateRange' => $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' – ' . $to->format('d M Y')),
+            'mtdLabel'  => $to->copy()->startOfMonth()->format('d M') . ' – ' . $to->format('d M Y'),
         ]);
     }
 

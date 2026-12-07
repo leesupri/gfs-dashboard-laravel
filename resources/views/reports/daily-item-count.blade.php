@@ -24,6 +24,7 @@
         </svg>
         Export Excel
       </a>
+      <x-email-report-button report="dailyItemCount" />
       <button type="button" onclick="printThermal()"
         class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50"
         style="color:var(--text-primary)">

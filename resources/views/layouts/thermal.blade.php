@@ -139,6 +139,7 @@
       margin-top: 2mm;
     }
   </style>
+  @stack('styles')
 </head>
 <body>
 

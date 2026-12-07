@@ -29,11 +29,19 @@ class CheckRoutePermission
     // SECURITY SETTINGS
     'settings.security.update' => 'settings.security',
 
-    // REPORTS (optional consistency)
+    // REPORTS — exports inherit the report's view permission
+    'summarySales.export'                     => 'summarySales.index',
+    'itemSales.export'                        => 'itemSales.index',
+    'noSales.export'                          => 'noSales.index',
     'reports.consumptionDetailInvoice.export' => 'reports.consumptionDetailInvoice',
     'reports.consumptionWarehouse.export'     => 'reports.consumptionWarehouse',
     'reports.recipe.export'                   => 'reports.recipe',
     'reports.recipe-board.export'             => 'reports.recipe-board',
+
+    // EMAIL REPORTS — each report is also checked against its own permission
+    'reports.email.send'               => 'reports.email',
+    'settings.reportSchedule.update'   => 'settings.reportSchedule',
+    'settings.reportSchedule.run'      => 'settings.reportSchedule',
 
     // SUPPORT TICKETS — all sub-actions inherit index permission
     'support.tickets.show'         => 'support.tickets.index',

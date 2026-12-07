@@ -17,18 +17,7 @@ class RestrictTodayReport
         $start     = (string) ($request->get('start') ?? $today);
         $end       = (string) ($request->get('end')   ?? $today);
 
-        // Short-circuit: only query the DB when the flag is set and today is in range
-        $shouldRestrict = $staffUser
-            && $staffUser->restrict_today_report
-            && $start <= $today
-            && $end >= $today
-            && !DB::connection('reports_mysql')
-                ->table('tbl_daily_procedures')
-                ->whereDate('date', $today)
-                ->whereNotNull('closedBy_id')
-                ->exists();
-
-        if (!$shouldRestrict) {
+        if (!self::isRestricted($staffUser, $start, $end)) {
             return $next($request);
         }
 
@@ -41,5 +30,25 @@ class RestrictTodayReport
 
         return redirect($request->url() . '?' . http_build_query($params))
             ->with('today_restricted', true);
+    }
+
+    /**
+     * True when this staff user may not see today's figures yet
+     * (flag set, range includes today, and today's EOD is not closed).
+     */
+    public static function isRestricted($staffUser, string $start, string $end): bool
+    {
+        $today = now()->toDateString();
+
+        // Short-circuit: only query the DB when the flag is set and today is in range
+        return $staffUser
+            && $staffUser->restrict_today_report
+            && $start <= $today
+            && $end >= $today
+            && !DB::connection('reports_mysql')
+                ->table('tbl_daily_procedures')
+                ->whereDate('date', $today)
+                ->whereNotNull('closedBy_id')
+                ->exists();
     }
 }

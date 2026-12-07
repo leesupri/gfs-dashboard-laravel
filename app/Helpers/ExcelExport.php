@@ -35,6 +35,7 @@ class ExcelExport
         array  $headers,
         array  $rows
     ): StreamedResponse {
+        self::raiseMemoryLimit();
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(mb_substr($title, 0, 31));
@@ -101,6 +102,7 @@ class ExcelExport
         string $title,
         array  $sections
     ): StreamedResponse {
+        self::raiseMemoryLimit();
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(mb_substr($title, 0, 31));
@@ -178,9 +180,34 @@ class ExcelExport
 
     // ── Private ──────────────────────────────────────────────────────────
 
+    /**
+     * PhpSpreadsheet keeps every cell in memory (~1 KB each), so a month of
+     * line-level data can exceed PHP's default 128M. Raise it for this request only.
+     */
+    private static function raiseMemoryLimit(string $limit = '1024M'): void
+    {
+        $current = ini_get('memory_limit');
+        if ($current !== '-1' && self::toBytes($current) < self::toBytes($limit)) {
+            ini_set('memory_limit', $limit);
+        }
+    }
+
+    private static function toBytes(string $value): int
+    {
+        $value = trim($value);
+        $num   = (int) $value;
+
+        return match (strtoupper(substr($value, -1))) {
+            'G'     => $num * 1024 ** 3,
+            'M'     => $num * 1024 ** 2,
+            'K'     => $num * 1024,
+            default => $num,
+        };
+    }
+
     private static function stream(Spreadsheet $spreadsheet, string $filename): StreamedResponse
     {
-        $filename = preg_replace('/\.csv$/i', '', $filename) . '.xlsx';
+        $filename = preg_replace('/\.(csv|xlsx)$/i', '', $filename) . '.xlsx';
         $writer   = new Xlsx($spreadsheet);
 
         return response()->streamDownload(
