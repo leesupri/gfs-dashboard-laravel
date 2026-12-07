@@ -48,7 +48,7 @@ class SecuritySettingController extends Controller
         'settings.pageLog'  => 'Page Activity Log',
         'settings.printer'  => 'Printer Settings',
         'settings.costAlert'=> 'Cost Alert Settings',
-        'settings.reportSchedule' => 'Scheduled Report Email Settings',
+        'settings.reportSchedule' => 'Scheduled Report Emails',
         'log-viewer.index'  => 'Log Viewer',
         'support.tickets.index' => 'Support Tickets',
         'print.receipt'      => 'Print — Receipt',

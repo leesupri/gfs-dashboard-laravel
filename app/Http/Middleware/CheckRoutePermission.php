@@ -40,8 +40,14 @@ class CheckRoutePermission
 
     // EMAIL REPORTS — each report is also checked against its own permission
     'reports.email.send'               => 'reports.email',
-    'settings.reportSchedule.update'   => 'settings.reportSchedule',
-    'settings.reportSchedule.run'      => 'settings.reportSchedule',
+    'settings.reportSchedule.create'    => 'settings.reportSchedule',
+    'settings.reportSchedule.history'   => 'settings.reportSchedule',
+    'settings.reportSchedule.store'     => 'settings.reportSchedule',
+    'settings.reportSchedule.edit'      => 'settings.reportSchedule',
+    'settings.reportSchedule.update'    => 'settings.reportSchedule',
+    'settings.reportSchedule.destroy'   => 'settings.reportSchedule',
+    'settings.reportSchedule.toggle'    => 'settings.reportSchedule',
+    'settings.reportSchedule.run'       => 'settings.reportSchedule',
 
     // SUPPORT TICKETS — all sub-actions inherit index permission
     'support.tickets.show'         => 'support.tickets.index',

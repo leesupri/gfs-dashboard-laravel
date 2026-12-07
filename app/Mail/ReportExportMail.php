@@ -28,6 +28,7 @@ class ReportExportMail extends Mailable
         public ?Carbon $periodTo = null,
         public ?string $note = null,
         public ?string $sentBy = null,
+        public ?string $title = null,      // e.g. the schedule name; defaults to the report name(s)
     ) {
         if ($periodFrom && $periodTo) {
             $this->period = $periodFrom->isSameDay($periodTo)
@@ -38,7 +39,7 @@ class ReportExportMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $name = count($this->labels) === 1 ? $this->labels[0] : count($this->labels) . ' Reports';
+        $name = $this->title ?: (count($this->labels) === 1 ? $this->labels[0] : count($this->labels) . ' Reports');
 
         return new Envelope(
             subject: 'GFS Report — ' . $name . ($this->period ? ' · ' . $this->period : ''),

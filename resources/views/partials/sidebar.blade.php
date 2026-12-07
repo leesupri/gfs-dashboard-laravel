@@ -120,6 +120,7 @@
     'settings.staff', 'settings.security',
     'settings.changePassword', 'settings.pageLog', 'log-viewer.index',
     'settings.printer', 'settings.costAlert', 'settings.reportSchedule',
+    'settings.reportSchedule.create', 'settings.reportSchedule.edit', 'settings.reportSchedule.history',
   ];
   $settingsOpen = in_array($routeName, $settingsRoutes, true);
 @endphp
@@ -236,7 +237,7 @@
             @include('partials.sidebar-settings-item', ['href' => route('settings.costAlert'), 'label' => 'Cost Alert Settings', 'icon' => 'mail', 'active' => $routeName === 'settings.costAlert'])
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
-            @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Email', 'icon' => 'mail', 'active' => $routeName === 'settings.reportSchedule'])
+            @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Emails', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.reportSchedule')])
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
             @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])
@@ -377,7 +378,7 @@
           @include('partials.sidebar-settings-item', ['href' => route('settings.costAlert'), 'label' => 'Cost Alert Settings', 'icon' => 'mail', 'active' => $routeName === 'settings.costAlert'])
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
-          @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Email', 'icon' => 'mail', 'active' => $routeName === 'settings.reportSchedule'])
+          @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Emails', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.reportSchedule')])
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
           @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])

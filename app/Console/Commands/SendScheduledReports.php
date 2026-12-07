@@ -2,76 +2,102 @@
 
 namespace App\Console\Commands;
 
+use App\Models\ReportSchedule;
 use App\Services\ReportMailer;
-use App\Services\ReportSchedule;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class SendScheduledReports extends Command
 {
     protected $signature = 'reports:email-scheduled
-                            {--force : Send now even if disabled, before the send time, or already sent today.}';
+                            {--id= : Only this schedule.}
+                            {--by= : Staff name for "Send now" (shown in the email and the history).}
+                            {--force : Send now even if off, not its day/time, or already sent today.}';
 
-    protected $description = 'Email the scheduled report exports (Settings → Scheduled Report Email) once a day.';
+    protected $description = 'Email the scheduled report exports (Settings → Scheduled Report Emails) that are due.';
 
     public function handle(ReportMailer $mailer): int
     {
-        $s     = ReportSchedule::get();
-        $force = (bool) $this->option('force');
-        $today = now()->toDateString();
+        $schedules = ReportSchedule::query()
+            ->when($this->option('id'), fn ($q, $id) => $q->whereKey($id))
+            ->orderBy('id')
+            ->get();
 
-        if (!$force) {
-            if (!$s->enabled) {
-                $this->info('Scheduled report email is turned off.');
-                return self::SUCCESS;
-            }
-            if (now()->format('H:i') < $s->time) {
-                $this->info("Not yet time to send (scheduled {$s->time}).");
-                return self::SUCCESS;
-            }
-            if ($s->lastSent === $today) {
-                $this->info("Already sent today ({$today}).");
-                return self::SUCCESS;
-            }
-        }
-
-        [$recipients] = ReportMailer::parseRecipients($s->recipients);
-        if (!$s->reports || !$recipients) {
-            $this->warn('Nothing to send: choose at least one report and one recipient.');
+        if ($this->option('id') && $schedules->isEmpty()) {
+            $this->error('Schedule not found.');
             return self::FAILURE;
         }
 
-        [$from, $to] = ReportMailer::periodRange($s->period);
-        $from = $from->copy()->startOfDay();
-        $to   = $to->copy()->endOfDay();
+        $force  = (bool) $this->option('force');
+        $failed = false;
+        $ran    = 0;
+
+        foreach ($schedules as $schedule) {
+            if (!$force && !$schedule->isDue()) {
+                continue;
+            }
+            $ran++;
+            $failed = !$this->sendOne($schedule, $mailer) || $failed;
+        }
+
+        if ($ran === 0) {
+            $this->info('No schedule is due right now.');
+        }
+
+        return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function sendOne(ReportSchedule $schedule, ReportMailer $mailer): bool
+    {
+        $today      = now()->toDateString();
+        $keys       = $schedule->reportKeys();
+        $recipients = $schedule->recipientList();
+
+        if (!$keys || !$recipients) {
+            $this->warn("[{$schedule->name}] Nothing to send: choose at least one report and one recipient.");
+            return false;
+        }
+
+        [$from, $to] = $schedule->range();
 
         try {
-            $result = $mailer->send($s->reports, $from, $to, $recipients, $s->note ?: null);
+            $by     = $this->option('by');
+            $result = $mailer->send(
+                $keys, $from, $to, $recipients,
+                note:     $schedule->note ?: null,
+                sentBy:   $by ? $by . ' (Send now)' : null,
+                title:    $schedule->name,
+                schedule: $schedule,
+            );
         } catch (\Throwable $e) {
             report($e);
-            ReportSchedule::markSent($today, 'Failed: ' . $e->getMessage());
-            $this->error('Could not build reports: ' . $e->getMessage());
-            return self::FAILURE;
+            // Marked as done for today so a broken report doesn't retry every 5 minutes; "Send now" retries.
+            $schedule->update(array_filter([
+                'last_sent_on' => $this->option('force') ? null : $today,
+                'last_result'  => now()->format('d M Y H:i') . ' — Failed: ' . $e->getMessage(),
+            ]));
+            $this->error("[{$schedule->name}] Could not build reports: " . $e->getMessage());
+            return false;
         }
 
         $summary = sprintf(
-            '%s (%s – %s): sent to %s%s',
+            '%s — %s to %s (%s – %s)%s',
             now()->format('d M Y H:i'),
+            $result['sent'] ? 'Sent' : 'Failed',
+            $result['sent'] ? implode(', ', $result['sent']) : implode(', ', $recipients),
             $from->format('d M'),
             $to->format('d M Y'),
-            $result['sent'] ? implode(', ', $result['sent']) : 'nobody',
-            $result['failed'] ? '; failed: ' . implode(', ', array_keys($result['failed'])) : ''
+            $result['failed'] ? '; failed for ' . implode(', ', array_keys($result['failed'])) : ''
         );
 
-        // Mark the day done only if at least one email went out, so a mail outage is retried next run.
-        if ($result['sent']) {
-            ReportSchedule::markSent($today, $summary);
-        } else {
-            ReportSchedule::markSent($s->lastSent ?? '', 'Failed ' . $summary);
-        }
+        // Only mark the day done if something went out, so a mail outage is retried on the next run.
+        // "Send now" (--force) is an extra copy: it doesn't stop today's automatic send.
+        $schedule->update(array_filter([
+            'last_sent_on' => $result['sent'] && !$this->option('force') ? $today : null,
+            'last_result'  => $summary,
+        ]));
 
-        $this->info($summary);
+        $this->info("[{$schedule->name}] {$summary}");
 
-        return $result['sent'] ? self::SUCCESS : self::FAILURE;
+        return (bool) $result['sent'];
     }
 }

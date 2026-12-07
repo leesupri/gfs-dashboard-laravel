@@ -30,3 +30,6 @@ Schedule::command('cost:check-daily')
 Schedule::command('reports:email-scheduled')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+// Keep one year of report email history.
+Schedule::command('model:prune', ['--model' => [\App\Models\ReportEmailLog::class]])->daily();

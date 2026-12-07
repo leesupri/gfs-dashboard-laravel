@@ -20,7 +20,7 @@
 <body>
   <div class="card">
     <div class="header">
-      <h2>Report Export — Gundaling Farmstead</h2>
+      <h2>{{ $title ?: 'Report Export' }} — Gundaling Farmstead</h2>
       <p>GFS Dashboard</p>
     </div>
     <div class="body">
@@ -36,7 +36,7 @@
           <div class="info-row"><span>Period</span><span>{{ $period }}</span></div>
         @endif
         <div class="info-row"><span>Generated</span><span>{{ now()->format('d M Y H:i') }}</span></div>
-        <div class="info-row"><span>Sent by</span><span>{{ $sentBy ?: 'Scheduled report' }}</span></div>
+        <div class="info-row"><span>Sent by</span><span>{{ $sentBy ?: 'Automatic schedule' }}</span></div>
       </div>
 
       @if($note)

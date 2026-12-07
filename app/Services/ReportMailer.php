@@ -25,6 +25,8 @@ use App\Http\Controllers\SummarySalesController;
 use App\Http\Controllers\TransferDetailController;
 use App\Http\Controllers\WasteSummaryController;
 use App\Mail\ReportExportMail;
+use App\Models\ReportEmailLog;
+use App\Models\ReportSchedule;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -83,6 +85,7 @@ class ReportMailer
     public const PERIODS = [
         'yesterday'  => 'Yesterday',
         'last7'      => 'Last 7 days (to yesterday)',
+        'last_week'  => 'Last week (Mon – Sun)',
         'mtd'        => 'Month to date (to yesterday)',
         'last_month' => 'Last month',
     ];
@@ -104,6 +107,7 @@ class ReportMailer
 
         return match ($period) {
             'last7'      => [$yesterday->copy()->subDays(6), $yesterday],
+            'last_week'  => [$today->copy()->subWeek()->startOfWeek(Carbon::MONDAY), $today->copy()->subWeek()->endOfWeek(Carbon::SUNDAY)->startOfDay()],
             'mtd'        => [$yesterday->copy()->startOfMonth(), $yesterday],
             'last_month' => [$today->copy()->subMonthNoOverflow()->startOfMonth(), $today->copy()->subMonthNoOverflow()->endOfMonth()->startOfDay()],
             default      => [$yesterday, $yesterday],
@@ -176,38 +180,81 @@ class ReportMailer
      *
      * @return array{sent: string[], failed: array<string,string>}  recipients sent to / failed with reason
      */
-    public function send(array $keys, Carbon $from, Carbon $to, array $recipients, ?string $note = null, array $params = [], ?string $sentBy = null): array
-    {
+    public function send(
+        array $keys,
+        Carbon $from,
+        Carbon $to,
+        array $recipients,
+        ?string $note = null,
+        array $params = [],
+        ?string $sentBy = null,
+        ?string $title = null,
+        ?ReportSchedule $schedule = null,
+    ): array {
         // Large exports (e.g. a month of Consumption Detail Invoice) take ~30s each.
         @set_time_limit(300);
 
-        $files = [];
-        foreach ($keys as $key) {
-            $files[] = $this->build($key, $from, $to, $params);
+        $labels = array_map(fn ($k) => self::REPORTS[$k]['label'] ?? $k, $keys);
+        $dated  = collect($keys)->contains(fn ($k) => self::REPORTS[$k]['dated'] ?? false);
+        $log    = [
+            'report_schedule_id' => $schedule?->id,
+            'source'             => $schedule ? 'schedule' : 'manual',
+            'schedule_name'      => $schedule?->name,
+            'sent_by'            => $sentBy,
+            'reports'            => $labels,
+            'period_from'        => $dated ? $from->toDateString() : null,
+            'period_to'          => $dated ? $to->toDateString() : null,
+        ];
+
+        try {
+            $files = [];
+            foreach ($keys as $key) {
+                $files[] = $this->build($key, $from, $to, $params);
+            }
+        } catch (\Throwable $e) {
+            foreach ($recipients as $email) {
+                $this->log($log + ['recipient' => $email, 'status' => 'failed', 'error' => 'Could not create report: ' . $e->getMessage()]);
+            }
+            throw $e;
         }
 
-        $labels = array_map(fn ($k) => self::REPORTS[$k]['label'], $keys);
-        $dated  = collect($keys)->contains(fn ($k) => self::REPORTS[$k]['dated']);
+        $attachments = array_map(fn ($f) => ['name' => $f['name'], 'size' => strlen($f['data'])], $files);
 
         $result = ['sent' => [], 'failed' => []];
         foreach ($recipients as $email) {
+            $mail = new ReportExportMail(
+                labels:     $labels,
+                files:      $files,
+                periodFrom: $dated ? $from : null,
+                periodTo:   $dated ? $to : null,
+                note:       $note,
+                sentBy:     $sentBy,
+                title:      $title,
+            );
+            $entry = $log + ['recipient' => $email, 'subject' => $mail->envelope()->subject, 'attachments' => $attachments];
+
             try {
-                Mail::to($email)->send(new ReportExportMail(
-                    labels: $labels,
-                    files:  $files,
-                    periodFrom: $dated ? $from : null,
-                    periodTo:   $dated ? $to : null,
-                    note:   $note,
-                    sentBy: $sentBy,
-                ));
+                Mail::to($email)->send($mail);
                 $result['sent'][] = $email;
+                $this->log($entry + ['status' => 'sent']);
             } catch (\Throwable $e) {
                 Log::error('Report email failed', ['to' => $email, 'reports' => $keys, 'error' => $e->getMessage()]);
                 $result['failed'][$email] = $e->getMessage();
+                $this->log($entry + ['status' => 'failed', 'error' => $e->getMessage()]);
             }
         }
 
         return $result;
+    }
+
+    /** History row; never lets a logging problem stop the email itself. */
+    private function log(array $row): void
+    {
+        try {
+            ReportEmailLog::create($row);
+        } catch (\Throwable $e) {
+            Log::warning('Could not write report email log', ['error' => $e->getMessage()]);
+        }
     }
 
     private function filenameFrom(Response $response, string $key, Carbon $from, Carbon $to): string

@@ -175,9 +175,15 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::get('/reports/email',  [ReportEmailController::class, 'index'])->name('reports.email');
     Route::post('/reports/email', [ReportEmailController::class, 'send'])->middleware('throttle:10,1')->name('reports.email.send');
 
-    Route::get('/settings/report-schedule',      [ReportScheduleSettingController::class, 'index'])->name('settings.reportSchedule');
-    Route::put('/settings/report-schedule',      [ReportScheduleSettingController::class, 'update'])->name('settings.reportSchedule.update');
-    Route::post('/settings/report-schedule/run', [ReportScheduleSettingController::class, 'run'])->middleware('throttle:5,1')->name('settings.reportSchedule.run');
+    Route::get('/settings/report-schedule',                      [ReportScheduleSettingController::class, 'index'])->name('settings.reportSchedule');
+    Route::get('/settings/report-schedule/create',               [ReportScheduleSettingController::class, 'create'])->name('settings.reportSchedule.create');
+    Route::get('/settings/report-schedule/history',              [ReportScheduleSettingController::class, 'history'])->name('settings.reportSchedule.history');
+    Route::post('/settings/report-schedule',                     [ReportScheduleSettingController::class, 'store'])->name('settings.reportSchedule.store');
+    Route::get('/settings/report-schedule/{schedule}/edit',      [ReportScheduleSettingController::class, 'edit'])->whereNumber('schedule')->name('settings.reportSchedule.edit');
+    Route::put('/settings/report-schedule/{schedule}',           [ReportScheduleSettingController::class, 'update'])->whereNumber('schedule')->name('settings.reportSchedule.update');
+    Route::delete('/settings/report-schedule/{schedule}',        [ReportScheduleSettingController::class, 'destroy'])->whereNumber('schedule')->name('settings.reportSchedule.destroy');
+    Route::patch('/settings/report-schedule/{schedule}/toggle',  [ReportScheduleSettingController::class, 'toggle'])->whereNumber('schedule')->name('settings.reportSchedule.toggle');
+    Route::post('/settings/report-schedule/{schedule}/run',      [ReportScheduleSettingController::class, 'run'])->whereNumber('schedule')->middleware('throttle:5,1')->name('settings.reportSchedule.run');
 });
 
 // ── Stock counts ──────────────────────────────────────────────────────────────

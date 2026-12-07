@@ -45,7 +45,7 @@
         ['group' => 'Settings',  'icon' => 'password',    'label' => 'Change Password',        'route' => 'settings.changePassword',          'desc' => 'Update your account password'],
         ['group' => 'Settings',  'icon' => 'printer',     'label' => 'Printer Settings',       'route' => 'settings.printer',                 'desc' => 'Configure receipt printer stations'],
         ['group' => 'Settings',  'icon' => 'costalert',   'label' => 'Cost Alert Settings',    'route' => 'settings.costAlert',               'desc' => 'Set thresholds for cost variance email alerts'],
-        ['group' => 'Settings',  'icon' => 'costalert',   'label' => 'Scheduled Report Email', 'route' => 'settings.reportSchedule',          'desc' => 'Automatically email reports every day'],
+        ['group' => 'Settings',  'icon' => 'costalert',   'label' => 'Scheduled Report Emails', 'route' => 'settings.reportSchedule',          'desc' => 'Email chosen reports to different people daily, weekly or monthly'],
         ['group' => 'Settings',  'icon' => 'terminal',    'label' => 'Log Viewer',             'route' => 'log-viewer.index',                 'desc' => 'Browse and search application logs'],
         // Support
         ['group' => 'Support',   'icon' => 'ticket',      'label' => 'Support Tickets',        'route' => 'support.tickets.index',            'desc' => 'Manage helpdesk tickets'],
