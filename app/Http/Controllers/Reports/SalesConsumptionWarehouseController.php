@@ -151,7 +151,8 @@ class SalesConsumptionWarehouseController extends Controller
             "sales_consumption_warehouse_{$dateIndexFrom}_to_{$dateIndexTo}_{$start}_to_{$end}.xlsx",
             'Sales Consumption per Warehouse',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

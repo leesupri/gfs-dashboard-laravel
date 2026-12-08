@@ -14,6 +14,7 @@ use App\Services\Reports\ReportCacheRegistry;
 use App\Services\Reports\ReportCacheWarmer;
 use App\Services\Reports\ReportQueryProbe;
 use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Opcodes\LogViewer\Facades\LogViewer;
@@ -57,6 +58,20 @@ class AppServiceProvider extends ServiceProvider
                 app(ReportCacheHealth::class)->recordSchedulerRun((string) ($e->task->command ?? $e->task->description), (int) ($e->task->exitCode ?? 0));
             } catch (\Throwable) {
                 // Monitoring only; never affects the scheduled task.
+            }
+        });
+
+        // Report cache: when the Quinos connection is re-established while this process owns an
+        // in-flight marker or background slot (Laravel retries a query after a lost connection),
+        // record the new connection id so the retried query is not mistaken for a finished one.
+        Event::listen(ConnectionEstablished::class, function (ConnectionEstablished $e) {
+            if ($e->connectionName !== 'reports_mysql' || !$this->app->resolved(ReportCacheManager::class)) {
+                return;
+            }
+            try {
+                $this->app->make(ReportCacheManager::class)->gate()->onReconnect();
+            } catch (\Throwable) {
+                // Best effort; background work also checks the process list itself (backgroundAdmission).
             }
         });
 

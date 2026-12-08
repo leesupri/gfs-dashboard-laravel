@@ -70,7 +70,7 @@ class ReportCacheMonitor
         $entries = [];
         foreach (['today' => $now, 'yesterday' => $now->subDay()] as $label => $day) {
             $params            = $source->paramsForDate($day->startOfDay());
-            $entries[$label]   = ['params' => $params] + $this->cache->inspect($policy->key, $params);
+            $entries[$label]   = ['params' => $params] + $this->cache->peek($policy->key, $params);
         }
 
         $daily = [];
@@ -143,6 +143,7 @@ class ReportCacheMonitor
 
         $out = [
             'time'            => $o['now']->toIso8601String(),
+            'time_unix'       => $o['now']->getTimestamp(),
             'enabled'         => (int) $o['enabled'],
             'warming'         => (int) $o['warming'],
             'paused'          => (int) $o['paused'],
@@ -155,22 +156,69 @@ class ReportCacheMonitor
         ];
 
         // Health: scheduler heartbeat, connection checks (SELECT 1 only), activity, hit rate.
-        $h = $this->safe(fn () => app(ReportCacheHealth::class)->snapshot(), []);
+        // Flags are 0/1 so a trigger can use them directly; a heartbeat never observed has
+        // scheduler_last_success_age = null and scheduler_seen = 0 (never confused with age 0).
+        $h      = $this->safe(fn () => app(ReportCacheHealth::class)->snapshot(), []);
+        $sched  = $h['scheduler']['state'] ?? null;
+        $source = $h['source']['state'] ?? null;
+        $global = $h['global'] ?? ['used' => null, 'limit' => null];
+        $st     = $o['storage'] ?? null;
         $out += [
+            'scheduler_state'            => $sched,                       // not_seen | ok | expired
+            'scheduler_seen'             => $sched === null ? null : (int) ($sched !== 'not_seen'),
+            'scheduler_expired'          => $sched === null ? null : (int) ($sched === 'expired'),
             'scheduler_last_success_age' => $h['scheduler']['last_success_age'] ?? null,
+            'scheduler_max_age'          => $h['scheduler']['max_age'] ?? null,
             'quinos_ok'                  => isset($h['quinos']) ? (int) $h['quinos']['ok'] : null,
+            'db_unavailable'             => isset($h['quinos']) ? (int) !$h['quinos']['ok'] : null,
             'quinos_ping_ms'             => $h['quinos']['ms'] ?? null,
+            'quinos_version'             => $h['quinos_version'] ?? null,
             'app_db_ok'                  => isset($h['app_db']) ? (int) $h['app_db']['ok'] : null,
+            'source_state'               => $source,                      // normal | slow | recovering
+            'source_slow'                => $source === null ? null : (int) ($source === 'slow'),
+            'warming_paused'             => (int) ($o['paused'] || $source === 'slow' || ($h['protection']['mode'] ?? null) === 'paused'),
+            'warming_paused_reason'      => match (true) {
+                $o['paused']                                  => 'manual',
+                ($h['protection']['mode'] ?? null) === 'paused' => 'protection',
+                $source === 'slow'                            => 'slow_source',
+                default                                       => null,
+            },
             'active_refreshes'           => isset($h['active']) ? count(array_filter($h['active'], fn ($a) => $a['alive'])) : null,
+            'background_active'          => $global['used'],
+            'background_limit'           => $global['limit'],
+            'background_limit_reached'   => $global['used'] === null ? null : (int) ($global['used'] >= $global['limit']),
             'failed_24h'                 => $h['failed_24h'] ?? null,
+            'skipped_24h'                => $h['skipped_24h'] ?? null,
+            'skipped_warming_today'      => $h['skipped_warming_today'] ?? null,
+            'slow_runs_24h'              => $h['slow_count_24h'] ?? null,
+            'runs_24h_success'           => $h['runs_24h']['success'] ?? null,
+            'runs_24h_failed'            => $h['runs_24h']['failed'] ?? null,
+            'failure_rate_24h'           => $h['runs_24h']['failure_rate'] ?? null,
+            'cooldown_reports'           => $h['cooldowns'] ?? null,
+            'protection_mode'            => $h['protection']['mode'] ?? null,     // normal | slow | recovering | paused
+            'background_paused'          => isset($h['protection']) ? (int) ($h['protection']['mode'] === 'paused') : null,
+            'verification_ok'            => isset($h['protection']) ? (int) $h['protection']['verifiable'] : null,
+            'foreground_active'          => $h['foreground']['used'] ?? null,
+            'foreground_limit'           => $h['foreground']['limit'] ?? null,
+            'last_success_age'           => isset($h['last_success']) && $h['last_success']?->finished_at
+                ? max(0, $o['now']->getTimestamp() - $h['last_success']->finished_at->getTimestamp()) : null,
             'hit_ratio_today'            => $h['hits_today']['ratio'] ?? null,
+            'miss_ratio_today'           => $h['hits_today']['miss_ratio'] ?? null,
+            'untracked_entries'          => $st['untracked_entries'] ?? null,
+            'untracked_bytes'            => $st['untracked_bytes'] ?? null,
+            'overhead_bytes'             => $st['overhead_bytes'] ?? null,
+            'table_bytes'                => $st['table_bytes'] ?? null,
         ];
 
         foreach ($this->reports(1) as $r) {
             $today = $r['entries']['today'];
             $runs  = $r['runs_24h'];
+            $class = $h['adaptive'][$r['policy']->key] ?? null;
             $out['reports'][$r['policy']->key] = [
                 'state'              => $today['state'],
+                'class_configured'   => $class['configured'] ?? null,
+                'class_effective'    => $class['effective'] ?? null,
+                'cooldown'           => isset($class['cooldown']) ? 1 : 0,
                 'age_seconds'        => $today['age'],
                 'calc_ms'            => $today['duration_ms'],
                 'bytes'              => $today['bytes'],
@@ -190,24 +238,18 @@ class ReportCacheMonitor
     }
 
     /**
-     * Stored entries and their size per report, from the budget accounting (meta records).
-     * "unaccounted" counts live entries without a meta record (written before Phase 2); they
-     * expire on their own and are not part of the budget figures.
+     * Stored entries and their size per report, from the budget accounting (meta records,
+     * including adopted legacy entries), plus the breakdown of ReportCacheBudget::storage():
+     * "unaccounted" = live entries without a meta record, not yet in the budget (adopted at
+     * the next prune). Sizes of the report cache table only; not RAM or disk usage of the host.
      */
     private function storage(): ?array
     {
         return $this->safe(function () {
-            $usage = $this->cache->budget()->usage();
-            $table = $this->cache->table();
-            $now   = $this->cache->now()->getTimestamp();
-            $data  = $table->db()->table($table->table())
-                ->where('key', 'like', $table->like($table->raw($this->cache->keys()->schemaPrefix())) . '%')
-                ->where('expiration', '>', $now)
-                ->pluck('key')
-                ->filter(fn ($raw) => $this->cache->keys()->isDataKey($table->storeKey((string) $raw)))
-                ->count();
+            $budget = $this->cache->budget();
+            $parts  = $budget->storage();
 
-            return $usage + ['unaccounted' => max(0, $data - $usage['entries'])];
+            return $budget->usage() + $parts + ['unaccounted' => $parts['untracked_entries']];
         });
     }
 

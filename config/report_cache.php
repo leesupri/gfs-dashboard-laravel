@@ -47,11 +47,38 @@ return [
         'lock_wait_seconds'      => 30,    // how long a request waits for another request's calculation
         'warm_lock_seconds'      => 3600,  // lease of the warming-run lock (300..7200)
         'max_query_seconds'      => 1800,  // a calculation is presumed running this long unless Quinos says it ended
+        'background_global_slots' => 1,    // background calculations at once in the whole installation (1..4)
         'background_light_slots' => 2,     // light background calculations at once; heavy is always 1
         'budget_lock_wait'       => 5,     // seconds a write waits for the budget check
         'manual_cooldown'        => 60,    // seconds between manual refreshes of the same entry
         'stats_retention_days'   => 14,
         'run_retention_days'     => 30,
+        'heartbeat_max_age'      => 1800,  // scheduler heartbeat older than this = "expired" (600..7200)
+        'foreground_heavy_slots' => 2,     // cold page calculations of heavy/critical reports at once (1..4)
+        'foreground_wait_seconds'=> 10,    // a visit waits this long for such a slot, then gets "busy, retry" (1..30)
+        'busy_query_seconds'     => 10,    // any own Quinos query running this long pauses background starts (2..600)
+    ],
+
+    /*
+    | Adaptive protection for BACKGROUND work (App\Services\Reports\ReportCacheAdaptive).
+    | Classes come from the median of each report's recent calculations; a report is only ever
+    | made MORE restrictive than its configured weight, never lighter. Visitors' pages are never
+    | blocked by this. Values are clamped by ReportCacheLimits::adaptive().
+    */
+    'adaptive' => [
+        'enabled'           => env('REPORT_CACHE_ADAPTIVE', true),
+        'samples'           => 10,     // most recent measured calculations considered
+        'min_samples'       => 3,      // fewer than this: configured class only
+        'window_hours'      => 72,     // only calculations this recent count
+        'moderate_ms'       => 1000,   // light < 1 s ≤ moderate
+        'heavy_ms'          => 5000,   // moderate < 5 s ≤ heavy
+        'critical_ms'       => 30000,  // heavy < 30 s ≤ critical
+        'failure_threshold' => 3,      // consecutive failures before a cooldown
+        'failure_cooldown'  => 1800,   // seconds without automatic retries after that
+        'slow_factor'       => 3,      // a calculation this many × its typical time counts as slow
+        'slow_ping_ms'      => 1000,   // SELECT 1 slower than this (3 in a row) = slow source
+        'slow_hold'         => 900,    // warming stays paused this long after the last slow sign
+        'recovery_seconds'  => 1800,   // then light reports only, one per run, for this long
     ],
 
     /*

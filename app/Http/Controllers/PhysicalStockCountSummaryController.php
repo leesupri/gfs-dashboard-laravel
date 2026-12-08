@@ -68,7 +68,7 @@ class PhysicalStockCountSummaryController extends Controller
                 ->orderBy('item_name')
                 ->get();
 
-            return $this->exportCsv($rows);
+            return $this->exportCsv($rows, $from, $to);
         }
 
         $rows = (clone $rowsQuery)
@@ -132,7 +132,7 @@ class PhysicalStockCountSummaryController extends Controller
         ]);
     }
 
-    private function exportCsv($rows)
+    private function exportCsv($rows, Carbon $from, Carbon $to)
     {
         $groupedRows = $rows->groupBy('warehouse');
         $grandTotal  = $rows->sum(fn ($row) => (float) $row->diff_cost);
@@ -172,7 +172,8 @@ class PhysicalStockCountSummaryController extends Controller
             'physical-stock-count-summary-' . now()->format('Ymd_His') . '.xlsx',
             'Physical Stock Count Summary',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

@@ -39,5 +39,9 @@ trait IsolatedReportDatabases
         }
 
         Artisan::call('migrate', ['--database' => 'mysql', '--force' => true]);
+
+        // The real probe cannot verify a SQLite "Quinos" (no process list), which correctly pauses
+        // all background work; tests get a fake one that answers. Tests replace it as needed.
+        $this->app->instance(\App\Services\Reports\ReportQueryProbe::class, new FakeQueryProbe());
     }
 }

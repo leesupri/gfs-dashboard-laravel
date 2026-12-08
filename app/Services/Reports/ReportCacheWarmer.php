@@ -17,6 +17,11 @@ use Throwable;
  * scheduled, console and --force — respects the processing windows; only an explicit
  * operating-hour override (allowPeak, `--allow-peak`, audited) lifts them, and only for
  * a single named report. --force bypasses the freshness / due-time check and nothing else.
+ *
+ * Adaptive protection (ReportCacheAdaptive): windows use each report's EFFECTIVE weight (a
+ * report measured as moderate or slower warms like a heavy one). Scheduled runs also skip
+ * reports in a failure cooldown, pause while Quinos answers slowly (one SELECT 1 per run is
+ * timed and remembered) and, while it recovers, warm light reports only, one per run.
  */
 class ReportCacheWarmer
 {
@@ -70,10 +75,13 @@ class ReportCacheWarmer
 
             foreach ($dates as $d) {
                 $params = $source->paramsForDate($d->startOfDay());
+                $class  = $this->cache->adaptive()->classify($policy);
+                $weight = $class['background_weight'];
                 $item   = [
                     'report' => $policy->key,
                     'name'   => $policy->name,
-                    'weight' => $policy->weight,
+                    'weight' => $weight,
+                    'class'  => $class['effective'],
                     'date'   => $d->toDateString(),
                     'params' => $params,
                     'action' => 'skip',
@@ -86,8 +94,12 @@ class ReportCacheWarmer
                     $item['reason'] = 'Caching is disabled for this report';
                 } elseif ($d->toDateString() > $now->toDateString()) {
                     $item['reason'] = 'Date is in the future';
-                } elseif (!$allowPeak && !in_array($policy->weight, $this->allowedWeights($now), true)) {
-                    $item['reason'] = "Outside the processing window for {$policy->weight} reports";
+                } elseif (!$allowPeak && !in_array($weight, $this->allowedWeights($now), true)) {
+                    $item['reason'] = "Outside the processing window for {$weight} reports"
+                        . ($class['elevated'] ? " (measured as {$class['effective']}: typically " . round($class['typical_ms'] / 1000, 1) . ' s)' : '');
+                } elseif ($scheduled && ($why = $this->cache->adaptive()->backgroundDecision($policy, 'schedule'))) {
+                    $item['reason']    = $why;
+                    $item['protected'] = true;
                 } else {
                     $state = $this->cache->inspect($policy->key, $params);
                     $due   = $force || $state['state'] !== 'fresh'
@@ -97,7 +109,7 @@ class ReportCacheWarmer
                     $item['action'] = $due ? 'warm' : 'skip';
                     $item['reason'] = $due
                         ? ($force ? 'Forced' : ucfirst(str_replace('-', ' ', $state['state'])))
-                            . ($allowPeak && !in_array($policy->weight, $this->allowedWeights($now), true) ? ' (operating-hour override)' : '')
+                            . ($allowPeak && !in_array($weight, $this->allowedWeights($now), true) ? ' (operating-hour override)' : '')
                         : 'Still fresh (' . (int) round($state['age'] / 60) . ' min old)';
                 }
 
@@ -114,6 +126,28 @@ class ReportCacheWarmer
      * @return list<array> the plan items with action results (done, busy, failed, skipped)
      */
     public function run(array $plan, string $trigger = 'schedule', ?callable $progress = null): array
+    {
+        $plan = $this->execute($plan, $trigger, $progress);
+
+        if ($trigger === 'schedule') {
+            // Health: warming that adaptive protection or busy capacity prevented today.
+            $this->countSkipped(count(array_filter($plan, fn ($i) => !empty($i['protected']) || in_array($i['action'], ['busy', 'skipped'], true))));
+        }
+
+        return $plan;
+    }
+
+    /** Scheduled warm items skipped today by protection or busy capacity (null = unknown). */
+    public function skippedToday(): ?int
+    {
+        try {
+            return (int) $this->cache->store()->get($this->skippedKey(), 0);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    private function execute(array $plan, string $trigger, ?callable $progress): array
     {
         $todo = array_filter($plan, fn ($i) => $i['action'] === 'warm');
         if (!$todo) {
@@ -135,21 +169,35 @@ class ReportCacheWarmer
         }
 
         try {
-            // Lightweight connectivity check; never warm (or overwrite) when Quinos is unreachable.
-            try {
-                DB::connection('reports_mysql')->select('SELECT 1');
-            } catch (Throwable) {
+            // One lightweight connectivity check per run (SELECT 1, timed); never warm (or
+            // overwrite) when Quinos is unreachable.
+            $ping = app(ReportQueryProbe::class)->ping('reports_mysql');
+            if (!$ping['ok']) {
                 return $this->markAll($plan, 'skipped', 'Quinos database unreachable; cached results kept');
             }
 
+            $adaptive = $this->cache->adaptive();
+            $adaptive->recordPing($ping['ms']);
+            $source = $trigger === 'schedule' ? $adaptive->sourceState()['state'] : 'normal';
+            if ($source === 'slow') {
+                return $this->markAll($plan, 'skipped', 'Quinos is responding slowly: warming paused automatically');
+            }
+            $done = 0;
+
             foreach ($plan as $i => $item) {
                 if ($item['action'] !== 'warm') {
+                    continue;
+                }
+                if ($source === 'recovering' && $done >= 1) {
+                    $plan[$i]['action'] = 'skipped';
+                    $plan[$i]['reason'] = 'Quinos is recovering: one report per warming run';
                     continue;
                 }
                 $t0 = hrtime(true);
                 try {
                     $result = $this->cache->refresh($item['report'], $item['params'], $trigger);
                     $plan[$i]['action'] = $result ? 'done' : 'busy';
+                    $done += $result ? 1 : 0;
                     $plan[$i]['reason'] = $result
                         ? sprintf('Calculated in %.1f s', (hrtime(true) - $t0) / 1e9)
                         : ($this->cache->lastSkipReason() ?? 'Being calculated by another process');
@@ -202,6 +250,24 @@ class ReportCacheWarmer
         } catch (Throwable) {
             return $this->eodClosed = false;
         }
+    }
+
+    private function countSkipped(int $n): void
+    {
+        if ($n < 1) {
+            return;
+        }
+        try {
+            $store = $this->cache->store();
+            $store->add($this->skippedKey(), 0, now()->addDays(2));
+            $store->increment($this->skippedKey(), $n);
+        } catch (Throwable) {
+        }
+    }
+
+    private function skippedKey(): string
+    {
+        return $this->cache->keys()->healthKey('warm:skipped:' . $this->cache->now()->format('Ymd'));
     }
 
     private function markAll(array $plan, string $action, string $reason): array

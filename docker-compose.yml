@@ -1,3 +1,8 @@
+# Gundaling Farmstead dashboard (Laravel) on Docker Desktop.
+# No credential is written in this file: Compose reads them from the protected .env next to it
+# (git-ignored, never copied into an image). See docs/report-cache.md, "Docker security".
+# Never run `docker compose down -v`: it deletes the gfs_mysql_data volume (the app database).
+
 services:
   gfs_app:
     build:
@@ -6,6 +11,9 @@ services:
     container_name: gfs_app
     restart: unless-stopped
     working_dir: /var/www/html
+    environment:
+      # PHP-FPM workers (docker/php/zz-gfs-pool.conf). Measure before raising: docs/report-cache.md.
+      PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-5}
     volumes:
       - .:/var/www/html
     networks:
@@ -16,12 +24,18 @@ services:
     container_name: gfs_mysql
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: db_gfs_dashboard
-      MYSQL_USER: gfs_app
-      MYSQL_PASSWORD: gfs080621
-      MYSQL_ROOT_PASSWORD: gfs080621
+      # Read by MySQL ONLY when the gfs_mysql_data volume is empty (very first start).
+      # Changing these later changes NO password inside the existing database: see
+      # "Credential rotation" in docs/report-cache.md.
+      MYSQL_DATABASE: ${DB_DATABASE:-db_gfs_dashboard}
+      MYSQL_USER: ${DB_USERNAME:-gfs_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-}
+      MYSQL_ROOT_PASSWORD: ${GFS_MYSQL_ROOT_PASSWORD:-}
     ports:
-      - "3307:3306"
+      # Reachable from this Windows host only (127.0.0.1), not from the LAN. The containers use
+      # the internal network (DB_HOST=gfs_mysql) and do not need this. For internal-only access,
+      # delete these two lines. GFS_MYSQL_BIND=0.0.0.0 restores LAN access (not recommended).
+      - "${GFS_MYSQL_BIND:-127.0.0.1}:${GFS_MYSQL_HOST_PORT:-3307}:3306"
     volumes:
       - gfs_mysql_data:/var/lib/mysql
     networks:
@@ -34,8 +48,12 @@ services:
     ports:
       - "8090:80"
     volumes:
-      - .:/var/www/html
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+      # Nginx only needs the public web root (built Vite assets in public/build) and the files
+      # behind the public/storage link; the rest of the project (.env, config, logs, .git)
+      # is not visible to it. PHP requests go to gfs_app, which has the whole project.
+      - ./public:/var/www/html/public:ro
+      - ./storage/app/public:/var/www/html/storage/app/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
       - gfs_app
     networks:
@@ -48,7 +66,10 @@ services:
     container_name: gfs_scheduler
     restart: unless-stopped
     working_dir: /var/www/html
-    command: sh -c "while true; do php artisan schedule:run --verbose --no-interaction; sleep 60; done"
+    # One schedule:run at a time, aligned to each minute (docker/php/scheduler.sh).
+    command: ["sh", "/var/www/html/docker/php/scheduler.sh"]
+    environment:
+      PHP_FPM_MAX_CHILDREN: ${PHP_FPM_MAX_CHILDREN:-5}
     volumes:
       - .:/var/www/html
     depends_on:

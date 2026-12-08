@@ -60,6 +60,7 @@
         ['label' => 'Market List',    'href' => route('reports.marketList'),   'key' => 'reports.marketList',   'icon' => 'list'],
         ['label' => 'Recipes Report', 'href' => route('reports.recipe'),       'key' => 'reports.recipe',       'icon' => 'book'],
         ['label' => 'Recipes Board',  'href' => route('reports.recipe-board'), 'key' => 'reports.recipe-board', 'icon' => 'book'],
+        ['label' => 'Item Engineering', 'href' => route('reports.itemEngineering'), 'key' => 'reports.itemEngineering', 'icon' => 'grid'],
       ],
     ],
     [

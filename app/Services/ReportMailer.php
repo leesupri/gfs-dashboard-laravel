@@ -16,6 +16,7 @@ use App\Http\Controllers\ProductionSummaryController;
 use App\Http\Controllers\PurchaseDetailController;
 use App\Http\Controllers\PurchaseDetailPartnerController;
 use App\Http\Controllers\PurchaseSummaryController;
+use App\Http\Controllers\Reports\ItemEngineeringController;
 use App\Http\Controllers\Reports\RecipeBoardController;
 use App\Http\Controllers\Reports\RecipeReportController;
 use App\Http\Controllers\Reports\SalesConsumptionDetailInvoiceController;
@@ -88,6 +89,7 @@ class ReportMailer
         'marketList'                => ['group' => 'Production & Menu', 'label' => 'Market List',        'permission' => 'reports.marketList',        'action' => [MarketListController::class, 'marketList'],  'dated' => false, 'query' => ['export' => 'csv'], 'optionalDates' => true],
         'recipe'                    => ['group' => 'Production & Menu', 'label' => 'Recipes Report',     'permission' => 'reports.recipe',            'action' => [RecipeReportController::class, 'export'],     'dated' => false],
         'recipeBoard'               => ['group' => 'Production & Menu', 'label' => 'Recipes Board',      'permission' => 'reports.recipe-board',      'action' => [RecipeBoardController::class, 'export'],      'dated' => false],
+        'itemEngineering'           => ['group' => 'Production & Menu', 'label' => 'Item Engineering',   'permission' => 'reports.itemEngineering',   'action' => [ItemEngineeringController::class, 'export'],  'dated' => false, 'optionalDates' => true],
     ];
 
     public const PERIODS = [
@@ -157,7 +159,9 @@ class ReportMailer
 
         [$class, $method] = $report['action'];
         $request  = Request::create('/report-email/' . $key, 'GET', $query);
-        $response = app($class)->{$method}($request);
+        // Through the container, like the router: exports whose action also takes services
+        // (e.g. index(Request, ReportCacheManager) on the daily reports) get them injected.
+        $response = app()->call([app($class), $method], ['request' => $request]);
 
         if (!$response instanceof Response || $response->getStatusCode() >= 400) {
             throw new \RuntimeException("Export for {$report['label']} failed.");

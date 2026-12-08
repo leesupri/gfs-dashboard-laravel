@@ -25,6 +25,7 @@ class PruneReportCache extends Command
             $this->table(['Item', 'Would remove'], $this->rows([
                 'expired_entries' => $plan['expired_entries'],
                 'expired_locks'   => $plan['expired_locks'],
+                'untracked'       => $plan['untracked'],
                 'excess'          => count($plan['excess']),
                 'over_budget'     => count($plan['over_budget']),
                 'orphan_meta'     => count($plan['orphan_meta']),
@@ -48,6 +49,7 @@ class PruneReportCache extends Command
         return [
             ['expired entries and records', $n['expired_entries']],
             ['expired locks', $n['expired_locks']],
+            ['legacy entries adopted into the budget (not removed)', $n['untracked']],
             ["entries over the {$plan['max_entries']}-per-report limit", $n['excess']],
             ["entries over the {$plan['budget_mb']} MB budget", $n['over_budget']],
             ['meta records without an entry', $n['orphan_meta']],

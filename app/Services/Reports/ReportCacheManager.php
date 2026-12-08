@@ -9,6 +9,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 use Throwable;
 
 use function Illuminate\Support\defer;
@@ -42,6 +43,7 @@ class ReportCacheManager
     private ?ReportCacheGate $gate = null;
     private ?ReportCacheBudget $budget = null;
     private ?ReportCacheTable $table = null;
+    private ?ReportCacheAdaptive $adaptive = null;
     private array $limits;
     private ?string $lastSkip = null;
 
@@ -75,6 +77,12 @@ class ReportCacheManager
     public function budget(): ReportCacheBudget
     {
         return $this->budget ??= new ReportCacheBudget($this->store(), $this->keys, $this->table(), $this->limits, fn () => $this->now());
+    }
+
+    /** Adaptive classification, failure cooldown and source-speed protection (background only). */
+    public function adaptive(): ReportCacheAdaptive
+    {
+        return $this->adaptive ??= new ReportCacheAdaptive($this, ReportCacheLimits::adaptive((array) ($this->config['adaptive'] ?? [])));
     }
 
     public function table(): ReportCacheTable
@@ -275,6 +283,53 @@ class ReportCacheManager
         ];
     }
 
+    /**
+     * Like inspect(), but from the small meta record and an existence check on the table row,
+     * without reading the cached payload (monitoring JSON, management page). Falls back to
+     * inspect() for entries without a usable meta record or with another store driver.
+     */
+    public function peek(string $reportKey, array $params, ?int $staffId = null): array
+    {
+        $policy = $this->registry->get($reportKey);
+        $source = $this->registry->source($reportKey);
+        $params = $source->normalize($params);
+        $table  = $this->table();
+
+        if (!$this->enabled() || !$policy->enabled || !$table->available()) {
+            return $this->inspect($reportKey, $params, $staffId);
+        }
+
+        $key = $this->keys->make($policy, $params, $staffId);
+        try {
+            $meta = $this->store()->get($key . ':meta');
+            if (!is_array($meta) || !empty($meta['legacy']) || !is_int($meta['computed_at'] ?? null)) {
+                return $this->inspect($reportKey, $params, $staffId);
+            }
+            $exists = $table->db()->table($table->table())
+                ->where('key', $table->raw($key))
+                ->where('expiration', '>', $this->now()->getTimestamp())
+                ->exists();
+        } catch (Throwable) {
+            return $this->inspect($reportKey, $params, $staffId);
+        }
+
+        $window = $policy->windowFor($source->dateRange($params), $this->now());
+        if (!$exists) {
+            return ['state' => 'not-cached', 'computed_at' => null, 'age' => null, 'bytes' => null, 'duration_ms' => null, 'failure' => $this->failureFor($key), 'window' => $window];
+        }
+        $age = $this->now()->getTimestamp() - $meta['computed_at'];
+
+        return [
+            'state'       => $age < $window['fresh'] ? 'fresh' : ($age < $window['fresh'] + $window['max_stale'] ? 'stale' : 'expired'),
+            'computed_at' => CarbonImmutable::createFromTimestamp($meta['computed_at'], $this->now()->getTimezone()),
+            'age'         => $age,
+            'bytes'       => $meta['bytes'] ?? null,
+            'duration_ms' => $meta['duration_ms'] ?? null,
+            'failure'     => $this->failureFor($key),
+            'window'      => $window,
+        ];
+    }
+
     /** Hit / stale / miss counters for one day (Y-m-d). */
     public function stats(string $reportKey, string $day): array
     {
@@ -302,10 +357,21 @@ class ReportCacheManager
     }
 
     /**
-     * Calculate under the per-key lock. A request that finds the lock held waits
-     * (up to lock_wait_seconds) and then reuses the result the other process stored.
-     * Background triggers never wait: they skip when the entry, or the capacity for
-     * their report weight, is busy (lastSkipReason()).
+     * Calculate under the per-key lock.
+     *
+     * Background triggers (BACKGROUND) never wait and never duplicate: they are skipped when the
+     * adaptive protection says so (cooldown, slow Quinos, critical report in operating hours),
+     * when the entry is locked or still being calculated, or when no global/weight slot is free.
+     * The slot weight is the report's EFFECTIVE (adaptive) weight.
+     *
+     * A page request waits up to lock_wait_seconds for the lock. If another calculation of the
+     * same entry is in flight (lock held, or its marker says it may still be running after the
+     * lease expired), the page gets, in this order: a fresh result if one appeared; the previous
+     * result if it is within max_stale (marked stale and refreshing); otherwise a bounded wait
+     * for the result; otherwise a "being prepared" page. It never shows data older than
+     * max_stale and never starts a second identical calculation while the first one is known or
+     * may be running. Only when the in-flight record is older than max_query_seconds and its
+     * connection cannot be confirmed does the page calculate live without storing.
      */
     private function computeLocked(
         ReportCachePolicy $policy,
@@ -320,6 +386,21 @@ class ReportCacheManager
     ): ?ReportCacheResult {
         $this->lastSkip = null;
         $background     = in_array($trigger, self::BACKGROUND, true);
+        $weight         = $policy->weight;
+        $class          = null;
+
+        if ($background) {
+            $class  = $this->adaptive()->classify($policy);
+            $weight = $class['background_weight'];
+            if ($why = $this->adaptive()->backgroundDecision($policy, $trigger)) {
+                return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $why);
+            }
+            // Fail closed: no background start unless Quinos can be verified and is not still
+            // busy with a long query of this account (an expired record proves nothing).
+            if ($why = $this->gate()->backgroundAdmission()) {
+                return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $why);
+            }
+        }
 
         try {
             $lock     = $this->store()->lock($key . ':lock', $this->limits['lock_seconds']);
@@ -338,30 +419,38 @@ class ReportCacheManager
         }
 
         if (!$acquired) {
-            if (!$wait) {
+            if (!$background && !$wait) {
+                return $this->live($policy, $source, $params, $key, $trigger, $staffId);
+            }
+            if ($background) {
                 return $this->skip($policy, $source, $params, $key, $trigger, $staffId, 'Already being calculated');
             }
-            // Waited too long for another calculation: calculate for this request without
-            // storing, so the user is not left waiting indefinitely.
+            // Waited lock_wait_seconds already: no further polling.
+            if ($result = $this->whileInFlight($policy, $source, $params, $key, $window, $trigger, $staffId, poll: false)) {
+                return $result;
+            }
+            // Lock held but no calculation recorded (e.g. it is just finishing, or the store
+            // has no markers): calculate for this request without storing.
             $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Lock wait timed out; calculated without caching', $staffId);
-            return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
+            return $this->live($policy, $source, $params, $key, $trigger, $staffId);
         }
 
         $releaseSlot = null;
         try {
             // The lock was free, but an earlier calculation of this entry may still be running
             // on Quinos (its lease expired before the query finished). Never start a duplicate
-            // from the background; a page request shows the previous figures if it can.
-            if ($this->gate()->running($key)) {
+            // from the background; a page request gets the previous figures, waits briefly or
+            // sees the "being prepared" page.
+            if ($marker = $this->gate()->running($key)) {
                 if ($background) {
-                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, 'An earlier calculation of this entry is still running');
+                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $marker['state'] === ReportCacheGate::UNCERTAIN
+                        ? 'An earlier calculation of this entry may still be running (cannot be confirmed)'
+                        : 'An earlier calculation of this entry is still running');
                 }
-                $entry = $this->read($key, $policy);
-                if ($entry && $this->now()->getTimestamp() - $entry['computed_at'] < $window['fresh'] + $window['max_stale']) {
-                    return $this->resultFromEntry($entry, 'stale', $policy, $params, $window, $this->failureFor($key), true);
+                if ($result = $this->whileInFlight($policy, $source, $params, $key, $window, $trigger, $staffId, poll: true)) {
+                    return $result;
                 }
-                $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Earlier calculation still running; calculated without caching', $staffId);
-                return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
+                // The earlier calculation has verifiably ended without a usable result: go on.
             }
 
             if (!$force) {
@@ -372,19 +461,28 @@ class ReportCacheManager
                 }
             }
 
+            $about = ['report' => $policy->key, 'trigger' => $trigger, 'weight' => $weight] + ($class ? ['class' => $class['effective']] : []);
+
             if ($background) {
-                $releaseSlot = $this->gate()->acquireSlot($policy->weight, ['report' => $policy->key, 'trigger' => $trigger, 'weight' => $policy->weight]);
+                $releaseSlot = $this->gate()->acquireSlot($weight, $about);
                 if (!$releaseSlot) {
-                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $policy->weight === 'heavy'
-                        ? 'Another heavy report is being calculated'
-                        : 'All light background slots are busy');
+                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $this->gate()->refusal() ?? 'No background slot free');
                 }
             }
 
-            $this->gate()->markRunning($key, ['report' => $policy->key, 'trigger' => $trigger, 'weight' => $policy->weight]);
+            // Marked before waiting for a foreground slot, so other visitors of the same entry see
+            // it as in flight (preparation state) instead of starting their own calculation.
+            $this->gate()->markRunning($key, $about);
+            $releaseForeground = null;
             try {
+                if (!$background) {
+                    $releaseForeground = $this->foregroundSlot($policy, $source, $params, $key, $trigger, $staffId);
+                }
                 return $this->computeAndStore($policy, $source, $params, $key, $window, $trigger, $staffId);
             } finally {
+                if ($releaseForeground) {
+                    $releaseForeground();
+                }
                 $this->gate()->clearRunning($key);
             }
         } finally {
@@ -398,6 +496,111 @@ class ReportCacheManager
                 $this->warn('unlock', $e);
             }
         }
+    }
+
+    /**
+     * A page request found another calculation of its entry in flight. Returns the result to
+     * show, null when nothing is (verifiably) in flight any more, or throws
+     * ReportBeingPreparedException. Never returns data older than fresh + max_stale.
+     */
+    private function whileInFlight(
+        ReportCachePolicy $policy,
+        CacheableReport $source,
+        array $params,
+        string $key,
+        array $window,
+        string $trigger,
+        ?int $staffId,
+        bool $poll,
+    ): ?ReportCacheResult {
+        $interval = 500; // ms
+        $rounds   = $poll ? (int) ceil($this->limits['lock_wait_seconds'] * 1000 / $interval) : 0;
+
+        for ($i = 0; ; $i++) {
+            $entry = $this->read($key, $policy);
+            $age   = $entry ? $this->now()->getTimestamp() - $entry['computed_at'] : null;
+
+            if ($entry && $age < $window['fresh']) {
+                return $this->resultFromEntry($entry, 'fresh', $policy, $params, $window, null);
+            }
+
+            $marker = $this->gate()->running($key);
+            if (!$marker) {
+                return null;
+            }
+
+            if ($entry && $age < $window['fresh'] + $window['max_stale']) {
+                // The calculation in flight is the refresh: show the previous figures meanwhile.
+                return $this->resultFromEntry($entry, 'stale', $policy, $params, $window, $this->failureFor($key), true);
+            }
+
+            if ($i >= $rounds) {
+                break;
+            }
+            Sleep::for($interval)->milliseconds();
+        }
+
+        // Still in flight and nothing eligible to show.
+        if ($marker['state'] === ReportCacheGate::RUNNING || $marker['age'] < $this->limits['max_query_seconds']) {
+            $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Being prepared by an earlier calculation; visitor asked to retry', $staffId);
+            throw new ReportBeingPreparedException($policy->name, $this->retryAfter($policy));
+        }
+
+        // Unconfirmed record older than max_query_seconds: the visitor should not wait for it.
+        $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Earlier calculation unconfirmed; calculated without caching', $staffId);
+
+        return $this->live($policy, $source, $params, $key, $trigger, $staffId);
+    }
+
+    /** A page calculation that is not stored (still subject to foreground admission). */
+    private function live(ReportCachePolicy $policy, CacheableReport $source, array $params, string $key, string $trigger, ?int $staffId): ReportCacheResult
+    {
+        $release = $this->foregroundSlot($policy, $source, $params, $key, $trigger, $staffId);
+        try {
+            return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
+        } finally {
+            $release();
+        }
+    }
+
+    /**
+     * Foreground admission (Phase 2.2). A cold page calculation of a heavy or critical report
+     * (effective class) needs one of foreground_heavy_slots; it waits up to
+     * foreground_wait_seconds for one, then the visitor gets the "busy, retry shortly" page
+     * (503 + Retry-After). Light and moderate reports are never held back. Returns the release
+     * callback (a no-op when no slot was needed).
+     */
+    private function foregroundSlot(ReportCachePolicy $policy, CacheableReport $source, array $params, string $key, string $trigger, ?int $staffId): \Closure
+    {
+        $class = $this->adaptive()->classify($policy)['effective'];
+        if (!in_array($class, ['heavy', 'critical'], true)) {
+            return static fn () => null;
+        }
+
+        $about    = ['report' => $policy->key, 'trigger' => $trigger, 'weight' => 'heavy', 'class' => $class, 'foreground' => true];
+        $interval = 500; // ms
+        $rounds   = (int) ceil($this->limits['foreground_wait_seconds'] * 1000 / $interval);
+        for ($i = 0; ; $i++) {
+            if ($release = $this->gate()->acquireForeground($about)) {
+                return $release;
+            }
+            if ($i >= $rounds) {
+                break;
+            }
+            Sleep::for($interval)->milliseconds();
+        }
+
+        $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null,
+            "All {$this->limits['foreground_heavy_slots']} foreground heavy slots busy; visitor asked to retry", $staffId);
+
+        throw new ReportBeingPreparedException($policy->name, $this->retryAfter($policy), ReportBeingPreparedException::BUSY);
+    }
+
+    private function retryAfter(ReportCachePolicy $policy): int
+    {
+        $typical = $this->adaptive()->classify($policy)['typical_ms'] ?? null;
+
+        return max(5, min(30, $typical ? (int) ceil($typical / 2000) : 10));
     }
 
     private function skip(ReportCachePolicy $policy, CacheableReport $source, array $params, string $key, string $trigger, ?int $staffId, string $reason): null
@@ -586,9 +789,10 @@ class ReportCacheManager
         ?CarbonImmutable $started = null,
     ): void {
         try {
-            // A stale entry that cannot be refreshed right now is retried on every visit;
-            // record that at most once a minute per entry.
-            if ($status === 'skipped' && $trigger === 'stale-refresh' && !$this->store()->add($key . ':skiplog', 1, 60)) {
+            // A stale entry that cannot be refreshed right now (or an entry visitors keep
+            // asking for while it is being prepared) is retried on every visit; record that
+            // at most once a minute per entry.
+            if ($status === 'skipped' && in_array($trigger, ['stale-refresh', 'request'], true) && !$this->store()->add($key . ':skiplog', 1, 60)) {
                 return;
             }
             [$from, $to] = $source->dateRange($params);

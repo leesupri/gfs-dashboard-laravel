@@ -51,7 +51,7 @@ class ProductionSummaryController extends Controller
             ->groupBy('category', 'name', 'code', 'uom', 'warehouse');
 
         if ($export === 'csv') {
-            return $this->exportCsv(clone $rowsQuery);
+            return $this->exportCsv(clone $rowsQuery, $from, $to);
         }
 
         $rows = (clone $rowsQuery)
@@ -79,7 +79,7 @@ class ProductionSummaryController extends Controller
         ]);
     }
 
-    protected function exportCsv($rowsQuery)
+    protected function exportCsv($rowsQuery, Carbon $from, Carbon $to)
     {
         $rows = $rowsQuery
             ->orderBy('category')
@@ -104,7 +104,8 @@ class ProductionSummaryController extends Controller
             'production-summary-' . now()->format('Ymd_His') . '.xlsx',
             'Production Summary Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

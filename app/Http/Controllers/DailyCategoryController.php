@@ -27,7 +27,8 @@ class DailyCategoryController extends Controller
                 "daily-category_{$start}_to_{$end}.xlsx",
                 'Daily Category Sales',
                 ['Category', 'Qty', 'Amount'],
-                $rows->map(fn($r) => [$r->category, (float)$r->qty, (float)$r->amount])->toArray()
+                $rows->map(fn($r) => [$r->category, (float)$r->qty, (float)$r->amount])->toArray(),
+                period: [$from, $to]
             );
         }
 

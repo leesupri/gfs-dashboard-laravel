@@ -21,6 +21,22 @@ class FakeQueryProbe extends ReportQueryProbe
 
     public bool $quinosUp = true;
 
+    /** Quinos server start time (null = unknown). Change it to simulate a restart. */
+    public ?int $srv = null;
+
+    public ?string $serverVersion = '10.5.6-MariaDB';
+
+    /** Milliseconds ping() reports. */
+    public int $pingMs = 1;
+
+    public int $pings = 0;
+
+    /** Queries of this account running ≥ busy_query_seconds (simulated); ignored when unverifiable. */
+    public int $busy = 0;
+
+    /** @var list<string>|null privileges SHOW GRANTS would report */
+    public ?array $grantList = ['USAGE', 'SELECT'];
+
     public function connectionId(): ?int
     {
         return $this->conn;
@@ -36,10 +52,62 @@ class FakeQueryProbe extends ReportQueryProbe
         return $connectionId === $this->conn || ($this->open[$connectionId] ?? false);
     }
 
+    public function openConnectionIds(): ?array
+    {
+        if ($this->unverifiable || !$this->quinosUp) {
+            return null;
+        }
+
+        return array_values(array_unique(array_merge(
+            $this->conn ? [$this->conn] : [],
+            array_keys(array_filter($this->open)),
+        )));
+    }
+
+    public function forgetProcessList(): void
+    {
+    }
+
+    public function threads(): ?array
+    {
+        $ids = $this->openConnectionIds();
+
+        return $ids === null ? null : array_fill_keys($ids, ['user' => 'gfs_read', 'command' => 'Sleep', 'time' => 0]);
+    }
+
+    public function busyQueries(int $minSeconds): ?int
+    {
+        return $this->unverifiable || !$this->quinosUp ? null : $this->busy;
+    }
+
+    public function grants(): ?array
+    {
+        return $this->quinosUp ? $this->grantList : null;
+    }
+
+    /** @var array<string, string>|null what charsets() reports */
+    public ?array $charsetList = ['character_set_connection' => 'utf8mb4', 'character_set_server' => 'latin1', 'database_default' => 'latin1'];
+
+    public function charsets(): ?array
+    {
+        return $this->quinosUp ? $this->charsetList : null;
+    }
+
+    public function serverStartedAt(): ?int
+    {
+        return $this->unverifiable ? null : $this->srv;
+    }
+
+    public function version(string $connection = 'reports_mysql'): ?string
+    {
+        return $this->quinosUp ? $this->serverVersion : null;
+    }
+
     public function ping(string $connection = 'reports_mysql'): array
     {
+        $this->pings++;
         $ok = $connection !== 'reports_mysql' || $this->quinosUp;
 
-        return ['ok' => $ok, 'ms' => 1, 'error' => $ok ? null : 'QueryException 2002'];
+        return ['ok' => $ok, 'ms' => $this->pingMs, 'error' => $ok ? null : 'QueryException 2002'];
     }
 }

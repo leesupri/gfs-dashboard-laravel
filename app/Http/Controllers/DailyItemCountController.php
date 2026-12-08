@@ -35,7 +35,8 @@ class DailyItemCountController extends Controller
                     (int) $r->sales_qty,
                     (int) $r->nosales_qty,
                     (int) $r->total_qty,
-                ])->toArray()
+                ])->toArray(),
+                period: [$from, $to]
             );
         }
 

@@ -252,19 +252,16 @@ class ReportCacheAdminTest extends TestCase
         $admin = $this->staff(['dashboard', 'settings.reportCache']);
         $this->assertSame('light', app(ReportCacheRegistry::class)->get('dashboard')->weight);
 
-        // Other processes hold both light background slots; their queries are still running.
-        $gate     = app(ReportCacheManager::class)->gate();
-        $releases = [];
-        $this->probe->open = [8 => true, 9 => true];
-        foreach ([8, 9] as $conn) {
-            $this->probe->conn = $conn;
-            $releases[] = $gate->acquireSlot('light', ['report' => 'daily-hour', 'trigger' => 'schedule']);
-        }
+        // Another process holds the only global background slot; its query is still running.
+        $gate = app(ReportCacheManager::class)->gate();
+        $this->probe->open = [8 => true];
+        $this->probe->conn = 8;
+        $releases = [$gate->acquireSlot('light', ['report' => 'daily-hour', 'trigger' => 'schedule'])];
         $this->probe->conn = 100;
-        $this->assertNotNull($releases[1]);
+        $this->assertNotNull($releases[0]);
 
         $this->as($admin)->from('/dashboard')->post('/reports/cache/refresh', ['report' => 'dashboard', 'from' => self::TODAY, 'to' => self::TODAY])
-            ->assertSessionHas('report_cache_notice', 'Not recalculated now: all light background slots are busy. Try again in a moment.');
+            ->assertSessionHas('report_cache_notice', 'Not recalculated now: global background limit reached. Try again in a moment.');
         $this->assertSame(0, FakeDashboardSource::$calls);
         $this->assertSame(1, StaffAuditLog::where('action', 'report_cache.refresh')->count(), 'the attempt is audited');
         array_map(fn ($r) => $r(), $releases);

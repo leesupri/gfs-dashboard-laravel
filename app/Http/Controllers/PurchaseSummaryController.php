@@ -46,7 +46,7 @@ class PurchaseSummaryController extends Controller
             ->groupBy('category', 'name', 'code', 'uom');
 
         if ($export === 'csv') {
-            return $this->exportCsv(clone $rowsQuery);
+            return $this->exportCsv(clone $rowsQuery, $from, $to);
         }
 
         $rows = (clone $rowsQuery)
@@ -74,7 +74,7 @@ class PurchaseSummaryController extends Controller
         ]);
     }
 
-    protected function exportCsv($rowsQuery)
+    protected function exportCsv($rowsQuery, Carbon $from, Carbon $to)
     {
         $rows = $rowsQuery
             ->orderBy('category')
@@ -100,7 +100,8 @@ class PurchaseSummaryController extends Controller
             'purchase-summary-' . now()->format('Ymd_His') . '.xlsx',
             'Purchase Summary Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

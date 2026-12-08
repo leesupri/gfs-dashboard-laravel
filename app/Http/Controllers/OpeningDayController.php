@@ -76,7 +76,8 @@ class OpeningDayController extends Controller
             "opening-day_{$start}_to_{$end}.xlsx",
             'Opening Day Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$start, $end]
         );
     }
 }

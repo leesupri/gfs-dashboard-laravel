@@ -158,7 +158,8 @@ class MarketListController extends Controller
             'market-list-' . now()->format('Ymd_His') . '.xlsx',
             'Market List Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: $start !== '' && $end !== '' ? [$start, $end] : null
         );
     }
 }

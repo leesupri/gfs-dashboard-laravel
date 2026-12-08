@@ -81,7 +81,7 @@ class TransferDetailController extends Controller
                 ->orderBy('transfer_id')
                 ->get();
 
-            return $this->exportCsv($rows);
+            return $this->exportCsv($rows, $from, $to);
         }
 
         $rows = (clone $rowsQuery)
@@ -145,7 +145,7 @@ class TransferDetailController extends Controller
         ]);
     }
 
-    private function exportCsv($rows)
+    private function exportCsv($rows, Carbon $from, Carbon $to)
     {
         $headers = [
             'Category', 'Item Name', 'Item Code', 'Transfer ID', 'Date',
@@ -173,7 +173,8 @@ class TransferDetailController extends Controller
             'transfer-detail-' . now()->format('Ymd_His') . '.xlsx',
             'Transfer Detail Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

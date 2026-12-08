@@ -18,6 +18,7 @@
         ['group' => 'Reports',   'icon' => 'market',      'label' => 'Market List',            'route' => 'reports.marketList',               'desc' => 'Active items with pricing and UOM'],
         ['group' => 'Reports',   'icon' => 'recipe',      'label' => 'Recipes Report',         'route' => 'reports.recipe',                   'desc' => 'Expected vs actual ingredient cost'],
         ['group' => 'Reports',   'icon' => 'recipe',      'label' => 'Recipe Board',           'route' => 'reports.recipe-board',             'desc' => 'Recipes with ingredient breakdown'],
+        ['group' => 'Reports',   'icon' => 'recipe',      'label' => 'Item Engineering',       'route' => 'reports.itemEngineering',        'desc' => 'Cost %, margin and menu engineering per item'],
         ['group' => 'Reports',   'icon' => 'factory',     'label' => 'Production Summary',     'route' => 'reports.productionSummary',        'desc' => 'Production output by category and UOM'],
         ['group' => 'Reports',   'icon' => 'card',        'label' => 'Production Card',        'route' => 'reports.productionCard.index',     'desc' => 'Browse individual production cards'],
         ['group' => 'Reports',   'icon' => 'purchase',    'label' => 'Purchase Summary',       'route' => 'reports.purchaseSummary',          'desc' => 'Purchase totals by category and item'],

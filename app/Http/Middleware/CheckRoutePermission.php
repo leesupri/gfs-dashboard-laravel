@@ -37,6 +37,8 @@ class CheckRoutePermission
     'reports.consumptionWarehouse.export'     => 'reports.consumptionWarehouse',
     'reports.recipe.export'                   => 'reports.recipe',
     'reports.recipe-board.export'             => 'reports.recipe-board',
+    'reports.itemEngineering.export'          => 'reports.itemEngineering',
+    'reports.itemEngineering.item'            => 'reports.itemEngineering',
 
     // EMAIL REPORTS — each report is also checked against its own permission
     'reports.email.send'               => 'reports.email',

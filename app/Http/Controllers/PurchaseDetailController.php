@@ -44,7 +44,7 @@ class PurchaseDetailController extends Controller
             });
 
         if ($export === 'csv') {
-            return $this->exportCsv(clone $baseQuery);
+            return $this->exportCsv(clone $baseQuery, $from, $to);
         }
 
         $rows = (clone $baseQuery)
@@ -89,7 +89,7 @@ class PurchaseDetailController extends Controller
         ]);
     }
 
-    protected function exportCsv($baseQuery)
+    protected function exportCsv($baseQuery, Carbon $from, Carbon $to)
     {
         $rows = $baseQuery
             ->select([
@@ -146,7 +146,8 @@ class PurchaseDetailController extends Controller
             'purchase-detail-' . now()->format('Ymd_His') . '.xlsx',
             'Purchase Detail Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

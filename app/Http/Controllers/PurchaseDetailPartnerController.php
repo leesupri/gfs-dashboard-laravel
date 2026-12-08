@@ -72,7 +72,7 @@ class PurchaseDetailPartnerController extends Controller
 
         if ($export === 'csv') {
             $rows = (clone $selectQuery)->get();
-            return $this->exportGroupedCsv($rows);
+            return $this->exportGroupedCsv($rows, $from, $to);
         }
 
         $rows = (clone $selectQuery)->get();
@@ -106,7 +106,7 @@ class PurchaseDetailPartnerController extends Controller
         ]);
     }
 
-    private function exportGroupedCsv($rows)
+    private function exportGroupedCsv($rows, Carbon $from, Carbon $to)
     {
         $groupedRows = $rows->groupBy(fn ($row) => $row->Partner ?: 'No Partner');
         $grandTotal  = $rows->sum(fn ($row) => (float) $row->total);
@@ -150,7 +150,8 @@ class PurchaseDetailPartnerController extends Controller
             'purchase-detail-group-by-partner-' . now()->format('Ymd_His') . '.xlsx',
             'Purchase Detail Report Group By Partner',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

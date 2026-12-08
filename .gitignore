@@ -22,3 +22,16 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Secrets, credentials and backups: never committed (Phase 2.2)
+.env.*
+!.env.example
+/docker/secrets/*
+!/docker/secrets/README.md
+/backups/
+*.sql
+*.sql.gz
+*.dump
+*.pem
+*.p12
+*.pfx

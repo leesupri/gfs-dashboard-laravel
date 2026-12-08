@@ -125,6 +125,14 @@ Route::middleware(['staff.auth', 'route.permission', 'restrict.today.report'])->
         ->name('reports.productionCard.show');
 });
 
+// Item Engineering: its sales period is optional, so it is not behind restrict.today.report;
+// the controller applies the same rule when a period is chosen.
+Route::middleware(['staff.auth', 'route.permission'])->group(function () {
+    Route::get('/reports/item-engineering',        [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'index'])->name('reports.itemEngineering');
+    Route::get('/reports/item-engineering/export', [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'export'])->name('reports.itemEngineering.export');
+    Route::get('/reports/item-engineering/item/{id}', [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'item'])->whereNumber('id')->name('reports.itemEngineering.item');
+});
+
 Route::middleware(['staff.auth'])->group(function () {
     Route::get('/welcome', [WelcomeController::class, 'index'])->name('welcome');
     // Change-password is self-service — every authenticated user can change their own

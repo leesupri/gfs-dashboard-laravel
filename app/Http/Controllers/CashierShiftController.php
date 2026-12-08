@@ -103,7 +103,8 @@ class CashierShiftController extends Controller
             "cashier-shift_{$start}_to_{$end}.xlsx",
             'Cashier Shift Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$start, $end]
         );
     }
 }

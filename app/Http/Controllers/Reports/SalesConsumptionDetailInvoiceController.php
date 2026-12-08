@@ -140,7 +140,8 @@ class SalesConsumptionDetailInvoiceController extends Controller
             "consumption_detail_invoice_{$start}_to_{$end}.xlsx",
             'Sales Consumption Detail per Invoice',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 

@@ -188,7 +188,8 @@ class SummarySalesController extends Controller
         return ExcelExport::downloadMultiSection(
             'summary_sales_' . $from->format('Ymd') . '_' . $to->format('Ymd') . '.xlsx',
             'Summary Sales ' . $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' - ' . $to->format('d M Y')),
-            $sections
+            $sections,
+            period: [$from, $to]
         );
     }
 

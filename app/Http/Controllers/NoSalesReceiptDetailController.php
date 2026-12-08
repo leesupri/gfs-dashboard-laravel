@@ -153,7 +153,8 @@ class NoSalesReceiptDetailController extends Controller
             "no-sales-receipt-detail_{$start}_to_{$end}.xlsx",
             'No Sales Receipt Detail',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$start, $end]
         );
     }
 }

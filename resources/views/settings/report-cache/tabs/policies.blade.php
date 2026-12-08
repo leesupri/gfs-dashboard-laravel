@@ -43,7 +43,7 @@
             <div>
               <h2 class="text-base font-bold" style="color:var(--text-primary)">{{ $p->name }}</h2>
               <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
-                <span class="font-mono">{{ $key }}</span> · {{ $p->strategy }} · {{ $p->weight }} · scope {{ $p->scope }} · permission <span class="font-mono">{{ $p->permission }}</span>
+                <span class="font-mono">{{ $key }}</span> · {{ $p->strategy }} · @include('settings.report-cache.partials.class', ['c' => $classes[$key] ?? null, 'weight' => $p->weight]) · scope {{ $p->scope }} · permission <span class="font-mono">{{ $p->permission }}</span>
               </p>
               @if($over)
                 <p class="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium" style="color:var(--text-secondary)">

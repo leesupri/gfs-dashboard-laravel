@@ -56,11 +56,13 @@ class ReportCacheController extends Controller
         switch ($tab) {
             case 'overview':
                 $view['reports'] = $monitor->reports(7);
+                $view['classes'] = $this->safe(fn () => $cache->adaptive()->all()) ?? [];
                 break;
 
             case 'policies':
                 $view['defaults']  = $this->defaultPolicies();
                 $view['overrides'] = ReportCacheOverrides::load();
+                $view['classes']   = $this->safe(fn () => $cache->adaptive()->all()) ?? [];
                 break;
 
             case 'entries':
@@ -72,7 +74,9 @@ class ReportCacheController extends Controller
                 break;
 
             case 'config':
-                $view['bounds'] = ReportCacheLimits::BOUNDS;
+                $view['bounds']         = ReportCacheLimits::BOUNDS;
+                $view['adaptive']       = $cache->adaptive()->config();
+                $view['adaptiveBounds'] = ReportCacheLimits::ADAPTIVE;
                 $view['prune']  = $this->safe(fn () => app(ReportCachePruner::class)->plan());
                 break;
 
@@ -143,8 +147,8 @@ class ReportCacheController extends Controller
             return $this->back('config')->with('error', 'Pruning failed; nothing else was changed.');
         }
         $summary = sprintf(
-            '%d expired record(s), %d expired lock(s), %d entr(ies) over the limits, %d orphaned meta record(s), %d old history row(s)',
-            $done['expired_entries'], $done['expired_locks'], $done['excess'] + $done['over_budget'], $done['orphan_meta'], $done['old_runs'],
+            '%d expired record(s), %d expired lock(s), %d entr(ies) over the limits, %d orphaned meta record(s), %d old history row(s); %d legacy entr(ies) now counted in the budget',
+            $done['expired_entries'], $done['expired_locks'], $done['excess'] + $done['over_budget'], $done['orphan_meta'], $done['old_runs'], $done['untracked'],
         );
 
         StaffAuditLog::create([
@@ -252,7 +256,7 @@ class ReportCacheController extends Controller
             $result = $cache->refresh($policy->key, $params, 'manual', $staff->id, wait: true);
             $notice = $result
                 ? 'Figures recalculated.'
-                : 'Not recalculated now: ' . lcfirst(rtrim($cache->lastSkipReason() ?? 'these figures are already being recalculated', '.')) . '. Try again in a moment.';
+                : 'Not recalculated now: ' . $this->reasonText($cache->lastSkipReason() ?? 'these figures are already being recalculated') . '. Try again in a moment.';
         } catch (Throwable) {
             $notice = 'Refresh failed. The previously cached figures are still shown and the failure was recorded.';
         }
@@ -357,5 +361,13 @@ class ReportCacheController extends Controller
         } catch (Throwable) {
             return $fallback;
         }
+    }
+
+    /** A skip reason as part of a sentence ("Quinos …" keeps its capital). */
+    private function reasonText(string $reason): string
+    {
+        $reason = rtrim($reason, '.');
+
+        return str_starts_with($reason, 'Quinos') ? $reason : lcfirst($reason);
     }
 }

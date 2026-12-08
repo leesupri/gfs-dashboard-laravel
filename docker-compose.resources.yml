@@ -1,0 +1,25 @@
+# OPTIONAL memory caps per container (Phase 2.2). NOT active unless you opt in.
+#
+# Opt in by adding this line to .env (Windows uses ";" between files):
+#   COMPOSE_FILE=docker-compose.yml;docker-compose.resources.yml
+# then: docker compose up -d --no-deps gfs_app gfs_scheduler gfs_nginx gfs_mysql
+#
+# The defaults below are limit-based estimates, NOT measurements:
+#   gfs_app       5 PHP-FPM workers x 128M + 256M OPcache + master ≈ 0.9 GB normally; one Excel
+#                 export may raise its worker to 1G, so 2 GB leaves room for one export at a time.
+#                 If the cap is reached, the kernel stops the worker (the visitor sees an error;
+#                 the container restarts). Measure first: docker stats --no-stream
+#   gfs_scheduler one artisan process at a time (128M limit) plus scheduled report emails.
+#   gfs_mysql     MySQL 8.0 defaults (128M InnoDB buffer pool) with headroom.
+# Change the values through .env (GFS_MEM_APP etc.) after watching `docker stats` for a week.
+# This file never changes Docker Desktop's own memory setting.
+
+services:
+  gfs_app:
+    mem_limit: ${GFS_MEM_APP:-2g}
+  gfs_scheduler:
+    mem_limit: ${GFS_MEM_SCHEDULER:-1g}
+  gfs_mysql:
+    mem_limit: ${GFS_MEM_MYSQL:-2g}
+  gfs_nginx:
+    mem_limit: ${GFS_MEM_NGINX:-256m}

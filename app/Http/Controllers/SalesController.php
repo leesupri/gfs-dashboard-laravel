@@ -358,7 +358,8 @@ foreach ($paymentBreakdownRows as $r) {
             'sales_transactions_' . date('Ymd_His') . '.xlsx',
             'Sales Transactions',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$request->query('start') ?: now()->toDateString(), $request->query('end') ?: now()->toDateString()]
         );
     }
 

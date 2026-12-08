@@ -14,6 +14,8 @@ use Throwable;
  *   - expired rows under the report cache prefix (report_cache / report_cache_locks);
  *   - entries beyond max_entries of a report, and beyond the global budget (oldest first);
  *   - meta records whose entry no longer exists;
+ *   - (adopts) legacy entries without a meta record into the budget accounting first, so
+ *     they are counted and evicted like any other (ReportCacheBudget::reconcile);
  *   - run history older than run_retention_days.
  *
  * Never removes a live lock, a running-calculation marker, a slot holder, usage counters that
@@ -29,7 +31,7 @@ class ReportCachePruner
     /**
      * What a prune would remove. Read-only.
      *
-     * @return array{available: bool, expired_entries: int, expired_locks: int, excess: list<string>, over_budget: list<string>, orphan_meta: list<string>, old_runs: int, max_entries: int, budget_mb: int, retention_days: int}
+     * @return array{available: bool, expired_entries: int, expired_locks: int, untracked: int, excess: list<string>, over_budget: list<string>, orphan_meta: list<string>, old_runs: int, max_entries: int, budget_mb: int, retention_days: int}
      */
     public function plan(): array
     {
@@ -40,6 +42,7 @@ class ReportCachePruner
             'available'       => $table->available(),
             'expired_entries' => 0,
             'expired_locks'   => 0,
+            'untracked'       => 0,
             'excess'          => [],
             'over_budget'     => [],
             'orphan_meta'     => [],
@@ -55,6 +58,7 @@ class ReportCachePruner
         $ts                     = $now->getTimestamp();
         $plan['expired_entries'] = $this->expiredRows($ts)->count();
         $plan['expired_locks']   = $this->expiredLocks($ts)->count();
+        $plan['untracked']       = count($this->cache->budget()->untracked());
 
         // Entries that still exist (data keys only) and their meta records.
         $live  = $this->liveDataKeys($ts);
@@ -95,11 +99,11 @@ class ReportCachePruner
     /**
      * Prune. Evictions run under the budget lock so they cannot race a concurrent write.
      *
-     * @return array{expired_entries: int, expired_locks: int, excess: int, over_budget: int, orphan_meta: int, old_runs: int, busy: bool}
+     * @return array{expired_entries: int, expired_locks: int, untracked: int, excess: int, over_budget: int, orphan_meta: int, old_runs: int, busy: bool}
      */
     public function run(): array
     {
-        $done = ['expired_entries' => 0, 'expired_locks' => 0, 'excess' => 0, 'over_budget' => 0, 'orphan_meta' => 0, 'old_runs' => 0, 'busy' => false];
+        $done = ['expired_entries' => 0, 'expired_locks' => 0, 'untracked' => 0, 'excess' => 0, 'over_budget' => 0, 'orphan_meta' => 0, 'old_runs' => 0, 'busy' => false];
         $done['old_runs'] = $this->oldRuns()->delete();
 
         $table = $this->cache->table();
@@ -110,6 +114,15 @@ class ReportCachePruner
         $ts = $this->cache->now()->getTimestamp();
         $done['expired_entries'] = $this->expiredRows($ts)->delete();
         $done['expired_locks']   = $this->expiredLocks($ts)->delete();
+
+        // Count legacy entries in the budget (and evict what no longer fits) before the limits.
+        $reconciled = $this->cache->budget()->reconcile();
+        if ($reconciled === null) {
+            $done['busy'] = true;
+            return $done;
+        }
+        $done['untracked']   = $reconciled['adopted'];
+        $done['over_budget'] = $reconciled['evicted'];
 
         $lock = $this->cache->store()->lock($this->cache->keys()->budgetLock(), 60);
         try {

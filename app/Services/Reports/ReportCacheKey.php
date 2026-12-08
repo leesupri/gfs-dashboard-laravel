@@ -64,6 +64,12 @@ class ReportCacheKey
         return str_starts_with($key, "{$this->prefix}:v{$this->schemaVersion}:") && !str_contains($key, ':stats:');
     }
 
+    /** "gfs:report:" — every record of the report cache starts with this. */
+    public function rootPrefix(): string
+    {
+        return "{$this->prefix}:";
+    }
+
     /** "gfs:report:v1:" — every entry of the current schema starts with this. */
     public function schemaPrefix(): string
     {
@@ -73,7 +79,12 @@ class ReportCacheKey
     /** Background calculation slots, shared by every container. Heavy: one slot. */
     public function slot(string $weight, int $n = 1): string
     {
-        return $weight === 'heavy' ? "{$this->prefix}:slot:heavy" : "{$this->prefix}:slot:light:{$n}";
+        return match ($weight) {
+            'heavy'  => "{$this->prefix}:slot:heavy",
+            'global' => "{$this->prefix}:slot:global:{$n}",
+            'fg'     => "{$this->prefix}:slot:fg:{$n}",
+            default  => "{$this->prefix}:slot:light:{$n}",
+        };
     }
 
     /** Serialises budget checks with their writes, so concurrent writers cannot overshoot. */

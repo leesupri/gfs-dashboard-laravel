@@ -78,7 +78,8 @@ class NoSalesController extends Controller
             'no_sales_items_' . $from->format('Ymd') . '_' . $to->format('Ymd') . '.xlsx',
             'No Sales Items',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 

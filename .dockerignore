@@ -1,0 +1,57 @@
+# Keeps secrets, local data and bulky folders out of the image build context and image layers.
+# The running containers still see the project through the bind mount in docker-compose.yml;
+# this file only protects what is BAKED INTO the image (docker/php/Dockerfile: COPY . .).
+
+# Secrets and local credentials: never in an image layer
+.env
+.env.*
+!.env.example
+docker/secrets/
+auth.json
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Database dumps and backups
+backups/
+*.sql
+*.sql.gz
+*.dump
+
+# Version control, editor and assistant files
+.git
+.gitattributes
+.gitignore
+.idea
+.vscode
+.claude
+.fleet
+.nova
+.zed
+
+# Installed dependencies (vendor is installed inside the image; assets are built on the host)
+node_modules
+vendor
+public/hot
+public/storage
+
+# Runtime data written by the application
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
+storage/app/private/*
+storage/app/public/*
+storage/*.key
+bootstrap/cache/*.php
+
+# Tests and local tooling output
+.phpunit.cache
+.phpunit.result.cache
+coverage
+npm-debug.log
+yarn-error.log
+Thumbs.db
+.DS_Store

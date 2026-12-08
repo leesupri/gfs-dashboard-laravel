@@ -82,6 +82,13 @@ class ReportCacheConcurrencyTest extends TestCase
         }
     }
 
+    /** Override resource limits for one test (clamped as in production). */
+    private function limits(array $limits): void
+    {
+        config(['report_cache.limits' => $limits + config('report_cache.limits')]);
+        $this->fresh();
+    }
+
     private function cache(): ReportCacheManager
     {
         return app(ReportCacheManager::class);
@@ -96,6 +103,7 @@ class ReportCacheConcurrencyTest extends TestCase
 
     public function test_heavy_background_work_runs_one_at_a_time_across_entries(): void
     {
+        $this->limits(['background_global_slots' => 4]); // isolate the per-weight limit
         $inner = 'not run';
         FakeReportSource::$during = function (array $p) use (&$inner) {
             if ($p['from'] === self::TODAY['from']) {
@@ -116,6 +124,7 @@ class ReportCacheConcurrencyTest extends TestCase
 
     public function test_light_background_work_is_limited_to_its_slots(): void
     {
+        $this->limits(['background_global_slots' => 4]); // isolate the per-weight limit
         $dates = ['2026-10-31', '2026-10-30', '2026-10-29'];
         $seen  = [];
         FakeReportSource::$during = function (array $p) use (&$seen, $dates) {
@@ -203,17 +212,36 @@ class ReportCacheConcurrencyTest extends TestCase
         $this->assertNull($this->cache()->gate()->running($key));
     }
 
-    public function test_unverifiable_marker_is_trusted_until_max_query_seconds(): void
+    public function test_unverifiable_marker_fails_closed_for_background_work(): void
     {
         $key = $this->key('fake-light', self::TODAY);
+        $this->probe->conn = 300;
         $this->cache()->gate()->markRunning($key, ['report' => 'fake-light', 'trigger' => 'schedule', 'weight' => 'light']);
-        $this->probe->unverifiable = true; // Quinos cannot be asked
+        $this->probe->conn = 100;
+        $this->probe->unverifiable = true; // SHOW PROCESSLIST unavailable
 
-        $this->travel(1700)->seconds();
-        $this->assertNotNull($this->cache()->gate()->running($key));
+        $this->travel(1900)->seconds(); // beyond max_query_seconds (1800)
+        $marker = $this->cache()->gate()->running($key);
+        $this->assertSame('uncertain', $marker['state']);
+        $this->assertNull($this->cache()->refresh('fake-light', self::TODAY, 'schedule'), 'background work never assumes it ended');
+        $this->assertSame(0, FakeReportSource::$calls);
 
-        $this->travel(200)->seconds(); // 1900 s > max_query_seconds (1800)
+        // A visitor is not kept waiting for an unconfirmed record that old: calculated live, not stored.
+        $r = $this->cache()->fetch('fake-light', self::TODAY);
+        $this->assertSame('live', $r->state);
+        $this->assertSame(1, FakeReportSource::$calls);
+        $this->assertSame('not-cached', $this->cache()->inspect('fake-light', self::TODAY)['state']);
+
+        // Even after the record has expired, background work stays paused while Quinos cannot
+        // be verified: an expired record is not proof that the query stopped (Phase 2.2).
+        $this->travel(86400 + 60)->seconds();
         $this->assertNull($this->cache()->gate()->running($key));
+        $this->assertNull($this->cache()->refresh('fake-light', self::TODAY, 'schedule'));
+        $this->assertStringStartsWith('Quinos status cannot be verified', $this->cache()->lastSkipReason());
+
+        // Verification works again and nothing of ours is still running: background work resumes.
+        $this->probe->unverifiable = false;
+        $this->assertNotNull($this->cache()->refresh('fake-light', self::TODAY, 'schedule'));
     }
 
     public function test_slot_with_expired_lease_stays_busy_while_its_query_runs(): void

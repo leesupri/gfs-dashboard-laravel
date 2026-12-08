@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use App\Helpers\ExcelExport;
 
 class ItemSalesController extends Controller
 {
@@ -73,63 +74,54 @@ class ItemSalesController extends Controller
     $hasService = (float)$kpi['service'] != 0;
     $hasTax     = (float)$kpi['tax'] != 0;
 
-    return response()->streamDownload(function () use ($rows, $hasService, $hasTax) {
-        $out = fopen('php://output', 'w');
-        fprintf($out, chr(0xEF).chr(0xBB).chr(0xBF));
+    $header = [
+        'Department', 'Category', 'Code', 'Name', 'Qty',
+        'Revenue', 'Discount', 'Net Revenue', 'Cost', 'Profit',
+    ];
+    if ($hasService) $header[] = 'Service';
+    if ($hasTax)     $header[] = 'Tax';
+    $header[] = 'Total';
+    $header[] = 'Cost %';
 
-        $header = [
-            'Department','Category','Code','Name','Qty',
-            'Revenue','Discount','Net Revenue','Cost','Profit'
-        ];
-        if ($hasService) $header[] = 'Service';
-        if ($hasTax)     $header[] = 'Tax';
-        $header[] = 'Total';
-        $header[] = 'Cost %';
-
-        fputcsv($out, $header);
-
-        foreach ($rows as $r) {
-
-            // Extra safety (Jasper-style)
-            if (
-                (float)$r->quantity == 0 &&
-                (float)$r->subtotal == 0 &&
-                (float)$r->discount == 0 &&
-                (float)$r->cost == 0 &&
-                (float)$r->serviceCharge == 0 &&
-                (float)$r->tax == 0
-            ) {
-                continue;
-            }
-
-            $net = $r->subtotal - $r->discount;
-            $total = $net + $r->serviceCharge + $r->tax;
-            $costPct = $net > 0 ? ($r->cost / $net) * 100 : 0;
-
-            $row = [
-                $r->department,
-                $r->category,
-                $r->code,
-                $r->name,
-                $r->quantity,
-                $r->subtotal,
-                $r->discount,
-                $net,
-                $r->cost,
-                $r->subtotal - $r->cost,
-            ];
-
-            if ($hasService) $row[] = $r->serviceCharge;
-            if ($hasTax)     $row[] = $r->tax;
-
-            $row[] = $total;
-            $row[] = round($costPct, 2);
-
-            fputcsv($out, $row);
+    $data = [];
+    foreach ($rows as $r) {
+        // Extra safety (Jasper-style)
+        if (
+            (float)$r->quantity == 0 &&
+            (float)$r->subtotal == 0 &&
+            (float)$r->discount == 0 &&
+            (float)$r->cost == 0 &&
+            (float)$r->serviceCharge == 0 &&
+            (float)$r->tax == 0
+        ) {
+            continue;
         }
 
-        fclose($out);
-    }, 'item-sales_'.date('Ymd_His').'.csv');
+        $net = (float) $r->subtotal - (float) $r->discount;
+        $total = $net + (float) $r->serviceCharge + (float) $r->tax;
+
+        $row = [
+            $r->department,
+            $r->category,
+            $r->code,
+            $r->name,
+            (float) $r->quantity,
+            (float) $r->subtotal,
+            (float) $r->discount,
+            $net,
+            (float) $r->cost,
+            (float) $r->subtotal - (float) $r->cost,
+        ];
+        if ($hasService) $row[] = (float) $r->serviceCharge;
+        if ($hasTax)     $row[] = (float) $r->tax;
+        $row[] = $total;
+        $row[] = $net > 0 ? round((float) $r->cost / $net * 100, 2) : null;   // percentage points
+
+        $data[] = $row;
+    }
+
+    // Excel (route name and method kept: itemSales.export, also used by the email reports).
+    return ExcelExport::download('item-sales', 'Item Sales', $header, $data, period: [$from, $to]);
 }
 
     /* ---------------- helpers ---------------- */

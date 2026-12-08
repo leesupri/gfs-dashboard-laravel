@@ -60,7 +60,8 @@ class DailyHourController extends Controller
             "daily-hour_{$start}_to_{$end}.xlsx",
             'Daily Hour Date Sales',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$start, $end]
         );
     }
 }

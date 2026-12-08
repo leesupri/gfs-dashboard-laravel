@@ -382,7 +382,8 @@ class VoidReportController extends Controller
             $slug . '_' . $from->format('Ymd') . '_' . $to->format('Ymd') . '.xlsx',
             $report['title'] . ' ' . $from->format('d M Y') . ($from->isSameDay($to) ? '' : ' - ' . $to->format('d M Y')),
             $headers,
-            $out
+            $out,
+            period: [$from, $to]
         );
     }
 }

@@ -77,6 +77,26 @@ Add to crontab:
 * * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+### Docker deployment (Windows server)
+
+The server runs the Docker Compose stack in `docker-compose.yml`:
+* `gfs_app` (PHP-FPM);
+* `gfs_nginx` on port 8090;
+* `gfs_mysql`, the app database, on volume `gfs_mysql_data`, reachable from the host only via 127.0.0.1:3307;
+* `gfs_scheduler`, which runs `docker/php/scheduler.sh` (one `schedule:run` per minute).
+
+Credentials come only from the protected `.env`; none are written in tracked files. Use the PowerShell scripts:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy-preflight.ps1 -Fetch   # read-only checks
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1             # dry run
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply      # backup, build, recreate app + scheduler, verify
+powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit>   # dry run of a secure rollback (keeps the current Docker/security files)
+powershell -ExecutionPolicy Bypass -File scripts\test-backup-restore.ps1        # restores the newest backup into a disposable container
+```
+
+These are covered in [docs/report-cache.md](docs/report-cache.md): section 5.2 (Phase 2.3 readiness, verification, secure rollback, pilot) and section 5.0 (credential rotation, backups, resources, monitoring). Never run `docker compose down -v`: it deletes the app database volume. Never run `php artisan key:generate` on a live install.
+
 ---
 
 ## Environment Variables
@@ -357,7 +377,7 @@ window.toast.info('FYI.');
 | Username | `admin` |
 | Password | `admin123` |
 
-Change the admin password immediately after first login via `/settings/change-password`.
+Change the admin password immediately after first login via `/settings/change-password`. `php artisan reports:cache-preflight` reports an `admin` account that still accepts this password (FAIL in production while the account is active).
 
 ---
 

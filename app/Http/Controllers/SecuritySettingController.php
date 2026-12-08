@@ -25,6 +25,7 @@ class SecuritySettingController extends Controller
         'reports.consumptionWarehouse' => 'Consumption WH',
         'reports.recipe' => 'Recipes Report',
         'reports.recipe-board' => 'Recipes Board',
+        'reports.itemEngineering' => 'Item Engineering (cost, margin, menu engineering, purchasing)',
         'reports.orderBoard' => 'Order Board',
         'reports.activityLog' => 'Activity Logs',
         'reports.marketList' => 'Market List',

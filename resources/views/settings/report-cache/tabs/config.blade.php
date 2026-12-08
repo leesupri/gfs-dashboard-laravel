@@ -12,11 +12,27 @@
       'lock_wait_seconds'      => 'How long a visit waits for another visit calculating the same entry.',
       'warm_lock_seconds'      => 'Lease of the warming-run lock (one warming run at a time).',
       'max_query_seconds'      => 'A calculation is presumed still running this long unless Quinos shows its connection has ended.',
-      'background_light_slots' => 'Light reports calculated in the background at once (heavy: always one).',
+      'background_global_slots' => 'Background calculations at once in the whole installation (scheduled, stale refresh, manual, console). Extra work is skipped, never queued.',
+      'background_light_slots' => 'Light reports calculated in the background at once (heavy: always one). Also bounded by the global limit.',
       'budget_lock_wait'       => 'How long a write waits for the budget check before giving up (shown live).',
       'manual_cooldown'        => 'Minimum time between manual refreshes of the same entry.',
       'stats_retention_days'   => 'Days of hit / miss counters kept.',
       'run_retention_days'     => 'Days of execution history kept.',
+      'heartbeat_max_age'      => 'Scheduler heartbeat older than this is reported as expired (monitoring JSON: scheduler_expired).',
+  ];
+  $adaptiveHelp = [
+      'samples'           => 'Most recent measured calculations used for the typical time (median).',
+      'min_samples'       => 'Fewer measured calculations than this: the configured class is used unchanged.',
+      'window_hours'      => 'Only calculations this recent are considered.',
+      'moderate_ms'       => 'Typical time from which a report counts as moderate (background: heavy slot and windows).',
+      'heavy_ms'          => 'Typical time from which a report counts as heavy.',
+      'critical_ms'       => 'Typical time from which a report counts as critical: no background calculation while heavy reports may not run.',
+      'failure_threshold' => 'Consecutive failed calculations that start a cooldown.',
+      'failure_cooldown'  => 'No scheduled warming or stale refresh of that report for this long after the last failure.',
+      'slow_factor'       => 'A calculation this many times slower than its report\'s typical time is a sign of a slow source.',
+      'slow_ping_ms'      => 'SELECT 1 slower than this before three warming runs in a row is a sign of a slow source.',
+      'slow_hold'         => 'Warming stays paused this long after the last sign of a slow source.',
+      'recovery_seconds'  => 'Then only light reports are warmed, one per run, for this long.',
   ];
   $fmtLimit = fn ($v, $unit) => match ($unit) {
       'KB'  => $v >= 1024 ? rtrim(rtrim(number_format($v / 1024, 2), '0'), '.') . ' MB' : $v . ' KB',
@@ -73,6 +89,50 @@
     </div>
   </section>
 
+  <section class="gfs-card overflow-hidden xl:col-span-2 xl:row-start-2" aria-labelledby="rc-adaptive">
+    <div class="border-b px-5 py-4" style="border-color:var(--card-border)">
+      <h2 id="rc-adaptive" class="text-base font-bold" style="color:var(--text-primary)">
+        Adaptive protection
+        <span class="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wider" style="color:{{ $adaptive['enabled'] ? $good : $off }}">{{ $adaptive['enabled'] ? 'On' : 'Off' }}</span>
+      </h2>
+      <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
+        Background work only, never a visitor's page. Classes come from each report's own recent calculation times and only ever make a report more restrictive than configured.
+        Set in config/report_cache.php "adaptive" (REPORT_CACHE_ADAPTIVE switches it off); clamped to the ranges shown.
+      </p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-[640px] w-full text-sm">
+        <thead>
+          <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+            style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
+            <th class="px-4 py-3">Setting</th>
+            <th class="px-4 py-3 w-28 text-right">Effective</th>
+            <th class="px-4 py-3 w-28 text-right">Default</th>
+            <th class="px-4 py-3 w-40 text-right">Allowed range</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y" style="border-color:var(--card-border)">
+          @foreach($adaptiveBounds as $name => [$default, $min, $max, $unit])
+            <tr class="align-top">
+              <td class="px-4 py-2.5">
+                <p class="font-mono text-xs font-semibold" style="color:var(--text-primary)">{{ $name }}</p>
+                <p class="mt-0.5 text-[11px] leading-snug" style="color:var(--text-muted)">{{ $adaptiveHelp[$name] ?? '' }}</p>
+              </td>
+              <td class="px-4 py-2.5 text-right text-xs font-semibold tabular-nums" style="color:var(--text-primary)">
+                {{ $fmtLimit($adaptive[$name] ?? $default, $unit) }}
+                @if(($adaptive[$name] ?? $default) !== $default)
+                  <span class="ml-1 inline-block h-1.5 w-1.5 rounded-full align-middle" style="background:{{ $warn }}" title="Differs from the default" aria-label="differs from default"></span>
+                @endif
+              </td>
+              <td class="px-4 py-2.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $fmtLimit($default, $unit) }}</td>
+              <td class="px-4 py-2.5 text-right text-xs tabular-nums whitespace-nowrap" style="color:var(--text-muted)">{{ $fmtLimit($min, $unit) }} – {{ $fmtLimit($max, $unit) }}</td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   <div class="space-y-4">
     <section class="gfs-card overflow-hidden" aria-labelledby="rc-prune" x-data="{ open: false }">
       <div class="border-b px-5 py-4" style="border-color:var(--card-border)">
@@ -97,6 +157,12 @@
             ];
             $total = array_sum($rows);
           @endphp
+          @if($prune['untracked'] ?? 0)
+            <p class="mb-2 text-xs" style="color:var(--text-secondary)">
+              {{ number_format($prune['untracked']) }} older entr{{ $prune['untracked'] === 1 ? 'y is' : 'ies are' }} not yet counted in the budget;
+              pruning adds {{ $prune['untracked'] === 1 ? 'it' : 'them' }} (oldest-first for eviction) without removing anything else.
+            </p>
+          @endif
           <dl class="space-y-1.5 text-xs">
             @foreach($rows as $what => $n)
               <div class="flex items-center justify-between gap-3">
@@ -106,10 +172,10 @@
             @endforeach
           </dl>
           <form method="POST" action="{{ route('settings.reportCache.prune') }}" class="mt-4 flex items-center justify-between gap-3"
-            onsubmit="return confirm('Remove the {{ $total }} record(s) listed?')">
+            onsubmit="return confirm('{{ $total ? "Remove the {$total} record(s) listed" : 'Count the older entries in the budget' }}?')">
             @csrf
             <p class="text-[11px]" style="color:var(--text-muted)">Preview measured now; recounted when you prune.</p>
-            <button type="submit" class="{{ $btn }}" style="{{ $btnStyle }}" @disabled($total === 0)>Prune now</button>
+            <button type="submit" class="{{ $btn }}" style="{{ $btnStyle }}" @disabled($total === 0 && !($prune['untracked'] ?? 0))>Prune now</button>
           </form>
         @endif
       </div>

@@ -1,0 +1,52 @@
+# ISOLATED, DISPOSABLE copy of the stack for `scripts/test-cache-integration.ps1 -Mode Docker`
+# (Phase 2.3). Always used together with the main file under its own project name:
+#
+#   docker compose -p gfs_it -f docker-compose.yml -f docker-compose.integration.yml ...
+#
+# Differences from production, all deliberate:
+#  - project "gfs_it": its own containers, network and volume (gfs_it_gfs_mysql_data); the
+#    production containers and the production volume are never touched;
+#  - no published ports (8090, 3307 and Zabbix's 8080 stay untouched);
+#  - its own empty MySQL database "gfs_it_cache" with a random password per run;
+#  - Quinos is unreachable on purpose (DB_REPORTS_HOST=127.0.0.1, port 1) and mail is discarded;
+#  - the scheduler container does NOT run Laravel's schedule (no Cost Alert, no report emails).
+# Needs Docker Compose 2.24 or later (!reset).
+
+name: gfs_it
+
+x-it-env: &it-env
+  GFS_IT: "1"
+  APP_ENV: testing
+  DB_HOST: gfs_mysql
+  DB_DATABASE: gfs_it_cache
+  DB_USERNAME: gfs_it
+  DB_PASSWORD: ${GFS_IT_DB_PASSWORD:?run this through scripts/test-cache-integration.ps1}
+  DB_REPORTS_HOST: 127.0.0.1
+  DB_REPORTS_PORT: "1"
+  MAIL_MAILER: array
+  REPORT_CACHE_WARMING: "false"
+  PHP_FPM_MAX_CHILDREN: "3"   # deliberately not 5: proves ${PHP_FPM_MAX_CHILDREN:-5} expansion
+
+services:
+  gfs_app:
+    container_name: !reset null
+    environment: *it-env
+
+  gfs_scheduler:
+    container_name: !reset null
+    command: ["sleep", "infinity"]
+    environment: *it-env
+
+  gfs_mysql:
+    container_name: !reset null
+    ports: !reset []
+    environment:
+      MYSQL_DATABASE: gfs_it_cache
+      MYSQL_USER: gfs_it
+      MYSQL_PASSWORD: ${GFS_IT_DB_PASSWORD:?run this through scripts/test-cache-integration.ps1}
+      MYSQL_ROOT_PASSWORD: ""
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+
+  gfs_nginx:
+    container_name: !reset null
+    ports: !reset []

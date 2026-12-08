@@ -47,7 +47,7 @@ class WasteSummaryController extends Controller
         $grandTotal = $rows->sum('total');
 
         if ($export === 'csv') {
-            return $this->exportCsv($rows);
+            return $this->exportCsv($rows, $from, $to);
         }
 
         return view('reports.waste-summary', [
@@ -59,7 +59,7 @@ class WasteSummaryController extends Controller
         ]);
     }
 
-    private function exportCsv($rows)
+    private function exportCsv($rows, Carbon $from, Carbon $to)
     {
         $headers = ['Category', 'Item Name', 'Code', 'Quantity', 'UOM', 'Unit Cost', 'Total'];
 
@@ -80,7 +80,8 @@ class WasteSummaryController extends Controller
             'waste-summary-' . now()->format('Ymd_His') . '.xlsx',
             'Waste Summary Report',
             $headers,
-            $dataRows
+            $dataRows,
+            period: [$from, $to]
         );
     }
 }

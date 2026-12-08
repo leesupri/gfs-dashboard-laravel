@@ -69,7 +69,7 @@
         </div>
         <p class="mt-1 text-xs tabular-nums" style="color:var(--text-secondary)">
           {{ $pct }}% used · {{ number_format($st['entries']) }} entries
-          @if($st['unaccounted'] ?? 0) · <span title="Stored before size accounting; expire on their own">{{ $st['unaccounted'] }} older</span>@endif
+          @if($st['unaccounted'] ?? 0) · <span title="Stored before size accounting; counted in the budget at the next prune">{{ $st['unaccounted'] }} not yet counted</span>@endif
         </p>
       @endif
     </div>
@@ -103,7 +103,7 @@
           <div>
             <h2 id="rc-{{ $p->key }}" class="text-base font-bold" style="color:var(--text-primary)">{{ $p->name }}</h2>
             <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
-              <span class="font-mono">{{ $p->key }}</span> · {{ $p->strategy }}{{ $p->enabled ? '' : ' (off)' }} · {{ $p->weight }} ·
+              <span class="font-mono">{{ $p->key }}</span> · {{ $p->strategy }}{{ $p->enabled ? '' : ' (off)' }} · @include('settings.report-cache.partials.class', ['c' => $classes[$p->key] ?? null, 'weight' => $p->weight]) ·
               warming {{ $p->warm['enabled'] ? 'every ' . $mins($p->warm['interval']) : 'off' }}
               · <a href="{{ route('settings.reportCache', ['tab' => 'policies']) }}#policy-{{ $p->key }}" class="underline-offset-2 hover:underline">policy</a>
             </p>

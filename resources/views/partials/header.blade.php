@@ -17,6 +17,7 @@
     'reports.consumptionWarehouse'         => 'Consumption by Warehouse',
     'reports.recipe'                       => 'Recipe Report',
     'reports.recipe-board'                 => 'Recipes Board',
+    'reports.itemEngineering'              => 'Item Engineering',
     'reports.marketList'                   => 'Market List',
     'reports.productionSummary'            => 'Production Summary',
     'reports.productionCard.index'         => 'Production Cards',
