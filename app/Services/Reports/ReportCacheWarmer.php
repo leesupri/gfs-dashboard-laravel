@@ -9,8 +9,14 @@ use Throwable;
 
 /**
  * Pre-loads approved reports, one at a time, under a global lock shared by every
- * container (app, scheduler). Scheduled runs also respect the master warming switch,
- * the pause flag and the processing windows in config/report_cache.php.
+ * container (app, scheduler). Every calculation also needs a background slot
+ * (ReportCacheGate), so warming never runs a heavy report alongside a background
+ * refresh of another heavy report.
+ *
+ * Scheduled runs respect the master warming switch and the pause flag. Every run —
+ * scheduled, console and --force — respects the processing windows; only an explicit
+ * operating-hour override (allowPeak, `--allow-peak`, audited) lifts them, and only for
+ * a single named report. --force bypasses the freshness / due-time check and nothing else.
  */
 class ReportCacheWarmer
 {
@@ -41,8 +47,9 @@ class ReportCacheWarmer
      *
      * @return list<array{report: string, name: string, weight: string, date: string, params: array, action: string, reason: string}>
      */
-    public function plan(?string $only = null, ?CarbonImmutable $date = null, bool $force = false, bool $scheduled = false): array
+    public function plan(?string $only = null, ?CarbonImmutable $date = null, bool $force = false, bool $scheduled = false, bool $allowPeak = false): array
     {
+        $allowPeak = $allowPeak && $only !== null && !$scheduled; // never for whole or scheduled runs
         $registry = $this->cache->registry();
         $now      = $this->cache->now();
         $policies = $only ? [$registry->get($only)] : array_filter($registry->all(), fn ($p) => $p->warm['enabled']);
@@ -79,7 +86,7 @@ class ReportCacheWarmer
                     $item['reason'] = 'Caching is disabled for this report';
                 } elseif ($d->toDateString() > $now->toDateString()) {
                     $item['reason'] = 'Date is in the future';
-                } elseif ($scheduled && !in_array($policy->weight, $this->allowedWeights($now), true)) {
+                } elseif (!$allowPeak && !in_array($policy->weight, $this->allowedWeights($now), true)) {
                     $item['reason'] = "Outside the processing window for {$policy->weight} reports";
                 } else {
                     $state = $this->cache->inspect($policy->key, $params);
@@ -90,6 +97,7 @@ class ReportCacheWarmer
                     $item['action'] = $due ? 'warm' : 'skip';
                     $item['reason'] = $due
                         ? ($force ? 'Forced' : ucfirst(str_replace('-', ' ', $state['state'])))
+                            . ($allowPeak && !in_array($policy->weight, $this->allowedWeights($now), true) ? ' (operating-hour override)' : '')
                         : 'Still fresh (' . (int) round($state['age'] / 60) . ' min old)';
                 }
 
@@ -116,7 +124,7 @@ class ReportCacheWarmer
         try {
             $lock = $this->cache->store()->lock(
                 $this->cache->keys()->globalWarmLock(),
-                (int) ($this->config['limits']['warm_lock_seconds'] ?? 900),
+                $this->cache->limits()['warm_lock_seconds'],
             );
             $got = $lock->get();
         } catch (Throwable $e) {
@@ -144,7 +152,7 @@ class ReportCacheWarmer
                     $plan[$i]['action'] = $result ? 'done' : 'busy';
                     $plan[$i]['reason'] = $result
                         ? sprintf('Calculated in %.1f s', (hrtime(true) - $t0) / 1e9)
-                        : 'Being calculated by another process';
+                        : ($this->cache->lastSkipReason() ?? 'Being calculated by another process');
                 } catch (Throwable $e) {
                     $plan[$i]['action'] = 'failed';
                     $plan[$i]['reason'] = class_basename($e) . ' (previous result kept)';

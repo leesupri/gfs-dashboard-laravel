@@ -233,8 +233,10 @@ class ReportCacheManagerTest extends TestCase
 
     public function test_oversized_results_are_returned_but_not_stored(): void
     {
-        config(['report_cache.limits.max_payload_kb' => 0]);
+        config(['report_cache.limits.max_payload_kb' => 0]); // clamped to the 64 KB minimum
         $this->app->forgetInstance(ReportCacheManager::class);
+        $this->assertSame(64, $this->cache()->limits()['max_payload_kb']);
+        FakeReportSource::$padKb = 70;
 
         $r = $this->cache()->fetch('fake', self::TODAY);
         $this->assertSame('live', $r->state);

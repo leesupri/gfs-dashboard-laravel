@@ -2,81 +2,56 @@
 
 namespace App\Console\Commands;
 
-use App\Models\ReportCacheRun;
-use App\Services\Reports\ReportCacheManager;
+use App\Services\Reports\ReportCachePruner;
 use Illuminate\Console\Command;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Removes report-cache records only: rows of the dedicated report_cache /
- * report_cache_locks tables and old report_cache_runs. Never touches sessions,
- * the default cache (cost-alert duplicate guard, scheduler mutexes) or settings.
+ * Removes report-cache records only (see ReportCachePruner): expired rows of the dedicated
+ * report_cache / report_cache_locks tables, entries over the per-report and global limits,
+ * orphaned meta records and old report_cache_runs. Never touches sessions, the default cache
+ * (cost-alert duplicate guard, scheduler mutexes), settings, live locks or running markers.
  */
 class PruneReportCache extends Command
 {
     protected $signature = 'reports:prune-cache {--dry-run : Only show what would be removed}';
 
-    protected $description = 'Remove expired report cache entries, excess entries and old run history';
+    protected $description = 'Remove expired report cache entries, entries over the limits and old run history';
 
-    public function handle(ReportCacheManager $cache): int
+    public function handle(ReportCachePruner $pruner): int
     {
-        $dry    = (bool) $this->option('dry-run');
-        $store  = $cache->store()->getStore();
-        $db     = $this->connection();
-        $prefix = method_exists($store, 'getPrefix') ? $store->getPrefix() : '';
-        $now    = $cache->now()->getTimestamp();
-        $max    = max(10, (int) config('report_cache.limits.max_entries', 200));
-        $keep   = max(1, (int) config('report_cache.limits.run_retention_days', 30));
+        $plan = $pruner->plan();
 
-        // 1. Expired entries and stale locks (dedicated tables only).
-        $expired = $db->table('report_cache')->where('expiration', '<=', $now);
-        $locks   = $db->table('report_cache_locks')->where('expiration', '<=', $now);
-        $counts  = ['expired entries' => (clone $expired)->count(), 'expired locks' => (clone $locks)->count()];
-
-        // 2. Per-report entry limit: keep the newest $max data entries of each report.
-        $excess = [];
-        foreach ($cache->registry()->all() as $policy) {
-            $like = $prefix . $cache->keys()->reportPrefix($policy) . '%';
-            $keys = $db->table('report_cache')
-                ->where('key', 'like', $like)
-                ->where('key', 'not like', '%:fail')
-                ->where('key', 'not like', '%:cooldown')
-                ->where('key', 'not like', '%:lock')
-                ->orderByDesc('expiration')
-                ->pluck('key')
-                ->slice($max)
-                ->values();
-            foreach ($keys as $k) {
-                $excess[] = $k;
-                $excess[] = $k . ':fail';
-            }
-        }
-        $counts["entries over the {$max}-per-report limit"] = (int) (count($excess) / 2);
-
-        // 3. Run history beyond retention.
-        $runs = ReportCacheRun::where('finished_at', '<', $cache->now()->subDays($keep));
-        $counts["run history older than {$keep} days"] = (clone $runs)->count();
-
-        $this->table(['Item', $dry ? 'Would remove' : 'Removed'], collect($counts)->map(fn ($n, $k) => [$k, $n])->values()->all());
-
-        if ($dry) {
+        if ($this->option('dry-run')) {
+            $this->table(['Item', 'Would remove'], $this->rows([
+                'expired_entries' => $plan['expired_entries'],
+                'expired_locks'   => $plan['expired_locks'],
+                'excess'          => count($plan['excess']),
+                'over_budget'     => count($plan['over_budget']),
+                'orphan_meta'     => count($plan['orphan_meta']),
+                'old_runs'        => $plan['old_runs'],
+            ], $plan));
             $this->line('<comment>Dry run — nothing removed.</comment>');
             return self::SUCCESS;
         }
 
-        $expired->delete();
-        $locks->delete();
-        foreach (array_chunk($excess, 200) as $chunk) {
-            $db->table('report_cache')->whereIn('key', $chunk)->delete();
+        $done = $pruner->run();
+        $this->table(['Item', 'Removed'], $this->rows($done, $plan));
+        if ($done['busy']) {
+            $this->warn('A cache write held the budget lock; limit evictions were skipped this time (they are also applied on every write).');
         }
-        $runs->delete();
 
         return self::SUCCESS;
     }
 
-    private function connection(): ConnectionInterface
+    private function rows(array $n, array $plan): array
     {
-        return DB::connection(config('cache.stores.' . config('report_cache.store') . '.connection') ?: config('database.default'));
+        return [
+            ['expired entries and records', $n['expired_entries']],
+            ['expired locks', $n['expired_locks']],
+            ["entries over the {$plan['max_entries']}-per-report limit", $n['excess']],
+            ["entries over the {$plan['budget_mb']} MB budget", $n['over_budget']],
+            ['meta records without an entry', $n['orphan_meta']],
+            ["run history older than {$plan['retention_days']} days", $n['old_runs']],
+        ];
     }
 }

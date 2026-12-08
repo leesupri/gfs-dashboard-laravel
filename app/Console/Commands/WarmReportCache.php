@@ -2,17 +2,20 @@
 
 namespace App\Console\Commands;
 
+use App\Models\StaffAuditLog;
 use App\Services\Reports\ReportCacheManager;
 use App\Services\Reports\ReportCacheWarmer;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 class WarmReportCache extends Command
 {
     protected $signature = 'reports:warm-cache
         {--report= : Warm one registered report key only (see reports:cache-status)}
         {--date= : Business date to warm (YYYY-MM-DD); default = the report\'s targets (today/yesterday)}
-        {--force : Recalculate even if the cached result is still fresh}
+        {--force : Recalculate even if the cached result is still fresh (processing windows, locks and limits still apply)}
+        {--allow-peak : Operating-hour override for ONE report (needs --report); recorded in the staff audit log}
         {--dry-run : Show what would be warmed; runs no report query and changes nothing}
         {--scheduled : Scheduler mode: obey REPORT_CACHE_WARMING, the pause flag and processing windows}';
 
@@ -45,7 +48,13 @@ class WarmReportCache extends Command
         }
 
         $scheduled = (bool) $this->option('scheduled');
-        $plan      = $warmer->plan($only, $date, (bool) $this->option('force'), $scheduled);
+        $allowPeak = (bool) $this->option('allow-peak');
+        if ($allowPeak && ($only === null || $scheduled)) {
+            $this->error('--allow-peak needs --report=<key> and cannot be used with --scheduled.');
+            return self::INVALID;
+        }
+
+        $plan = $warmer->plan($only, $date, (bool) $this->option('force'), $scheduled, $allowPeak);
 
         if (!$plan) {
             $this->info('No report has scheduled warming enabled.');
@@ -58,6 +67,18 @@ class WarmReportCache extends Command
                 $i['name'] . " ({$i['report']})", $i['date'], $i['weight'], $i['action'], $i['reason'],
             ], $plan));
             return self::SUCCESS;
+        }
+
+        if ($allowPeak && collect($plan)->contains('action', 'warm')) {
+            // Explicit operating-hour override: shell access to the app container is required
+            // to run this command at all; every use is recorded.
+            $what = "{$only} for " . ($date?->toDateString() ?? 'its default dates');
+            Log::notice("Report cache operating-hour override used: {$what}");
+            StaffAuditLog::create([
+                'actor_staff_user_id' => null,
+                'action'              => 'report_cache.peak_override',
+                'description'         => "Console warm with --allow-peak: {$what}" . ($this->option('force') ? ' (forced)' : ''),
+            ]);
         }
 
         $result = $warmer->run($plan, $scheduled ? 'schedule' : 'console');

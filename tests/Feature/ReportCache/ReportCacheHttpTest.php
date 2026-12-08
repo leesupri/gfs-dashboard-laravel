@@ -142,7 +142,8 @@ class ReportCacheHttpTest extends TestCase
         $calls = FakeDashboardSource::$calls;
         $admin = $this->staff(['settings.reportCache']);
         $this->as($admin)->get('/settings/report-cache')->assertOk()
-            ->assertSee('Report Cache Management')->assertSee('Calculation history')
+            ->assertSee('Report Cache Management')
+            ->assertSeeInOrder(['Overview', 'Report Policies', 'Cache Entries', 'Execution History', 'Configuration', 'System Health'])
             ->assertSee(route('settings.reportCache'))                       // sidebar entry
             ->assertDontSee('Open report');                                  // no dashboard permission
         $this->assertSame($calls, FakeDashboardSource::$calls, 'monitoring never calculates a report');
@@ -157,12 +158,14 @@ class ReportCacheHttpTest extends TestCase
         $this->as($this->staff(['dashboard', 'settings.reportCache']))->get('/settings/report-cache')->assertOk()
             ->assertSeeInOrder(['Dashboard', 'Today', 'Fresh', 'Yesterday', 'Not cached'])
             ->assertSee('50%')                                               // 1 fresh hit, 1 calculated
-            ->assertSee('Page visit')
             ->assertSee('Open report');
         $this->assertSame(1, FakeDashboardSource::$calls);
 
-        $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache?status=failed')->assertOk()
+        $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache?tab=history')->assertOk()
+            ->assertSee('Page visit');
+        $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache?tab=history&status=failed')->assertOk()
             ->assertSee('No calculations recorded for these filters');
+        $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache?tab=bogus')->assertRedirect();
         $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache?status=bogus')->assertRedirect();
     }
 
@@ -171,8 +174,12 @@ class ReportCacheHttpTest extends TestCase
         Schema::connection('mysql')->drop('report_cache');
         Schema::connection('mysql')->drop('report_cache_runs');
 
-        $this->as($this->staff(['settings.reportCache']))->get('/settings/report-cache')->assertOk()
-            ->assertSee('Cache store unreachable')->assertSee('Run history is unavailable');
+        $admin = $this->staff(['settings.reportCache']);
+        $this->as($admin)->get('/settings/report-cache')->assertOk()->assertSee('Cache store unreachable');
+        $this->as($admin)->get('/settings/report-cache?tab=history')->assertOk()->assertSee('Run history is unavailable');
+        foreach (['policies', 'entries', 'config', 'health'] as $tab) {
+            $this->as($admin)->get('/settings/report-cache?tab=' . $tab)->assertOk();
+        }
     }
 
     public function test_clear_one_entry_or_all_entries_is_audited(): void
@@ -188,7 +195,7 @@ class ReportCacheHttpTest extends TestCase
 
         $admin = $this->staff(['settings.reportCache']);
         $this->as($admin)->post('/settings/report-cache/clear', $entry)
-            ->assertRedirect(route('settings.reportCache'))->assertSessionHas('success');
+            ->assertRedirect(route('settings.reportCache', ['tab' => 'overview']))->assertSessionHas('success');
         $this->assertSame('not-cached', $cache->inspect('dashboard', ['from' => self::TODAY, 'to' => self::TODAY])['state']);
         $this->assertSame('fresh', $cache->inspect('dashboard', ['from' => '2026-10-01', 'to' => '2026-10-30'])['state']);
 

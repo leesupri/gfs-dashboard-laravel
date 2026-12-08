@@ -194,14 +194,18 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 // Manual refresh of a cached report (permission: settings.reportCache, see CheckRoutePermission).
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::post('/reports/cache/refresh', [\App\Http\Controllers\ReportCacheController::class, 'refresh'])
-        ->middleware('throttle:10,1')->name('reportCache.refresh');
+        ->middleware('throttle:report-cache')->name('reportCache.refresh');
 
     // Settings → Report Cache Management (monitoring; permission settings.reportCache)
     Route::get('/settings/report-cache', [\App\Http\Controllers\ReportCacheController::class, 'index'])->name('settings.reportCache');
     Route::post('/settings/report-cache/clear', [\App\Http\Controllers\ReportCacheController::class, 'clear'])
-        ->middleware('throttle:10,1')->name('settings.reportCache.clear');
+        ->middleware('throttle:report-cache')->name('settings.reportCache.clear');
     Route::post('/settings/report-cache/warming', [\App\Http\Controllers\ReportCacheController::class, 'warming'])
-        ->middleware('throttle:10,1')->name('settings.reportCache.warming');
+        ->middleware('throttle:report-cache')->name('settings.reportCache.warming');
+    Route::post('/settings/report-cache/policy', [\App\Http\Controllers\ReportCacheController::class, 'policy'])
+        ->middleware('throttle:report-cache')->name('settings.reportCache.policy');
+    Route::post('/settings/report-cache/prune', [\App\Http\Controllers\ReportCacheController::class, 'prune'])
+        ->middleware('throttle:report-cache-prune')->name('settings.reportCache.prune');
 });
 
 // ── Stock counts ──────────────────────────────────────────────────────────────

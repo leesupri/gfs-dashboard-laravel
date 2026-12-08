@@ -45,6 +45,48 @@ class ReportCacheKey
         return "{$this->prefix}:warm:global";
     }
 
+    /**
+     * Companion records stored next to a data entry (same key + suffix). Anything that counts,
+     * lists or limits data entries must exclude these.
+     *   :fail      last refresh failure        :meta     size/params index (budget, entry list)
+     *   :running   calculation in progress     :lock     per-key calculation lock
+     *   :cooldown  manual refresh cooldown     :skiplog  throttles "skipped" history rows
+     */
+    public const AUX_SUFFIXES = [':fail', ':meta', ':running', ':lock', ':cooldown', ':skiplog'];
+
+    public function isDataKey(string $key): bool
+    {
+        foreach (self::AUX_SUFFIXES as $s) {
+            if (str_ends_with($key, $s)) {
+                return false;
+            }
+        }
+        return str_starts_with($key, "{$this->prefix}:v{$this->schemaVersion}:") && !str_contains($key, ':stats:');
+    }
+
+    /** "gfs:report:v1:" — every entry of the current schema starts with this. */
+    public function schemaPrefix(): string
+    {
+        return "{$this->prefix}:v{$this->schemaVersion}:";
+    }
+
+    /** Background calculation slots, shared by every container. Heavy: one slot. */
+    public function slot(string $weight, int $n = 1): string
+    {
+        return $weight === 'heavy' ? "{$this->prefix}:slot:heavy" : "{$this->prefix}:slot:light:{$n}";
+    }
+
+    /** Serialises budget checks with their writes, so concurrent writers cannot overshoot. */
+    public function budgetLock(): string
+    {
+        return "{$this->prefix}:budget";
+    }
+
+    public function healthKey(string $name): string
+    {
+        return "{$this->prefix}:health:{$name}";
+    }
+
     private function hash(ReportCachePolicy $policy, array $params, ?int $staffId): string
     {
         ksort($params);

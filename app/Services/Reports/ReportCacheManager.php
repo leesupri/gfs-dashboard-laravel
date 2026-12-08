@@ -23,16 +23,65 @@ use function Illuminate\Support\defer;
  *  too old  → never shown; calculated again
  *
  * Caching off (globally or per report) = calculate exactly as before.
+ *
+ * Every calculation path (page request, stale refresh, manual refresh, scheduled or
+ * console warming, forced refresh) goes through computeLocked():
+ *   - per-key lock: one calculation per entry at a time;
+ *   - in-flight marker: an entry whose earlier calculation is still running on Quinos is
+ *     not calculated again, even if that calculation's lock lease has expired;
+ *   - background work (BACKGROUND triggers) also needs a ReportCacheGate slot: one heavy
+ *     report at a time across all containers; when busy it is skipped, never queued;
+ *   - writes go through ReportCacheBudget (entry limit per report, global size budget).
  */
 class ReportCacheManager
 {
+    /** Triggers that are not a page waiting for its figures. */
+    public const BACKGROUND = ['schedule', 'console', 'stale-refresh', 'manual'];
+
     private ?Repository $store = null;
+    private ?ReportCacheGate $gate = null;
+    private ?ReportCacheBudget $budget = null;
+    private ?ReportCacheTable $table = null;
+    private array $limits;
+    private ?string $lastSkip = null;
 
     public function __construct(
         private ReportCacheRegistry $registry,
         private ReportCacheKey $keys,
         private array $config,
     ) {
+        $this->limits = ReportCacheLimits::from((array) ($config['limits'] ?? []));
+    }
+
+    /** Effective resource limits (clamped to safe bounds). */
+    public function limits(): array
+    {
+        return $this->limits;
+    }
+
+    /** Why the last refresh() returned null (busy, disabled, …), for messages. */
+    public function lastSkipReason(): ?string
+    {
+        return $this->lastSkip;
+    }
+
+    public function gate(): ReportCacheGate
+    {
+        return $this->gate ??= new ReportCacheGate(
+            $this->store(), $this->keys, $this->limits, app(ReportQueryProbe::class), fn () => $this->now(), $this->table(),
+        );
+    }
+
+    public function budget(): ReportCacheBudget
+    {
+        return $this->budget ??= new ReportCacheBudget($this->store(), $this->keys, $this->table(), $this->limits, fn () => $this->now());
+    }
+
+    public function table(): ReportCacheTable
+    {
+        return $this->table ??= new ReportCacheTable(
+            $this->store(), (string) ($this->config['store'] ?? 'reports'), (string) ($this->config['key_prefix'] ?? 'gfs:report'),
+        );
     }
 
     public function registry(): ReportCacheRegistry
@@ -104,6 +153,7 @@ class ReportCacheManager
         $params = $source->normalize($params);
 
         if (!$this->usable($policy, $staffId)) {
+            $this->lastSkip = 'Caching is switched off for this report';
             return null;
         }
 
@@ -113,7 +163,7 @@ class ReportCacheManager
         return $this->computeLocked($policy, $source, $params, $key, $window, $trigger, $staffId, wait: $wait, force: true);
     }
 
-    /** Remove one cached entry (and its failure note). */
+    /** Remove one cached entry (and its companion records). */
     public function forget(string $reportKey, array $params, ?int $staffId = null): bool
     {
         $policy = $this->registry->get($reportKey);
@@ -121,8 +171,35 @@ class ReportCacheManager
         $key    = $this->keys->make($policy, $params, $staffId);
 
         try {
-            $this->store()->forget($key . ':fail');
-            return $this->store()->forget($key);
+            $existed = $this->store()->has($key);
+            $this->budget()->evict($key);
+            return $existed;
+        } catch (Throwable $e) {
+            $this->warn('forget', $e);
+            return false;
+        }
+    }
+
+    /**
+     * Remove one entry by its store key (Cache Entries tab). Only accepts a data key that
+     * belongs to the given registered report.
+     */
+    public function forgetKey(string $reportKey, string $key): bool
+    {
+        $policy = $this->registry->get($reportKey);
+        if (!str_starts_with($key, $this->keys->reportPrefix($policy)) || !$this->keys->isDataKey($key)) {
+            return false;
+        }
+
+        return $this->forgetStoreKey($key);
+    }
+
+    private function forgetStoreKey(string $key): bool
+    {
+        try {
+            $existed = $this->store()->has($key);
+            $this->budget()->evict($key);
+            return $existed;
         } catch (Throwable $e) {
             $this->warn('forget', $e);
             return false;
@@ -140,18 +217,22 @@ class ReportCacheManager
         $policy = $this->registry->get($reportKey);
 
         try {
-            $store = $this->store()->getStore();
-            if (!$store instanceof \Illuminate\Cache\DatabaseStore) {
+            $table = $this->table();
+            if (!$table->available()) {
                 return null;
             }
-            $storeName = $this->config['store'] ?? 'reports';
-            $db        = \Illuminate\Support\Facades\DB::connection(config("cache.stores.{$storeName}.connection") ?: config('database.default'));
-            $table     = config("cache.stores.{$storeName}.table", 'report_cache');
 
-            return $db->table($table)
-                ->where('key', 'like', $store->getPrefix() . $this->keys->reportPrefix($policy) . '%')
+            // Data entries and their companions; never a lock or the marker of a running calculation.
+            $rows = $table->db()->table($table->table())
+                ->where('key', 'like', $table->like($table->raw($this->keys->reportPrefix($policy))) . '%')
                 ->where('key', 'not like', '%:lock')
-                ->delete();
+                ->where('key', 'not like', '%:running');
+            $entries = (clone $rows)->pluck('key')
+                ->filter(fn ($raw) => $this->keys->isDataKey($table->storeKey((string) $raw)))
+                ->count();
+            $rows->delete();
+
+            return $entries; // number of cached results removed (companion records not counted)
         } catch (Throwable $e) {
             $this->warn('forgetReport', $e);
             return null;
@@ -223,6 +304,8 @@ class ReportCacheManager
     /**
      * Calculate under the per-key lock. A request that finds the lock held waits
      * (up to lock_wait_seconds) and then reuses the result the other process stored.
+     * Background triggers never wait: they skip when the entry, or the capacity for
+     * their report weight, is busy (lastSkipReason()).
      */
     private function computeLocked(
         ReportCachePolicy $policy,
@@ -235,24 +318,28 @@ class ReportCacheManager
         bool $wait,
         bool $force = false,
     ): ?ReportCacheResult {
-        $limits = $this->config['limits'] ?? [];
+        $this->lastSkip = null;
+        $background     = in_array($trigger, self::BACKGROUND, true);
 
         try {
-            $lock     = $this->store()->lock($key . ':lock', (int) ($limits['lock_seconds'] ?? 300));
-            $acquired = $wait ? $lock->block((int) ($limits['lock_wait_seconds'] ?? 30)) : $lock->get();
+            $lock     = $this->store()->lock($key . ':lock', $this->limits['lock_seconds']);
+            $acquired = $wait ? $lock->block($this->limits['lock_wait_seconds']) : $lock->get();
         } catch (LockTimeoutException) {
             $lock = null;
             $acquired = false;
         } catch (Throwable $e) {
-            // Cache store unavailable: behave exactly like the uncached report.
             $this->warn('lock', $e);
+            if ($background) {
+                // Calculating without being able to store the result would only add load.
+                return $this->skip($policy, $source, $params, $key, $trigger, $staffId, 'Cache store unavailable');
+            }
+            // Page request: behave exactly like the uncached report.
             return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
         }
 
         if (!$acquired) {
             if (!$wait) {
-                $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Already being calculated', $staffId);
-                return null;
+                return $this->skip($policy, $source, $params, $key, $trigger, $staffId, 'Already being calculated');
             }
             // Waited too long for another calculation: calculate for this request without
             // storing, so the user is not left waiting indefinitely.
@@ -260,7 +347,23 @@ class ReportCacheManager
             return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
         }
 
+        $releaseSlot = null;
         try {
+            // The lock was free, but an earlier calculation of this entry may still be running
+            // on Quinos (its lease expired before the query finished). Never start a duplicate
+            // from the background; a page request shows the previous figures if it can.
+            if ($this->gate()->running($key)) {
+                if ($background) {
+                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, 'An earlier calculation of this entry is still running');
+                }
+                $entry = $this->read($key, $policy);
+                if ($entry && $this->now()->getTimestamp() - $entry['computed_at'] < $window['fresh'] + $window['max_stale']) {
+                    return $this->resultFromEntry($entry, 'stale', $policy, $params, $window, $this->failureFor($key), true);
+                }
+                $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, 'Earlier calculation still running; calculated without caching', $staffId);
+                return new ReportCacheResult($source->compute($params), 'live', $policy, $params);
+            }
+
             if (!$force) {
                 // Another request may have filled the entry while this one waited.
                 $entry = $this->read($key, $policy);
@@ -269,15 +372,40 @@ class ReportCacheManager
                 }
             }
 
-            return $this->computeAndStore($policy, $source, $params, $key, $window, $trigger, $staffId);
+            if ($background) {
+                $releaseSlot = $this->gate()->acquireSlot($policy->weight, ['report' => $policy->key, 'trigger' => $trigger, 'weight' => $policy->weight]);
+                if (!$releaseSlot) {
+                    return $this->skip($policy, $source, $params, $key, $trigger, $staffId, $policy->weight === 'heavy'
+                        ? 'Another heavy report is being calculated'
+                        : 'All light background slots are busy');
+                }
+            }
+
+            $this->gate()->markRunning($key, ['report' => $policy->key, 'trigger' => $trigger, 'weight' => $policy->weight]);
+            try {
+                return $this->computeAndStore($policy, $source, $params, $key, $window, $trigger, $staffId);
+            } finally {
+                $this->gate()->clearRunning($key);
+            }
         } finally {
             // Released only after the calculation has finished (or failed).
+            if ($releaseSlot) {
+                $releaseSlot();
+            }
             try {
                 $lock?->release();
             } catch (Throwable $e) {
                 $this->warn('unlock', $e);
             }
         }
+    }
+
+    private function skip(ReportCachePolicy $policy, CacheableReport $source, array $params, string $key, string $trigger, ?int $staffId, string $reason): null
+    {
+        $this->lastSkip = $reason;
+        $this->logRun($policy, $source, $params, $key, $trigger, 'skipped', null, null, $reason, $staffId);
+
+        return null;
     }
 
     private function computeAndStore(
@@ -313,14 +441,24 @@ class ReportCacheManager
         $bytes = strlen(serialize($entry));
         $entry['bytes'] = $bytes;
 
-        $maxBytes = (int) ($this->config['limits']['max_payload_kb'] ?? 1024) * 1024;
-        if ($bytes > $maxBytes) {
+        if ($bytes > $this->limits['max_payload_kb'] * 1024) {
             $this->logRun($policy, $source, $params, $key, $trigger, 'too-large', $ms, $bytes, 'Result larger than max_payload_kb; not cached', $staffId, $started);
             return new ReportCacheResult($data, 'live', $policy, $params);
         }
 
+        $ttl  = $window['fresh'] + $window['max_stale'] + 60;
+        $meta = [
+            'report'      => $policy->key,
+            'params'      => $params,
+            'computed_at' => $entry['computed_at'],
+            'bytes'       => $bytes,
+            'duration_ms' => $ms,
+            'window'      => $window['class'],
+            'staff'       => $policy->scope === 'staff' ? $staffId : null,
+        ];
+
         try {
-            $this->store()->put($key, $entry, $window['fresh'] + $window['max_stale'] + 60);
+            $stored = $this->budget()->put($policy->key, $key, $entry, $ttl, $meta);
             $this->store()->forget($key . ':fail');
         } catch (Throwable $e) {
             $this->warn('put', $e);
@@ -328,34 +466,33 @@ class ReportCacheManager
             return new ReportCacheResult($data, 'live', $policy, $params);
         }
 
-        $this->logRun($policy, $source, $params, $key, $trigger, 'success', $ms, $bytes, null, $staffId, $started);
+        if ($stored['status'] !== 'stored') {
+            $this->logRun($policy, $source, $params, $key, $trigger, $stored['status'] === 'over-budget' ? 'over-budget' : 'skipped', $ms, $bytes,
+                $stored['status'] === 'over-budget'
+                    ? "Cache budget ({$this->limits['budget_mb']} MB) is full; not cached"
+                    : 'Budget check busy; not cached', $staffId, $started);
+            return new ReportCacheResult($data, 'live', $policy, $params);
+        }
+
+        $this->logRun($policy, $source, $params, $key, $trigger, 'success', $ms, $bytes,
+            $stored['evicted'] ? "Removed {$stored['evicted']} older entr" . ($stored['evicted'] === 1 ? 'y' : 'ies') . ' to stay within the cache limits' : null,
+            $staffId, $started);
 
         return $this->resultFromEntry($entry, 'computed', $policy, $params, $window, null);
     }
 
-    /** Refresh a stale entry after the response has been sent (no queue worker needed). */
+    /**
+     * Refresh a stale entry after the response has been sent (no queue worker needed).
+     * A background calculation like any other: skipped when the entry or the capacity for
+     * its report weight is busy; the stale figures stay in place until a later visit.
+     */
     private function refreshAfterResponse(ReportCachePolicy $policy, CacheableReport $source, array $params, string $key, array $window, ?int $staffId): void
     {
         defer(function () use ($policy, $source, $params, $key, $window, $staffId) {
             try {
-                $lock = $this->store()->lock($key . ':lock', (int) ($this->config['limits']['lock_seconds'] ?? 300));
-                if (!$lock->get()) {
-                    return; // someone else is already refreshing this entry
-                }
-            } catch (Throwable $e) {
-                $this->warn('lock', $e);
-                return;
-            }
-
-            try {
-                $this->computeAndStore($policy, $source, $params, $key, $window, 'stale-refresh', $staffId);
+                $this->computeLocked($policy, $source, $params, $key, $window, 'stale-refresh', $staffId, wait: false, force: true);
             } catch (Throwable) {
                 // Recorded by computeAndStore; the previous result stays in place.
-            } finally {
-                try {
-                    $lock->release();
-                } catch (Throwable) {
-                }
             }
         }, 'report-cache:' . $key);
     }
@@ -428,7 +565,7 @@ class ReportCacheManager
         try {
             $statsKey = $this->keys->statsKey($reportKey, $this->now()->format('Ymd'), $counter);
             $store    = $this->store();
-            $store->add($statsKey, 0, now()->addDays((int) ($this->config['limits']['stats_retention_days'] ?? 14)));
+            $store->add($statsKey, 0, now()->addDays($this->limits['stats_retention_days']));
             $store->increment($statsKey);
         } catch (Throwable) {
             // Statistics are best-effort and never affect the report.
@@ -449,6 +586,11 @@ class ReportCacheManager
         ?CarbonImmutable $started = null,
     ): void {
         try {
+            // A stale entry that cannot be refreshed right now is retried on every visit;
+            // record that at most once a minute per entry.
+            if ($status === 'skipped' && $trigger === 'stale-refresh' && !$this->store()->add($key . ':skiplog', 1, 60)) {
+                return;
+            }
             [$from, $to] = $source->dateRange($params);
             ReportCacheRun::create([
                 'report_key'    => $policy->key,

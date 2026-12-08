@@ -34,15 +34,24 @@ return [
 
     'timezone' => env('REPORT_CACHE_TIMEZONE', 'Asia/Jakarta'),
 
+    /*
+    | Resource limits. Every value is clamped to safe bounds by
+    | App\Services\Reports\ReportCacheLimits (shown on the Configuration tab), so a typo
+    | here cannot disable a limit.
+    */
     'limits' => [
-        'max_payload_kb'       => 1024,  // larger results are returned but not stored
-        'max_entries'          => 200,   // per report, enforced by reports:prune-cache
-        'lock_seconds'         => 300,   // lease of a per-key calculation lock
-        'lock_wait_seconds'    => 30,    // how long a request waits for another request's calculation
-        'warm_lock_seconds'    => 900,   // lease of the global warming lock (one report at a time)
-        'manual_cooldown'      => 60,    // seconds between manual refreshes of the same entry
-        'stats_retention_days' => 14,
-        'run_retention_days'   => 30,
+        'max_payload_kb'         => 1024,  // larger results are returned but not stored (64..4096)
+        'max_entries'            => 200,   // per report; oldest evicted on write (10..1000)
+        'budget_mb'              => 128,   // all reports together; oldest evicted on write (16..1024)
+        'lock_seconds'           => 300,   // lease of a per-key calculation lock (60..1800)
+        'lock_wait_seconds'      => 30,    // how long a request waits for another request's calculation
+        'warm_lock_seconds'      => 3600,  // lease of the warming-run lock (300..7200)
+        'max_query_seconds'      => 1800,  // a calculation is presumed running this long unless Quinos says it ended
+        'background_light_slots' => 2,     // light background calculations at once; heavy is always 1
+        'budget_lock_wait'       => 5,     // seconds a write waits for the budget check
+        'manual_cooldown'        => 60,    // seconds between manual refreshes of the same entry
+        'stats_retention_days'   => 14,
+        'run_retention_days'     => 30,
     ],
 
     /*
@@ -173,7 +182,7 @@ return [
             'scope'        => 'global',
             'weight'       => 'heavy',
             'priority'     => 33,
-            'current'      => ['fresh' => 300,   'max_stale' => 900],
+            'current'      => ['fresh' => 120,   'max_stale' => 300],   // audit trail: kept close to live
             'history'      => ['fresh' => 21600, 'max_stale' => 86400],
             'warm'         => ['enabled' => false, 'interval' => 900, 'targets' => ['today']],
         ],

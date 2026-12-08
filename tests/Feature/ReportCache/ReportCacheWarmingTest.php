@@ -177,12 +177,16 @@ class ReportCacheWarmingTest extends TestCase
         $this->travel(4)->hours(); // history entry TTL (fresh 1 h + stale 2 h + 60 s grace) has expired
         $cache->fetch('fake-light', ['from' => '2026-10-31', 'to' => '2026-10-31']);       // recompute today's
 
+        // Each entry is two rows: the result and its ":meta" size record.
+        $rows = fn () => DB::connection('mysql')->table('report_cache')->where('key', 'like', '%:fake-light:c1:%')->count();
+
         $this->artisan('reports:prune-cache', ['--dry-run' => true])->assertSuccessful();
-        $this->assertSame(2, DB::connection('mysql')->table('report_cache')->where('key', 'like', '%:fake-light:c1:%')->count());
+        $this->assertSame(4, $rows());
 
         $this->artisan('reports:prune-cache')->assertSuccessful();
 
-        $this->assertSame(1, DB::connection('mysql')->table('report_cache')->where('key', 'like', '%:fake-light:c1:%')->count());
+        $this->assertSame(2, $rows());
+        $this->assertSame('fresh', $cache->inspect('fake-light', ['from' => '2026-10-31', 'to' => '2026-10-31'])['state']);
         $this->assertTrue(Cache::has('cost_alert_sent_2026-10-31'));
         $this->assertSame('35', AppSetting::get('cost_alert_threshold'));
         $this->assertSame(1, DB::connection('mysql')->table('cache')->count(), 'Laravel\'s own cache table untouched');

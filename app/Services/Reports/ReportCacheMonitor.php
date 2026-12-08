@@ -4,8 +4,8 @@ namespace App\Services\Reports;
 
 use App\Models\ReportCacheRun;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\ConnectionInterface;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Throwable;
 
 /**
@@ -85,12 +85,52 @@ class ReportCacheMonitor
             'today'        => end($daily),
             'daily'        => $daily,
             'last_run'     => $this->safe(fn () => ReportCacheRun::where('report_key', $policy->key)->latest('id')->first()),
+            'last_success' => $this->safe(fn () => ReportCacheRun::where('report_key', $policy->key)->where('status', 'success')->latest('id')->first()),
             'last_failure' => $this->safe(fn () => ReportCacheRun::where('report_key', $policy->key)->where('status', 'failed')->latest('id')->first()),
             'runs_24h'     => $this->safe(fn () => ReportCacheRun::where('report_key', $policy->key)
                 ->where('finished_at', '>=', $now->subDay())
                 ->selectRaw('status, count(*) as n, avg(duration_ms) as avg_ms, max(duration_ms) as max_ms')
                 ->groupBy('status')->get()->keyBy('status')->all(), []),
         ];
+    }
+
+    /**
+     * Stored entries (Cache Entries tab), newest first, from their meta records: what was
+     * cached, how big, how long it took and whether it is fresh or stale now. No report data.
+     */
+    public function entries(?string $reportKey, int $page = 1, int $perPage = 25): LengthAwarePaginator
+    {
+        $registry = $this->cache->registry();
+        $prefix   = $reportKey && $registry->has($reportKey) ? $this->cache->keys()->reportPrefix($registry->get($reportKey)) : null;
+        $metas    = $this->safe(fn () => $this->cache->budget()->metas($prefix), []);
+        $now      = $this->cache->now()->getTimestamp();
+
+        uasort($metas, fn ($a, $b) => ($b['computed_at'] ?? 0) <=> ($a['computed_at'] ?? 0));
+
+        $items = [];
+        foreach (array_slice($metas, ($page - 1) * $perPage, $perPage, true) as $key => $m) {
+            $policy = $registry->has((string) ($m['report'] ?? '')) ? $registry->get($m['report']) : null;
+            $win    = $policy ? (($m['window'] ?? 'current') === 'history' ? $policy->history : $policy->current) : null;
+            $age    = $now - (int) ($m['computed_at'] ?? $now);
+            $items[] = [
+                'key'         => $key,
+                'report'      => $m['report'] ?? null,
+                'name'        => $policy?->name ?? ($m['report'] ?? '?'),
+                'params'      => (array) ($m['params'] ?? []),
+                'computed_at' => isset($m['computed_at']) ? CarbonImmutable::createFromTimestamp((int) $m['computed_at'], $this->cache->now()->getTimezone()) : null,
+                'age'         => $age,
+                'bytes'       => (int) ($m['bytes'] ?? 0),
+                'duration_ms' => (int) ($m['duration_ms'] ?? 0),
+                'window'      => $m['window'] ?? null,
+                'expires'     => isset($m['expires']) ? (int) $m['expires'] - $now : null,
+                'state'       => !$win ? 'unknown' : ($age <= $win['fresh'] ? 'fresh' : ($age <= $win['fresh'] + $win['max_stale'] ? 'stale' : 'expired')),
+            ];
+        }
+
+        return new LengthAwarePaginator($items, count($metas), $perPage, $page, [
+            'path'     => Paginator::resolveCurrentPath(),
+            'pageName' => 'epage',
+        ]);
     }
 
     /**
@@ -109,7 +149,21 @@ class ReportCacheMonitor
             'store_reachable' => (int) $o['store_reachable'],
             'entries'         => $o['storage']['entries'] ?? null,
             'bytes'           => $o['storage']['bytes'] ?? null,
+            'budget_bytes'    => $o['storage']['budget'] ?? null,
+            'budget_used_pct' => !empty($o['storage']['budget']) ? round(100 * $o['storage']['bytes'] / $o['storage']['budget'], 1) : null,
             'reports'         => [],
+        ];
+
+        // Health: scheduler heartbeat, connection checks (SELECT 1 only), activity, hit rate.
+        $h = $this->safe(fn () => app(ReportCacheHealth::class)->snapshot(), []);
+        $out += [
+            'scheduler_last_success_age' => $h['scheduler']['last_success_age'] ?? null,
+            'quinos_ok'                  => isset($h['quinos']) ? (int) $h['quinos']['ok'] : null,
+            'quinos_ping_ms'             => $h['quinos']['ms'] ?? null,
+            'app_db_ok'                  => isset($h['app_db']) ? (int) $h['app_db']['ok'] : null,
+            'active_refreshes'           => isset($h['active']) ? count(array_filter($h['active'], fn ($a) => $a['alive'])) : null,
+            'failed_24h'                 => $h['failed_24h'] ?? null,
+            'hit_ratio_today'            => $h['hits_today']['ratio'] ?? null,
         ];
 
         foreach ($this->reports(1) as $r) {
@@ -135,30 +189,25 @@ class ReportCacheMonitor
         return $out;
     }
 
-    /** Stored data entries and their size per report (dedicated report_cache table only). */
+    /**
+     * Stored entries and their size per report, from the budget accounting (meta records).
+     * "unaccounted" counts live entries without a meta record (written before Phase 2); they
+     * expire on their own and are not part of the budget figures.
+     */
     private function storage(): ?array
     {
         return $this->safe(function () {
-            $store  = $this->cache->store()->getStore();
-            $prefix = method_exists($store, 'getPrefix') ? $store->getPrefix() : '';
-            $now    = $this->cache->now()->getTimestamp();
-            $total  = ['entries' => 0, 'bytes' => 0, 'by_report' => []];
+            $usage = $this->cache->budget()->usage();
+            $table = $this->cache->table();
+            $now   = $this->cache->now()->getTimestamp();
+            $data  = $table->db()->table($table->table())
+                ->where('key', 'like', $table->like($table->raw($this->cache->keys()->schemaPrefix())) . '%')
+                ->where('expiration', '>', $now)
+                ->pluck('key')
+                ->filter(fn ($raw) => $this->cache->keys()->isDataKey($table->storeKey((string) $raw)))
+                ->count();
 
-            foreach ($this->cache->registry()->all() as $policy) {
-                $row = $this->db()->table('report_cache')
-                    ->where('key', 'like', $prefix . $this->cache->keys()->reportPrefix($policy) . '%')
-                    ->where('key', 'not like', '%:fail')
-                    ->where('key', 'not like', '%:cooldown')
-                    ->where('key', 'not like', '%:lock')
-                    ->where('expiration', '>', $now)
-                    ->selectRaw('count(*) as n, coalesce(sum(length(value)), 0) as b')
-                    ->first();
-                $total['by_report'][$policy->key] = ['entries' => (int) $row->n, 'bytes' => (int) $row->b];
-                $total['entries'] += (int) $row->n;
-                $total['bytes']   += (int) $row->b;
-            }
-
-            return $total;
+            return $usage + ['unaccounted' => max(0, $data - $usage['entries'])];
         });
     }
 
@@ -171,11 +220,6 @@ class ReportCacheMonitor
             'total' => $known ? $total : null,
             'ratio' => $known && $total ? round(($s['hit'] + $s['stale']) / $total, 3) : null,
         ];
-    }
-
-    private function db(): ConnectionInterface
-    {
-        return DB::connection(config('cache.stores.' . config('report_cache.store') . '.connection') ?: config('database.default'));
     }
 
     private function safe(callable $fn, mixed $fallback = null): mixed

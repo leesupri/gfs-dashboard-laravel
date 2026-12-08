@@ -53,6 +53,8 @@ class CheckRoutePermission
     'reportCache.refresh'               => 'settings.reportCache',
     'settings.reportCache.clear'        => 'settings.reportCache',
     'settings.reportCache.warming'      => 'settings.reportCache',
+    'settings.reportCache.policy'       => 'settings.reportCache',
+    'settings.reportCache.prune'        => 'settings.reportCache',
 
     // SUPPORT TICKETS — all sub-actions inherit index permission
     'support.tickets.show'         => 'support.tickets.index',
