@@ -47,6 +47,17 @@ return [
             'lock_table' => env('DB_CACHE_LOCK_TABLE'),
         ],
 
+        // Smart Report Cache (config/report_cache.php). Dedicated tables in the app
+        // database, shared by the app and scheduler containers, with atomic locks.
+        'reports' => [
+            'driver' => 'database',
+            'connection' => env('REPORT_CACHE_DB_CONNECTION', 'mysql'),
+            'table' => 'report_cache',
+            'lock_connection' => env('REPORT_CACHE_DB_CONNECTION', 'mysql'),
+            'lock_table' => 'report_cache_locks',
+            'lock_lottery' => [2, 100],
+        ],
+
         'file' => [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),

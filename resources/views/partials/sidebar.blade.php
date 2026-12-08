@@ -130,7 +130,7 @@
   $settingsRoutes = [
     'settings.staff', 'settings.security',
     'settings.changePassword', 'settings.pageLog', 'log-viewer.index',
-    'settings.printer', 'settings.costAlert', 'settings.reportSchedule',
+    'settings.printer', 'settings.costAlert', 'settings.reportSchedule', 'settings.reportCache',
     'settings.reportSchedule.create', 'settings.reportSchedule.edit', 'settings.reportSchedule.history',
   ];
   $settingsOpen = in_array($routeName, $settingsRoutes, true);
@@ -261,6 +261,9 @@
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
             @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Emails', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.reportSchedule')])
+          @endif
+          @if(($currentStaffUser ?? null)?->hasAccess('settings.reportCache'))
+            @include('partials.sidebar-settings-item', ['href' => route('settings.reportCache'), 'label' => 'Report Cache', 'icon' => 'database', 'active' => $routeName === 'settings.reportCache'])
           @endif
           @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
             @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])
@@ -402,6 +405,9 @@
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('settings.reportSchedule'))
           @include('partials.sidebar-settings-item', ['href' => route('settings.reportSchedule'), 'label' => 'Scheduled Report Emails', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.reportSchedule')])
+        @endif
+        @if(($currentStaffUser ?? null)?->hasAccess('settings.reportCache'))
+          @include('partials.sidebar-settings-item', ['href' => route('settings.reportCache'), 'label' => 'Report Cache', 'icon' => 'database', 'active' => $routeName === 'settings.reportCache'])
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
           @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])

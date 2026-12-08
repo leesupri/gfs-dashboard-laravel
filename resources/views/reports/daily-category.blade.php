@@ -12,6 +12,7 @@
       <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">
         {{ \Carbon\Carbon::parse($start)->format('d M Y') }} — {{ \Carbon\Carbon::parse($end)->format('d M Y') }}
       </p>
+      <x-report-cache-status :meta="$cacheMeta ?? null" class="mt-1" />
     </div>
     <div class="flex items-center gap-2">
       <a href="{{ route('reports.dailyCategory', array_merge(request()->query(), ['export' => 'csv'])) }}"

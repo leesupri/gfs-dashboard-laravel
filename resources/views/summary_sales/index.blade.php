@@ -19,6 +19,7 @@
           · Last #{{ $startEnd->last->invoice_id }} ({{ $startEnd->last->closedTime }})
         </p>
       @endif
+      <x-report-cache-status :meta="$cacheMeta ?? null" class="mt-1" />
     </div>
     <div class="flex items-center gap-2">
       <a href="{{ route('summarySales.export', request()->query()) }}"

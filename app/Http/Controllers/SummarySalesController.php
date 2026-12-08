@@ -3,18 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ExcelExport;
+use App\Services\Reports\ReportCacheManager;
 use App\Services\SummarySalesReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class SummarySalesController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, ReportCacheManager $cache)
     {
         [$from, $to] = $this->dateRange($request);
 
-        return view('summary_sales.index', SummarySalesReport::forRange($from, $to)->all() + [
-            'filters' => compact('from', 'to'),
+        // Same SummarySalesReport::all() data, through the Smart Report Cache
+        // (config/report_cache.php "summary-sales"). Export and print still calculate live.
+        $report = $cache->fetch('summary-sales', ['from' => $from, 'to' => $to], app('currentStaffUser')?->id);
+
+        return view('summary_sales.index', $report->data + [
+            'filters'   => compact('from', 'to'),
+            'cacheMeta' => $report->meta(),
         ]);
     }
 

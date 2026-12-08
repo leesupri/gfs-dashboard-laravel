@@ -1,10 +1,13 @@
 @php
+// Guarded: the view may be rendered more than once in one PHP process (scheduler, tests).
+if (! function_exists('deptBadge')) {
 function deptBadge($dept) {
     $d = strtoupper(trim($dept ?? ''));
     if (str_contains($d, 'BEVERAGE')) return ['label' => 'BEVERAGE', 'class' => 'bg-blue-100 text-blue-700'];
     if (str_contains($d, 'FOOD'))     return ['label' => 'FOOD',     'class' => 'bg-red-100 text-red-700'];
     if (str_contains($d, 'BAR'))      return ['label' => 'BAR',      'class' => 'bg-purple-100 text-purple-700'];
     return ['label' => $d ?: 'OTHER', 'class' => 'bg-gray-100 text-gray-600'];
+}
 }
 @endphp
 

@@ -13,6 +13,7 @@
           {{ $days }} day{{ $days > 1 ? 's' : '' }}
         </span>
       </p>
+      <x-report-cache-status :meta="$cacheMeta ?? null" class="mt-1" />
     </div>
     <button type="button" @click="filtersOpen = !filtersOpen"
       class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition active:scale-95"

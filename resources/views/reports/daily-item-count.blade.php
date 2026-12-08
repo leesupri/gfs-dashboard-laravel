@@ -14,6 +14,7 @@
         @if($start !== $end)— {{ \Carbon\Carbon::parse($end)->format('d M Y') }}@endif
         @if($category) &middot; <span class="font-medium" style="color:var(--text-primary)">{{ $category }}</span>@endif
       </p>
+      <x-report-cache-status :meta="$cacheMeta ?? null" class="mt-1" />
     </div>
     <div class="flex items-center gap-2">
       <a href="{{ route('reports.dailyItemCount', array_merge(request()->query(), ['export' => 'csv'])) }}"

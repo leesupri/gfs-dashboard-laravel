@@ -45,6 +45,7 @@
     'settings.pageLog'                     => 'Page Activity Log',
     'settings.printer'                     => 'Printer Settings',
     'settings.costAlert'                   => 'Cost Alert Settings',
+    'settings.reportCache'                 => 'Report Cache Management',
     'settings.reportSchedule'              => 'Scheduled Report Emails',
     'settings.reportSchedule.create'       => 'New Report Schedule',
     'settings.reportSchedule.edit'         => 'Edit Report Schedule',

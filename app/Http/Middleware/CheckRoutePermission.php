@@ -49,6 +49,11 @@ class CheckRoutePermission
     'settings.reportSchedule.toggle'    => 'settings.reportSchedule',
     'settings.reportSchedule.run'       => 'settings.reportSchedule',
 
+    // SMART REPORT CACHE — refreshing a cached report needs cache-management permission
+    'reportCache.refresh'               => 'settings.reportCache',
+    'settings.reportCache.clear'        => 'settings.reportCache',
+    'settings.reportCache.warming'      => 'settings.reportCache',
+
     // SUPPORT TICKETS — all sub-actions inherit index permission
     'support.tickets.show'         => 'support.tickets.index',
     'support.tickets.reply'        => 'support.tickets.index',

@@ -33,3 +33,16 @@ Schedule::command('reports:email-scheduled')
 
 // Keep one year of report email history.
 Schedule::command('model:prune', ['--model' => [\App\Models\ReportEmailLog::class]])->daily();
+
+// ── Smart Report Cache (config/report_cache.php, docs/report-cache.md) ────────
+// Pre-loads approved reports one at a time. The command itself does nothing unless
+// REPORT_CACHE_WARMING=true, warming is not paused, and the time is inside a processing
+// window. Runs at :05/:15/:25… so it never starts together with cost:check-daily (:00/:30).
+Schedule::command('reports:warm-cache --scheduled')
+    ->cron('5-55/10 * * * *')
+    ->withoutOverlapping(20);
+
+// Remove expired report-cache entries and old run history (report-cache tables only).
+Schedule::command('reports:prune-cache')
+    ->dailyAt('03:40')
+    ->withoutOverlapping();

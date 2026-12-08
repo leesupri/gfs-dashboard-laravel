@@ -190,6 +190,20 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::post('/settings/report-schedule/{schedule}/run',      [ReportScheduleSettingController::class, 'run'])->whereNumber('schedule')->middleware('throttle:5,1')->name('settings.reportSchedule.run');
 });
 
+// ── Smart Report Cache ───────────────────────────────────────────────────────
+// Manual refresh of a cached report (permission: settings.reportCache, see CheckRoutePermission).
+Route::middleware(['staff.auth', 'route.permission'])->group(function () {
+    Route::post('/reports/cache/refresh', [\App\Http\Controllers\ReportCacheController::class, 'refresh'])
+        ->middleware('throttle:10,1')->name('reportCache.refresh');
+
+    // Settings → Report Cache Management (monitoring; permission settings.reportCache)
+    Route::get('/settings/report-cache', [\App\Http\Controllers\ReportCacheController::class, 'index'])->name('settings.reportCache');
+    Route::post('/settings/report-cache/clear', [\App\Http\Controllers\ReportCacheController::class, 'clear'])
+        ->middleware('throttle:10,1')->name('settings.reportCache.clear');
+    Route::post('/settings/report-cache/warming', [\App\Http\Controllers\ReportCacheController::class, 'warming'])
+        ->middleware('throttle:10,1')->name('settings.reportCache.warming');
+});
+
 // ── Stock counts ──────────────────────────────────────────────────────────────
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::get('/stock/counts',                  [StockCountController::class, 'index'])->name('stock.counts.index');

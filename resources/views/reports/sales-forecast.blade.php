@@ -3,6 +3,7 @@
    * trendClass / trendLabel / trendIcon
    * Returns Tailwind color + label + SVG path for a trend percentage.
    */
+  if (! function_exists('trendClass')) {
   function trendClass(float $pct): string {
     if ($pct >  15) return 'text-green-600';
     if ($pct >   5) return 'text-emerald-500';
@@ -10,12 +11,15 @@
     if ($pct > -15) return 'text-amber-500';
     return 'text-red-500';
   }
+  }
+  if (! function_exists('trendLabel')) {
   function trendLabel(float $pct): string {
     if ($pct >  15) return 'Strong ↑';
     if ($pct >   5) return 'Growing ↑';
     if ($pct >  -5) return 'Stable';
     if ($pct > -15) return 'Slowing ↓';
     return 'Declining ↓';
+  }
   }
 @endphp
 

@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Helpers\ExcelExport;
+use App\Services\DailyItemCountReport;
+use App\Services\Reports\ReportCacheManager;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class DailyItemCountController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, ReportCacheManager $cache)
     {
         $start    = (string) ($request->get('start') ?? now()->toDateString());
         $end      = (string) ($request->get('end')   ?? now()->toDateString());
@@ -20,14 +21,10 @@ class DailyItemCountController extends Controller
         $from = Carbon::parse($start)->startOfDay();
         $to   = Carbon::parse($end)->endOfDay();
 
-        $rows = $this->fetchRows($from, $to, $category, $search);
-
-        $categories = DB::connection('reports_mysql')
-            ->table('tbl_categories')
-            ->orderBy('name')
-            ->pluck('name');
-
+        // Excel export always calculates live.
         if ($export === 'csv') {
+            $rows = DailyItemCountReport::rows($from, $to, $category, $search);
+
             return ExcelExport::download(
                 "daily-item-count_{$start}_to_{$end}.xlsx",
                 'Daily Item Count',
@@ -42,46 +39,17 @@ class DailyItemCountController extends Controller
             );
         }
 
-        $totalSales   = $rows->sum('sales_qty');
-        $totalNoSales = $rows->sum('nosales_qty');
-        $totalAll     = $rows->sum('total_qty');
-        $itemCount    = $rows->count();
+        // Same DailyItemCountReport data, through the Smart Report Cache (config/report_cache.php).
+        $report = $cache->fetch('daily-item-count', [
+            'from' => $from, 'to' => $to, 'category' => $category, 'search' => $search,
+        ], app('currentStaffUser')?->id);
 
-        return view('reports.daily-item-count', compact(
-            'rows', 'start', 'end', 'category', 'search',
-            'categories', 'totalSales', 'totalNoSales', 'totalAll', 'itemCount'
-        ));
-    }
-
-    private function fetchRows(Carbon $from, Carbon $to, string $category, string $search)
-    {
-        $query = DB::connection('reports_mysql')
-            ->table('tbl_sales_lines as sl')
-            ->join('tbl_sales as s',        'sl.sales_id',   '=', 's.id')
-            ->join('tbl_items as i',        'sl.item_id',    '=', 'i.id')
-            ->join('tbl_categories as c',   'i.category_id', '=', 'c.id')
-            ->whereBetween('s.date', [$from, $to])
-            ->where('s.voidCheck', 0)
-            ->selectRaw('
-                c.name  AS category,
-                i.name  AS item_name,
-                SUM(CASE WHEN s.invoice_id IS NOT NULL THEN sl.quantity ELSE 0 END) AS sales_qty,
-                SUM(CASE WHEN s.invoice_id IS NULL     THEN sl.quantity ELSE 0 END) AS nosales_qty,
-                SUM(sl.quantity)                                                     AS total_qty
-            ')
-            ->groupBy('c.name', 'i.id', 'i.name')
-            ->havingRaw('SUM(sl.quantity) > 0')
-            ->orderBy('c.name')
-            ->orderBy('i.name');
-
-        if ($category !== '') {
-            $query->where('c.name', $category);
-        }
-
-        if ($search !== '') {
-            $query->where('i.name', 'like', "%{$search}%");
-        }
-
-        return $query->get();
+        return view('reports.daily-item-count', $report->data + [
+            'start'     => $start,
+            'end'       => $end,
+            'category'  => $category,
+            'search'    => $search,
+            'cacheMeta' => $report->meta(),
+        ]);
     }
 }

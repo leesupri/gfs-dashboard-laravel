@@ -53,6 +53,7 @@ class SecuritySettingController extends Controller
         'settings.printer'  => 'Printer Settings',
         'settings.costAlert'=> 'Cost Alert Settings',
         'settings.reportSchedule' => 'Scheduled Report Emails',
+        'settings.reportCache' => 'Report Cache Management (monitor, refresh and clear cached reports)',
         'log-viewer.index'  => 'Log Viewer',
         'support.tickets.index' => 'Support Tickets',
         'print.receipt'      => 'Print — Receipt',

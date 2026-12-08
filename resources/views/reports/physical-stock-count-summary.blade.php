@@ -1,4 +1,5 @@
 ﻿@php
+  if (! function_exists('varianceColor')) {
   function varianceColor(float $v): string {
     $abs = abs($v);
     if ($abs > 0.15) return 'text-red-500';
@@ -6,10 +7,13 @@
     if ($abs == 0)   return '';
     return 'text-green-600';
   }
+  }
+  if (! function_exists('diffColor')) {
   function diffColor(float $d): string {
     if ($d > 0) return 'text-green-600';
     if ($d < 0) return 'text-red-500';
     return '';
+  }
   }
 @endphp
 

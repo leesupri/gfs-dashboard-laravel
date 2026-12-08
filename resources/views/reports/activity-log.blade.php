@@ -1,4 +1,5 @@
 @php
+  if (! function_exists('activityType')) {
   function activityType(string $text): array {
     $t = strtoupper($text);
     if (str_contains($t, 'LOGIN'))   return ['label' => 'Login',   'css' => 'bg-green-100 text-green-700',  'dot' => '#527C42'];
@@ -9,6 +10,7 @@
     if (str_contains($t, 'OPEN'))    return ['label' => 'Open',    'css' => 'bg-sky-100 text-sky-700',     'dot' => '#0ea5e9'];
     if (str_contains($t, 'DISCOUNT') || str_contains($t, 'DISC')) return ['label' => 'Discount', 'css' => 'bg-orange-100 text-orange-700', 'dot' => '#f97316'];
     return ['label' => 'Activity', 'css' => 'bg-amber-100 text-amber-700', 'dot' => '#C4953E'];
+  }
   }
 @endphp
 
@@ -24,6 +26,7 @@
     <div>
       <h1 class="text-2xl font-bold" style="color:var(--text-primary)">Activity Log</h1>
       <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">Employee actions tracked by date, invoice, and event type</p>
+      <x-report-cache-status :meta="$cacheMeta ?? null" class="mt-1" />
     </div>
     <button type="button" @click="filtersOpen = !filtersOpen"
       class="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-white transition active:scale-95"
