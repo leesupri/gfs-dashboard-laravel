@@ -134,7 +134,7 @@ class ReportCacheMonitor
     }
 
     /**
-     * Flat numbers for external monitoring (Zabbix etc.): `php artisan reports:cache-status --json`.
+     * Flat numbers as generic JSON health output: `php artisan reports:cache-status --json`.
      * Counts and timings only — never report contents.
      */
     public function metrics(): array

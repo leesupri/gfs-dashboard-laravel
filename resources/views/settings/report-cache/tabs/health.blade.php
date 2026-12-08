@@ -3,7 +3,7 @@
   "SELECT VERSION()" (remembered for an hour) and SHOW PROCESSLIST / SHOW STATUS LIKE 'Uptime'
   only while a calculation is recorded as running; no report table is read. Every figure is a
   measurement or a count from the cache's own records; host RAM / CPU are not known here.
-  The same figures are in `php artisan reports:cache-status --json` for Zabbix.
+  The same figures are in `php artisan reports:cache-status --json` (generic JSON, no external service needed).
 --}}
 @php
   $h     = $health;
@@ -388,37 +388,34 @@
       @endif
     </section>
 
-    {{-- Zabbix --}}
-    <section class="gfs-card overflow-hidden" aria-labelledby="rc-h-zbx">
+    {{-- JSON health output --}}
+    <section class="gfs-card overflow-hidden" aria-labelledby="rc-h-json">
       <div class="border-b px-5 py-4" style="border-color:var(--card-border)">
-        <h2 id="rc-h-zbx" class="text-base font-bold" style="color:var(--text-primary)">Zabbix integration</h2>
+        <h2 id="rc-h-json" class="text-base font-bold" style="color:var(--text-primary)">JSON health output</h2>
         <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
           The same checks as one JSON document: counts, timings and states only — no credentials, hosts, staff or report figures.
-          Not configured automatically; see docs/report-cache.md.
+          No external monitoring service is needed: this page and the command below are enough. See docs/report-cache.md, section 4c.
         </p>
       </div>
       <div class="space-y-3 px-5 py-4 text-xs" style="color:var(--text-secondary)">
-        <p>Recommended on this Windows host: a scheduled task runs the monitor script, which validates the JSON and
-          replaces the metrics file only when it is valid; the Zabbix agent reads that file and never needs Docker access:</p>
-        <pre class="whitespace-pre-wrap break-all rounded-lg p-3 font-mono text-[11px] leading-relaxed" style="background:var(--content-bg);color:var(--text-primary)">Task Scheduler, every 5 min: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\report-cache-monitor.ps1
-Zabbix item: vfs.file.contents[C:\ProgramData\GFS\report-cache\report-cache.json]</pre>
-        <p>Suggested dependent items (JSONPath) and triggers:</p>
+        <p>Run on the Docker host (or without <span class="font-mono">docker compose exec -T gfs_app</span> outside Docker):</p>
+        <pre class="whitespace-pre-wrap break-all rounded-lg p-3 font-mono text-[11px] leading-relaxed" style="background:var(--content-bg);color:var(--text-primary)">docker compose exec -T gfs_app php artisan reports:cache-status --json</pre>
+        <p>When to act:</p>
         <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
-          <dt style="color:var(--text-primary)">$.scheduler_seen</dt><dd>= 0 → scheduler never observed</dd>
-          <dt style="color:var(--text-primary)">$.scheduler_expired</dt><dd>= 1 → heartbeat older than {{ $mins($sched['max_age']) }}</dd>
-          <dt style="color:var(--text-primary)">$.db_unavailable</dt><dd>= 1 → Quinos unreachable</dd>
-          <dt style="color:var(--text-primary)">$.app_db_ok</dt><dd>= 0 → app database lost</dd>
-          <dt style="color:var(--text-primary)">$.source_slow</dt><dd>= 1 → Quinos slow, warming paused</dd>
-          <dt style="color:var(--text-primary)">$.background_paused</dt><dd>= 1 for 30 min → Quinos not verifiable / busy</dd>
-          <dt style="color:var(--text-primary)">$.failure_rate_24h</dt><dd>&gt; 0.2 → high failure rate</dd>
-          <dt style="color:var(--text-primary)">$.cooldown_reports</dt><dd>&gt; 0 for 2 h → extended cooldown</dd>
-          <dt style="color:var(--text-primary)">$.warming_paused</dt><dd>= 1 → paused (manual or slow source)</dd>
-          <dt style="color:var(--text-primary)">$.background_limit_reached</dt><dd>informational; alert only if sustained</dd>
-          <dt style="color:var(--text-primary)">$.failed_24h</dt><dd>&gt; 0 → review failures</dd>
-          <dt style="color:var(--text-primary)">$.budget_used_pct</dt><dd>&gt; 90 → raise budget_mb or review</dd>
-          <dt style="color:var(--text-primary)">$.time</dt><dd>file not updated → the cron job stopped</dd>
+          <dt style="color:var(--text-primary)">scheduler_seen</dt><dd>= 0 → scheduler never observed</dd>
+          <dt style="color:var(--text-primary)">scheduler_expired</dt><dd>= 1 → heartbeat older than {{ $mins($sched['max_age']) }}</dd>
+          <dt style="color:var(--text-primary)">db_unavailable</dt><dd>= 1 → Quinos unreachable</dd>
+          <dt style="color:var(--text-primary)">app_db_ok</dt><dd>= 0 → app database lost</dd>
+          <dt style="color:var(--text-primary)">source_slow</dt><dd>= 1 → Quinos slow, warming paused</dd>
+          <dt style="color:var(--text-primary)">background_paused</dt><dd>= 1 for 30 min → Quinos not verifiable / busy</dd>
+          <dt style="color:var(--text-primary)">failure_rate_24h</dt><dd>&gt; 0.2 → high failure rate</dd>
+          <dt style="color:var(--text-primary)">cooldown_reports</dt><dd>&gt; 0 for 2 h → extended cooldown</dd>
+          <dt style="color:var(--text-primary)">warming_paused</dt><dd>= 1 → paused (manual or slow source)</dd>
+          <dt style="color:var(--text-primary)">background_limit_reached</dt><dd>informational; act only if sustained</dd>
+          <dt style="color:var(--text-primary)">failed_24h</dt><dd>&gt; 0 → review failures</dd>
+          <dt style="color:var(--text-primary)">budget_used_pct</dt><dd>&gt; 90 → raise budget_mb or review</dd>
         </dl>
-        <p class="text-[11px]" style="color:var(--text-muted)">Poll every 5 minutes or slower: each call pings both databases with SELECT 1.</p>
+        <p class="text-[11px]" style="color:var(--text-muted)">Check every 5 minutes or slower: each call pings both databases with SELECT 1.</p>
       </div>
     </section>
   </div>

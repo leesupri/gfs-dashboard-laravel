@@ -107,7 +107,7 @@ class ReportCacheAdminTest extends TestCase
             'entries'  => ['Stored entries', self::TODAY, 'Fresh', 'Remove'],
             'history'  => ['Execution history', 'Page visit'],
             'config'   => ['Resource limits', 'budget_mb', '128 MB', 'Safe prune', 'Processing windows'],
-            'health'   => ['Scheduler', 'Quinos database', 'Connected', 'Payload usage', 'Zabbix integration'],
+            'health'   => ['Scheduler', 'Quinos database', 'Connected', 'Payload usage', 'JSON health output'],
         ];
         foreach ($expect as $tab => $texts) {
             $this->as($admin)->get('/settings/report-cache?tab=' . $tab)->assertOk()->assertSeeInOrder($texts);

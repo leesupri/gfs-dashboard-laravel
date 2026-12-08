@@ -296,7 +296,7 @@ Statements the cache sends to Quinos, all valid on MariaDB 10.x and on MySQL 5.0
 | Monitoring | `ReportCacheMonitor` (page, `reports:cache-status`, `--json`), `ReportCacheHealth`; the scheduler heartbeat listener is in `AppServiceProvider` |
 | DB | `database/migrations/2026_12_08_000002_create_report_cache_tables.php`, `app/Models/ReportCacheRun.php`. Phases 2 and 2.1 add **no** migration; policy overrides use the existing `app_settings` table |
 | Phase 2.2 | `ReportCacheRuntime` (PHP, OPcache, FPM pool), `SecretRedactor`, `app/Console/Commands/ReportCachePreflight.php`; foreground slots and background admission in `ReportCacheGate` / `ReportCacheManager`; bounded retries in `ReportBeingPreparedException` and `errors/report-preparing.blade.php` |
-| Docker and operations | `docker-compose.yml`, `.dockerignore`, `docker/php/{Dockerfile, zz-gfs-pool.conf, scheduler.sh}`, `docker-compose.resources.yml` (optional), `docker/secrets/README.md`, `scripts/{deploy-preflight, deploy-update, deploy-rollback, report-cache-monitor, measure-baseline, test-backup-restore, test-cache-integration}.ps1`, `scripts/lib/gfs-common.ps1`, `docker/nginx/default.conf` |
+| Docker and operations | `docker-compose.yml`, `.dockerignore`, `docker/php/{Dockerfile, zz-gfs-pool.conf, scheduler.sh}`, `docker-compose.resources.yml` (optional), `docker/secrets/README.md`, `scripts/{deploy-preflight, deploy-update, deploy-rollback, measure-baseline, test-backup-restore, test-cache-integration}.ps1`, `scripts/lib/gfs-common.ps1`, `docker/nginx/default.conf` |
 | Integration tests (Phase 2.3) | `docker-compose.integration.yml` (isolated project `gfs_it`), `tests/Integration/{cache-worker.php, scheduler-loop-test.sh}`, `tests/Feature/SensitivePathsTest.php` |
 | Tests | `tests/Feature/ReportCache/*` (Phase 2.2: `ReportCacheSafetyTest`), `tests/Support/*` |
 
@@ -307,7 +307,7 @@ Statements the cache sends to Quinos, all valid on MariaDB 10.x and on MySQL 5.0
 | Command | What it does |
 |---|---|
 | `php artisan reports:cache-status` | Switches, store reachability, which report weights may warm now, and per report: today's entry, size, calculation time, hit / stale / miss counts, last run. Calculates nothing. |
-| `php artisan reports:cache-status --json` | One line of JSON for external monitoring (section 4c). |
+| `php artisan reports:cache-status --json` | One line of generic JSON health output, for a person or any script (section 4c). No external monitoring service is needed. |
 | `php artisan reports:warm-cache --dry-run` | Shows what a warming run would do and why. Executes nothing. |
 | `php artisan reports:warm-cache` | Warms due reports, one at a time, within the processing windows and slots. Options: `--report=dashboard`, `--date=YYYY-MM-DD` (not in the future), `--force` (recalculate even if fresh, section 2.2), `--allow-peak` (audited operating-hour override, needs `--report`). Naming a report with `--report` also works when its scheduled warming is off. |
 | `php artisan reports:prune-cache [--dry-run]` | Safe prune (`ReportCachePruner`): <br>• first adopts legacy entries into the budget (this step removes nothing; section 2.3);<br>• expired records and locks under the report-cache prefix;<br>• entries over `max_entries` or the budget;<br>• meta records without an entry;<br>• run history older than `run_retention_days`.<br>Never touches live locks, running markers, slot holders, Laravel's own `cache` table, sessions, the Cost Alert duplicate guard or the scheduler's overlap records. |
@@ -368,7 +368,7 @@ Processing windows (Asia/Jakarta). They apply to every warming run:
 | **Cache Entries** | Every stored entry, newest first, filterable by report, 25 per page: filters, calculated at, state (fresh / stale / expired), calculation time, size, expires in. **Refresh** (same checks as the report page) and **Remove** for one entry (accepted only for a data key of that report; the audit log names it by a short hash). |
 | **Execution History** | `report_cache_runs` filtered by report, status (success, failed, skipped, too large, over budget) and trigger. Failed runs expand to show the error, start time, filter-scope id and how it recovers. |
 | **Configuration** | Effective limits with default and allowed range (including the **global background limit** and the heartbeat age); **Adaptive protection** thresholds; **Safe prune** with a live preview (including legacy entries to adopt) and a Prune now button (audited); processing windows; environment switches. |
-| **System Health** | Scheduler: running, **expired** (older than `heartbeat_max_age`) or **not observed yet** (never confused with age 0). Quinos (`SELECT 1` round trip and **server version**) and app DB connection. Active calculations with **global background usage** (used of limit) and "unconfirmed" markers. **Quinos response state** (normal / slow / recovering, last pings, reason). **Processing window now**, and whether critical reports may run. **Skipped warming today** and skipped calculations in 24 h. **Hit / miss** rates today. Payload usage per report plus the **storage breakdown** (section 2.3). Calculations in the last 24 h per report. **Report classification** (configured, effective, typical time, samples, cooldown). **Slow calculations** (≥ `heavy_ms`, 24 h). The latest failed refreshes. Zabbix instructions. Every figure is a real measurement or a count from the cache's own records. |
+| **System Health** | Scheduler: running, **expired** (older than `heartbeat_max_age`) or **not observed yet** (never confused with age 0). Quinos (`SELECT 1` round trip and **server version**) and app DB connection. Active calculations with **global background usage** (used of limit) and "unconfirmed" markers. **Quinos response state** (normal / slow / recovering, last pings, reason). **Processing window now**, and whether critical reports may run. **Skipped warming today** and skipped calculations in 24 h. **Hit / miss** rates today. Payload usage per report plus the **storage breakdown** (section 2.3). Calculations in the last 24 h per report. **Report classification** (configured, effective, typical time, samples, cooldown). **Slow calculations** (≥ `heavy_ms`, 24 h). The latest failed refreshes. **JSON health output**: the `reports:cache-status --json` command and when to act on its keys. Every figure is a real measurement or a count from the cache's own records. |
 
 **Extending it.** Data comes from:
 * `ReportCacheMonitor`: `overview()`, `reports()`, `entries()`, `metrics()`;
@@ -377,7 +377,9 @@ Processing windows (Asia/Jakarta). They apply to every warming run:
 
 Add the data there and render it in a tab partial (`resources/views/settings/report-cache/tabs/`). A newly registered report appears on every tab automatically.
 
-## 4c. Health monitoring and Zabbix
+## 4c. Health monitoring
+
+The app is monitored from inside itself: **System Health** (section 4b), `reports:cache-status --json` and `reports:cache-preflight`. No external monitoring service is required, and none is configured by this project (scope change of 9 Dec 2026, section 9).
 
 `php artisan reports:cache-status --json` returns one line. It holds counts, timings and states only: no credentials, hosts, connection ids, staff names or report figures (tests check this). Per-report states come from the small meta records and an existence check, never from reading cached payloads. Example from the Phase 2.1 check on the development PC (8 Dec 2026, 10:14 WIB; its Quinos is the local loopback copy; `reports` trimmed). Phase 2.2 adds the keys listed after the table.
 
@@ -392,7 +394,7 @@ Add the data there and render it in a tab partial (`resources/views/settings/rep
  "table_bytes":98304,"reports":{…}}
 ```
 
-Indicators (the 0/1 flags can be used directly in triggers):
+Indicators (the 0/1 flags can be read directly by a person or a script):
 
 | Key | Meaning |
 |---|---|
@@ -421,35 +423,32 @@ Phase 2.2 keys:
 | `last_success_age` | seconds since the last successful calculation; null if none recorded |
 | `warming_paused_reason` | `manual`, `protection` or `slow_source` |
 
-**Zabbix on the Windows host (Zabbix itself is not changed by this work).**
+**How to check.**
 
-1. **Collector.** `scripts\report-cache-monitor.ps1` runs every 5 minutes from Windows Task Scheduler. The registration commands are in the script header. It does the following:
-   * runs `docker compose exec -T gfs_app php artisan reports:cache-status --json`, with a 60 s timeout;
-   * checks that the output is JSON with the expected keys;
-   * only then replaces `C:\ProgramData\GFS\report-cache\report-cache.json`, atomically;
-   * writes `report-cache.status.json` (`{"ok":1|0,"time_unix":…,"error":…}`) after every attempt;
-   * keeps the previous metrics file when a collection fails.
+* **In the browser:** Settings → Report Cache Management → **System Health**. Everything below is shown there with labels.
+* **On the Docker host:**
+  ```powershell
+  docker compose exec -T gfs_app php artisan reports:cache-status --json      # one line of JSON
+  docker compose exec -T gfs_app php artisan reports:cache-status             # the same as a table
+  docker compose exec -T gfs_app php artisan reports:cache-preflight          # read-only PASS / WARN / FAIL checks
+  ```
+  Outside Docker, run the same `php artisan …` commands in the project folder. Any script can read the JSON; nothing in the app depends on one.
 
-   The account that runs Docker Desktop runs the task. Zabbix only reads files, so it needs neither Docker access nor the Docker socket.
-2. **Master item:** `vfs.file.contents[C:\ProgramData\GFS\report-cache\report-cache.json]`, type Zabbix agent, every 1–5 min, history 1 d. A second item reads the collector status: `vfs.file.contents[C:\ProgramData\GFS\report-cache\report-cache.status.json]`.
-3. **Dependent items** use JSONPath preprocessing (`$.key`) on the master item. Add "Discard unchanged with heartbeat 1h" if you like.
-4. **Triggers.** The expressions use Zabbix 6/7 syntax; replace `GFS` with the host name:
+**When to act.** Starting thresholds; tune them after the pilot.
 
-| Problem | Dependent item | Expression | Severity |
+| Problem | Key(s) | Act when | Severity |
 |---|---|---|---|
-| Quinos unavailable | `$.db_unavailable` | `last(/GFS/rc.db_unavailable)=1` (add `and count(/GFS/rc.db_unavailable,10m,"eq",1)>=2` against flapping) | High |
-| App DB / cache store unavailable | `$.app_db_ok`, `$.store_reachable` | `last(/GFS/rc.app_db_ok)=0 or last(/GFS/rc.store_reachable)=0` | High |
-| Scheduler heartbeat missing | `$.scheduler_expired`, `$.scheduler_seen` | `last(/GFS/rc.scheduler_expired)=1`; and, 30 min after a deployment, `last(/GFS/rc.scheduler_seen)=0` | High |
-| High failure rate | `$.failure_rate_24h`, `$.runs_24h_failed` | `last(/GFS/rc.failure_rate_24h)>0.2 and last(/GFS/rc.runs_24h_failed)>=3` | Average |
-| Excessive slow calculations | `$.slow_runs_24h` | `last(/GFS/rc.slow_runs_24h)>30` (tune after the pilot) | Warning |
-| Background protection pause | `$.background_paused` | `min(/GFS/rc.background_paused,30m)=1` | Warning |
-| Extended cooldown | `$.cooldown_reports` | `min(/GFS/rc.cooldown_reports,2h)>0` | Warning |
-| Cache storage above 80 % | `$.budget_used_pct` | `last(/GFS/rc.budget_used_pct)>80` | Warning |
-| Cache storage above 95 % | `$.budget_used_pct` | `last(/GFS/rc.budget_used_pct)>95` | Average |
-| Monitoring data stale | `$.time_unix` | `now()-last(/GFS/rc.time_unix)>900`. Alternative: item `vfs.file.time[C:\ProgramData\GFS\report-cache\report-cache.json,modify]` with `now()-last(...)>900` | Average |
-| Collector failing | status file `$.ok` | `max(/GFS/rc.collector_ok,15m)=0` | Warning |
+| Quinos unavailable | `db_unavailable` | `= 1` on two checks in a row | High |
+| App DB / cache store unavailable | `app_db_ok`, `store_reachable` | either `= 0` | High |
+| Scheduler heartbeat missing | `scheduler_expired`, `scheduler_seen` | `scheduler_expired = 1`; or, 30 min after a deployment, `scheduler_seen = 0` | High |
+| High failure rate | `failure_rate_24h`, `runs_24h_failed` | `failure_rate_24h > 0.2` and `runs_24h_failed >= 3` | Average |
+| Excessive slow calculations | `slow_runs_24h` | `> 30` | Warning |
+| Background protection pause | `background_paused` | `= 1` for 30 min | Warning |
+| Extended cooldown | `cooldown_reports` | `> 0` for 2 h | Warning |
+| Cache storage above 80 % | `budget_used_pct` | `> 80` | Warning |
+| Cache storage above 95 % | `budget_used_pct` | `> 95` | Average |
 
-Do **not** mount the Docker socket into a monitoring container or give the Zabbix service Docker rights. The collector never calculates a report: each call reads the cache's own records, sends `SELECT 1`, sends `SELECT VERSION()` at most once an hour, and sends `SHOW PROCESSLIST` (cached 5 s).
+The command never calculates a report: each call reads the cache's own records, sends `SELECT 1`, sends `SELECT VERSION()` at most once an hour, and sends `SHOW PROCESSLIST` (cached 5 s). Do **not** mount the Docker socket into any container to read it.
 
 * **Polling.** Every 5 minutes or less often. Each call sends:
   * `SELECT 1` to both databases;
@@ -464,6 +463,28 @@ Do **not** mount the Docker socket into a monitoring container or give the Zabbi
 ## 5. Deployment
 
 Nothing was migrated, committed or deployed automatically.
+
+### 5.3 Final Phase 2.3 scope adjustment (9 Dec 2026)
+
+Zabbix integration is no longer required. The app is **independently monitorable**: System Health, `reports:cache-status --json` and `reports:cache-preflight` need no external service (section 4c). The standalone Zabbix installation on port 8080 is a separate system and was **not** touched: no container, network, volume, database or setting of it was changed, stopped or restarted.
+
+* **Removed:** `scripts/report-cache-monitor.ps1` (it only wrote the JSON to a file for the Zabbix agent); the "Zabbix integration" card on System Health; the Zabbix collector, items, triggers and setup steps in these docs; the Zabbix template from the roadmap (section 9).
+* **Replaced by:** a "JSON health output" card on System Health and a "when to act" table in 4c, both on the same `reports:cache-status --json` keys.
+* **Kept as safeguards:**
+  * the preflight check that this project does not publish port 8080;
+  * `zabbix` in the deploy scripts' forbidden-command list;
+  * the post-deploy check that `http://localhost:8080` still answers.
+* **Unchanged:** every route, permission key, report calculation, export, setting and Docker or deployment script other than the one removed. No migration, no new dependency. Quinos (`db_gundaling`) stays read-only.
+* **Tests:** `php artisan test`: 148 passed, 1018 assertions (9 Dec 2026, development PC, in-memory SQLite). The count includes the Item Engineering and Excel export tests added after 5.2 was written.
+
+**Updated deployment checklist.** The 5.2 readiness checklist applies unchanged. It never had a monitoring-agent step, so there is no collector task to register. The health check after step 7 is now:
+
+| # | Step | Command / where | Must show |
+|---|---|---|---|
+| 7a | Internal health check | System Health page; `docker compose exec -T gfs_app php artisan reports:cache-status --json` | no row of the 4c "when to act" table applies; `scheduler_seen = 1` within 30 min of the deploy |
+| 7b | Ports | `curl.exe` lines in "Exact commands" (5.2) | the app answers on 8090; 8080 (Zabbix) answers as before |
+
+If an older server still has the scheduled task `GFS report cache monitor` from Phase 2.2, it now fails because the script is gone. Removing that task (`Unregister-ScheduledTask -TaskName 'GFS report cache monitor'`) and any Zabbix items that read `C:\ProgramData\GFS\report-cache\` is a host decision. No script does it.
 
 ### 5.2 Phase 2.3: readiness, verification and controlled rollout (read this first)
 
@@ -729,7 +750,7 @@ Set memory caps (`docker-compose.resources.yml`) only from the measured peaks pl
 3. Every day:
    * System Health (protection mode, failures, slow runs, heartbeat, storage);
    * `measure-baseline.ps1` at 10:00, 13:00 and 19:00;
-   * the Zabbix items in 4c;
+   * `reports:cache-status --json` against the "when to act" table in 4c;
    * POS staff feedback.
 4. Stop at once (`php artisan reports:cache-pause`, or `REPORT_CACHE_ENABLED=false` + `config:clear`) on any of these:
    * POS slowness that coincides with report use;
@@ -754,7 +775,7 @@ Set memory caps (`docker-compose.resources.yml`) only from the measured peaks pl
 
 ### 5.0 Phase 2.2: Docker security, resources and safe deployment
 
-Docker is **not installed** on the development PC where Phase 2.2 was built. Every container step below is therefore **NOT VERIFIED**. The scripts were syntax-checked with the PowerShell 5.1 parser. Their Docker-free paths were run on this PC: the Docker checks fail safely, and the monitor's validation and atomic-write logic was exercised.
+Docker is **not installed** on the development PC where Phase 2.2 was built. Every container step below is therefore **NOT VERIFIED**. The scripts were syntax-checked with the PowerShell 5.1 parser. Their Docker-free paths were run on this PC: the Docker checks fail safely, and the monitor's validation and atomic-write logic was exercised. (That monitor script only fed an external monitoring agent; it was removed on 9 Dec 2026, see section 9.)
 
 **Prerequisites on the Windows server:**
 * Docker Desktop with Compose v2, Git, Node.js/npm (`public/build` is built on the host), and Windows PowerShell 5.1.
@@ -896,11 +917,7 @@ docker compose exec -T gfs_app php artisan reports:cache-status --json
 docker image ls        # remove superseded gfs images (they contain the old .env): docker image rm <IMAGE ID>
 ```
 
-Monitoring setup:
-1. Run the `Register-ScheduledTask` lines from the header of `scripts\report-cache-monitor.ps1`.
-2. Start it once with `Start-ScheduledTask -TaskName 'GFS report cache monitor'`.
-3. Check `C:\ProgramData\GFS\report-cache\report-cache.status.json`.
-4. Add the Zabbix items (section 4c).
+Monitoring: nothing to set up. Open **System Health** and run `reports:cache-status --json` (section 4c). No scheduled task, agent or external service is needed.
 
 Without the scripts, the manual equivalent:
 1. `git merge --ff-only @{u}`
@@ -920,7 +937,7 @@ Without the scripts, the manual equivalent:
    * failures and the failure rate;
    * slow calculations;
    * the scheduler heartbeat and storage use.
-3. Keep the Zabbix triggers in section 4c active.
+3. Check `reports:cache-status --json` against the "when to act" table in section 4c.
 4. Take `docker stats --no-stream` at 10:00, 13:00 and 19:00.
 5. **Stop or roll back** if POS staff report slowness that matches report use:
    * `php artisan reports:cache-pause` stops scheduled work;
@@ -1049,7 +1066,7 @@ The other Phase 2.3 results (cross-process integration, scheduler loop, deploy-s
 | Permissions | the extended System Health tab needs `settings.reportCache` and shows no secret |
 
 **Not verified in Phase 2.2:**
-* Docker: images, Compose, `php-fpm -t` with the `${VAR:-default}` pool syntax, `scheduler.sh` in the container, the 127.0.0.1 binding, and the deploy and monitor scripts against real containers.
+* Docker: images, Compose, `php-fpm -t` with the `${VAR:-default}` pool syntax, `scheduler.sh` in the container, the 127.0.0.1 binding, and the deploy scripts against real containers.
 * The production Quinos version and grants.
 * Production resource use.
 
@@ -1137,9 +1154,9 @@ Phase 2.1 adds `ReportCacheAdaptiveTest` (31 tests):
 * **Credentials in git history.** Phase 2.2 removed the passwords from `docker-compose.yml` and bound MySQL to 127.0.0.1. The old value stays in git history (19 commits, 16 pushed) until it is rotated (sections 5.0 and 5.2).
 * **Mixed code during a deployment.** Between the merge and the container recreate, the bind mount and `validate_timestamps=0` can mix cached old files and newly loaded ones (section 5.2).
 * **Rate limits elsewhere.** The other `throttle:N,1` routes in the app (login, change password, email report, run schedule) still share one counter per IP address. That is outside this change.
+* **No Zabbix integration (scope change, 9 Dec 2026).** Zabbix integration is no longer part of this project or its roadmap. Removed: the collector script `scripts/report-cache-monitor.ps1`, its scheduled task and metrics file, the item and trigger definitions, the template plan and the setup steps. The app is monitored from inside itself (System Health, `reports:cache-status --json`, `reports:cache-preflight`, section 4c). The standalone Zabbix installation already on the server (port 8080) is a separate system: it was not changed. `deploy-preflight.ps1` still fails if `docker-compose.yml` publishes port 8080, and the post-deploy check in 5.2 still confirms that `http://localhost:8080` answers.
 * **Not built yet:**
   * snapshots for closed periods;
-  * an importable Zabbix template (section 4c lists the items and triggers to create by hand);
   * Summary Sales `voidPayments` optimisation (1.6);
   * Activity Log query profiling;
   * a `sales.index` decision (1.4).

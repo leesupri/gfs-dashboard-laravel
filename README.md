@@ -95,7 +95,9 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit
 powershell -ExecutionPolicy Bypass -File scripts\test-backup-restore.ps1        # restores the newest backup into a disposable container
 ```
 
-These are covered in [docs/report-cache.md](docs/report-cache.md): section 5.2 (Phase 2.3 readiness, verification, secure rollback, pilot) and section 5.0 (credential rotation, backups, resources, monitoring). Never run `docker compose down -v`: it deletes the app database volume. Never run `php artisan key:generate` on a live install.
+These are covered in [docs/report-cache.md](docs/report-cache.md): section 5.3 (final Phase 2.3 scope), section 5.2 (Phase 2.3 readiness, verification, secure rollback, pilot) and section 5.0 (credential rotation, backups, resources).
+
+**Monitoring** is built in and needs no external service: Settings → Report Cache Management → **System Health**, plus `php artisan reports:cache-status --json` (generic JSON health output) and `php artisan reports:cache-preflight` (read-only checks). Section 4c of the doc lists the keys and when to act. The app has no Zabbix integration. The standalone Zabbix on port 8080 is a separate system and is not touched; the app stays on port 8090. Never run `docker compose down -v`: it deletes the app database volume. Never run `php artisan key:generate` on a live install.
 
 ---
 

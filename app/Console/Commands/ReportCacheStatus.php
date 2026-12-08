@@ -7,8 +7,9 @@ use Illuminate\Console\Command;
 
 /**
  * Same data as Settings → Report Cache Management (ReportCacheMonitor). Calculates nothing.
- * --json prints flat counters for external monitoring (e.g. a Zabbix UserParameter running
- * `docker exec gfs_app php artisan reports:cache-status --json`).
+ * --json prints flat counters as one generic JSON document, for a person or any script
+ * (`docker compose exec -T gfs_app php artisan reports:cache-status --json`). No external
+ * monitoring service is required.
  */
 class ReportCacheStatus extends Command
 {
