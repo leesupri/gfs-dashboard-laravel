@@ -31,6 +31,7 @@
   $rt    = $h['app'];
   $mem   = $h['php'];
   $opc   = $h['opcache'];
+  $opcSet = $h['opcache_settings'] ?? null;
   $fpm   = $h['fpm'];
   $r24   = $h['runs_24h'];
   $st = $h['storage'];
@@ -252,7 +253,7 @@
           <span class="block">Laravel {{ $rt['laravel'] }} · PHP {{ $rt['php'] }}</span>
           <span class="block">{{ $rt['environment'] }} · {{ $rt['timezone'] }}</span>
           <span class="block" style="color:{{ $rt['debug'] && $rt['environment'] === 'production' ? $bad : 'var(--text-secondary)' }}">Debug {{ $rt['debug'] ? 'on' : 'off' }}{{ $rt['debug'] && $rt['environment'] === 'production' ? ' (turn off in production)' : '' }}</span>
-          <span class="block" style="color:var(--text-secondary)">{{ $rt['maintenance'] ? 'Maintenance mode' : 'Serving' }} · config {{ $rt['config_cached'] ? 'cached' : 'not cached' }}</span>
+          <span class="block" style="color:var(--text-secondary)">{{ $rt['maintenance'] ? 'Maintenance mode' : 'Serving' }} · config {{ $rt['config_cached'] ? 'cached' : 'not cached' }} · routes {{ ($rt['routes_cached'] ?? false) ? 'cached' : 'not cached' }}</span>
         </dd>
       </div>
       <div>
@@ -271,6 +272,11 @@
             <span class="block" style="color:var(--text-secondary)">{{ number_format($opc['scripts']) }} scripts cached</span>
           @else
             <span class="block" style="color:var(--text-muted)">Not available in this process</span>
+          @endif
+          @if($opcSet)
+            @php($fileChecksBad = $opcSet['validate_timestamps'] && $rt['environment'] === 'production')
+            <span class="block" style="color:{{ $fileChecksBad ? $bad : 'var(--text-secondary)' }}"
+                  title="opcache.validate_timestamps (docker/php/opcache.ini)">File checks {{ $opcSet['validate_timestamps'] ? 'on (every ' . $opcSet['revalidate_freq'] . ' s)' : 'off · code changes need a PHP-FPM restart' }}{{ $fileChecksBad ? ' (turn off in production)' : '' }}</span>
           @endif
         </dd>
       </div>

@@ -165,11 +165,38 @@ function Test-GfsHttp([string]$Url, [int]$Attempts = 6) {
 
 # Set by a script once it has changed files on disk, so a later stop says how to get back.
 $script:GfsRecoveryHint = ''
+# Deployment state, so a stop can say (and, where safe, restore) what is paused.
+$script:GfsMaintenanceOn = $false        # artisan down is active
+$script:GfsBypassSecret = ''             # maintenance bypass for the deployment's own checks
+$script:GfsSchedulerStopped = $false     # gfs_scheduler was stopped by this run
+$script:GfsSchedulerWasRunning = $false
+$script:GfsFilesChanged = $false         # code, caches, assets, schema or containers changed
 
 function Stop-GfsDeploy([string]$Why) {
     Write-Host ''
     Write-Host "STOPPED: $Why" -ForegroundColor Red
     Write-Host 'Nothing after this point was done.' -ForegroundColor Red
+    if (-not $script:GfsFilesChanged) {
+        # Nothing on disk changed yet: put the service back exactly as it was.
+        if ($script:GfsMaintenanceOn) {
+            $u = Invoke-GfsNative -File 'docker' -Arguments @('compose', 'exec', '-T', '--user', 'www-data', 'gfs_app', 'php', 'artisan', 'up') -WorkingDirectory $Root -TimeoutSeconds 120
+            if ($u.Code -eq 0) { Write-Host 'Maintenance mode is off again (no file had been changed).' -ForegroundColor Yellow }
+            else { Write-Host 'Could not leave maintenance mode. Run: docker compose exec -T --user www-data gfs_app php artisan up' -ForegroundColor Yellow }
+        }
+        if ($script:GfsSchedulerStopped -and $script:GfsSchedulerWasRunning) {
+            $st = Invoke-GfsNative -File 'docker' -Arguments @('compose', 'start', 'gfs_scheduler') -WorkingDirectory $Root -TimeoutSeconds 120
+            if ($st.Code -eq 0) { Write-Host 'gfs_scheduler is running again (no file had been changed).' -ForegroundColor Yellow }
+            else { Write-Host 'Could not start gfs_scheduler. Run: docker compose start gfs_scheduler' -ForegroundColor Yellow }
+        }
+    } else {
+        if ($script:GfsMaintenanceOn) {
+            Write-Host 'The site stays in MAINTENANCE MODE (HTTP 503) on purpose: files changed on disk and the running PHP-FPM may not match them.' -ForegroundColor Yellow
+            Write-Host '  Fix the cause and rerun, or roll back (both end maintenance). Only if the running version is known to be consistent: docker compose exec -T --user www-data gfs_app php artisan up' -ForegroundColor Yellow
+        }
+        if ($script:GfsSchedulerStopped) {
+            Write-Host 'gfs_scheduler stays STOPPED (no scheduled task runs on half-updated code). The rerun or rollback starts it; by hand: docker compose up -d --no-deps --force-recreate gfs_scheduler' -ForegroundColor Yellow
+        }
+    }
     if ($script:GfsRecoveryHint) { Write-Host $script:GfsRecoveryHint -ForegroundColor Yellow }
     exit 1
 }
@@ -179,17 +206,24 @@ function Invoke-GfsRead([string[]]$Arguments, [int]$TimeoutSeconds = 120) {
 }
 
 # Runs a changing command (stops the deployment if it fails), or prints it in dry-run mode.
+# The maintenance bypass secret never reaches the console or a saved deploy log
+# ('artisan down --secret' prints the bypass URL).
+function Hide-GfsBypassSecret([string]$Text) {
+    if ($script:GfsBypassSecret) { return $Text.Replace($script:GfsBypassSecret, '<deploy-bypass-secret>') }
+    return $Text
+}
+
 function Invoke-GfsStep([string]$Title, [string]$File, [string[]]$Arguments, [int]$TimeoutSeconds = 1800) {
-    $shown = "$File " + (($Arguments | ForEach-Object { ConvertTo-GfsArgument $_ }) -join ' ')
+    $shown = Hide-GfsBypassSecret ("$File " + (($Arguments | ForEach-Object { ConvertTo-GfsArgument $_ }) -join ' '))
     if (-not $Apply) {
         Write-Host "[dry-run] would run: $shown" -ForegroundColor DarkCyan
         return @{ Code = 0; Out = ''; Err = '' }
     }
     Write-Host "> $Title" -ForegroundColor Cyan
     $r = Invoke-GfsNative -File $File -Arguments $Arguments -WorkingDirectory $Root -TimeoutSeconds $TimeoutSeconds
-    if ($r.Out) { Write-Host $r.Out.TrimEnd() }
+    if ($r.Out) { Write-Host (Hide-GfsBypassSecret $r.Out.TrimEnd()) }
     if ($r.Code -ne 0) {
-        if ($r.Err) { Write-Host $r.Err.TrimEnd() -ForegroundColor DarkYellow }
+        if ($r.Err) { Write-Host (Hide-GfsBypassSecret $r.Err.TrimEnd()) -ForegroundColor DarkYellow }
         Stop-GfsDeploy "$Title failed (exit $($r.Code))."
     }
     return $r
@@ -237,6 +271,7 @@ function Invoke-GfsAssets {
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { Stop-GfsDeploy 'npm is not installed on this host; use -SkipAssets only if public/build is already current.' }
     $npm = Get-Command npm.cmd -ErrorAction SilentlyContinue
     $npmFile = $(if ($npm) { $npm.Source } else { 'npm' })
+    if ($Apply) { $script:GfsFilesChanged = $true }
     Invoke-GfsStep 'npm ci' $npmFile @('ci', '--no-audit', '--no-fund') 1800 | Out-Null
     Invoke-GfsStep 'npm run build' $npmFile @('run', 'build') 1800 | Out-Null
 }
@@ -246,28 +281,233 @@ function Invoke-GfsImageBuild {
     Invoke-GfsStep 'Test the PHP-FPM configuration of the new image' 'docker' @('compose', 'run', '--rm', '--no-deps', '-T', 'gfs_app', 'php-fpm', '-t') 300 | Out-Null
 }
 
-# Let a running scheduled task finish: stopping it mid-run would leave its overlap lock behind
-# (up to 24 h for some tasks). Scheduler mutexes are never cleared by these scripts.
-function Wait-GfsSchedulerIdle([int]$Seconds) {
-    if (-not $Apply) { Write-Host '[dry-run] would wait until gfs_scheduler runs no task' -ForegroundColor DarkCyan; return }
-    $probe = 'n=0; for p in /proc/[0-9]*; do [ "$p" = "/proc/$$" ] && continue; c=$(tr "\000" " " < $p/cmdline 2>/dev/null); case "$c" in *artisan*schedule:run*|*artisan*reports:*|*artisan*cost:*) n=$((n+1));; esac; done; echo $n'
+# ---------------------------------------------------------------- scheduler
+# Waits until gfs_scheduler runs no task, then STOPS the container, so no new task can start while
+# files change: a task that loaded half-old, half-new code, or was killed by a recreate, could fail
+# or leave its overlap lock behind (up to 24 h). scheduler.sh starts schedule:run at the start of
+# a minute, so the stop is only issued between second 3 and 45 (container clock). The scheduler is
+# started again (new image, new code) by Start-GfsScheduler at the end. Locks are never cleared.
+function Stop-GfsScheduler([int]$Seconds) {
+    if (-not $Apply) { Write-Host '[dry-run] would wait until gfs_scheduler runs no task (second 3-45 of a minute), then: docker compose stop -t 60 gfs_scheduler' -ForegroundColor DarkCyan; return }
+    $ps = Invoke-GfsRead @('docker', 'compose', 'ps', '--status', 'running', '--services') 60
+    if ($ps.Code -ne 0) { Stop-GfsDeploy 'docker compose ps failed.' }
+    if (-not (@($ps.Out -split "`n" | ForEach-Object { $_.Trim() }) -contains 'gfs_scheduler')) {
+        Add-GfsCheck 'Scheduler' 'INFO' 'gfs_scheduler was not running; it is started at the end of the update.'
+        $script:GfsSchedulerStopped = $true
+        return
+    }
+    $probe = 'n=0; for p in /proc/[0-9]*; do [ "$p" = "/proc/$$" ] && continue; c=$(tr "\000" " " < $p/cmdline 2>/dev/null); case "$c" in *artisan*schedule:run*|*artisan*schedule:work*|*artisan*reports:*|*artisan*cost:*|*artisan*menu-cost:*) n=$((n+1));; esac; done; echo "$n $(date +%S)"'
     $deadline = (Get-Date).AddSeconds($Seconds)
     do {
-        $busy = Invoke-GfsRead @('docker', 'compose', 'exec', '-T', 'gfs_scheduler', 'sh', '-c', $probe) 30
-        $n = 0; [void][int]::TryParse(($busy.Out.Trim() -split "`n" | Select-Object -Last 1), [ref]$n)
-        if ($busy.Code -ne 0 -or $n -eq 0) { return }
-        Write-Host "Scheduler busy ($n task process(es)); waiting..." -ForegroundColor DarkGray
-        Start-Sleep -Seconds 10
+        $r = Invoke-GfsRead @('docker', 'compose', 'exec', '-T', 'gfs_scheduler', 'sh', '-c', $probe) 30
+        $parts = @((([string]$r.Out).Trim() -split "`n" | Select-Object -Last 1) -split '\s+')
+        $n = -1; $sec = -1
+        if ($r.Code -ne 0 -or $parts.Count -lt 2 -or -not [int]::TryParse($parts[0], [ref]$n) -or -not [int]::TryParse($parts[1], [ref]$sec)) {
+            Stop-GfsDeploy "Could not inspect gfs_scheduler (exit $($r.Code))."
+        }
+        if ($n -eq 0 -and $sec -ge 3 -and $sec -le 45) {
+            Invoke-GfsStep 'Stop gfs_scheduler: idle, and no new task may start during the update' 'docker' @('compose', 'stop', '-t', '60', 'gfs_scheduler') 180 | Out-Null
+            $script:GfsSchedulerStopped = $true
+            $script:GfsSchedulerWasRunning = $true
+            Add-GfsCheck 'Scheduler' 'PASS' 'no task was running; stopped until the end of the update'
+            return
+        }
+        if ($n -gt 0) { Write-Host "Scheduler busy ($n task process(es)); waiting..." -ForegroundColor DarkGray; Start-Sleep -Seconds 10 }
+        else { Start-Sleep -Seconds 4 }
     } while ((Get-Date) -lt $deadline)
     Stop-GfsDeploy "Scheduler still running a task after $Seconds s. Try again later."
 }
 
-function Invoke-GfsRecreate([string[]]$Services) {
-    Invoke-GfsStep ('Recreate ' + ($Services -join ', ') + ' (volumes kept)') 'docker' (@('compose', 'up', '-d', '--no-deps', '--force-recreate') + $Services) 600 | Out-Null
-    foreach ($svc in @('gfs_app', 'gfs_scheduler')) {
-        Invoke-GfsStep "config:clear in $svc" 'docker' @('compose', 'exec', '-T', $svc, 'php', 'artisan', 'config:clear') 120 | Out-Null
+function Start-GfsScheduler {
+    Invoke-GfsStep 'Start gfs_scheduler (new image and code)' 'docker' @('compose', 'up', '-d', '--no-deps', '--force-recreate', 'gfs_scheduler') 600 | Out-Null
+    $script:GfsSchedulerStopped = $false
+}
+
+# ---------------------------------------------------------------- maintenance mode
+# While files change, visitors get a 503 page that was rendered BEFORE the change (--render): the
+# old PHP-FPM keeps compiled copies of old files (validate_timestamps=0) and would otherwise load
+# a mix of old and new files. Laravel does not boot for them. The random bypass secret lets the
+# deployment check the new code through nginx before the site opens (Test-GfsLogin).
+# Run as www-data, the PHP-FPM user. Data, sessions, caches and locks are untouched.
+function Enter-GfsMaintenance {
+    $bytes = New-Object byte[] 24
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    $script:GfsBypassSecret = 'gfs-deploy-' + (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+    Invoke-GfsStep 'Maintenance mode on (prerendered 503 page; visitors run no application code)' 'docker' @('compose', 'run', '--rm', '--no-deps', '-T', '--user', 'www-data', 'gfs_app', 'php', 'artisan', 'down', '--render=errors::503', '--retry=60', "--secret=$($script:GfsBypassSecret)") 300 | Out-Null
+    if ($Apply) { $script:GfsMaintenanceOn = $true }
+}
+
+function Exit-GfsMaintenance {
+    Invoke-GfsStep 'Maintenance mode off' 'docker' @('compose', 'exec', '-T', '--user', 'www-data', 'gfs_app', 'php', 'artisan', 'up') 120 | Out-Null
+    $script:GfsMaintenanceOn = $false
+}
+
+# ---------------------------------------------------------------- image and OPcache checks
+# Image name compose uses for gfs_app (the one a recreate starts), or ''.
+function Get-GfsComposeAppImage {
+    $r = Invoke-GfsRead @('docker', 'compose', 'config', '--images') 60
+    if ($r.Code -ne 0) { return '' }
+    $img = @($r.Out -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '(^|[-_/])gfs_app(:[\w.-]+)?$' }) | Select-Object -First 1
+    return $(if ($img) { [string]$img } else { '' })
+}
+
+# The image must contain docker/php/opcache.ini byte for byte, no other ini file may set
+# opcache.validate_timestamps, and with PHP_OPCACHE_VALIDATE_TIMESTAMPS unset PHP must report
+# validate_timestamps=0, memory 256 MB, OPcache on. Runs a throw-away container (--rm, no
+# network, no volumes): independent of any runtime override. Returns $true on PASS.
+function Test-GfsImageOpcache([string]$Image) {
+    $name = 'OPcache ini in the image'
+    if (-not $Image) { Add-GfsCheck $name 'NOT VERIFIED' 'No image to inspect.'; return $false }
+    $probe = 'f=/usr/local/etc/php/conf.d/opcache.ini; [ -f "$f" ] && echo "SHA $(sha256sum "$f" | cut -d" " -f1)"; ' +
+        'for x in /usr/local/etc/php/php.ini /usr/local/etc/php/conf.d/*.ini; do [ -f "$x" ] && grep -qiE "^[[:space:]]*opcache\.validate_timestamps[[:space:]]*=" "$x" && echo "SETS $x"; done; ' +
+        'env -u PHP_OPCACHE_VALIDATE_TIMESTAMPS php -r ''echo "VALUES ", ini_get("opcache.validate_timestamps") ? 1 : 0, " ", (int) ini_get("opcache.memory_consumption"), " ", ini_get("opcache.enable") ? 1 : 0, PHP_EOL;''; echo DONE'
+    $r = Invoke-GfsNative -File 'docker' -Arguments @('run', '--rm', '--network', 'none', '--entrypoint', 'sh', $Image, '-c', $probe) -WorkingDirectory $Root -TimeoutSeconds 120
+    if ($r.Out -notmatch 'DONE') { Add-GfsCheck $name 'NOT VERIFIED' "Could not run a throw-away container of the image (exit $($r.Code))."; return $false }
+    $lines = @($r.Out -split "`n" | ForEach-Object { $_.Trim() })
+    $sha = @($lines | Where-Object { $_ -like 'SHA *' } | ForEach-Object { $_.Substring(4) }) | Select-Object -First 1
+    $sets = @($lines | Where-Object { $_ -like 'SETS *' } | ForEach-Object { $_.Substring(5) })
+    $values = @($lines | Where-Object { $_ -like 'VALUES *' } | ForEach-Object { $_.Substring(7) }) | Select-Object -First 1
+    $want = (Get-FileHash -Algorithm SHA256 -Path (Join-Path $Root 'docker\php\opcache.ini')).Hash.ToLowerInvariant()
+    $problems = @()
+    if (-not $sha) { $problems += 'opcache.ini is missing' } elseif ($sha -ne $want) { $problems += 'opcache.ini differs from docker/php/opcache.ini (image built from older files)' }
+    $extra = @($sets | Where-Object { $_ -ne '/usr/local/etc/php/conf.d/opcache.ini' })
+    if ($extra.Count -gt 0) { $problems += ('also set by ' + ($extra -join ', ')) }
+    if ($values -ne '0 256 1') { $problems += "PHP reports validate_timestamps/memory/enable = '$values', expected '0 256 1'" }
+    if ($problems.Count -gt 0) { Add-GfsCheck $name 'FAIL' (($problems -join '; ') + '.'); return $false }
+    Add-GfsCheck $name 'PASS' 'Matches docker/php/opcache.ini; only it sets validate_timestamps; default 0, 256 MB, enabled.'
+    return $true
+}
+
+# Runtime overrides outside the image: an ini file mounted into the PHP containers, or
+# PHP_OPCACHE_VALIDATE_TIMESTAMPS set in .env. The resolved compose file contains credentials:
+# it is searched in memory and never printed.
+function Test-GfsComposeOpcache {
+    $name = 'OPcache overrides (compose/.env)'
+    $r = Invoke-GfsRead @('docker', 'compose', 'config') 60
+    if ($r.Code -ne 0) { Add-GfsCheck $name 'NOT VERIFIED' 'docker compose config failed (details hidden).'; return }
+    $mounts = @([regex]::Matches($r.Out, '(?m)^\s*target:\s*(/usr/local/etc/php\S*)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    $vals = @([regex]::Matches($r.Out, '(?m)^\s*PHP_OPCACHE_VALIDATE_TIMESTAMPS:\s*"?([^"\s]*)"?') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    if ($mounts.Count -gt 0) { Add-GfsCheck $name 'FAIL' ('PHP configuration mounted over the image: ' + ($mounts -join ', ') + '. Remove the mount (for example a benchmark override).'); return }
+    if (@($vals | Where-Object { $_ -match '^(1|true|on|yes)$' }).Count -gt 0) { Add-GfsCheck $name 'WARN' 'PHP_OPCACHE_VALIDATE_TIMESTAMPS is on in .env (development setting): production should leave it unset or 0.'; return }
+    if ($vals.Count -eq 0) { Add-GfsCheck $name 'WARN' 'docker-compose.yml does not pass PHP_OPCACHE_VALIDATE_TIMESTAMPS (older compose file?).'; return }
+    Add-GfsCheck $name 'PASS' 'No PHP ini mounted into the containers; PHP_OPCACHE_VALIDATE_TIMESTAMPS is 0 or unset.'
+}
+
+# Asks the RUNNING PHP-FPM of gfs_app (docker/php/fpm-probe.php through FastCGI, not the CLI):
+# OPcache as the workers see it, the ini files they loaded, file access as their user and,
+# with -WarmUp, compiles the first-needed code into their OPcache. Returns $false when a
+# blocking check failed (PHP-FPM unreachable or not restarted, files it cannot use).
+function Test-GfsFpm([switch]$WarmUp, [long]$StartedAfter = 0, [switch]$Deploying) {
+    $cmd = @('compose', 'exec', '-T', 'gfs_app', 'php', 'docker/php/fpm-probe.php')
+    if ($WarmUp) { $cmd += @('--warm', '--seconds=120') }
+    if ($StartedAfter -gt 0) { $cmd += "--started-after=$StartedAfter" }
+    if ($Deploying -and -not $Apply) { Write-Host ("[dry-run] would run: docker " + ($cmd -join ' ')) -ForegroundColor DarkCyan; return $true }
+    $r = Invoke-GfsNative -File 'docker' -Arguments $cmd -WorkingDirectory $Root -TimeoutSeconds 400
+    $line = ($r.Out -split "`n" | Where-Object { $_.Trim().StartsWith('{') } | Select-Object -Last 1)
+    if (-not $line) { Add-GfsCheck 'PHP-FPM probe' 'FAIL' "No result (exit $($r.Code)). Is gfs_app running with docker/php/fpm-probe.php?"; return $false }
+    try { $j = $line | ConvertFrom-Json } catch { Add-GfsCheck 'PHP-FPM probe' 'FAIL' 'Output was not valid JSON.'; return $false }
+    $ok = $true
+    foreach ($c in $j.checks) {
+        Add-GfsCheck $c.check $c.status $c.detail
+        if ($c.blocking) { $ok = $false }
     }
-    Invoke-GfsStep 'view:clear' 'docker' @('compose', 'exec', '-T', 'gfs_app', 'php', 'artisan', 'view:clear') 120 | Out-Null
+    if ($Deploying -and $StartedAfter -le 0 -and $Apply) { Add-GfsCheck 'PHP-FPM restarted after the switch' 'NOT VERIFIED' 'The cache step reported no container time.' }
+    return $ok
+}
+
+# ---------------------------------------------------------------- caches, restart, nginx
+# Laravel's config, route and compiled-view caches are files in the bind-mounted project
+# (bootstrap/cache, storage/framework/views): ONE set, shared by gfs_app and gfs_scheduler.
+# Written ONCE, as www-data (the PHP-FPM user, so the files belong to the runtime user), by a
+# throw-away container of the gfs_app image, while the scheduler is stopped and the site is in
+# maintenance mode, and BEFORE PHP-FPM is recreated: with validate_timestamps=0 a running
+# PHP-FPM keeps the copies it compiled, so it must start after the files are written.
+# -Remove deletes them instead. Never cache:clear / optimize:clear (refused anyway).
+# Returns the container clock (epoch) after writing, for the restart check; 0 in a dry run.
+function Invoke-GfsLaravelCaches([switch]$Remove) {
+    if ($Remove) {
+        $title = 'Remove the Laravel config, route and view caches (shared by gfs_app and gfs_scheduler)'
+        $artisanCmd = 'php artisan config:clear && php artisan route:clear && php artisan view:clear'
+    } else {
+        $title = 'Build the Laravel config, route and view caches as www-data (shared by gfs_app and gfs_scheduler)'
+        $artisanCmd = 'php artisan config:cache && php artisan route:cache && php artisan view:cache'
+    }
+    if ($Apply) { $script:GfsFilesChanged = $true }
+    $r = Invoke-GfsStep $title 'docker' @('compose', 'run', '--rm', '--no-deps', '-T', '--user', 'www-data', 'gfs_app', 'sh', '-c', "$artisanCmd && date +%s") 900
+    $epoch = [long]0
+    [void][long]::TryParse(([string](([string]$r.Out).Trim() -split "`n" | Select-Object -Last 1)).Trim(), [ref]$epoch)
+    return $epoch
+}
+
+# Recreating gfs_app restarts PHP-FPM (graceful stop), which empties OPcache: the only way
+# changed PHP files take effect with validate_timestamps=0.
+function Invoke-GfsRecreate([string[]]$Services) {
+    if ($Apply) { $script:GfsFilesChanged = $true }
+    Invoke-GfsStep ('Recreate ' + ($Services -join ', ') + ' (volumes kept)') 'docker' (@('compose', 'up', '-d', '--no-deps', '--force-recreate') + $Services) 600 | Out-Null
+}
+
+# nginx resolves "gfs_app" (fastcgi_pass gfs_app:9000) only when it starts or reloads; a
+# recreated gfs_app can get a new address on gfs_network. Test the configuration, then reload
+# (graceful: open connections finish).
+function Update-GfsNginx {
+    Invoke-GfsStep 'Test the nginx configuration' 'docker' @('compose', 'exec', '-T', 'gfs_nginx', 'nginx', '-t') 120 | Out-Null
+    Invoke-GfsStep 'Reload nginx so it resolves the recreated gfs_app' 'docker' @('compose', 'exec', '-T', 'gfs_nginx', 'nginx', '-s', 'reload') 120 | Out-Null
+    if ($Apply) { Start-Sleep -Seconds 2 }
+}
+
+# Login health check through nginx (the LAN listener): /up 200, /login 200 with the login form,
+# and a session cookie (the session store accepted a write). With a bypass secret it works while
+# maintenance mode is on. Never submits credentials. Retries for about 30 s.
+function Test-GfsLogin([string]$BaseUrl, [string]$Label, [string]$BypassSecret = '', [int]$Attempts = 6) {
+    $base = $BaseUrl.TrimEnd('/')
+    if (-not $Apply) { Write-Host "[dry-run] would check $base/up and $base/login ($Label)" -ForegroundColor DarkCyan; return $true }
+    $why = 'no attempt'
+    for ($i = 1; $i -le $Attempts; $i++) {
+        try {
+            $s = New-Object Microsoft.PowerShell.Commands.WebRequestSession
+            if ($BypassSecret) { $null = Invoke-WebRequest -Uri "$base/$BypassSecret" -WebSession $s -UseBasicParsing -TimeoutSec 30 }
+            $up = Invoke-WebRequest -Uri "$base/up" -WebSession $s -UseBasicParsing -TimeoutSec 30
+            $sw = [System.Diagnostics.Stopwatch]::StartNew()
+            $login = Invoke-WebRequest -Uri "$base/login" -WebSession $s -UseBasicParsing -TimeoutSec 30
+            $ms = $sw.ElapsedMilliseconds
+            $cookies = @($s.Cookies.GetCookies([Uri]"$base/login") | ForEach-Object { $_.Name })
+            if ($up.StatusCode -ne 200) { $why = "/up answered $($up.StatusCode)" }
+            elseif ($login.StatusCode -ne 200) { $why = "/login answered $($login.StatusCode)" }
+            elseif ($login.Content -notmatch 'name="_token"' -or $login.Content -notmatch 'type="password"') { $why = '/login shows no login form' }
+            elseif (@($cookies | Where-Object { $_ -ne 'XSRF-TOKEN' -and $_ -ne 'laravel_maintenance' }).Count -eq 0) { $why = '/login set no session cookie (session store not writable?)' }
+            else {
+                Add-GfsCheck "Login page ($Label)" 'PASS' "/up 200; /login 200 with form and session cookie in $ms ms"
+                return $true
+            }
+        } catch {
+            $code = 0
+            try { $code = [int]$_.Exception.Response.StatusCode } catch { }
+            $why = $(if ($code) { "HTTP $code" } else { $_.Exception.Message })
+        }
+        Start-Sleep -Seconds 5
+    }
+    Add-GfsCheck "Login page ($Label)" 'FAIL' "$base/login: $why"
+    return $false
+}
+
+# The switch to the code on disk, after the scheduler was stopped and maintenance mode is on:
+# caches -> recreate (PHP-FPM restart) -> nginx reload -> PHP-FPM probe + OPcache warm-up ->
+# login check through the bypass -> open -> login check -> scheduler back. Any blocking
+# failure stops with the site still in maintenance mode.
+function Invoke-GfsActivate([string[]]$Services, [string]$AppUrl, [switch]$RemoveCaches) {
+    $base = [regex]::Replace($AppUrl, '^(https?://[^/]+).*$', '$1')
+    $written = Invoke-GfsLaravelCaches -Remove:$RemoveCaches
+    Invoke-GfsRecreate $Services
+    Update-GfsNginx
+    if (-not (Test-GfsFpm -WarmUp -StartedAfter $written -Deploying)) {
+        Stop-GfsDeploy 'The new PHP-FPM failed a blocking check (see above). The site was not opened.'
+    }
+    if (-not (Test-GfsLogin $base 'new code, before opening' $script:GfsBypassSecret)) {
+        Stop-GfsDeploy 'The login page did not work with the new code (checked through the maintenance bypass). The site was not opened.'
+    }
+    Exit-GfsMaintenance
+    $null = Test-GfsLogin $base 'open to visitors'
+    Start-GfsScheduler
 }
 
 # Post-deployment verification; returns the number of FAILed checks.
@@ -363,7 +603,7 @@ function Test-GfsPilotSettings($AppJson, $SchedulerJson) {
     }
     $fmt = { param($s) "enabled=$($s.enabled) warming=$($s.warming) adaptive=$($s.adaptive)" }
     $a = & $fmt $AppJson.settings; $s = & $fmt $SchedulerJson.settings
-    if ($a -ne $s) { Add-GfsCheck 'Cache settings (both containers)' 'FAIL' "gfs_app: $a / gfs_scheduler: $s. Recreate both after editing .env (config:clear runs in both)."; return }
+    if ($a -ne $s) { Add-GfsCheck 'Cache settings (both containers)' 'FAIL' "gfs_app: $a / gfs_scheduler: $s. Apply .env edits with deploy-update.ps1 -Apply -ConfigOnly."; return }
     $pilot = ($AppJson.settings.enabled -eq $true) -and ($AppJson.settings.warming -eq $false) -and ($AppJson.settings.adaptive -eq $true)
     Add-GfsCheck 'Cache settings (both containers)' $(if ($pilot) { 'PASS' } else { 'WARN' }) ("$a in both" + $(if ($pilot) { ' (pilot settings).' } else { '; pilot plan is enabled=True warming=False adaptive=True.' }))
 }

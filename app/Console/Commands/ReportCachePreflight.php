@@ -73,6 +73,7 @@ class ReportCachePreflight extends Command
         $this->safely('Limits and thresholds', fn () => $this->checkLimits());
         $this->safely('Environment file', fn () => $this->checkEnvFile());
         $this->safely('PHP runtime', fn () => $this->checkRuntime());
+        $this->safely('Laravel caches', fn () => $this->checkLaravelCaches());
         $this->add('Other containers', self::NOT_VERIFIED,
             'This command sees only the container it runs in. Run it in gfs_app and in gfs_scheduler and compare.');
 
@@ -406,6 +407,8 @@ class ReportCachePreflight extends Command
             ? 'Not enabled for the command line here; the web workers\' OPcache is shown on the System Health tab.'
             : sprintf('%d scripts, %s MB used of %s MB.', $opc['scripts'], number_format($opc['used'] / 1048576, 1), number_format($opc['configured'] / 1048576)));
 
+        $this->checkOpcacheSettings($rt->opcacheSettings());
+
         if ($pool === null) {
             $this->add('PHP-FPM pool', self::NOT_VERIFIED, 'Pool configuration not readable from this process (normal outside the gfs_app container).');
         } else {
@@ -414,6 +417,82 @@ class ReportCachePreflight extends Command
                 $pool['pm'] ?? '?', $pool['max_children'] ?? '?', $pool['max_requests'] ?? '0',
                 $worst ? number_format($worst['normal_worst_case'] / 1048576) : '?', $worst ? number_format($worst['exports_worst_case'] / 1048576) : '?'));
         }
+    }
+
+    private function checkOpcacheSettings(?array $s): void
+    {
+        [$status, $detail] = self::opcacheVerdict($s, app()->environment('production'));
+        // Command-line PHP only (same ini files as the image); the running PHP-FPM workers are
+        // checked by docker/php/fpm-probe.php (deploy-preflight.ps1, deploy-update.ps1).
+        $this->add('OPcache file checks (CLI)', $status, $detail);
+    }
+
+    private function checkLaravelCaches(): void
+    {
+        [$status, $detail] = self::laravelCacheVerdict((new ReportCacheRuntime())->laravelCaches(), app()->environment('production'));
+        $this->add('Laravel caches', $status, $detail);
+    }
+
+    /**
+     * OPcache file checks (docker/php/opcache.ini, ReportCacheRuntime::opcacheSettings()).
+     * Production: timestamp validation OFF, because re-checking every PHP file on the Windows bind
+     * mount caused periodic ~4 s responses; changed PHP files then need a PHP-FPM restart, which
+     * the deploy scripts do. Elsewhere: ON, so code edits apply at once.
+     *
+     * @return array{0: string, 1: string} status and detail
+     */
+    public static function opcacheVerdict(?array $s, bool $production): array
+    {
+        if ($s === null) {
+            return [self::NOT_VERIFIED, 'OPcache is not loaded in this PHP installation.'];
+        }
+        $mem = $s['memory_mb'] . ' MB';
+        if (!$production) {
+            return $s['validate_timestamps']
+                ? [self::PASS, "Timestamp validation on (every {$s['revalidate_freq']} s): code changes apply automatically. OPcache {$mem}."]
+                : [self::WARN, 'Timestamp validation OFF outside production: changed PHP files are ignored until PHP-FPM restarts. For a development stack set PHP_OPCACHE_VALIDATE_TIMESTAMPS=1.'];
+        }
+        if (!$s['enable']) {
+            return [self::WARN, 'OPcache is switched off for PHP-FPM (opcache.enable=0): every request compiles every PHP file.'];
+        }
+        if ($s['validate_timestamps']) {
+            return [self::WARN, 'Timestamp validation is ON in production: PHP re-checks every file on the bind mount (measured: periodic ~4 s responses). '
+                . 'Leave PHP_OPCACHE_VALIDATE_TIMESTAMPS unset (or 0) in .env, then run scripts\deploy-update.ps1 -Apply -ConfigOnly (it also rebuilds an image without the current opcache.ini).'];
+        }
+        if ($s['memory_mb'] < 256) {
+            return [self::WARN, "Timestamp validation off, but OPcache has only {$mem} (expected 256 MB, docker/php/opcache.ini)."];
+        }
+
+        return [self::PASS, "Timestamp validation off (opcache.validate_timestamps=0), OPcache {$mem}. Changed PHP files take effect only after gfs_app is recreated or restarted (the deploy scripts do this)."];
+    }
+
+    /**
+     * Config and route caches in bootstrap/cache (ReportCacheRuntime::laravelCaches()). In Docker
+     * one set is shared by gfs_app and gfs_scheduler through the bind mount.
+     *
+     * @return array{0: string, 1: string} status and detail
+     */
+    public static function laravelCacheVerdict(array $c, bool $production): array
+    {
+        $state = sprintf('config %s, routes %s', $c['config'] ? 'cached' : 'not cached', $c['routes'] ? 'cached' : 'not cached');
+        $rebuild = 'Rebuild with the safety steps: scripts\deploy-update.ps1 -Apply -ConfigOnly (caches built as www-data, PHP-FPM restarted in maintenance mode). Do not run config:cache or config:clear by hand: OPcache keeps the old files until PHP-FPM restarts.';
+
+        if ($c['config_matches_install'] === false) {
+            return [self::FAIL, 'The configuration cache was built for another folder (for example by php artisan on the Windows host), so its paths are wrong here. ' . $rebuild];
+        }
+        if (!$production) {
+            return $c['config'] || $c['routes']
+                ? [self::WARN, "{$state} outside production: edits to .env, config/ or routes/ are ignored until config:clear / route:clear."]
+                : [self::PASS, "{$state} (development: changes apply at once)."];
+        }
+        if ($c['config'] && $c['env_newer']) {
+            return [self::WARN, '.env was saved after the configuration was cached, so that change is NOT active. ' . $rebuild];
+        }
+        if ($c['config'] && $c['routes']) {
+            return [self::PASS, "{$state} (bootstrap/cache, one set shared by gfs_app and gfs_scheduler)."];
+        }
+
+        return [self::WARN, "{$state}: slower, every request reads .env and the configuration from the bind mount. The next deploy rebuilds them. " . $rebuild];
     }
 
     // ----------------------------------------------------------------- helpers

@@ -140,7 +140,13 @@ if (Test-GfsDocker) {
         $schedJson = Test-GfsContainerPreflight $Root 'gfs_scheduler'
     }
     Test-GfsPilotSettings $appJson $schedJson
-    Test-GfsImageContents $Root (Get-GfsAppImage $Root)
+    $runningImage = Get-GfsAppImage $Root
+    Test-GfsImageContents $Root $runningImage
+    # OPcache as built into the image gfs_app runs, runtime overrides, and as the RUNNING
+    # PHP-FPM workers see it (FastCGI probe; it writes and deletes one empty file per folder).
+    $null = Test-GfsImageOpcache $runningImage
+    Test-GfsComposeOpcache
+    if ($running -contains 'gfs_app') { $null = Test-GfsFpm }
 }
 
 if (Test-GfsHttp $AppUrl 2) {

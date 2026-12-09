@@ -93,10 +93,13 @@ Credentials come only from the protected `.env`; none are written in tracked fil
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\deploy-preflight.ps1 -Fetch   # read-only checks
 powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1             # dry run
-powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply      # backup, build, recreate app + scheduler, verify
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply      # backup, scheduler stopped, maintenance mode, update, caches, PHP-FPM restart, checks, reopen
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply -ConfigOnly   # after every .env edit (no code update)
 powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit>   # dry run of a secure rollback (keeps the current Docker/security files)
 powershell -ExecutionPolicy Bypass -File scripts\test-backup-restore.ps1        # restores the newest backup into a disposable container
 ```
+
+**OPcache in production:** `opcache.validate_timestamps=0` with 256 MB (`docker/php/opcache.ini`), because file checks on the Windows bind mount caused periodic ~4 s responses. Changed PHP files and Laravel caches therefore take effect only after PHP-FPM restarts. The deploy scripts stop the scheduler, put the site in maintenance mode, build the config/route/view caches once as `www-data` (shared by `gfs_app` and `gfs_scheduler`), recreate `gfs_app`, reload nginx, check the running PHP-FPM, warm OPcache up and test `/login` before reopening. Never `git pull`, `config:cache` or `config:clear` on the server without them. After an `.env` edit run `deploy-update.ps1 -Apply -ConfigOnly`. Development keeps automatic file checks. Verification and rollback: [docs/opcache-deployment.md](docs/opcache-deployment.md).
 
 **HTTPS through the Cloudflare Tunnel** and plain HTTP on the LAN work side by side, on two Nginx listeners: LAN on `8090` (forwarding headers removed) and the tunnel origin on `127.0.0.1:8091` only (cloudflared must point there). Laravel trusts `X-Forwarded-Proto`/`X-Forwarded-For` only on tunnel requests from the Docker gateway (`TRUSTED_PROXIES`, default `172.19.0.1`). Cookies are Secure on HTTPS only, and e-mail links use `APP_URL`. LAN HTTP is unencrypted. Settings, deployment, checks and rollback: [docs/https-cloudflare.md](docs/https-cloudflare.md).
 
@@ -365,14 +368,15 @@ php artisan cost:check-daily [--date=YYYY-MM-DD] [--force]
 # Menu cost alerts: retries, snapshots, digests (scheduler, every 10 min; idle while switched off)
 php artisan menu-cost:run [--dry-run] [--force]
 
-# Refresh compiled files after a deploy or a .env change (no stored data is removed).
-# On Docker, run them in both gfs_app and gfs_scheduler.
+# Docker production: never run config/route/view cache or clear commands by hand. OPcache
+# keeps the old compiled files (validate_timestamps=0), so every cache change needs a PHP-FPM
+# restart in maintenance mode. The deploy scripts do this after every code update; after an
+# .env edit run:  scripts\deploy-update.ps1 -Apply -ConfigOnly   (docs/opcache-deployment.md)
+#
+# Development PC only (no caches; no stored data is removed):
 php artisan config:clear
 php artisan view:clear
-php artisan route:clear    # only needed if routes were cached with route:cache
-# If the server uses config:cache / route:cache, rebuild them instead of clearing:
-#   php artisan config:cache
-#   php artisan route:cache
+php artisan route:clear
 #
 # NEVER run cache:clear or optimize:clear (optimize:clear runs cache:clear). They empty the
 # shared database cache store: Smart Report Cache entries, login throttle counters, the

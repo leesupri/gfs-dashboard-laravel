@@ -26,6 +26,12 @@ x-it-env: &it-env
   MAIL_MAILER: array
   REPORT_CACHE_WARMING: "false"
   PHP_FPM_MAX_CHILDREN: "3"   # deliberately not 5: proves ${PHP_FPM_MAX_CHILDREN:-5} expansion
+  # The project folder is the SAME bind mount as production, so production's bootstrap/cache
+  # (config and routes cached by the deploy scripts) is visible here. Point Laravel at cache files
+  # that do not exist, so this stack uses its own settings above, never production's.
+  APP_CONFIG_CACHE: /tmp/gfs-it-config.php
+  APP_ROUTES_CACHE: /tmp/gfs-it-routes.php
+  APP_EVENTS_CACHE: /tmp/gfs-it-events.php
 
 services:
   gfs_app:

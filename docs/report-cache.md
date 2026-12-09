@@ -563,14 +563,16 @@ What `deploy-update.ps1 -Apply` does, in order:
 
 1. Checks: not detached, Docker, `.env` present, compose valid, no uncommitted tracked change, not diverged. **New migration files in the incoming commits stop it here** unless `-ApproveMigrations` is given; nothing is changed yet.
 2. Backup of the app DB, validated against the live table count, **before** the code changes.
-3. `git merge --ff-only`.
-4. `composer install`, only if `composer.lock` changed. Then `npm ci` and `npm run build`.
-5. Image build, then `php-fpm -t` in the new image.
-6. `migrate:status`. Pending migrations stop it unless `-ApproveMigrations`.
+3. Waits until the scheduler runs no task, then **stops** `gfs_scheduler`. Then maintenance mode goes on (a prerendered 503 page), so the running PHP-FPM, whose OPcache keeps old files (`validate_timestamps=0`), never serves a mix of old and new code.
+4. `git merge --ff-only`, then `composer install` (only if `composer.lock` changed), `npm ci` and `npm run build`.
+5. Image build, then `php-fpm -t` in the new image. The image must contain `docker/php/opcache.ini` byte for byte; a stale image is rebuilt once.
+6. Approved migrations (`migrate:status` already stopped the run in step 1 if migrations were pending without `-ApproveMigrations`).
 7. `nginx -t` with the new mounts (with `-RecreateNginx`).
-8. Waits until the scheduler is idle, then recreates the services. The volume is kept.
-9. `config:clear` and `view:clear` in both containers.
+8. Builds the Laravel config, route and view caches once, as `www-data` (shared by both containers; `-SkipLaravelCaches` removes them instead). Then recreates `gfs_app`, which restarts PHP-FPM, and reloads nginx. The volume is kept.
+9. Probes the running PHP-FPM over FastCGI (OPcache settings, restart after the caches were written, file access as `www-data`), warms OPcache up and checks `/login` through the maintenance bypass. Then maintenance mode goes off, `/login` is checked again and `gfs_scheduler` starts. A failure after the first file change leaves the site in maintenance mode and the scheduler stopped. See [opcache-deployment.md](opcache-deployment.md).
 10. Verification: `/up`, `docker compose ps`, the preflight in both containers, and the heartbeat.
+
+After an `.env` edit run `scripts\deploy-update.ps1 -Apply -ConfigOnly`: the same steps without the code update.
 
 `-RecreateMysql` and `-RecreateNginx` are needed **once**: for the 127.0.0.1 MySQL binding, and for the nginx mounts (`./public` and `./storage/app/public` only, read-only) with the new deny rules. Each makes its service unavailable for a few seconds.
 
@@ -614,9 +616,8 @@ curl.exe -s -o NUL -w "%{http_code} zabbix`n" http://localhost:8080      # Zabbi
 * Rotation order is unchanged:
   1. app DB user and MySQL root (inside `gfs_mysql`);
   2. `.env`;
-  3. recreate `gfs_mysql`, `gfs_app` and `gfs_scheduler`;
-  4. `config:clear` in both;
-  5. preflight.
+  3. `scripts\deploy-update.ps1 -Apply -ConfigOnly -RecreateMysql` (recreates `gfs_mysql`, rebuilds the cached configuration and restarts PHP-FPM; a recreate alone does not pick up `.env` while the configuration is cached);
+  4. preflight.
 * **Quinos read-only account (`DB_REPORTS_*`).** Only the dashboard's **own** read-only account may be rotated, and only by the Quinos administrator. **First confirm** that no other system uses it.
   * If production's `DB_REPORTS_USERNAME` is an account the **Quinos application itself** uses, do **not** change its password: that would break the POS.
   * Instead, ask for a new dedicated `SELECT`-only account for the dashboard, switch `DB_REPORTS_USERNAME` / `DB_REPORTS_PASSWORD` to it, and verify with `reports:cache-preflight --check-grants`.
@@ -689,11 +690,11 @@ The `<commit>` is the `previous_commit=` line in `backups\deploy-<time>.txt`, or
 The script:
 
 1. Refuses a target that is not an earlier commit of the current branch, a detached HEAD, or uncommitted changes.
-2. Takes a backup.
+2. Takes a backup, then stops `gfs_scheduler` once no task runs and puts the site in maintenance mode.
 3. Checks out the earlier **application** code, then restores the **current** deployment files on top: `docker-compose*.yml`, `.dockerignore`, `.gitignore`, `docker/` and `scripts/`. Deployment files that only the old commit had are removed from the working tree.
 4. Refuses to continue if `docker-compose.yml` then contains a literal password.
-5. Always **rebuilds** the image with the current `Dockerfile` and `.dockerignore`, and runs `php-fpm -t`.
-6. Waits for an idle scheduler, then recreates `gfs_app` and `gfs_scheduler` only.
+5. Always **rebuilds** the image with the current `Dockerfile` and `.dockerignore`, runs `php-fpm -t` and checks the image's `opcache.ini`.
+6. Builds the Laravel caches for the earlier code as `www-data`, recreates `gfs_app` (PHP-FPM restart), reloads nginx, probes and warms up PHP-FPM and checks `/login` through the bypass. Then it ends maintenance mode and starts `gfs_scheduler`. A failure in between leaves the site in maintenance mode, as in the update ([opcache-deployment.md](opcache-deployment.md), section 5).
 
 It never touches `.env`, `gfs_mysql`, the volume, migrations or git history. No force-push, no reset.
 
@@ -745,14 +746,14 @@ Set memory caps (`docker-compose.resources.yml`) only from the measured peaks pl
    REPORT_CACHE_WARMING=false
    REPORT_CACHE_ADAPTIVE=true
    ```
-   Then recreate `gfs_app` and `gfs_scheduler`, or run `config:clear` in both. `deploy-preflight.ps1` must show "Cache settings (both containers)" **PASS (pilot settings)**.
+   Then run `scripts\deploy-update.ps1 -Apply -ConfigOnly` (the cached configuration is shared, and a recreate alone does **not** pick up `.env` changes while it is cached; never `config:clear` or `config:cache` alone, because OPcache keeps the old configuration until PHP-FPM restarts: [opcache-deployment.md](opcache-deployment.md), section 6). `deploy-preflight.ps1` must show "Cache settings (both containers)" **PASS (pilot settings)**.
 2. No historical preload and no `--force` warming. Reports are cached when visited.
 3. Every day:
    * System Health (protection mode, failures, slow runs, heartbeat, storage);
    * `measure-baseline.ps1` at 10:00, 13:00 and 19:00;
    * `reports:cache-status --json` against the "when to act" table in 4c;
    * POS staff feedback.
-4. Stop at once (`php artisan reports:cache-pause`, or `REPORT_CACHE_ENABLED=false` + `config:clear`) on any of these:
+4. Stop at once (`php artisan reports:cache-pause`, or `REPORT_CACHE_ENABLED=false` + `scripts\deploy-update.ps1 -Apply -ConfigOnly`) on any of these:
    * POS slowness that coincides with report use;
    * growing 502, 503 or 504 counts;
    * a listen queue;
@@ -768,9 +769,9 @@ Set memory caps (`docker-compose.resources.yml`) only from the measured peaks pl
 #### Limitations of Phase 2.3
 
 * **Container results are missing.** Every Docker, nginx and image result above is NOT VERIFIED until the readiness checklist has run on the host.
-* **The deploy scripts were tested with a stub.** A stand-in `docker.exe` was used, so the order and stop behaviour is proven, not the real Docker commands.
+* **The deploy scripts were tested with a stub.** A stand-in for the Docker CLI was used, so the order and stop behaviour is proven, not the real Docker commands.
 * **Restore was proven on the development PC.** It used a MariaDB 10.5 app DB dumped with `mysqldump` 8.0 and restored into MySQL 8.0.40. The production backup must be proven with `test-backup-restore.ps1`.
-* **Mixed code between the merge and the recreate.** The project is bind-mounted and OPcache does not re-check files (`validate_timestamps=0`). For the minutes between the merge and the container recreate, PHP-FPM serves cached old files and loads uncached ones from the new code. If a step fails in that window, the script prints the exact rollback command.
+* **Maintenance window instead of mixed code.** The project is bind-mounted and OPcache does not re-check files (`validate_timestamps=0`), so between the merge and the PHP-FPM restart the old workers could serve a mix of old and new files. The deploy scripts therefore keep the site in maintenance mode (503) from before the merge until the new PHP-FPM has passed its checks. If a step fails in that window, the site stays in maintenance mode and the script prints the rerun or rollback command.
 * **Cross-process integration ran on SQLite.** The local run used SQLite WAL as the shared app DB. Only the Docker mode covers the shared entries and locks on MySQL across containers.
 
 ### 5.0 Phase 2.2: Docker security, resources and safe deployment
@@ -825,12 +826,11 @@ The `MYSQL_*` variables are read **only when the data volume is first created**.
    ALTER USER 'root'@'%' IDENTIFIED BY '<new root password>';       -- and 'root'@'localhost'
    ```
 2. Put the new app password in `.env` as `DB_PASSWORD`. Use single quotes if it contains `$`. Keep the root password in the password manager only; `GFS_MYSQL_ROOT_PASSWORD` may stay empty.
-3. Recreate the containers so that they read the new values (the volume is kept):
-   `docker compose up -d --no-deps --force-recreate gfs_mysql gfs_app gfs_scheduler`.
-   `gfs_mysql` must be recreated too: the backup step uses its `MYSQL_PASSWORD`.
-4. Run `docker compose exec -T gfs_app php artisan config:clear` and the same in `gfs_scheduler`. Then verify with `reports:cache-preflight` in both.
-5. **Quinos read-only account:** the Quinos administrator changes its password on the Quinos server. Then update `DB_REPORTS_PASSWORD` in `.env` and repeat step 4. Request no new privileges.
-6. **SMTP:** rotate in Microsoft 365 only if exposure is suspected (it was not found in git). Then update `MAIL_PASSWORD` and repeat step 4.
+3. Apply the new values (the volume is kept): `scripts\deploy-update.ps1 -Apply -ConfigOnly -RecreateMysql`.
+   `gfs_mysql` must be recreated too: the backup step uses its `MYSQL_PASSWORD`. The script rebuilds the cached configuration and restarts PHP-FPM, which a recreate alone would not do correctly while the configuration is cached.
+4. Verify with `reports:cache-preflight` in both containers (the script already runs it).
+5. **Quinos read-only account:** the Quinos administrator changes its password on the Quinos server. Then update `DB_REPORTS_PASSWORD` in `.env` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly`. Request no new privileges.
+6. **SMTP:** rotate in Microsoft 365 only if exposure is suspected (it was not found in git). Then update `MAIL_PASSWORD` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly`.
 7. Optionally rewrite git history (`git filter-repo`). This needs every clone to be re-cloned. Rotation already makes the old values useless, so it is the priority.
 
 #### Resources on the 16 GB host
@@ -919,15 +919,7 @@ docker image ls        # remove superseded gfs images (they contain the old .env
 
 Monitoring: nothing to set up. Open **System Health** and run `reports:cache-status --json` (section 4c). No scheduled task, agent or external service is needed.
 
-Without the scripts, the manual equivalent:
-1. `git merge --ff-only @{u}`
-2. the backup above
-3. `npm ci; npm run build`
-4. `docker compose build gfs_app gfs_scheduler`
-5. `docker compose run --rm --no-deps -T gfs_app php-fpm -t`
-6. `docker compose up -d --no-deps --force-recreate gfs_app gfs_scheduler gfs_mysql`
-7. `php artisan config:clear` and `view:clear` in both containers
-8. the checks above
+Without the scripts: the backup above, then the manual sequence in [opcache-deployment.md](opcache-deployment.md), section 5 (scheduler stopped, maintenance mode, update, caches as `www-data`, recreate, nginx reload, PHP-FPM probe, maintenance off, scheduler started), then the checks above.
 
 #### Pilot procedure
 
@@ -948,7 +940,7 @@ Without the scripts, the manual equivalent:
 **Phase 2.1 on an installation that already has Phase 2:**
 1. Deploy the code. **No migration.**
 2. `npm run build`, or deploy the built `public/build`.
-3. In both containers run `php artisan config:clear` and `php artisan view:clear`. **Not** `cache:clear`.
+3. Run `scripts\deploy-update.ps1 -Apply -ConfigOnly` (rebuilds the config, route and view caches and restarts PHP-FPM; with `validate_timestamps=0` a `config:clear` or `view:clear` alone is not enough). **Not** `cache:clear`.
 
 The new config keys have safe defaults (`background_global_slots` = 1, `heartbeat_max_age` = 1800, `adaptive.*`), so nothing needs to be added to `.env`. Keep `REPORT_CACHE_WARMING=false` for the initial trial.
 
@@ -961,7 +953,7 @@ Docker was **not available** in the environment where Phase 2.1 was built, so no
 | 1 | Phase 1 migration has run on the app DB | `docker exec gfs_app php artisan migrate:status` | `2026_12_08_000002_create_report_cache_tables … Ran` | yes, on the local app DB |
 | 2 | App DB connection | `docker exec gfs_app php artisan tinker --execute="echo DB::connection()->getDatabaseName();"` | `db_gfs_dashboard` | local app DB reachable (`SELECT 1` 12 ms) |
 | 3 | Shared cache store and locks | `docker exec gfs_app php artisan tinker --execute="echo config('cache.stores.reports.driver');"`, and the same in `gfs_scheduler` | `database` in **both**, on the same app DB | config read locally; both containers mount the same project (`.:/var/www/html`), so they share `.env` and config |
-| 4 | Shared config is current | `docker exec gfs_app php artisan config:clear` and `docker exec gfs_scheduler php artisan config:clear` | no error | — |
+| 4 | Shared config is current | `scripts\deploy-update.ps1 -Apply -ConfigOnly` (one cache shared by both containers, PHP-FPM restarted) | "Deployment finished and verified." | — |
 | 5 | Quinos version and privileges | `docker exec gfs_app php artisan tinker --execute="echo DB::connection('reports_mysql')->selectOne('SELECT VERSION() v')->v;"`, then `SHOW GRANTS` as the read account | version shown; `SELECT` only | development PC's local copy only: `10.5.6-MariaDB`; `GRANT SELECT ON db_gundaling.*`. Production not checked |
 | 6 | Scheduler runs and the heartbeat appears | wait at least 10 min, then `docker exec gfs_app php artisan reports:cache-status --json` | `scheduler_state` = `ok` | locally `not_seen`, as designed (no scheduler runs here) |
 | 7 | Warming stays off for the trial | same JSON | `warming` = 0 | yes: `warming` = 0 |
@@ -978,7 +970,7 @@ Never run `cache:clear`, `migrate:fresh`, `db:wipe`, `docker compose down -v` or
 
 1. Deploy the code. **No new migration.** Overrides use the existing `app_settings` table.
 2. Build the front-end assets (the tab bar CSS): `npm run build`, or deploy the built `public/build`.
-3. In both containers run `php artisan config:clear`, then `php artisan view:clear`. **Not** `cache:clear`.
+3. Run `scripts\deploy-update.ps1 -Apply -ConfigOnly` (rebuilds the config, route and view caches and restarts PHP-FPM). **Not** `cache:clear`.
 4. Check:
    ```bash
    docker exec gfs_app php artisan reports:cache-status
@@ -1002,7 +994,7 @@ Never run `cache:clear`, `migrate:fresh`, `db:wipe`, `docker compose down -v` or
    REPORT_CACHE_ENABLED=true
    REPORT_CACHE_WARMING=false     # turn on after reviewing a few days of reports:cache-status
    ```
-   Then `php artisan config:clear`.
+   Then `scripts\deploy-update.ps1 -Apply -ConfigOnly`.
 5. Continue with steps 2–4 of the Phase 2 list above.
 
 Until the migration has run, the cache store is unreachable and every report calculates live; a test covers this. Each visit then logs a short `Report cache … failed` warning without SQL. To deploy before migrating, set `REPORT_CACHE_ENABLED=false`.
@@ -1012,14 +1004,14 @@ Until the migration has run, the cache store is unreachable and every report cal
 * **Application code (Phase 2.3 and later): use `scripts\deploy-rollback.ps1 -To <commit>`** (section 5.2, "Secure rollback"). It keeps the current secure `docker-compose*.yml`, `.dockerignore`, `docker/` and `scripts/`, rebuilds the image, and never touches `.env`, the volume or migrations. The previous commit is recorded in `backups\deploy-<time>.txt`. **Do not** use a plain `git checkout --detach <commit>`: with commits before Phase 2.2 it restores `docker-compose.yml` with plain-text passwords and the LAN-wide MySQL port.
 * **Phase 2.2 parts only:**
   * MySQL LAN access: `GFS_MYSQL_BIND=0.0.0.0` in `.env`, then `docker compose up -d --no-deps --force-recreate gfs_mysql`.
-  * FPM pool: `PHP_FPM_MAX_CHILDREN` in `.env`, then recreate `gfs_app`.
-  * Foreground admission: raise `foreground_heavy_slots` (up to 4) and `foreground_wait_seconds` (up to 30) in `config/report_cache.php`, then `config:clear`.
+  * FPM pool: `PHP_FPM_MAX_CHILDREN` in `.env`, then `scripts\deploy-update.ps1 -Apply -ConfigOnly`.
+  * Foreground admission: raise `foreground_heavy_slots` (up to 4) and `foreground_wait_seconds` (up to 30) in `config/report_cache.php`. That is a code change: commit it and deploy it with `scripts\deploy-update.ps1 -Apply` (the scripts refuse uncommitted tracked changes).
   * Restore the database only if a later migration requires it (section 5.0, Backups). Phase 2.2 has none.
-* **Instant, no deploy:** set `REPORT_CACHE_ENABLED=false` and run `php artisan config:clear`. Every report calculates live and the status line disappears.
+* **No code change:** set `REPORT_CACHE_ENABLED=false` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly` (about a minute of maintenance mode). Every report calculates live and the status line disappears. For an instant stop of background work use `php artisan reports:cache-pause`.
 * **One report:** Report Policies → switch caching off, or **Reset to defaults**. It is audited and takes effect on the next request.
 * **Stop background work only:** Pause on the Overview tab, `php artisan reports:cache-pause`, or `REPORT_CACHE_WARMING=false`.
-* **Adaptive protection only:** set `REPORT_CACHE_ADAPTIVE=false` and run `config:clear`. Classification falls back to the configured weights, with no cooldowns and no slow-source pause. The global limit and the in-flight protection stay.
-* **Phase 2.1 code only:** revert to commit `b46dda2` (Phase 2), then run `config:clear` and `view:clear`. No database change is needed. Leftover `adaptive:*` health keys, `legacy` meta records and global-slot records are ordinary report-cache rows: they expire on their own and the prune removes them.
+* **Adaptive protection only:** set `REPORT_CACHE_ADAPTIVE=false` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly`. Classification falls back to the configured weights, with no cooldowns and no slow-source pause. The global limit and the in-flight protection stay.
+* **Phase 2.1 code only:** roll back to commit `b46dda2` (Phase 2) with `scripts\deploy-rollback.ps1 -To b46dda2 -Apply`, which rebuilds the caches and restarts PHP-FPM. No database change is needed. Leftover `adaptive:*` health keys, `legacy` meta records and global-slot records are ordinary report-cache rows: they expire on their own and the prune removes them.
 * **Phase 2 code only:** revert to commit `95f70e5` (Phase 1). No database change is needed.
   * The `report_cache.overrides` row in `app_settings` is then ignored. Delete it if you like.
   * Leftover `:meta`, `:running` and slot records expire on their own; the Phase 1 prune removes them once they have expired.
@@ -1150,9 +1142,9 @@ Phase 2.1 adds `ReportCacheAdaptiveTest` (31 tests):
 * **Visitors and slots.** Since Phase 2.2, cold visits to **heavy or critical** reports share `foreground_heavy_slots` (2). The next visitor waits up to `foreground_wait_seconds` (10 s), then gets the "busy, retry" page (3 automatic retries, then a manual "Check now"). Light and moderate reports are not limited. Stale data within `max_stale` is still shown at once.
 * **Stale refreshes use a worker.** A stale refresh occupies one PHP-FPM worker after the response, for as long as the calculation takes.
 * **Legacy entries until the next prune.** Entries without `:meta` are counted in the budget only after the next prune (nightly at 03:40, or Prune now). Until then they are shown as "not yet counted". Production has not been checked for them.
-* **Docker not verified.** The checklists in 5.0 to 5.2 and the PowerShell scripts have not been run against containers. The deploy scripts' logic was tested with a stub `docker.exe` only. Production readiness is **NOT READY** until the 5.2 checklist has run on the host.
+* **Docker not verified.** The checklists in 5.0 to 5.2 and the PowerShell scripts have not been run against containers. The deploy scripts' logic was tested with a stand-in for the Docker CLI only. Production readiness is **NOT READY** until the 5.2 checklist has run on the host.
 * **Credentials in git history.** Phase 2.2 removed the passwords from `docker-compose.yml` and bound MySQL to 127.0.0.1. The old value stays in git history (19 commits, 16 pushed) until it is rotated (sections 5.0 and 5.2).
-* **Mixed code during a deployment.** Between the merge and the container recreate, the bind mount and `validate_timestamps=0` can mix cached old files and newly loaded ones (section 5.2).
+* **Maintenance window during a deployment.** Because of the bind mount and `validate_timestamps=0`, the deploy scripts keep the site in maintenance mode (503) from before the merge until the new PHP-FPM has passed its checks (section 5.2, [opcache-deployment.md](opcache-deployment.md)).
 * **Rate limits elsewhere.** The other `throttle:N,1` routes in the app (login, change password, email report, run schedule) still share one counter per IP address. That is outside this change.
 * **No Zabbix integration (scope change, 9 Dec 2026).** Zabbix integration is no longer part of this project or its roadmap. Removed: the collector script `scripts/report-cache-monitor.ps1`, its scheduled task and metrics file, the item and trigger definitions, the template plan and the setup steps. The app is monitored from inside itself (System Health, `reports:cache-status --json`, `reports:cache-preflight`, section 4c). The standalone Zabbix installation already on the server (port 8080) is a separate system: it was not changed. `deploy-preflight.ps1` still fails if `docker-compose.yml` publishes port 8080, and the post-deploy check in 5.2 still confirms that `http://localhost:8080` answers.
 * **Not built yet:**

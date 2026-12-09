@@ -149,6 +149,7 @@ class ReportCacheHealth
             'app'            => $runtime->app(),
             'php'            => $runtime->memory(),
             'opcache'        => $runtime->opcache(),
+            'opcache_settings' => $runtime->opcacheSettings(),
             'fpm'            => ($pool = $runtime->fpmPool()) ? $pool + ['worst_case' => $runtime->poolWorstCase($pool)] : null,
             'source'         => $this->safe(fn () => $adaptive->sourceState(), ['state' => 'normal', 'reason' => null, 'last_slow' => null, 'pings' => []]),
             'allowed_weights'=> $this->safe(fn () => $warmer->allowedWeights($now), []),

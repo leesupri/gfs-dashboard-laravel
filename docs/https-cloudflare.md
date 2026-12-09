@@ -148,21 +148,18 @@ Test-Path public\build\manifest.json                                  # must be 
 
 # 2. .env: section 5 (APP_URL, APP_DEBUG=false, TRUSTED_HOSTS; SESSION_SECURE_COOKIE unset)
 
-# 3. Nginx: test the configuration, then recreate gfs_nginx only (this applies the new port too)
-docker compose config --quiet
-docker compose run --rm --no-deps -T gfs_nginx nginx -t
-docker compose up -d --no-deps --force-recreate gfs_nginx
-
-# 4. PHP (OPcache does not re-read changed files: validate_timestamps=0)
-docker compose up -d --no-deps --force-recreate gfs_app gfs_scheduler
-docker compose exec -T gfs_app php artisan config:clear
-docker compose exec -T gfs_app php artisan view:clear
-docker compose exec -T gfs_scheduler php artisan config:clear
+# 3. Nginx and PHP in one script run (dry run first). It tests the new nginx configuration,
+#    stops the scheduler, puts the site in maintenance mode, rebuilds the Laravel caches as
+#    www-data, recreates gfs_nginx (this applies the new port) and gfs_app (PHP-FPM restart:
+#    OPcache does not re-read changed files, validate_timestamps=0), checks PHP-FPM and /login,
+#    reopens the site and starts the scheduler.
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -ConfigOnly -RecreateNginx
+powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply -ConfigOnly -RecreateNginx
 ```
 
-5. Then change the tunnel service URL (section 7, step 1).
+4. Then change the tunnel service URL (section 7, step 1).
 
-If the server uses `php artisan config:cache`, run it again in both containers after every `.env` change. Never run `cache:clear`, `optimize:clear`, `migrate:fresh`, `docker compose down -v` or `key:generate`.
+The configuration is cached, so after every `.env` change run `scripts\deploy-update.ps1 -Apply -ConfigOnly` ([opcache-deployment.md](opcache-deployment.md), section 6). Do not run `config:cache` or `config:clear` by hand: OPcache would keep serving the old configuration until PHP-FPM restarts. Never run `cache:clear`, `optimize:clear`, `migrate:fresh`, `docker compose down -v` or `key:generate`.
 
 ## 9. Check after deploying
 
@@ -227,9 +224,11 @@ E-mail: preview an alert at `/reports/menu-cost-alerts/<id>/email` from the LAN.
 Nothing is stored differently, so rollback is configuration and code only.
 
 * **Tunnel only, immediate:** in Cloudflare, point the public hostname back to `http://localhost:8090`. The site works again over the LAN listener, with the limitation described in section 7.
-* **Proxy trust off, no code change:** set `TRUSTED_PROXIES=none`, then run `config:clear` in both containers. The tunnel listener still reports HTTPS through `HTTPS=on`, but visitor IPs are no longer trusted, so login throttling falls back to the shared-source limits.
-* **Host allow-list:** empty `TRUSTED_HOSTS` and run `config:clear` if staff get HTTP 400 on a name that is not listed.
-* **Code:** restore the previous versions of the changed files (`scripts\deploy-rollback.ps1 -To <commit>` once committed). Then run `docker compose up -d --no-deps --force-recreate gfs_nginx gfs_app gfs_scheduler` and `config:clear` / `view:clear`. Recreating `gfs_nginx` with the old compose file removes the 8091 port. Point the tunnel back to `http://localhost:8090` first.
+* **Proxy trust off, no code change:** set `TRUSTED_PROXIES=none`, then run `scripts\deploy-update.ps1 -Apply -ConfigOnly`. The tunnel listener still reports HTTPS through `HTTPS=on`, but visitor IPs are no longer trusted, so login throttling falls back to the shared-source limits.
+* **Host allow-list:** if staff get HTTP 400 on a name that is not listed, empty `TRUSTED_HOSTS` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly`.
+* **Code:** point the tunnel back to `http://localhost:8090` first.
+  * `scripts\deploy-rollback.ps1 -To <commit> -Apply` rolls back the application code. It rebuilds the caches and restarts PHP-FPM itself.
+  * It keeps the current compose and nginx files, so port 8091 stays. To remove the port as well, revert those files in a commit, then run `scripts\deploy-update.ps1 -Apply -RecreateNginx`.
 * Login counters live in the cache and expire within 60 s. Sent alerts and their frozen evidence are unaffected.
 
 ## 11. Verified so far, and what is not

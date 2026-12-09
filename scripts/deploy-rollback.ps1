@@ -17,10 +17,15 @@
     Dockerfile and .dockerignore) and tested with php-fpm -t before anything is recreated.
 
     Steps: checks (Docker, .env, clean tree, target is an ancestor of HEAD) -> app DB backup ->
-    git checkout --detach <target> -> current deployment files restored on top -> composer install
-    if composer.lock differs -> npm ci + build -> image rebuild + php-fpm -t -> wait for an idle
-    scheduler -> recreate gfs_app + gfs_scheduler (gfs_mysql and its volume untouched) ->
-    config:clear / view:clear -> verification. No migration is run or rolled back.
+    gfs_scheduler stopped once idle -> maintenance mode on -> git checkout --detach <target> ->
+    current deployment files restored on top -> composer install if composer.lock differs ->
+    npm ci + build -> image rebuild + php-fpm -t + OPcache ini check -> Laravel caches rebuilt for
+    the earlier code as www-data (or removed with -SkipLaravelCaches) -> gfs_app recreated
+    (PHP-FPM restart, empty OPcache), nginx reloaded, PHP-FPM probed and warmed up, /login checked
+    through the maintenance bypass -> maintenance off -> gfs_scheduler started -> verification.
+    gfs_mysql and its volume are untouched. No migration is run or rolled back. On a failure after
+    the checkout the site stays in maintenance mode and the scheduler stays stopped (see
+    deploy-update.ps1, "On failure").
 
     -Return goes back to the branch afterwards (git switch <branch>); then run deploy-update.ps1.
 
@@ -39,6 +44,7 @@ param(
     [switch]$Apply,
     [switch]$SkipBackup,
     [switch]$SkipAssets,
+    [switch]$SkipLaravelCaches,
     [string]$AppUrl = 'http://localhost:8090/up',
     [int]$SchedulerIdleWaitSeconds = 300
 )
@@ -108,6 +114,10 @@ if ($migrationsRemoved.Count -gt 0) {
 if (-not $SkipBackup) { $null = Invoke-GfsBackup $Stamp "rollback_from=$current`r`nrollback_to=$target`r`nbranch=$branchNow" }
 else { Add-GfsCheck 'App DB backup' 'WARN' 'skipped (-SkipBackup)' }
 
+Stop-GfsScheduler $SchedulerIdleWaitSeconds
+Enter-GfsMaintenance
+if ($Apply) { $script:GfsFilesChanged = $true }
+
 Invoke-GfsStep "Check out the earlier application code ($($target.Substring(0, 10)))" 'git' @('checkout', '--detach', $target) | Out-Null
 $script:GfsRecoveryHint = "The earlier code is checked out but the containers were NOT recreated. Fix the cause and rerun, or go back: scripts\deploy-rollback.ps1 -Return -Apply"
 Invoke-GfsStep 'Keep the current secure deployment files' 'git' (@('checkout', $current, '--') + $overlayNow) | Out-Null
@@ -128,8 +138,9 @@ if ($composerDiffers) {
 }
 if (-not $SkipAssets) { Invoke-GfsAssets }
 Invoke-GfsImageBuild
-Wait-GfsSchedulerIdle $SchedulerIdleWaitSeconds
-Invoke-GfsRecreate @('gfs_app', 'gfs_scheduler')
+if ($Apply -and -not (Test-GfsImageOpcache (Get-GfsComposeAppImage))) { Stop-GfsDeploy 'The rebuilt image does not hold the intended OPcache configuration (see above).' }
+Test-GfsComposeOpcache
+Invoke-GfsActivate @('gfs_app') $AppUrl -RemoveCaches:$SkipLaravelCaches
 
 if ($Apply) {
     $fails = Test-GfsDeployed $AppUrl

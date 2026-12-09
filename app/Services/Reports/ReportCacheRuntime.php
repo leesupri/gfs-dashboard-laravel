@@ -33,6 +33,7 @@ class ReportCacheRuntime
             'debug'         => (bool) config('app.debug'),
             'maintenance'   => $this->safe(fn () => $this->app->isDownForMaintenance(), null),
             'config_cached' => $this->app->configurationIsCached(),
+            'routes_cached' => $this->app->routesAreCached(),
             'timezone'      => (string) config('app.timezone'),
             'key_set'       => (string) config('app.key') !== '', // presence only
         ];
@@ -74,6 +75,63 @@ class ReportCacheRuntime
             'wasted'     => (int) ($mem['wasted_memory'] ?? 0),
             'configured' => $this->bytes((string) ini_get('opcache.memory_consumption') . 'M'),
             'scripts'    => (int) ($st['opcache_statistics']['num_cached_scripts'] ?? 0),
+        ];
+    }
+
+    /**
+     * OPcache settings as configured for this PHP installation (read from the ini, so they are
+     * known even when OPcache is off for the command line). In the gfs_app / gfs_scheduler image
+     * the CLI and PHP-FPM read the same ini files (docker/php/opcache.ini) and the same container
+     * environment, so a CLI check shows what the web workers use. Null when OPcache is not loaded.
+     */
+    public function opcacheSettings(): ?array
+    {
+        $validate = ini_get('opcache.validate_timestamps');
+        if ($validate === false) {
+            return null;
+        }
+
+        return [
+            'enable'              => (bool) ini_get('opcache.enable'),
+            'enable_cli'          => (bool) ini_get('opcache.enable_cli'),
+            'validate_timestamps' => (bool) $validate,
+            'revalidate_freq'     => (int) ini_get('opcache.revalidate_freq'),
+            'memory_mb'           => (int) ini_get('opcache.memory_consumption'),
+        ];
+    }
+
+    /**
+     * Laravel's compiled caches in bootstrap/cache. In Docker this folder is part of the bind
+     * mount, so gfs_app and gfs_scheduler share one set of files.
+     *
+     *  - config_matches_install: false when the configuration cache was built in another place
+     *    (for example by `php artisan` on the Windows host: its paths do not exist in the
+     *    containers). Null when the configuration is not cached.
+     *  - env_newer: true when .env was saved after the configuration was cached, so the change
+     *    is not active yet. Null when unknown.
+     */
+    public function laravelCaches(): array
+    {
+        $config = $this->app->configurationIsCached();
+        $matches = null;
+        $envNewer = null;
+        if ($config) {
+            $built = rtrim(str_replace('\\', '/', (string) config('view.compiled')), '/');
+            $here = $this->app->storagePath('framework/views');
+            $here = rtrim(str_replace('\\', '/', realpath($here) ?: $here), '/');
+            $matches = $built === '' ? null : $built === $here;
+
+            $cfgTime = $this->safe(fn () => @filemtime($this->app->getCachedConfigPath()), false);
+            $env = $this->app->environmentFilePath();
+            $envTime = is_file($env) ? $this->safe(fn () => @filemtime($env), false) : false;
+            $envNewer = $cfgTime && $envTime ? $envTime > $cfgTime : null;
+        }
+
+        return [
+            'config'                 => $config,
+            'routes'                 => $this->app->routesAreCached(),
+            'config_matches_install' => $matches,
+            'env_newer'              => $envNewer,
         ];
     }
 
