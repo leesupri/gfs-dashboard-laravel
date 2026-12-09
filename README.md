@@ -95,11 +95,11 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-preflight.ps1 -Fetch   #
 powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1             # dry run
 powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply      # backup, scheduler stopped, maintenance mode, update, caches, PHP-FPM restart, checks, reopen
 powershell -ExecutionPolicy Bypass -File scripts\deploy-update.ps1 -Apply -ConfigOnly   # after every .env edit (no code update)
-powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit>   # dry run of a secure rollback (keeps the current Docker/security files)
+powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit>   # dry run of a secure rollback (keeps the current Docker/security files; refuses targets that would change the Quinos connection settings)
 powershell -ExecutionPolicy Bypass -File scripts\test-backup-restore.ps1        # restores the newest backup into a disposable container
 ```
 
-**OPcache in production:** `opcache.validate_timestamps=0` with 256 MB (`docker/php/opcache.ini`), because file checks on the Windows bind mount caused periodic ~4 s responses. Changed PHP files and Laravel caches therefore take effect only after PHP-FPM restarts. The deploy scripts stop the scheduler, put the site in maintenance mode, build the config/route/view caches once as `www-data` (shared by `gfs_app` and `gfs_scheduler`), recreate `gfs_app`, reload nginx, check the running PHP-FPM, warm OPcache up and test `/login` before reopening. Never `git pull`, `config:cache` or `config:clear` on the server without them. After an `.env` edit run `deploy-update.ps1 -Apply -ConfigOnly`. Development keeps automatic file checks. Verification and rollback: [docs/opcache-deployment.md](docs/opcache-deployment.md).
+**OPcache in production:** `opcache.validate_timestamps=0` with 256 MB (`docker/php/opcache.ini`), because file checks on the Windows bind mount caused periodic ~4 s responses. Changed PHP files and Laravel caches therefore take effect only after PHP-FPM restarts. The deploy scripts stop the scheduler, put the site in maintenance mode, build the config/route/view caches once as `www-data` (shared by `gfs_app` and `gfs_scheduler`), recreate `gfs_app`, reload nginx, check the running PHP-FPM, warm OPcache up and test `/login` before reopening. Never `git pull`, `config:cache` or `config:clear` on the server without them. After an `.env` edit run `deploy-update.ps1 -Apply -ConfigOnly`. Development keeps automatic file checks. The Quinos connection's production compatibility values live in `.env` ([docs/quinos-connection.md](docs/quinos-connection.md); section 4 there moves an older hand-edited `config/database.php` into `.env` before the first update). Verification and rollback: [docs/opcache-deployment.md](docs/opcache-deployment.md).
 
 **HTTPS through the Cloudflare Tunnel** and plain HTTP on the LAN work side by side, on two Nginx listeners: LAN on `8090` (forwarding headers removed) and the tunnel origin on `127.0.0.1:8091` only (cloudflared must point there). Laravel trusts `X-Forwarded-Proto`/`X-Forwarded-For` only on tunnel requests from the Docker gateway (`TRUSTED_PROXIES`, default `172.19.0.1`). Cookies are Secure on HTTPS only, and e-mail links use `APP_URL`. LAN HTTP is unencrypted. Settings, deployment, checks and rollback: [docs/https-cloudflare.md](docs/https-cloudflare.md).
 
@@ -131,6 +131,12 @@ DB_REPORTS_PORT=3306
 DB_REPORTS_DATABASE=db_gundaling
 DB_REPORTS_USERNAME=gfs_read
 DB_REPORTS_PASSWORD=<password>
+# Quinos compatibility (defaults = development, MySQL 5.7 utf8mb4). Production Quinos is
+# MySQL 5.0.21 with latin1: latin1 / latin1_swedish_ci / false / true.
+DB_REPORTS_CHARSET=utf8mb4
+DB_REPORTS_COLLATION=utf8mb4_unicode_ci
+DB_REPORTS_STRICT=true
+DB_REPORTS_EMULATE_PREPARES=false
 
 # Mail — Office 365
 MAIL_MAILER=smtp
@@ -165,6 +171,8 @@ Two separate MySQL connections are used:
 | `reports_mysql` | `db_gundaling` | POS data: orders, inventory, production (read-only) |
 
 All report controllers query `reports_mysql`. The app database is managed by Laravel migrations.
+
+The Quinos connection's charset, collation, strict mode and prepare emulation come from `DB_REPORTS_CHARSET`, `DB_REPORTS_COLLATION`, `DB_REPORTS_STRICT` and `DB_REPORTS_EMULATE_PREPARES`. The defaults suit development (MySQL 5.7, utf8mb4). Production Quinos (MySQL 5.0.21, latin1) needs the values listed in `.env.example`. These settings never affect the app database. Values, verification and the one-time sync of the production working tree: [docs/quinos-connection.md](docs/quinos-connection.md).
 
 ---
 

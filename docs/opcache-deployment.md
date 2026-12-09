@@ -110,7 +110,7 @@ The site is unavailable (503) from step 4 to step 10. That is usually under a mi
 
 **The first deployment of this change** rebuilds the image automatically, because `docker/php/opcache.ini` changed. `docker-compose.yml` changed as well, so the script shows a WARN about `gfs_nginx`. The nginx configuration did not change, so you can ignore it; `-RecreateNginx` is not needed. nginx is reloaded in any case.
 
-`scripts\deploy-rollback.ps1 -Apply` runs the same sequence for the earlier code: scheduler stopped, maintenance on, checkout, image check, caches, restart, probe, login checks, maintenance off, scheduler started.
+`scripts\deploy-rollback.ps1 -Apply` runs the same sequence for the earlier code. Before anything changes (also in a dry run), it checks that the target keeps the current Quinos connection settings ([quinos-connection.md](quinos-connection.md), section 5). Then: scheduler stopped, maintenance on, checkout, image check, caches, restart, probe, login checks, maintenance off, scheduler started.
 
 **Manual equivalent** (only if the scripts cannot be used; never `git pull` alone):
 
@@ -218,6 +218,8 @@ Take the smallest step that solves the problem. Each one restarts PHP-FPM throug
    - `scripts\deploy-rollback.ps1 -To <commit>` is **not** enough. It rolls back the application code but always keeps the current `docker/`, `scripts/` and compose files, so this OPcache setup stays.
 
 None of these steps touch the database, its volume, sessions, the Smart Report Cache or scheduler locks.
+
+Application rollbacks (`deploy-rollback.ps1 -To <commit>`) refuse targets that would connect to Quinos with other settings than now. On production this means commits from before the `DB_REPORTS_*` variables, because they hard-code `utf8mb4`, which MySQL 5.0 refuses. The check runs before the backup, the scheduler stop and maintenance mode, also in a dry run. See [quinos-connection.md](quinos-connection.md), section 5.
 
 ## 9. Verified and not verified
 

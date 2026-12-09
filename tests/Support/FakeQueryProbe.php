@@ -21,6 +21,9 @@ class FakeQueryProbe extends ReportQueryProbe
 
     public bool $quinosUp = true;
 
+    /** The error ping() reports while Quinos is down (the real probe's format: class, code, MySQL number). */
+    public string $pingError = 'QueryException 2002';
+
     /** Quinos server start time (null = unknown). Change it to simulate a restart. */
     public ?int $srv = null;
 
@@ -108,6 +111,6 @@ class FakeQueryProbe extends ReportQueryProbe
         $this->pings++;
         $ok = $connection !== 'reports_mysql' || $this->quinosUp;
 
-        return ['ok' => $ok, 'ms' => $this->pingMs, 'error' => $ok ? null : 'QueryException 2002'];
+        return ['ok' => $ok, 'ms' => $this->pingMs, 'error' => $ok ? null : $this->pingError];
     }
 }

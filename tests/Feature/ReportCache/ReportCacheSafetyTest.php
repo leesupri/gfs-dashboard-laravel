@@ -284,6 +284,39 @@ class ReportCacheSafetyTest extends TestCase
         $this->assertSame('NOT VERIFIED', $this->check($r, 'Quinos process list')['status']);
     }
 
+    public function test_preflight_names_the_quinos_compatibility_settings(): void
+    {
+        $quinos = fn (array $c) => config(['database.connections.reports_mysql' => $c + config('database.connections.reports_mysql')]);
+        $detail = function (string $name): string {
+            [, $r] = $this->preflight();
+
+            return $this->check($r, $name)['detail'];
+        };
+
+        // Production values (MySQL 5.0.21, latin1).
+        $quinos(['charset' => 'latin1', 'collation' => null, 'strict' => false, 'options' => [\PDO::ATTR_EMULATE_PREPARES => true]]);
+        $this->probe->serverVersion = '5.0.21-community-nt';
+        $this->assertStringContainsString('Server reports 5.0.21-community-nt; connected with charset latin1, collation server default, '
+            . 'strict sql_mode off, emulated prepares on.', $detail('Quinos version'));
+
+        // Development defaults.
+        $quinos(['charset' => 'utf8mb4', 'collation' => 'utf8mb4_unicode_ci', 'strict' => true, 'options' => [\PDO::ATTR_EMULATE_PREPARES => false]]);
+        $this->assertStringContainsString('charset utf8mb4, collation utf8mb4_unicode_ci, strict sql_mode on, emulated prepares off',
+            $detail('Quinos version'));
+
+        // MySQL 5.0 refusing the utf8mb4 defaults (error 1115): the failure says what to set.
+        $this->probe->quinosUp = false;
+        $this->probe->pingError = 'QueryException 42000 (MySQL 1115)';
+        $failed = $detail('Quinos connection');
+        $this->assertStringContainsString('QueryException 42000 (MySQL 1115)', $failed);
+        $this->assertStringContainsString('(charset utf8mb4, collation utf8mb4_unicode_ci, strict sql_mode on, emulated prepares off)', $failed);
+        $this->assertStringContainsString('DB_REPORTS_* compatibility values in .env, see docs/quinos-connection.md', $failed);
+
+        // Any other connection error gets no such hint.
+        $this->probe->pingError = 'QueryException 2002';
+        $this->assertStringNotContainsString('quinos-connection', $detail('Quinos connection'));
+    }
+
     public function test_preflight_fails_on_critical_configuration(): void
     {
         config(['app.key' => '']);

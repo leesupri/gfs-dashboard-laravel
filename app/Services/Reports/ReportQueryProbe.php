@@ -252,8 +252,11 @@ class ReportQueryProbe
             return [
                 'ok'    => false,
                 'ms'    => (int) round((hrtime(true) - $t0) / 1e6),
-                // Error class and code only: never the DSN, host or credentials in the message.
-                'error' => class_basename($e) . ($e->getCode() ? ' ' . $e->getCode() : ''),
+                // Error class and codes only: never the DSN, host or credentials in the message.
+                // The MySQL error number tells e.g. 1115 "unknown character set" apart.
+                'error' => class_basename($e) . ($e->getCode() ? ' ' . $e->getCode() : '')
+                    . (is_int($e->errorInfo[1] ?? null) && (string) $e->errorInfo[1] !== (string) $e->getCode()
+                        ? ' (MySQL ' . $e->errorInfo[1] . ')' : ''),
             ];
         }
     }

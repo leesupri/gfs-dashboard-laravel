@@ -221,7 +221,10 @@ class ReportCachePreflight extends Command
     {
         $ping = $probe->ping('reports_mysql');
         if (!$ping['ok']) {
-            $this->add('Quinos connection', self::FAIL, "SELECT 1 on reports_mysql failed ({$ping['error']}). Reports cannot load; background work stays paused.");
+            $hint = preg_match('/\(MySQL (1115|1253|1273)\)/', (string) $ping['error'])
+                ? ' The server rejected the connection settings (' . $this->quinosSettings() . '): production Quinos (MySQL 5.0) needs the DB_REPORTS_* compatibility values in .env, see docs/quinos-connection.md.'
+                : '';
+            $this->add('Quinos connection', self::FAIL, "SELECT 1 on reports_mysql failed ({$ping['error']}). Reports cannot load; background work stays paused." . $hint);
             $this->add('Quinos version', self::NOT_VERIFIED, 'Quinos unreachable.');
             return false;
         }
@@ -230,9 +233,21 @@ class ReportCachePreflight extends Command
         $version = $probe->version('reports_mysql');
         $this->add('Quinos version', $version === null ? self::NOT_VERIFIED : self::PASS,
             $version === null ? 'SELECT VERSION() gave no answer.'
-                : "Server reports {$version} (charset " . config('database.connections.reports_mysql.charset', '?') . ' accepted, since the connection succeeded).');
+                : "Server reports {$version}; connected with " . $this->quinosSettings() . '.');
 
         return true;
+    }
+
+    /** The effective DB_REPORTS_CHARSET / _COLLATION / _STRICT / _EMULATE_PREPARES values (no secrets). */
+    private function quinosSettings(): string
+    {
+        $c = (array) config('database.connections.reports_mysql', []);
+        $strict = $c['strict'] ?? null;
+
+        return 'charset ' . ($c['charset'] ?? '?')
+            . ', collation ' . ($c['collation'] ?? 'server default')
+            . ', strict sql_mode ' . ($strict === null ? 'server default' : ($strict ? 'on' : 'off'))
+            . ', emulated prepares ' . (empty($c['options'][\PDO::ATTR_EMULATE_PREPARES]) ? 'off' : 'on');
     }
 
     private function checkProcessList(ReportQueryProbe $probe, bool $up): void

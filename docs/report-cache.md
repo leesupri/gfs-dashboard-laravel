@@ -296,7 +296,7 @@ Statements the cache sends to Quinos, all valid on MariaDB 10.x and on MySQL 5.0
 | Monitoring | `ReportCacheMonitor` (page, `reports:cache-status`, `--json`), `ReportCacheHealth`; the scheduler heartbeat listener is in `AppServiceProvider` |
 | DB | `database/migrations/2026_12_08_000002_create_report_cache_tables.php`, `app/Models/ReportCacheRun.php`. Phases 2 and 2.1 add **no** migration; policy overrides use the existing `app_settings` table |
 | Phase 2.2 | `ReportCacheRuntime` (PHP, OPcache, FPM pool), `SecretRedactor`, `app/Console/Commands/ReportCachePreflight.php`; foreground slots and background admission in `ReportCacheGate` / `ReportCacheManager`; bounded retries in `ReportBeingPreparedException` and `errors/report-preparing.blade.php` |
-| Docker and operations | `docker-compose.yml`, `.dockerignore`, `docker/php/{Dockerfile, zz-gfs-pool.conf, scheduler.sh}`, `docker-compose.resources.yml` (optional), `docker/secrets/README.md`, `scripts/{deploy-preflight, deploy-update, deploy-rollback, measure-baseline, test-backup-restore, test-cache-integration}.ps1`, `scripts/lib/gfs-common.ps1`, `docker/nginx/default.conf` |
+| Docker and operations | `docker-compose.yml`, `.dockerignore`, `docker/php/{Dockerfile, zz-gfs-pool.conf, scheduler.sh}`, `docker-compose.resources.yml` (optional), `docker/secrets/README.md`, `scripts/{deploy-preflight, deploy-update, deploy-rollback, measure-baseline, test-backup-restore, test-cache-integration}.ps1`, `scripts/lib/gfs-common.ps1`, `scripts/lib/quinos-compat.php` (rollback guard), `docker/nginx/default.conf` |
 | Integration tests (Phase 2.3) | `docker-compose.integration.yml` (isolated project `gfs_it`), `tests/Integration/{cache-worker.php, scheduler-loop-test.sh}`, `tests/Feature/SensitivePathsTest.php` |
 | Tests | `tests/Feature/ReportCache/*` (Phase 2.2: `ReportCacheSafetyTest`), `tests/Support/*` |
 
@@ -659,7 +659,7 @@ SELECT TABLE_COLLATION, COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHE
 ```
 
 * If the connection works, reports load, and accented names display correctly, keep the configuration as it is.
-* `config/database.php` keeps `utf8mb4` and `strict` for `reports_mysql`, and **nothing converts latin1 to utf8mb4**. A connection error that mentions the charset means the server is older than MySQL 5.5.3. Decide that change together with the Quinos administrator, and never change Quinos tables, indexes, views or data.
+* The connection's charset, collation, strict mode and prepare emulation come from `.env` (`DB_REPORTS_CHARSET`, `_COLLATION`, `_STRICT`, `_EMULATE_PREPARES`; defaults utf8mb4 and strict for development). Production Quinos (MySQL 5.0.21) uses latin1: see [quinos-connection.md](quinos-connection.md). **Nothing converts latin1 to utf8mb4.** A refused charset shows as `QueryException 42000 (MySQL 1115)` in the preflight, with a hint. Never change Quinos tables, indexes, views or data.
 
 #### Backup and restore
 
@@ -690,6 +690,7 @@ The `<commit>` is the `previous_commit=` line in `backups\deploy-<time>.txt`, or
 The script:
 
 1. Refuses a target that is not an earlier commit of the current branch, a detached HEAD, or uncommitted changes.
+   It also refuses a target that would connect to Quinos with other settings than now. The target's `config/database.php` is evaluated with the current `.env` in a throw-away `gfs_app` container, also in dry-run mode. For example, production (MySQL 5.0, latin1) refuses commits from before the `DB_REPORTS_*` variables. It refuses as well when this cannot be established. See [quinos-connection.md](quinos-connection.md), section 5.
 2. Takes a backup, then stops `gfs_scheduler` once no task runs and puts the site in maintenance mode.
 3. Checks out the earlier **application** code, then restores the **current** deployment files on top: `docker-compose*.yml`, `.dockerignore`, `.gitignore`, `docker/` and `scripts/`. Deployment files that only the old commit had are removed from the working tree.
 4. Refuses to continue if `docker-compose.yml` then contains a literal password.
@@ -1011,7 +1012,7 @@ Until the migration has run, the cache store is unreachable and every report cal
 * **One report:** Report Policies → switch caching off, or **Reset to defaults**. It is audited and takes effect on the next request.
 * **Stop background work only:** Pause on the Overview tab, `php artisan reports:cache-pause`, or `REPORT_CACHE_WARMING=false`.
 * **Adaptive protection only:** set `REPORT_CACHE_ADAPTIVE=false` and run `scripts\deploy-update.ps1 -Apply -ConfigOnly`. Classification falls back to the configured weights, with no cooldowns and no slow-source pause. The global limit and the in-flight protection stay.
-* **Phase 2.1 code only:** roll back to commit `b46dda2` (Phase 2) with `scripts\deploy-rollback.ps1 -To b46dda2 -Apply`, which rebuilds the caches and restarts PHP-FPM. No database change is needed. Leftover `adaptive:*` health keys, `legacy` meta records and global-slot records are ordinary report-cache rows: they expire on their own and the prune removes them.
+* **Phase 2.1 code only:** roll back to commit `b46dda2` (Phase 2) with `scripts\deploy-rollback.ps1 -To b46dda2 -Apply`, which rebuilds the caches and restarts PHP-FPM. On production this is refused: `b46dda2` predates the `DB_REPORTS_*` variables and would connect to the MySQL 5.0 Quinos with utf8mb4 ([quinos-connection.md](quinos-connection.md), section 5). Revert the Phase 2.1 commits instead, or switch the feature off through `.env`. No database change is needed. Leftover `adaptive:*` health keys, `legacy` meta records and global-slot records are ordinary report-cache rows: they expire on their own and the prune removes them.
 * **Phase 2 code only:** revert to commit `95f70e5` (Phase 1). No database change is needed.
   * The `report_cache.overrides` row in `app_settings` is then ignored. Delete it if you like.
   * Leftover `:meta`, `:running` and slot records expire on their own; the Phase 1 prune removes them once they have expired.

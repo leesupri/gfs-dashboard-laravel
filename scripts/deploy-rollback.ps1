@@ -16,7 +16,8 @@
     image with .env inside, or the old scheduler loop. Images are always REBUILT (with the current
     Dockerfile and .dockerignore) and tested with php-fpm -t before anything is recreated.
 
-    Steps: checks (Docker, .env, clean tree, target is an ancestor of HEAD) -> app DB backup ->
+    Steps: checks (Docker, .env, clean tree, target is an ancestor of HEAD, target keeps the
+    current Quinos connection settings - see below) -> app DB backup ->
     gfs_scheduler stopped once idle -> maintenance mode on -> git checkout --detach <target> ->
     current deployment files restored on top -> composer install if composer.lock differs ->
     npm ci + build -> image rebuild + php-fpm -t + OPcache ini check -> Laravel caches rebuilt for
@@ -27,6 +28,10 @@
     the checkout the site stays in maintenance mode and the scheduler stays stopped (see
     deploy-update.ps1, "On failure").
 
+    Quinos guard: the target commit's config/database.php is evaluated with the current .env in a
+    throw-away gfs_app container (scripts/lib/quinos-compat.php). Unless it gives reports_mysql the
+    same charset, collation, strict mode and prepare emulation as now (production Quinos is MySQL
+    5.0 with latin1), or if that cannot be established, the rollback stops before anything changes.
     -Return goes back to the branch afterwards (git switch <branch>); then run deploy-update.ps1.
 
     Never run: git reset --hard, git clean, force push, history rewrite, down -v, prune, migrate:*.
@@ -100,6 +105,9 @@ if ($target -eq $current) { Stop-GfsDeploy 'The target is the current commit.' }
 $anc = Invoke-GfsRead @('git', 'merge-base', '--is-ancestor', $target, $current)
 if ($anc.Code -ne 0) { Stop-GfsDeploy 'The target is not an earlier commit of the current branch.' }
 Add-GfsCheck 'Rollback target' 'PASS' "$($target.Substring(0, 10)) (from $($current.Substring(0, 10)) on $branchNow)"
+# The target must keep the current Quinos connection settings (production: MySQL 5.0, latin1).
+# Read-only, the same in dry-run mode, and before the backup, scheduler stop or maintenance mode.
+Assert-GfsQuinosRollbackCompatible $target
 
 $overlayNow = @($Overlay | Where-Object { (Invoke-GfsRead @('git', 'cat-file', '-e', "${current}:$_")).Code -eq 0 })
 # Deployment files that only the OLD commit has (for example an old init script with a password):

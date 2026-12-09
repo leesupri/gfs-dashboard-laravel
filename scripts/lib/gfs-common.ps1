@@ -240,6 +240,73 @@ function Assert-GfsBasics {
     Add-GfsCheck 'Working tree' 'PASS' 'clean'
 }
 
+# Rollback guard for the Quinos connection (reports_mysql). Production Quinos is MySQL 5.0 with
+# latin1 and needs the DB_REPORTS_* compatibility values from .env; commits from before those
+# values existed hard-code utf8mb4, which MySQL 5.0 refuses. scripts/lib/quinos-compat.php runs in
+# a throw-away gfs_app container (read-only, also in dry-run mode): it evaluates the TARGET
+# commit's config/database.php with the current .env and compares the resulting settings with the
+# current code's and with the running config cache. The decision comes from evaluating the files,
+# not from commit dates or version numbers. Anything other than a clear "compatible" stops here,
+# before the backup, the scheduler stop or maintenance mode, so nothing has changed yet.
+function Assert-GfsQuinosRollbackCompatible([string]$Target) {
+    $name = 'Quinos connection settings'
+    $res = $null
+    $problem = ''
+    $show = Invoke-GfsRead @('git', 'show', "${Target}:config/database.php")
+    if ($show.Code -ne 0 -or -not ([string]$show.Out).Trim()) {
+        $problem = 'The target commit has no readable config/database.php.'
+    } else {
+        $b64 = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes([string]$show.Out))
+        $r = Invoke-GfsRead @('docker', 'compose', 'run', '--rm', '--no-deps', '-T', '--user', 'www-data', 'gfs_app', 'php', 'scripts/lib/quinos-compat.php', "--target-b64=$b64") 300
+        $line = @(([string]$r.Out) -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_.StartsWith('{') }) | Select-Object -Last 1
+        try { if ($line) { $res = $line | ConvertFrom-Json } } catch { $res = $null }
+        if ($null -eq $res -or -not ($res.PSObject.Properties.Name -contains 'verdict')) {
+            $res = $null
+            $problem = "The check could not run in a throw-away gfs_app container (exit $($r.Code)). Is Docker running and the gfs_app image built?"
+        } elseif ($res.verdict -eq 'unknown') {
+            $problem = [string]$res.reason
+        }
+    }
+
+    if ($null -ne $res -and $res.verdict -eq 'compatible') {
+        $kind = $(if ($res.legacy) { 'legacy compatibility (MySQL 5.0) kept' } else { 'standard settings' })
+        Add-GfsCheck $name 'PASS' "Target gives reports_mysql the same settings as now ($kind): $($res.current)."
+        return
+    }
+
+    Write-Host ''
+    if ($problem) {
+        Add-GfsCheck $name 'FAIL' 'Compatibility of the target with the current Quinos connection could not be established.'
+        Write-Host "  Reason: $problem" -ForegroundColor Red
+    } else {
+        Add-GfsCheck $name 'FAIL' 'The target commit would connect to Quinos with different settings than now.'
+        if ($res.legacy) {
+            Write-Host '  Production Quinos needs legacy compatibility (MySQL 5.0, latin1). The target commit does not' -ForegroundColor Red
+            Write-Host '  give these settings: after the rollback, reports would fail (MySQL 5.0 refuses utf8mb4).' -ForegroundColor Red
+        }
+    }
+    if ($null -ne $res) {
+        if ($res.current) { Write-Host "  Now (current code + .env): $($res.current)" }
+        if ($res.running) { Write-Host "  Running (config cache):    $($res.running)" }
+        if ($res.target)  { Write-Host "  Target commit + .env:      $($res.target)" }
+        foreach ($d in @($res.differences)) { if ($d) { Write-Host "    - $d" -ForegroundColor Yellow } }
+    }
+    Write-Host ''
+    Write-Host 'Nothing was changed: no backup was taken, the scheduler and the site keep running as they are.' -ForegroundColor Yellow
+    Write-Host 'Safe ways forward:' -ForegroundColor Yellow
+    Write-Host '  1. Pick a newer rollback target whose config/database.php reads the DB_REPORTS_* values from .env.'
+    Write-Host '     The commit that introduced them:  git log --oneline -S DB_REPORTS_CHARSET -- config/database.php'
+    Write-Host '     Run the dry run again: every target is checked the same way.'
+    Write-Host '  2. Fix forward instead: git revert <faulty commit>, then scripts\deploy-update.ps1 -Apply'
+    Write-Host '  3. Only a Quinos setting is wrong: correct DB_REPORTS_* in .env, then scripts\deploy-update.ps1 -Apply -ConfigOnly'
+    if ($problem -and $null -ne $res -and $res.running -and $res.current -and $res.running -ne $res.current) {
+        Write-Host '  First align .env with the values that work today (the running ones above), then run'
+        Write-Host '  scripts\deploy-update.ps1 -Apply -ConfigOnly, then retry.'
+    }
+    Write-Host '  Do not edit config/database.php on the server to get past this check. Details: docs/quinos-connection.md, section 5.'
+    Stop-GfsDeploy 'Rollback blocked by the Quinos connection check.'
+}
+
 # Backup of the APP database inside gfs_mysql, copied to backups\ and validated:
 # non-trivial size, "Dump completed" trailer, and one CREATE TABLE per table in the live DB.
 # Credentials are read inside the container from its own environment and never printed.
