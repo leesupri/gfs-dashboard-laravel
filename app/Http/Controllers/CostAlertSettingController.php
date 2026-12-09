@@ -11,12 +11,16 @@ use Illuminate\Support\Facades\Mail;
 
 class CostAlertSettingController extends Controller
 {
+    /** Item threshold shown and used here when neither the setting nor ITEM_COST_THRESHOLD is set.
+     *  Kept at 80 as before; the daily check (cost:check-daily) falls back to 95. */
+    private const ITEM_THRESHOLD_FALLBACK = 80;
+
     public function index()
     {
         return view('settings.cost-alert.index', [
-            'email'             => AppSetting::get('cost_alert_email', env('COST_ALERT_EMAIL', '')),
-            'costThreshold'     => AppSetting::get('cost_threshold', env('COST_THRESHOLD', 45)),
-            'itemCostThreshold' => AppSetting::get('item_cost_threshold', env('ITEM_COST_THRESHOLD', 80)),
+            'email'             => AppSetting::get('cost_alert_email', config('cost_alert.email')),
+            'costThreshold'     => AppSetting::get('cost_threshold', config('cost_alert.threshold')),
+            'itemCostThreshold' => AppSetting::get('item_cost_threshold', config('cost_alert.item_threshold') ?? self::ITEM_THRESHOLD_FALLBACK),
         ]);
     }
 
@@ -38,15 +42,15 @@ class CostAlertSettingController extends Controller
     public function sendTest()
     {
         $recipients = array_values(array_filter(
-            array_map('trim', explode(',', AppSetting::get('cost_alert_email', env('COST_ALERT_EMAIL', ''))))
+            array_map('trim', explode(',', AppSetting::get('cost_alert_email', config('cost_alert.email'))))
         ));
 
         if (empty($recipients)) {
             return back()->with('error', 'No recipient email configured. Save an email address first.');
         }
 
-        $threshold     = (float) AppSetting::get('cost_threshold', env('COST_THRESHOLD', 45));
-        $itemThreshold = (float) AppSetting::get('item_cost_threshold', env('ITEM_COST_THRESHOLD', 80));
+        $threshold     = (float) AppSetting::get('cost_threshold', config('cost_alert.threshold'));
+        $itemThreshold = (float) AppSetting::get('item_cost_threshold', config('cost_alert.item_threshold') ?? self::ITEM_THRESHOLD_FALLBACK);
 
         $summary = (object) ['revenue' => 1000000, 'cost' => 720000];
         $eod     = (object) ['closed' => now()->format('Y-m-d H:i:s')];

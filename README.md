@@ -47,7 +47,7 @@ npm install
 
 ```bash
 cp .env.example .env
-php artisan key:generate
+php artisan key:generate    # NEW install only: never on an existing install (signs everyone out, breaks encrypted data)
 ```
 
 Edit `.env` — see [Environment Variables](#environment-variables) below.
@@ -147,6 +147,8 @@ COST_ALERT_EMAIL=support@pimsgundaling.com
 COST_THRESHOLD=45          # overall day cost % that triggers alert
 ITEM_COST_THRESHOLD=95     # per-item cost % listed in alert email
 ```
+
+The three `COST_*` values are only fallbacks: values saved in **Settings → Cost Alert** win. They are read through `config/cost_alert.php` (`config('cost_alert.*')`), so they keep working after `php artisan config:cache`; application code never calls `env()` outside `config/`. When `ITEM_COST_THRESHOLD` is not set, the daily check uses 95 and the settings page shows 80.
 
 ---
 
@@ -363,12 +365,18 @@ php artisan cost:check-daily [--date=YYYY-MM-DD] [--force]
 # Menu cost alerts: retries, snapshots, digests (scheduler, every 10 min; idle while switched off)
 php artisan menu-cost:run [--dry-run] [--force]
 
-# Clear caches
-php artisan optimize:clear
+# Refresh compiled files after a deploy or a .env change (no stored data is removed).
+# On Docker, run them in both gfs_app and gfs_scheduler.
 php artisan config:clear
-php artisan route:clear
 php artisan view:clear
-php artisan cache:clear
+php artisan route:clear    # only needed if routes were cached with route:cache
+# If the server uses config:cache / route:cache, rebuild them instead of clearing:
+#   php artisan config:cache
+#   php artisan route:cache
+#
+# NEVER run cache:clear or optimize:clear (optimize:clear runs cache:clear). They empty the
+# shared database cache store: Smart Report Cache entries, login throttle counters, the
+# Daily Cost Alert once-per-day guard and the scheduler's overlap locks.
 
 # Migrations
 php artisan migrate

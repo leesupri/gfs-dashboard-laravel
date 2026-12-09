@@ -66,8 +66,8 @@ class CheckDailyCost extends Command
         }
 
         $costPct       = ($summary->cost / $summary->revenue) * 100;
-        $threshold     = (float) AppSetting::get('cost_threshold',      env('COST_THRESHOLD',      45));
-        $itemThreshold = (float) AppSetting::get('item_cost_threshold', env('ITEM_COST_THRESHOLD', 95));
+        $threshold     = (float) AppSetting::get('cost_threshold',      config('cost_alert.threshold'));
+        $itemThreshold = (float) AppSetting::get('item_cost_threshold', config('cost_alert.item_threshold') ?? 95);
 
         $this->line(sprintf(
             "Cost: %s / Revenue: %s = %.2f%%  (threshold: %.0f%%)",
@@ -121,7 +121,7 @@ class CheckDailyCost extends Command
 
         // ── 5. Send email alert ───────────────────────────────────────────────
         $recipients = array_values(array_filter(
-            array_map('trim', explode(',', AppSetting::get('cost_alert_email', env('COST_ALERT_EMAIL', ''))))
+            array_map('trim', explode(',', AppSetting::get('cost_alert_email', config('cost_alert.email'))))
         ));
 
         if (empty($recipients)) {
