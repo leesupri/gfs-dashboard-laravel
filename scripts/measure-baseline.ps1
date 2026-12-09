@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Read-only resource baseline for the GFS dashboard on the Docker host (Phase 2.3, pilot).
+    Read-only resource baseline for GFS Portal on the Docker host (Phase 2.3, pilot).
 
 .DESCRIPTION
     Collects measurements only; changes nothing (no restart, no limit, no cache action, no load).

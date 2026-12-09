@@ -199,7 +199,8 @@ class ExcelExport
     {
         $spreadsheet = new Spreadsheet();
         $spreadsheet->getProperties()
-            ->setCreator('GFS Dashboard')
+            ->setCreator((string) config('brand.name'))
+            ->setCompany((string) config('brand.owner'))
             ->setTitle($title)
             ->setSubject(self::periodLabel($from ? [$from, $to] : null));
 

@@ -172,7 +172,7 @@
           {{ $greeting }}, <span class="text-green-400">{{ $staffUser->name ?? 'Staff' }}</span>
         </h1>
         <p class="mt-1.5 text-sm text-white/50">
-          Gundaling Farmstead System &mdash; select a module below to get started.
+          {{ config('brand.full_name') }} &mdash; select a module below to get started.
         </p>
       </div>
 

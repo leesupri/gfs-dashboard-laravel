@@ -121,4 +121,11 @@ return [
     */
     'support_notify_email' => env('SUPPORT_NOTIFY_EMAIL'),
 
+    /*
+    | Links in e-mails start from APP_URL (App\Helpers\PublicUrl). When APP_URL is a private or
+    | local address they are left out, so no LAN or localhost address reaches a recipient.
+    | true allows them: local testing only, never in production.
+    */
+    'allow_private_links' => (bool) env('MAIL_ALLOW_PRIVATE_LINKS', false),
+
 ];

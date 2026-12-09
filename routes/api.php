@@ -15,7 +15,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 // ── Public: login (no auth required) ──────────────────────────────
-Route::post('/auth/login', [AuthApiController::class, 'login'])->name('api.auth.login');
+Route::post('/auth/login', [AuthApiController::class, 'login'])
+    ->middleware('throttle:login') // plus the shared failed-login counters in AuthApiController (config/auth.php login_throttle)
+    ->name('api.auth.login');
 
 // ── Protected: require valid Bearer token ─────────────────────────
 Route::middleware('staff.api.auth')->group(function () {

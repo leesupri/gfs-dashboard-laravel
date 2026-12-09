@@ -21,7 +21,7 @@
   <div class="card">
     <div class="header">
       <h2>{{ $title ?: 'Report Export' }} — Gundaling Farmstead</h2>
-      <p>GFS Dashboard</p>
+      <p>{{ config('brand.name') }}</p>
     </div>
     <div class="body">
       <p style="margin-top:0">Please find the following report{{ count($labels) > 1 ? 's' : '' }} attached:</p>
@@ -43,7 +43,7 @@
         <div class="note">{{ $note }}</div>
       @endif
     </div>
-    <div class="footer">This email was sent automatically by GFS Dashboard. Please do not reply.</div>
+    <div class="footer">This email was sent automatically by {{ config('brand.name') }}. Please do not reply.</div>
   </div>
 </body>
 </html>

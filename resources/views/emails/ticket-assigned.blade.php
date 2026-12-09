@@ -74,12 +74,17 @@
       </div>
 
       <p style="margin-top:20px;">
-        <a href="{{ url('/support/tickets/' . $ticket->id) }}" class="cta">Open Ticket in Dashboard →</a>
+        @php($ticketUrl = \App\Helpers\PublicUrl::to('/support/tickets/' . $ticket->id))
+        @if ($ticketUrl)
+          <a href="{{ $ticketUrl }}" class="cta">Open Ticket in {{ config('brand.name') }} →</a>
+        @else
+          Open ticket {{ $ticket->ticket_number }} in {{ config('brand.name') }} (Support → Tickets).
+        @endif
       </p>
     </div>
 
     <div class="footer">
-      PIMS Gundaling Farmstead &mdash; This is an automated notification, please do not reply to this email.
+      &copy; {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved. &mdash; {{ config('brand.name') }} &mdash; This is an automated notification, please do not reply to this email.
     </div>
   </div>
 </body>

@@ -171,6 +171,11 @@ return [
 
     'secure' => env('SESSION_SECURE_COOKIE'),
 
+    // SESSION_SECURE_COOKIE unset: the Secure flag follows each request's scheme (HTTPS through the
+    // Cloudflare Tunnel: Secure; direct LAN HTTP: not Secure, so LAN login keeps working).
+    // App\Http\Middleware\MatchCookieSecurityToScheme applies it.
+    'secure_auto' => in_array(env('SESSION_SECURE_COOKIE'), [null, ''], true),
+
     /*
     |--------------------------------------------------------------------------
     | HTTP Access Only

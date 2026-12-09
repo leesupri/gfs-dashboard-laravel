@@ -52,7 +52,7 @@ Route::get('/tickets/status', [TicketController::class, 'status'])->name('ticket
 Route::post('/tickets/status', [TicketController::class, 'statusCheck'])->name('tickets.statusCheck');
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.post');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post'); // limits: config/auth.php login_throttle
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
@@ -131,6 +131,32 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::get('/reports/item-engineering',        [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'index'])->name('reports.itemEngineering');
     Route::get('/reports/item-engineering/export', [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'export'])->name('reports.itemEngineering.export');
     Route::get('/reports/item-engineering/item/{id}', [\App\Http\Controllers\Reports\ItemEngineeringController::class, 'item'])->whereNumber('id')->name('reports.itemEngineering.item');
+});
+
+// Menu Engineering cost alerts (permissions: reports.menuCostAlerts[.create|.send|.manage], see CheckRoutePermission).
+Route::middleware(['staff.auth', 'route.permission'])->group(function () {
+    $mca = \App\Http\Controllers\Reports\MenuCostAlertController::class;
+    Route::post('/reports/menu-cost-alerts/preview', [$mca, 'preview'])->middleware('throttle:20,1')->name('reports.menuCostAlerts.preview');
+    Route::post('/reports/menu-cost-alerts',         [$mca, 'store'])->middleware('throttle:20,1')->name('reports.menuCostAlerts.store');
+    Route::get('/reports/menu-cost-alerts',          [$mca, 'index'])->name('reports.menuCostAlerts');
+    Route::get('/reports/menu-cost-alerts/{alert}',  [$mca, 'show'])->whereNumber('alert')->name('reports.menuCostAlerts.show');
+    Route::get('/reports/menu-cost-alerts/{alert}/email', [$mca, 'email'])->whereNumber('alert')->name('reports.menuCostAlerts.email');
+    Route::post('/reports/menu-cost-alerts/{alert}/send',   [$mca, 'send'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.sendAlert');
+    Route::post('/reports/menu-cost-alerts/{alert}/retry',  [$mca, 'retry'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.retry');
+    Route::post('/reports/menu-cost-alerts/{alert}/resend', [$mca, 'resend'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.resend');
+    Route::post('/reports/menu-cost-alerts/{alert}/status', [$mca, 'status'])->whereNumber('alert')->name('reports.menuCostAlerts.status');
+    Route::post('/reports/menu-cost-alerts/{alert}/assign', [$mca, 'assign'])->whereNumber('alert')->name('reports.menuCostAlerts.assign');
+
+    // Settings → Menu Cost Alerts (settings.menuCostAlert; recipients: settings.menuCostAlert.recipients)
+    $mcs = \App\Http\Controllers\MenuCostAlertSettingController::class;
+    Route::get('/settings/menu-cost-alert',                    [$mcs, 'index'])->name('settings.menuCostAlert');
+    Route::put('/settings/menu-cost-alert',                    [$mcs, 'update'])->name('settings.menuCostAlert.update');
+    Route::post('/settings/menu-cost-alert/policies',          [$mcs, 'storePolicy'])->name('settings.menuCostAlert.policy.store');
+    Route::delete('/settings/menu-cost-alert/policies/{policy}', [$mcs, 'destroyPolicy'])->whereNumber('policy')->name('settings.menuCostAlert.policy.destroy');
+    Route::get('/settings/menu-cost-alert/recipients',         [$mcs, 'recipients'])->name('settings.menuCostAlert.recipients');
+    Route::post('/settings/menu-cost-alert/recipients',        [$mcs, 'storeGroup'])->name('settings.menuCostAlert.recipients.store');
+    Route::put('/settings/menu-cost-alert/recipients/{group}', [$mcs, 'updateGroup'])->whereNumber('group')->name('settings.menuCostAlert.recipients.update');
+    Route::delete('/settings/menu-cost-alert/recipients/{group}', [$mcs, 'destroyGroup'])->whereNumber('group')->name('settings.menuCostAlert.recipients.destroy');
 });
 
 Route::middleware(['staff.auth'])->group(function () {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Reports;
 use App\Helpers\ExcelExport;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RestrictTodayReport;
+use App\Services\MenuCost\MenuCostPage;
 use App\Services\Reports\ItemEngineeringReport;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -23,6 +24,14 @@ class ItemEngineeringController extends Controller
     {
         [$f, $clamped] = $this->filters($request);
         $result = $report->run($f);
+
+        // Menu cost alert annotations (app DB only; the rows above are not recalculated).
+        $alertFilter = MenuCostPage::filter($request->query('cost_alert'));
+        $alerting = ['evals' => [], 'cards' => [], 'flagged' => [], 'hasHistory' => false, 'unavailable' => true];
+        if ($f['view'] === 'menu') {
+            $alerting = app(MenuCostPage::class)->annotate($result['rows'], $f, $alertFilter);
+            $result['rows'] = $alerting['rows'];
+        }
 
         $page = max(1, (int) $request->query('page', 1));
         $paginator = new LengthAwarePaginator(
@@ -46,7 +55,21 @@ class ItemEngineeringController extends Controller
             'categories'  => $report->categories(),
             'departments' => $report->departments(),
             'suppliers'   => $f['view'] === 'purchasing' ? $report->suppliers() : collect(),
+            'alertFilter' => $alertFilter,
+            'alerting'    => $alerting,
+            'latestAlerts' => $f['view'] === 'menu' ? app(MenuCostPage::class)->latestAlerts($paginator->getCollection()->pluck('id')->all()) : [],
         ] + self::formatters());
+    }
+
+    /**
+     * Filters for a stored query string (used by the cost alert preview, which is a POST): the
+     * same normalisation and the same "today" restriction as the page.
+     */
+    public static function filtersFor(array $query): array
+    {
+        $query = array_filter($query, fn ($v) => is_scalar($v));
+
+        return (new self())->filters(Request::create('/', 'GET', $query))[0];
     }
 
     /**
@@ -82,6 +105,10 @@ class ItemEngineeringController extends Controller
         [$f] = $this->filters($request);
         $report = app(ItemEngineeringReport::class);
         $result = $report->run($f);
+        // The page's cost alert filter, when chosen, applies to the file too.
+        if ($f['view'] === 'menu' && ($alertFilter = MenuCostPage::filter($request->query('cost_alert'))) !== '') {
+            $result['rows'] = app(MenuCostPage::class)->annotate($result['rows'], $f, $alertFilter)['rows'];
+        }
         $notes = collect($result['notes'])->map(fn ($v, $k) => [$k, (string) $v])->values()->all();
         $stamp = now()->format('Ymd_His');
 
@@ -145,7 +172,9 @@ class ItemEngineeringController extends Controller
                 $r['department'], $r['category'], $r['code'], $r['name'], $r['active'] ? 'Yes' : 'No',
                 $r['price'], $r['cost'], $r['costPct'] !== null ? $r['costPct'] / 100 : null, $r['margin'],
                 $r['production'], $r['uom'], $r['batchCost'], count($r['lines']), $r['missing'],
-                ucfirst($r['costSource']), $this->flagText($r['flags']),
+                ucfirst($r['costSource']) . match ($r['costStatus'] ?? '') {
+                    'partial' => ' (partial, not verified)', 'reference' => ' (reference, no recipe)', default => '',
+                }, $this->flagText($r['flags']),
             ];
             if ($withSales) {
                 array_push($line, $r['qty'], $r['net'], $r['avgPrice'], $r['cmUnit'], $r['cmTotal'], $r['mix'],
@@ -316,6 +345,9 @@ class ItemEngineeringController extends Controller
             'cycle'         => 'Recipe loop',
             'price_fallback' => 'Price 1 used (no price at the chosen level)',
             'unknown_item'  => 'Unknown item',
+            'incomplete_sub' => 'Sub-recipe cost incomplete',
+            'invalid_qty'   => 'Invalid quantity',
+            'depth_limit'   => 'Sub-recipe nesting limit',
         ];
 
         return implode('; ', array_map(fn ($k) => $labels[$k] ?? $k, $flags));

@@ -1,4 +1,4 @@
-# Gundaling Farmstead dashboard (Laravel) on Docker Desktop.
+# GFS Portal (Gundaling Farmstead Portal, Laravel) on Docker Desktop.
 # No credential is written in this file: Compose reads them from the protected .env next to it
 # (git-ignored, never copied into an image). See docs/report-cache.md, "Docker security".
 # Never run `docker compose down -v`: it deletes the gfs_mysql_data volume (the app database).
@@ -46,7 +46,11 @@ services:
     container_name: gfs_nginx
     restart: unless-stopped
     ports:
+      # LAN entry (plain HTTP; forwarding headers removed by docker/nginx/default.conf).
       - "8090:80"
+      # Cloudflare Tunnel origin: loopback only, for cloudflared on this Windows host
+      # (tunnel service URL http://127.0.0.1:8091). The address is fixed on purpose: never 0.0.0.0 or the LAN IP.
+      - "127.0.0.1:${GFS_TUNNEL_PORT:-8091}:8081"
     volumes:
       # Nginx only needs the public web root (built Vite assets in public/build) and the files
       # behind the public/storage link; the rest of the project (.env, config, logs, .git)

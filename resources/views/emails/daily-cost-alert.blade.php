@@ -33,7 +33,7 @@
   <div class="card">
     <div class="header">
       <h2>⚠️ Daily Cost Alert — Gundaling Farmstead</h2>
-      <p>GFS Dashboard · Automated Cost Monitoring</p>
+      <p>{{ config('brand.name') }} · Automated Cost Monitoring</p>
       <div class="alert-badge">
         Cost {{ number_format($costPct, 1) }}% — exceeds {{ number_format($threshold, 0) }}% threshold
       </div>
@@ -125,14 +125,16 @@
       <p style="margin-top:20px;font-size:12px;color:#6b6b6b;line-height:1.6;">
         <strong>Recommended actions:</strong> Review the items above for incorrect recipe costs,
         price adjustments, or unusually high waste. Access the
-        <a href="{{ url('/reports/daily-category') }}" style="color:#22c55e">Daily Category</a> or
-        <a href="{{ url('/item-sales') }}" style="color:#22c55e">Item Sales</a> report for more detail.
+        @php($dailyCategoryUrl = \App\Helpers\PublicUrl::to('/reports/daily-category'))
+        @php($itemSalesUrl = \App\Helpers\PublicUrl::to('/item-sales'))
+        @if ($dailyCategoryUrl)<a href="{{ $dailyCategoryUrl }}" style="color:#22c55e">Daily Category</a>@else Daily Category @endif or
+        @if ($itemSalesUrl)<a href="{{ $itemSalesUrl }}" style="color:#22c55e">Item Sales</a>@else Item Sales @endif report in {{ config('brand.name') }} for more detail.
       </p>
 
     </div>
 
     <div class="footer">
-      Gundaling Farmstead — Automated alert. Do not reply to this email.<br>
+      &copy; {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved. {{ config('brand.name') }} — automated alert. Do not reply to this email.<br>
       Thresholds: Overall cost &gt; {{ number_format($threshold, 0) }}% · Item cost &gt; {{ number_format($itemThreshold, 0) }}%
     </div>
   </div>

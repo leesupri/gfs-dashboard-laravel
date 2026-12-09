@@ -33,7 +33,7 @@
               <span class="rounded-full bg-violet-50 px-1.5 text-[10px] text-violet-700 ring-1 ring-inset ring-violet-200">sub-recipe{{ $kids ? ' · ' . count($kids) : '' }}</span>
             @endif
             @foreach ($l['flags'] as $lf)
-              <span class="rounded-full bg-amber-50 px-1.5 text-[10px] text-amber-700 ring-1 ring-inset ring-amber-200">{{ ['no_conversion' => 'no conversion', 'no_cost' => 'no cost', 'cycle' => 'loop', 'unknown_item' => 'unknown'][$lf] ?? $lf }}</span>
+              <span class="rounded-full bg-amber-50 px-1.5 text-[10px] text-amber-700 ring-1 ring-inset ring-amber-200">{{ ['no_conversion' => 'no conversion', 'no_cost' => 'no cost', 'cycle' => 'loop', 'unknown_item' => 'unknown', 'incomplete_sub' => 'sub-recipe incomplete', 'invalid_qty' => 'invalid qty', 'depth_limit' => 'too deep'][$lf] ?? $lf }}</span>
             @endforeach
           </div>
           <div class="font-mono text-[10px]" style="color:var(--text-muted)">{{ $l['code'] }}</div>

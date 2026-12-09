@@ -31,6 +31,22 @@
   ];
   $tabQuery = fn ($view) => array_filter(['view' => $view, 'q' => $f['q'], 'dept' => $f['dept'], 'category' => $f['category'], 'active' => $f['active'], 'basis' => $f['basis']], fn ($v) => $v !== '' && $v !== null);
   $filtersOpen = collect(request()->except(['page', 'view']))->filter(fn ($v) => $v !== null && $v !== '')->isNotEmpty();
+
+  // Menu cost alerts (policy severity per row, selection and alert actions)
+  $staffUser  = $currentStaffUser ?? null;
+  $evals      = $alerting['evals'] ?? [];
+  $alertsOn   = $isMenu && empty($alerting['unavailable']);
+  $canAlert   = $alertsOn && $staffUser && $staffUser->hasAccess('reports.menuCostAlerts.create');
+  $canHistory = $staffUser && $staffUser->hasAccess('reports.menuCostAlerts');
+  $sevStyle = [
+    'critical'   => 'bg-red-50 text-red-700 ring-red-200',
+    'high'       => 'bg-orange-50 text-orange-700 ring-orange-200',
+    'warning'    => 'bg-amber-50 text-amber-700 ring-amber-200',
+    'data_issue' => 'bg-gray-100 text-gray-600 ring-gray-300',
+  ];
+  $alertBadge = [
+    'open' => 'Open', 'acknowledged' => 'Acknowledged', 'under_review' => 'Under review', 'resolved' => 'Resolved', 'dismissed' => 'Dismissed',
+  ];
 @endphp
 
 @section('content')
@@ -185,6 +201,20 @@
           </select>
         </div>
 
+        @if ($alertsOn)
+          <div>
+            <label for="ie-cost-alert" class="{{ $label }}" style="color:var(--text-muted)">Cost alert</label>
+            <select id="ie-cost-alert" name="cost_alert" class="{{ $field }}" style="{{ $fieldStyle }}">
+              <option value="">All items</option>
+              @foreach (\App\Services\MenuCost\MenuCostPage::FILTERS as $k => $v)
+                @if ($k !== 'increased' || $alerting['hasHistory'] || $alertFilter === 'increased')
+                  <option value="{{ $k }}" @selected($alertFilter === $k)>{{ $v }}</option>
+                @endif
+              @endforeach
+            </select>
+          </div>
+        @endif
+
         <div>
           <label for="ie-class" class="{{ $label }}" style="color:var(--text-muted)">Class</label>
           <select id="ie-class" name="class" class="{{ $field }}" style="{{ $fieldStyle }}">
@@ -268,6 +298,7 @@
             ['Above target', $num($summary['overTarget']), 'text-red-600'],
             ['Missing cost', $num($summary['missingCost']), 'text-amber-600'],
             ['No recipe', $num($summary['noRecipe'])],
+            ['Cost not verified', $num($summary['unverified']), $summary['unverified'] ? 'text-amber-600' : null],
           ])
         : [
             ['Items', $num($summary['items'])],
@@ -285,6 +316,46 @@
       </div>
     @endforeach
   </div>
+
+  @if ($alertsOn && !empty($alerting['cards']))
+    @php
+      $c = $alerting['cards'];
+      $alertLink = fn ($k) => route('reports.itemEngineering', array_merge(request()->except(['page', 'cost_alert']), $alertFilter === $k ? [] : ['cost_alert' => $k]));
+      $cards = [
+        ['Sales items', $num($c['sales_items']), null, null, 'Sales items in these results'],
+        ['At/above alert threshold', $num($c['above_target']), $c['above_target'] ? 'text-amber-600' : null, $alertLink('high'), 'Cost % at or above the alert warning threshold of each item (not the Cost % target filter). Click: high cost or worse'],
+        ['Negative margin', $num($c['negative']), $c['negative'] ? 'text-red-600' : null, $alertLink('critical'), 'Current recipe cost above the selling price'],
+        ['Missing cost data', $num($c['missing_data']), $c['missing_data'] ? 'text-gray-600' : null, $alertLink('missing_cost'), 'Incomplete calculations (data issues): never treated as zero cost'],
+        ['Cost increased', $c['increased'] === null ? 'No history' : $num($c['increased']), $c['increased'] ? 'text-red-600' : null, $c['increased'] === null ? null : $alertLink('increased'), $c['increased'] === null ? 'Appears once verified cost snapshots exist' : 'Recipe cost up by the increase threshold or more since the last verified snapshot'],
+        ['Unresolved alerts', $num($c['unresolved']), $c['unresolved'] ? 'text-amber-600' : null, $canHistory ? route('reports.menuCostAlerts', ['workflow' => 'unresolved']) : null, 'Sent alerts not yet resolved or dismissed (all items)'],
+      ];
+    @endphp
+    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6" aria-label="Cost alert summary">
+      @foreach ($cards as [$cl, $cv, $cc, $ch, $ct])
+        @if ($ch)
+          <a href="{{ $ch }}" title="{{ $ct }}" class="{{ $card }} block p-3.5 transition hover:shadow-md" style="{{ $cardStyle }}">
+        @else
+          <div title="{{ $ct }}" class="{{ $card }} p-3.5" style="{{ $cardStyle }}">
+        @endif
+            <div class="text-[11px] font-medium" style="color:var(--text-muted)">{{ $cl }}</div>
+            <div class="mt-1 text-lg font-semibold tabular-nums {{ $cc }}" @unless($cc) style="color:var(--text-primary)" @endunless>{{ $cv }}</div>
+        @if ($ch)
+          </a>
+        @else
+          </div>
+        @endif
+      @endforeach
+    </div>
+    @php $th = $alerting['thresholds'] ?? null; @endphp
+    @if ($th)
+      <p class="text-xs" style="color:var(--text-muted)">
+        <strong style="color:var(--text-secondary)">Two different limits:</strong>
+        the <em>Cost % target</em> filter ({{ $pct($f['target']) }}) only colours the cost % column and the "Above target" count;
+        cost alert severity uses the alert thresholds — warning from {{ $pct($th['warning']) }}, high from {{ $pct($th['high']) }}, critical when recipe cost is above the selling price
+        (department, category or item thresholds may differ; hover a badge to see which applies).
+      </p>
+    @endif
+  @endif
 
   <p class="text-xs" style="color:var(--text-muted)">
     {{ $notes['Cost basis'] }}.
@@ -319,12 +390,28 @@
       <p class="mt-1 text-xs" style="color:var(--text-muted)">Try adjusting or clearing your filter criteria.</p>
     </div>
   @elseif ($isMenu)
+    @if ($canAlert)
+      @include('reports.item-engineering._alert-modal', [
+        'pageIds'    => $rows->getCollection()->pluck('id')->values()->all(),
+        'flaggedIds' => $alerting['flagged'],
+      ])
+    @endif
+    <div @if ($canAlert) x-data="gfsCostAlerts(window.gfsCostAlertConfig)" @endif class="space-y-3">
+    @if ($canAlert)
+      @include('reports.item-engineering._alert-toolbar')
+    @endif
     <div class="{{ $card }} overflow-hidden" style="{{ $cardStyle }}">
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
             <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
-              <th class="px-4 py-2.5 text-left">Item</th>
+              @if ($canAlert)
+                <th class="w-10 pl-4 pr-1 py-2.5 text-left">
+                  <input type="checkbox" class="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500" aria-label="Select all items on this page"
+                    :checked="pageAllSelected()" @change="$event.target.checked ? selectPage() : clearPage()">
+                </th>
+              @endif
+              <th class="px-4 py-2.5 text-left min-w-[11rem]">Item</th>
               <th class="px-3 py-2.5 text-right">Price {{ $f['price_level'] }}</th>
               <th class="px-3 py-2.5 text-right whitespace-nowrap">Cost / portion</th>
               <th class="px-3 py-2.5 text-right">Cost %</th>
@@ -336,6 +423,9 @@
                 <th class="px-3 py-2.5 text-right whitespace-nowrap">Total contrib.</th>
                 <th class="px-3 py-2.5 text-right">Mix</th>
                 <th class="px-3 py-2.5 text-left">Class</th>
+              @endif
+              @if ($canAlert)
+                <th class="relative px-3 py-2.5 text-right"><span class="sr-only">Alert</span></th>
               @endif
             </tr>
           </thead>
@@ -351,6 +441,12 @@
                     .catch(() => { this.state = 'error'; });
                 } }" class="border-b last:border-b-0" style="border-color:var(--card-border); {{ $r['active'] ? '' : 'opacity:0.6' }}">
               <tr class="cursor-pointer transition-colors hover:bg-gray-50/60" @click="open = !open; if (open) load()" :class="open ? 'bg-gray-50/70' : ''">
+                @if ($canAlert)
+                  <td class="w-10 pl-4 pr-1 py-3 align-top" @click.stop>
+                    <input type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500" aria-label="Select {{ $r['name'] }}"
+                      :checked="isSelected({{ $r['id'] }})" @change="toggle({{ $r['id'] }})">
+                  </td>
+                @endif
                 <td class="px-4 py-3">
                   <div class="flex items-start gap-2">
                     <svg :class="open ? 'rotate-90 text-green-600' : 'text-gray-400'" class="mt-0.5 h-3 w-3 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
@@ -369,13 +465,42 @@
                             <span class="rounded-full px-1.5 text-[10px] ring-1 ring-inset {{ in_array($fl, ['missing_cost', 'over_price', 'cycle']) ? 'bg-amber-50 text-amber-700 ring-amber-200' : 'bg-gray-50 text-gray-500 ring-gray-200' }}">{{ $flagLabels[$fl] ?? $fl }}</span>
                           @endif
                         @endforeach
+                        @php $ev = $evals[$r['id']] ?? null; $la = $latestAlerts[$r['id']] ?? null; @endphp
+                        @if ($ev && $ev['severity'] !== 'ok')
+                          <span class="rounded-full px-1.5 text-[10px] font-medium ring-1 ring-inset {{ $sevStyle[$ev['severity']] }}"
+                            title="Alert thresholds: warning {{ $pct($ev['thresholds']['warning']) }} ({{ $ev['thresholds']['source']['warning'] }}), high {{ $pct($ev['thresholds']['high']) }} ({{ $ev['thresholds']['source']['high'] }}). Cost source: {{ \App\Services\MenuCost\MenuCostEvaluator::costSourceLabel($ev['cost_source'] ?? null) }}">{{ \App\Models\MenuCostAlert::SEVERITIES[$ev['severity']] }}</span>
+                        @endif
+                        @if ($ev && in_array('cost_increase', $ev['reasons'], true))
+                          <span class="rounded-full bg-red-50 px-1.5 text-[10px] text-red-700 ring-1 ring-inset ring-red-200">cost +{{ $pct($ev['change']['cost_change_pct'] ?? null) }}</span>
+                        @endif
+                        @if ($la)
+                          @if ($canHistory)
+                            <a href="{{ route('reports.menuCostAlerts.show', $la['id']) }}" @click.stop class="rounded-full px-1.5 text-[10px] ring-1 ring-inset {{ $la['unresolved'] ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'bg-gray-50 text-gray-500 ring-gray-200' }} hover:underline">{{ $la['reference'] }} · {{ $alertBadge[$la['workflow']] ?? $la['workflow'] }}</a>
+                          @else
+                            <span class="rounded-full px-1.5 text-[10px] ring-1 ring-inset {{ $la['unresolved'] ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'bg-gray-50 text-gray-500 ring-gray-200' }}">alert {{ $alertBadge[$la['workflow']] ?? $la['workflow'] }}</span>
+                          @endif
+                        @endif
                       </div>
                     </div>
                   </div>
                 </td>
                 <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-primary)">{{ $num($r['price']) }}</td>
-                <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-primary)">{{ $num($r['cost'], $r['cost'] < 100 ? 2 : 0) }}</td>
-                <td class="px-3 py-3 text-right tabular-nums font-medium {{ $r['costPct'] === null ? '' : ($r['costPct'] > $f['target'] ? 'text-red-600' : 'text-green-700') }}">{{ $pct($r['costPct']) }}</td>
+                <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-primary)">
+                  {{ $num($r['cost'], $r['cost'] < 100 ? 2 : 0) }}
+                  @if (($r['costStatus'] ?? '') === 'partial')
+                    <div class="whitespace-nowrap text-[10px] font-normal text-amber-700" title="Incomplete recipe ({{ $r['issueCount'] }} {{ \Illuminate\Support\Str::plural('issue', $r['issueCount']) }}): the cost of the parts that could be costed, a lower bound. Not a verified cost. Open the row for the causes.">partial · not verified</div>
+                  @endif
+                  @if (($r['costSource'] ?? 'recipe') !== 'recipe')
+                    <div class="whitespace-nowrap text-[10px] font-normal" style="color:var(--text-muted)" title="No recipe: this is the item's own cost, shown for reference. It is not a verified recipe cost.">{{ ['average' => 'avg cost', 'purchase' => 'purchase price', 'last' => 'last purchase', 'none' => 'no cost'][$r['costSource']] ?? $r['costSource'] }}</div>
+                  @endif
+                </td>
+                <td class="px-3 py-3 text-right tabular-nums font-medium {{ $r['costPct'] === null ? '' : ($r['costPct'] > $f['target'] ? 'text-red-600' : 'text-green-700') }}">
+                  {{ $pct($r['costPct']) }}
+                  @if ($r['costPct'] === null && ($r['indicativeCostPct'] ?? null) !== null)
+                    <div class="whitespace-nowrap text-[10px] font-normal" style="color:var(--text-muted)"
+                      title="{{ $r['costStatus'] === 'partial' ? 'Partial recipe cost ÷ price: the real cost % is at least this. Not a verified result.' : 'Reference cost (no recipe) ÷ price. Not a verified result.' }}">{{ $r['costStatus'] === 'partial' ? '≥ ' . $pct($r['indicativeCostPct']) . ' partial' : $pct($r['indicativeCostPct']) . ' ref.' }}</div>
+                  @endif
+                </td>
                 <td class="px-3 py-3 text-right tabular-nums {{ $r['margin'] < 0 ? 'text-red-600' : '' }}" @if($r['margin'] >= 0) style="color:var(--text-primary)" @endif>{{ $num($r['margin']) }}</td>
                 @if ($withSales)
                   <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-primary)">{{ $qty($r['qty']) }}</td>
@@ -391,9 +516,19 @@
                     @endif
                   </td>
                 @endif
+                @if ($canAlert)
+                  <td class="px-3 py-3 text-right align-top" @click.stop>
+                    <button type="button" @click="openAlert([{{ $r['id'] }}])" title="Send a cost alert for {{ $r['name'] }}"
+                      class="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition hover:bg-gray-50 active:scale-95"
+                      style="border-color:var(--card-border); color:var(--text-secondary)">
+                      <svg class="h-3.5 w-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                      Alert
+                    </button>
+                  </td>
+                @endif
               </tr>
               <tr x-show="open" style="display:none">
-                <td colspan="{{ $withSales ? 11 : 5 }}" class="px-4 pb-5 pt-1" style="background:var(--content-bg)">
+                <td colspan="{{ ($withSales ? 11 : 5) + ($canAlert ? 2 : 0) }}" class="px-4 pb-5 pt-1" style="background:var(--content-bg)">
                   <div x-show="state === 'loading'" class="flex items-center gap-2 py-4 text-xs" style="color:var(--text-muted)">
                     <span class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-green-600 border-t-transparent" aria-hidden="true"></span> Loading recipe and modifiers…
                   </div>
@@ -408,13 +543,14 @@
         </table>
       </div>
     </div>
+    </div>
   @else
     <div class="{{ $card }} overflow-hidden" style="{{ $cardStyle }}">
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
             <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
-              <th class="px-4 py-2.5 text-left">Item</th>
+              <th class="px-4 py-2.5 text-left min-w-[11rem]">Item</th>
               <th class="px-3 py-2.5 text-left">Purchase unit</th>
               <th class="px-3 py-2.5 text-right whitespace-nowrap">Purchase / inv. unit</th>
               <th class="px-3 py-2.5 text-right whitespace-nowrap">Average cost</th>

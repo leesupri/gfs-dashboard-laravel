@@ -40,6 +40,23 @@ class CheckRoutePermission
     'reports.itemEngineering.export'          => 'reports.itemEngineering',
     'reports.itemEngineering.item'            => 'reports.itemEngineering',
 
+    // MENU COST ALERTS — view / create / send / manage are separate permissions
+    'reports.menuCostAlerts.show'      => 'reports.menuCostAlerts',
+    'reports.menuCostAlerts.email'     => 'reports.menuCostAlerts',
+    'reports.menuCostAlerts.preview'   => 'reports.menuCostAlerts.create',
+    'reports.menuCostAlerts.store'     => 'reports.menuCostAlerts.create',
+    'reports.menuCostAlerts.sendAlert' => 'reports.menuCostAlerts.send',
+    'reports.menuCostAlerts.retry'     => 'reports.menuCostAlerts.send',
+    'reports.menuCostAlerts.resend'    => 'reports.menuCostAlerts.send',
+    'reports.menuCostAlerts.status'    => 'reports.menuCostAlerts.manage',
+    'reports.menuCostAlerts.assign'    => 'reports.menuCostAlerts.manage',
+    'settings.menuCostAlert.update'          => 'settings.menuCostAlert',
+    'settings.menuCostAlert.policy.store'    => 'settings.menuCostAlert',
+    'settings.menuCostAlert.policy.destroy'  => 'settings.menuCostAlert',
+    'settings.menuCostAlert.recipients.store'   => 'settings.menuCostAlert.recipients',
+    'settings.menuCostAlert.recipients.update'  => 'settings.menuCostAlert.recipients',
+    'settings.menuCostAlert.recipients.destroy' => 'settings.menuCostAlert.recipients',
+
     // EMAIL REPORTS — each report is also checked against its own permission
     'reports.email.send'               => 'reports.email',
     'settings.reportSchedule.create'    => 'settings.reportSchedule',

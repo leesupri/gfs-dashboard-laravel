@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — GFS Dashboard</title>
+    <title>Login — {{ config('brand.name') }}</title>
+    <meta name="application-name" content="{{ config('brand.name') }}">
+    <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
+    <meta name="author" content="{{ config('brand.owner') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         /* Inter font — clean, professional, dashboard-grade */
@@ -115,9 +118,12 @@
                     
                 >
                 <h1 class="text-lg font-semibold text-white leading-tight">
-                    GFS Dashboard
+                    {{ config('brand.name') }}
                 </h1>
-                <p class="text-xs text-white/50 mt-1 font-light tracking-wide">
+                <p class="text-xs text-white/60 mt-1 font-light tracking-wide">
+                    {{ config('brand.description') }}
+                </p>
+                <p class="text-[11px] text-white/45 mt-1 font-light tracking-wide">
                     Staff access only
                 </p>
             </div>
@@ -198,8 +204,11 @@
 
             {{-- Footer --}}
             <div class="mt-8 pt-6 glass-divider border-t text-center">
-                <p class="text-xs text-white/30 font-light">
-                    © {{ date('Y') }} Gundaling Farmstead
+                <p class="text-xs text-white/40 font-light">
+                    © {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved.
+                </p>
+                <p class="mt-1 text-[11px] text-white/30 font-light">
+                    {{ config('brand.attribution') }}
                 </p>
             </div>
 

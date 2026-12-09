@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $title ?? 'GFS Dashboard' }}</title>
+  <title>{{ !empty($title) ? $title . ' — ' . config('brand.name') : config('brand.name') . ' — ' . config('brand.full_name') }}</title>
+  <meta name="application-name" content="{{ config('brand.name') }}">
+  <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
+  <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
+  <meta name="author" content="{{ config('brand.owner') }}">
   @php $faviconPath = \App\Models\AppSetting::get('logo_path'); @endphp
   <link rel="icon" href="{{ $faviconPath ? asset('storage/' . $faviconPath) : asset('favicon.ico') }}">
 
@@ -38,7 +42,7 @@
     class="loading-overlay fixed inset-0 z-[999] flex items-center justify-center"
     style="display:none"
   >
-    <div class="loading-card">
+    <div class="loading-card" role="status" aria-label="Loading {{ config('brand.name') }}">
       <img
         src="{{ asset('images/brand/62.png') }}"
         alt="Gundaling Farmstead"

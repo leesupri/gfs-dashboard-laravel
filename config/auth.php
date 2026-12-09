@@ -112,4 +112,33 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Staff login throttling (App\Services\Auth\LoginThrottle)
+    |--------------------------------------------------------------------------
+    |
+    | Failed attempts are counted in layers, each per decay window:
+    |   per_username      the account name (normalised), from any address: stops spread-out guessing;
+    |   per_username_ip   account + verified visitor address;
+    |   per_ip            verified visitor address, across all account names;
+    |   per_shared_source when no visitor address is verifiable (LAN through the Docker gateway),
+    |                     one broader limit for that shared source, instead of the per-IP ones.
+    | requests_per_ip / requests_per_shared_source cap every POST /login (successful or not).
+    | A successful login clears only that account's counters (per_username, per_username_ip).
+    | shared_sources: addresses that stand for many users (Docker gateway range); TRUSTED_PROXIES
+    | are always included.
+    |
+    */
+
+    'login_throttle' => [
+        'decay_seconds'               => (int) env('LOGIN_DECAY_SECONDS', 60),
+        'per_username'                => (int) env('LOGIN_MAX_PER_USERNAME', 5),
+        'per_username_ip'             => (int) env('LOGIN_MAX_PER_USERNAME_IP', 5),
+        'per_ip'                      => (int) env('LOGIN_MAX_PER_IP', 30),
+        'per_shared_source'           => (int) env('LOGIN_MAX_PER_SHARED_SOURCE', 60),
+        'requests_per_ip'             => (int) env('LOGIN_REQUESTS_PER_IP', 60),
+        'requests_per_shared_source'  => (int) env('LOGIN_REQUESTS_PER_SHARED_SOURCE', 300),
+        'shared_sources'              => (string) env('LOGIN_SHARED_SOURCES', '172.16.0.0/12'),
+    ],
+
 ];

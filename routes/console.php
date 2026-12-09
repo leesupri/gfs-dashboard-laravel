@@ -46,3 +46,12 @@ Schedule::command('reports:warm-cache --scheduled')
 Schedule::command('reports:prune-cache')
     ->dailyAt('03:40')
     ->withoutOverlapping();
+
+// ── Menu Engineering cost alerts (Settings → Menu Cost Alerts, docs/menu-cost-alerts.md) ──
+// Retries due deliveries, then runs the daily/weekly tasks only when an administrator has enabled
+// them (everything automatic is OFF by default). The calculation itself only runs inside the
+// report-cache processing windows for heavy work and takes the background slot. Runs at
+// :03/:13/:23… so it never starts together with cost:check-daily or reports:warm-cache.
+Schedule::command('menu-cost:run')
+    ->cron('3-53/10 * * * *')
+    ->withoutOverlapping(60);

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Read-only deployment check for the GFS dashboard on Docker Desktop (Phase 2.2 / 2.3).
+    Read-only deployment check for GFS Portal on Docker Desktop (Phase 2.2 / 2.3).
 
 .DESCRIPTION
     Changes nothing: no git merge, no build, no restart, no migration, no cache clear.

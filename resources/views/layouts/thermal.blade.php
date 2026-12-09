@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $title ?? 'Print — GFS Dashboard' }}</title>
+  <title>{{ ($title ?? 'Print') . ' — ' . config('brand.name') }}</title>
   @php $faviconPath = \App\Models\AppSetting::get('logo_path'); @endphp
   <link rel="icon" href="{{ $faviconPath ? asset('storage/' . $faviconPath) : asset('favicon.ico') }}">
   <style>
@@ -160,7 +160,7 @@
   @endif
 
   <div class="t-biz">Gundaling Farmstead</div>
-  <div class="t-sub">GFS Dashboard</div>
+  <div class="t-sub">{{ config('brand.name') }}</div>
 
   <div class="t-title">{{ $title ?? '' }}</div>
   <div class="t-range">{{ $dateRange ?? '' }}</div>

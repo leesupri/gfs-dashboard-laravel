@@ -223,7 +223,7 @@
 
     </div>
 
-    <p class="no-print mt-4 text-center text-xs text-gray-400">GFS Dashboard — {{ now()->format('d M Y H:i') }}</p>
+    <p class="no-print mt-4 text-center text-xs text-gray-400">{{ config('brand.name') }} — {{ now()->format('d M Y H:i') }}</p>
   </div>
 
 </body>

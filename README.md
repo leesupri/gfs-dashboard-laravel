@@ -1,6 +1,9 @@
-# GFS Dashboard
+# GFS Portal
 
-Internal management dashboard for **Gundaling Farmstead** — built on Laravel 12. Provides real-time sales analytics, cost monitoring, production tracking, purchasing, inventory, and a staff helpdesk, all sourced from the POS database.
+**GFS Portal** (Gundaling Farmstead Portal): Integrated Business Management & Intelligence for **Gundaling Farmstead**, designed and developed in-house. Built on Laravel 12. Provides real-time sales analytics, cost monitoring, production tracking, purchasing, inventory, and a staff helpdesk, all sourced from the Quinos POS database (read-only).
+
+* Public address: `https://portal.pimsgundaling.com` (Cloudflare Tunnel, HTTPS). LAN: `http://<server LAN IP>:8090` (plain HTTP).
+* Names shown in the app, e-mails, print layouts and exports come from `config/brand.php`.
 
 ---
 
@@ -95,6 +98,8 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-rollback.ps1 -To <commit
 powershell -ExecutionPolicy Bypass -File scripts\test-backup-restore.ps1        # restores the newest backup into a disposable container
 ```
 
+**HTTPS through the Cloudflare Tunnel** and plain HTTP on the LAN work side by side, on two Nginx listeners: LAN on `8090` (forwarding headers removed) and the tunnel origin on `127.0.0.1:8091` only (cloudflared must point there). Laravel trusts `X-Forwarded-Proto`/`X-Forwarded-For` only on tunnel requests from the Docker gateway (`TRUSTED_PROXIES`, default `172.19.0.1`). Cookies are Secure on HTTPS only, and e-mail links use `APP_URL`. LAN HTTP is unencrypted. Settings, deployment, checks and rollback: [docs/https-cloudflare.md](docs/https-cloudflare.md).
+
 These are covered in [docs/report-cache.md](docs/report-cache.md): section 5.3 (final Phase 2.3 scope), section 5.2 (Phase 2.3 readiness, verification, secure rollback, pilot) and section 5.0 (credential rotation, backups, resources).
 
 **Monitoring** is built in and needs no external service: Settings → Report Cache Management → **System Health**, plus `php artisan reports:cache-status --json` (generic JSON health output) and `php artisan reports:cache-preflight` (read-only checks). Section 4c of the doc lists the keys and when to act. The app has no Zabbix integration. The standalone Zabbix on port 8080 is a separate system and is not touched; the app stays on port 8090. Never run `docker compose down -v`: it deletes the app database volume. Never run `php artisan key:generate` on a live install.
@@ -104,7 +109,9 @@ These are covered in [docs/report-cache.md](docs/report-cache.md): section 5.3 (
 ## Environment Variables
 
 ```dotenv
-APP_NAME="GFS Dashboard"
+# APP_NAME also names the session cookie and cache prefix: changing it on a live install signs
+# everyone out once. The displayed branding comes from config/brand.php, not from APP_NAME.
+APP_NAME="GFS Portal"
 APP_URL=http://127.0.0.1:8000
 
 # App database (read/write)
@@ -160,7 +167,7 @@ All report controllers query `reports_mysql`. The app database is managed by Lar
 
 The app uses **session-based staff authentication** — not Laravel's built-in Auth system.
 
-- Login at `/login` (throttled to 5 attempts per minute)
+- Login at `/login`: layered throttling per username, per username + verified IP, per verified IP and per shared LAN source (`config/auth.php` → `login_throttle`; docs/https-cloudflare.md section 4)
 - Session stores `staff_user_id`; middleware `StaffAuth` validates it on every request
 - Logout via `POST /logout`
 - Passwords are bcrypt-hashed; change password at `/settings/change-password`
@@ -206,6 +213,8 @@ All reports support **date range filtering** and **Excel export** (`.xlsx`). Rep
 | Recipe Board | `/reports/recipe-board` | Plated recipe view for kitchen reference |
 | Order Board | `/reports/order-board` | Live order board grouped by department |
 | Market List | `/reports/market-list` | Purchasing list derived from recipes and quantities |
+| Menu Engineering | `/reports/item-engineering` | Recipe cost, margin, contribution and Star/Plowhorse/Puzzle/Dog per item, with cost alert badges |
+| Menu Cost Alerts | `/reports/menu-cost-alerts` | History and follow-up of menu cost alerts (see below) |
 
 ### Production
 
@@ -307,6 +316,22 @@ php artisan cost:check-daily --force
 
 ---
 
+## Menu Engineering Cost Alerts
+
+Flags menu items whose **current calculated recipe cost** is too high compared with the selling price (default warning 45 %, high 60 %, critical when cost exceeds price; incomplete recipes are data issues, never zero cost). Staff can send single or batch alerts from the Menu Engineering page to configured recipient groups, then acknowledge, review and resolve them. Optional daily and weekly digests, cost-increase detection and cost snapshots are available.
+
+- **E-mail delivery is a separate master switch, off by default**: until it is switched on in Settings → Menu Cost Alerts, alerts can be created and saved as drafts but nothing is e-mailed (manual, scheduled, retries, reminders).
+- These alert thresholds are separate from the report's Cost % target (35 %), which only colours the report.
+- **Verified costs only**: a recipe is verified only when every ingredient at every sub-recipe level has a cost. Incomplete recipes show a partial cost and the reason (path, item, suggested department) and get no cost %, margin, contribution or class; they appear as data issues. Items without a recipe show a reference cost only.
+- An address in several chosen recipient groups receives one e-mail; the send confirmation lists the final recipients.
+- Every automatic feature is **off by default**; new permissions (`reports.menuCostAlerts*`, `settings.menuCostAlert*`) are not granted to anyone automatically.
+- Independent of the Daily Cost Alert above, which is unchanged.
+- All data is stored in the app database; Quinos is read only. Scheduled runs use the Smart Report Cache protections (no heavy work 08:30–18:00 WIB).
+
+Full guide (thresholds, scheduling, permissions, deployment, limitations): [docs/menu-cost-alerts.md](docs/menu-cost-alerts.md).
+
+---
+
 ## Activity Logging
 
 Every authenticated page visit is logged to the `user_page_logs` table via `LogPageVisit` terminable middleware. Logs include staff user ID, route name, URL, HTTP method, status code, IP address, and timestamp.
@@ -323,6 +348,8 @@ Page log viewer available to admins at `/settings/page-logs`.
 | Security / permissions | `/settings/security` | Grant and revoke route permissions per staff member |
 | Change password | `/settings/change-password` | Self-service password change (all authenticated users) |
 | Page activity log | `/settings/page-logs` | View page visit history (admin permission required) |
+| Menu cost alerts | `/settings/menu-cost-alert` | Cost thresholds and policies, e-mail delivery and automatic alerts (all off by default) |
+| Menu cost alert recipients | `/settings/menu-cost-alert/recipients` | Recipient groups and addresses for menu cost alerts |
 | Log viewer | `/log-viewer` | Laravel application log viewer (admin permission required) |
 
 ---
@@ -332,6 +359,9 @@ Page log viewer available to admins at `/settings/page-logs`.
 ```bash
 # Daily cost check (usually run by scheduler)
 php artisan cost:check-daily [--date=YYYY-MM-DD] [--force]
+
+# Menu cost alerts: retries, snapshots, digests (scheduler, every 10 min; idle while switched off)
+php artisan menu-cost:run [--dry-run] [--force]
 
 # Clear caches
 php artisan optimize:clear
@@ -386,3 +416,5 @@ Change the admin password immediately after first login via `/settings/change-pa
 ## License
 
 Internal proprietary software — Gundaling Farmstead / PIMS. Not for redistribution.
+
+© Gundaling Farmstead. All rights reserved. Designed & Developed In-House by Gundaling Farmstead.

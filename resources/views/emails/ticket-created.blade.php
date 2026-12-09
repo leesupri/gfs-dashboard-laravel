@@ -63,7 +63,7 @@
               <p style="margin:0;font-size:13px;color:#065f46;line-height:1.6;">
                 <strong>Keep this email for your records.</strong> Your reference number is
                 <strong style="font-family:monospace;">{{ $ticket->ticket_number }}</strong>.
-                You can check your ticket status anytime at <strong>{{ config('app.url') }}/tickets/status</strong>.
+                You can check your ticket status anytime at <strong>{{ \App\Helpers\PublicUrl::to('/tickets/status') ?? 'the ticket status page of ' . config('brand.name') }}</strong>.
               </p>
             </div>
           </td>
@@ -73,7 +73,7 @@
         <tr>
           <td style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:20px 32px;text-align:center;">
             <p style="margin:0;font-size:12px;color:#9ca3af;">
-              &copy; {{ date('Y') }} Gundaling Farmstead &mdash; This is an automated message, please do not reply.
+              &copy; {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved. &mdash; {{ config('brand.name') }} &mdash; This is an automated message, please do not reply.
             </p>
           </td>
         </tr>

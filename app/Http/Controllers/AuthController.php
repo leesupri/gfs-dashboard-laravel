@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\StaffUser;
+use App\Services\Auth\LoginThrottle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -17,20 +18,37 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request)
+    public function login(Request $request, LoginThrottle $throttle)
     {
         $validated = $request->validate([
-            'username' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
         ]);
 
+        // Failed-attempt limits per account, per account + verified address, per address (or per
+        // shared source on the LAN). Same answer whether or not the account exists.
+        if ($wait = $throttle->availableIn($request, $validated['username'])) {
+            $throttle->logRefusal($request, $validated['username'], $wait, 'web');
+
+            return back()->withErrors([
+                'username' => "Too many login attempts. Please try again in {$wait} seconds.",
+            ])->withInput($request->only('username'));
+        }
+
         $user = StaffUser::where('username', $validated['username'])->first();
 
-        if (! $user || ! $user->is_active || ! Hash::check($validated['password'], $user->password)) {
+        // Always run one password check, so the response time does not reveal whether the name exists.
+        $passwordOk = Hash::check($validated['password'], $user?->password ?: LoginThrottle::dummyHash());
+
+        if (! $user || ! $user->is_active || ! $passwordOk) {
+            $throttle->hit($request, $validated['username']);
+
             return back()->withErrors([
                 'username' => 'Invalid username or password.',
-            ])->withInput();
+            ])->withInput($request->only('username'));
         }
+
+        $throttle->clearAccount($request, $validated['username']);
 
         session([
             'staff_user_id' => $user->id,

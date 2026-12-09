@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Security-safe rollback of the GFS dashboard APPLICATION CODE (Phase 2.3). DRY RUN unless -Apply.
+    Security-safe rollback of the GFS Portal APPLICATION CODE (Phase 2.3). DRY RUN unless -Apply.
 
 .DESCRIPTION
     Runs an earlier application version WITHOUT bringing back anything that was made secure later:

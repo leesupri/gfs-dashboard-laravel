@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Updates the GFS dashboard on Docker Desktop safely (Phase 2.2 / 2.3). DRY RUN unless -Apply.
+    Updates GFS Portal on Docker Desktop safely (Phase 2.2 / 2.3). DRY RUN unless -Apply.
 
 .DESCRIPTION
     In dry-run mode only read-only steps run (plus `git fetch`, which updates remote-tracking

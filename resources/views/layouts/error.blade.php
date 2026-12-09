@@ -3,7 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ $title ?? 'Oops! — Gundaling Farmstead' }}</title>
+  <title>{{ ($title ?? 'Oops!') . ' — ' . config('brand.name') }}</title>
+  <meta name="application-name" content="{{ config('brand.name') }}">
+  <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
+  <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
+  <meta name="author" content="{{ config('brand.owner') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   {{-- Google Fonts — SRI omitted intentionally; same as app.blade.php --}}
@@ -87,7 +91,7 @@
     </a>
     <span class="rounded-full px-3 py-1 text-xs font-semibold"
       style="background:rgba(168,195,142,0.15); color:#A8C38E; border:1px solid rgba(168,195,142,0.3)">
-      GFS Dashboard
+      {{ config('brand.name') }}
     </span>
   </header>
 
@@ -98,7 +102,7 @@
 
   {{-- Footer --}}
   <footer class="relative z-10 py-4 text-center text-xs" style="color:rgba(255,255,255,0.3); border-top:1px solid rgba(255,255,255,0.07)">
-    © {{ date('Y') }} Gundaling Farmstead &mdash; Dashboard
+    © {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved.
   </footer>
 
 </body>

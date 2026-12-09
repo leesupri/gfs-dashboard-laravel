@@ -61,6 +61,7 @@
         ['label' => 'Recipes Report', 'href' => route('reports.recipe'),       'key' => 'reports.recipe',       'icon' => 'book'],
         ['label' => 'Recipes Board',  'href' => route('reports.recipe-board'), 'key' => 'reports.recipe-board', 'icon' => 'book'],
         ['label' => 'Item Engineering', 'href' => route('reports.itemEngineering'), 'key' => 'reports.itemEngineering', 'icon' => 'grid'],
+        ['label' => 'Menu Cost Alerts', 'href' => route('reports.menuCostAlerts'), 'key' => 'reports.menuCostAlerts', 'icon' => 'mail'],
       ],
     ],
     [
@@ -132,6 +133,7 @@
     'settings.staff', 'settings.security',
     'settings.changePassword', 'settings.pageLog', 'log-viewer.index',
     'settings.printer', 'settings.costAlert', 'settings.reportSchedule', 'settings.reportCache',
+    'settings.menuCostAlert', 'settings.menuCostAlert.recipients',
     'settings.reportSchedule.create', 'settings.reportSchedule.edit', 'settings.reportSchedule.history',
   ];
   $settingsOpen = in_array($routeName, $settingsRoutes, true);
@@ -181,7 +183,7 @@
     </div>
 
     <div class="border-b px-4 py-2 leading-tight" style="border-color:var(--sidebar-border)">
-      <div class="text-sm font-semibold" style="color:var(--text-primary)">GFS Dashboard</div>
+      <div class="text-sm font-semibold" style="color:var(--text-primary)">{{ config('brand.name') }}</div>
       <div class="text-xs" style="color:var(--sidebar-text)">{{ $currentStaffUser->title ?? 'User' }}</div>
     </div>
 
@@ -266,6 +268,11 @@
           @if(($currentStaffUser ?? null)?->hasAccess('settings.reportCache'))
             @include('partials.sidebar-settings-item', ['href' => route('settings.reportCache'), 'label' => 'Report Cache', 'icon' => 'database', 'active' => $routeName === 'settings.reportCache'])
           @endif
+          @if(($currentStaffUser ?? null)?->hasAccess('settings.menuCostAlert'))
+            @include('partials.sidebar-settings-item', ['href' => route('settings.menuCostAlert'), 'label' => 'Menu Cost Alerts', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.menuCostAlert')])
+          @elseif(($currentStaffUser ?? null)?->hasAccess('settings.menuCostAlert.recipients'))
+            @include('partials.sidebar-settings-item', ['href' => route('settings.menuCostAlert.recipients'), 'label' => 'Menu Cost Recipients', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.menuCostAlert')])
+          @endif
           @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
             @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])
           @endif
@@ -300,7 +307,7 @@
         })" />
     </a>
     <div class="leading-tight" x-show="!collapsed" x-transition>
-      <div class="text-sm font-semibold" style="color:var(--text-primary)">GFS Dashboard</div>
+      <div class="text-sm font-semibold" style="color:var(--text-primary)">{{ config('brand.name') }}</div>
       <div class="text-xs" style="color:var(--sidebar-text)">{{ $currentStaffUser->title ?? 'User' }}</div>
     </div>
   </div>
@@ -409,6 +416,11 @@
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('settings.reportCache'))
           @include('partials.sidebar-settings-item', ['href' => route('settings.reportCache'), 'label' => 'Report Cache', 'icon' => 'database', 'active' => $routeName === 'settings.reportCache'])
+        @endif
+        @if(($currentStaffUser ?? null)?->hasAccess('settings.menuCostAlert'))
+          @include('partials.sidebar-settings-item', ['href' => route('settings.menuCostAlert'), 'label' => 'Menu Cost Alerts', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.menuCostAlert')])
+        @elseif(($currentStaffUser ?? null)?->hasAccess('settings.menuCostAlert.recipients'))
+          @include('partials.sidebar-settings-item', ['href' => route('settings.menuCostAlert.recipients'), 'label' => 'Menu Cost Recipients', 'icon' => 'mail', 'active' => str_starts_with($routeName, 'settings.menuCostAlert')])
         @endif
         @if(($currentStaffUser ?? null)?->hasAccess('log-viewer.index'))
           @include('partials.sidebar-settings-item', ['href' => route('log-viewer.index'), 'label' => 'Log Viewer', 'icon' => 'terminal', 'active' => str_starts_with($routeName, 'log-viewer')])

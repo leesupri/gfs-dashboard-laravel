@@ -23,6 +23,12 @@ use Illuminate\Support\Facades\DB;
  *   last     : last purchase in the look-back window → averageCost → purchase price → own recipe
  * A recipe line costs (quantity / inventoryToRecipeConversion) × that unit cost. A recipe's cost per
  * portion is its lines' total divided by the item's production (yield), as Quinos defines recipes.
+ *
+ * VERIFIED cost = a recipe whose every line, at every sub-recipe level, has a cost (see ISSUES for
+ * what makes it incomplete). Cost %, margin, contribution, the menu engineering class and the
+ * summary averages use verified costs only. An incomplete recipe keeps its partial cost (shown as
+ * partial: a lower bound) and an item without a recipe its own cost (shown as a reference); neither
+ * is used as a financial result.
  */
 class ItemEngineeringReport
 {
@@ -54,11 +60,36 @@ class ItemEngineeringReport
     /** The selling price in use (sales lines are rung up at price 2); price 1 when an item has none. */
     public const DEFAULT_PRICE_LEVEL = 2;
 
+    /**
+     * Why a recipe cost cannot be verified: label and the department suggested to correct it
+     * (a suggestion for the alert reader; nothing is routed automatically).
+     */
+    public const ISSUES = [
+        'no_cost'            => ['Ingredient has no cost', 'Purchasing / Inventory (Store)'],
+        'missing_sub_recipe' => ['Sub-recipe has no recipe lines and no cost', 'Kitchen (recipe owner)'],
+        'unknown_item'       => ['Ingredient or sub-recipe not found in the Quinos item master', 'Kitchen (recipe owner) with IT / Support'],
+        'no_conversion'      => ['No inventory → recipe unit conversion', 'Inventory (Store)'],
+        'invalid_qty'        => ['Ingredient quantity is zero or negative', 'Kitchen (recipe owner)'],
+        'invalid_yield'      => ['Recipe yield (production) is zero or negative', 'Kitchen (recipe owner)'],
+        'cycle'              => ['Recipe loop: a recipe uses itself through its sub-recipes', 'Kitchen (recipe owner) with IT / Support'],
+        'depth_limit'        => ['Sub-recipes nested deeper than the calculation limit', 'IT / Support'],
+        'complexity_limit'   => ['Calculation size limit reached', 'IT / Support'],
+    ];
+
+    /** Issues kept per recipe (all are counted; the first ones are listed as evidence). */
+    public const MAX_ISSUES = 20;
+
     private array $items = [];
     private array $recipes = [];
     private array $lastPrice = [];
     private array $memo = [];
     private array $recipeMemo = [];
+    /** Recipe graph of the current run: item id => component id, and recipe height. */
+    private ?array $scc = null;
+    private array $height = [];
+    private int $linesEvaluated = 0;
+    private int $maxDepth = 12;
+    private int $maxLines = 250000;
     /** Modifier pages (id => {id, name, forced, active}) and their option item ids in screen order. */
     private array $pages = [];
     private array $pageItems = [];
@@ -110,8 +141,7 @@ class ItemEngineeringReport
     public function run(array $f): array
     {
         $this->basis = $f['basis'];
-        $this->memo = [];
-        $this->recipeMemo = [];
+        $this->resetCosting();
         $this->loadMaster();
 
         $period = $this->period($f['start'], $f['end']);
@@ -148,8 +178,7 @@ class ItemEngineeringReport
     public function menuItem(array $f, int $id): ?array
     {
         $this->basis = $f['basis'];
-        $this->memo = [];
-        $this->recipeMemo = [];
+        $this->resetCosting();
         $this->loadMaster();
         if (!isset($this->items[$id])) {
             return null;
@@ -160,7 +189,20 @@ class ItemEngineeringReport
         }
         $this->loadPages();
 
-        return $this->menuRows($f, $this->period($f['start'], $f['end']), $id)->first();
+        $row = $this->menuRows($f, $this->period($f['start'], $f['end']), $id)->first();
+        if ($row !== null) {
+            // Only this item's detail shows sub-recipe ingredients, so only it builds them.
+            $row['lines'] = $this->expandLines($row['lines'], [$id]);
+            foreach ($row['modifiers'] as &$g) {
+                foreach ($g['options'] as &$o) {
+                    $o['lines'] = $this->expandLines($o['lines'], [$o['id']]);
+                }
+                unset($o);
+            }
+            unset($g);
+        }
+
+        return $row;
     }
 
     /** [from, to] when both dates are given (to ≥ from, at most MAX_DAYS), else null. */
@@ -286,10 +328,157 @@ class ItemEngineeringReport
         return (float) $i->purchaseToInv > 0 ? (float) $i->purchasePrice / (float) $i->purchaseToInv : 0.0;
     }
 
+    /** Forget every cost of the previous calculation (memoisation is per run, never shared). */
+    private function resetCosting(): void
+    {
+        $this->memo = [];
+        $this->recipeMemo = [];
+        $this->scc = null;
+        $this->height = [];
+        $this->linesEvaluated = 0;
+        $this->maxDepth = max(1, (int) config('menu_cost.recipe_max_depth', 12));
+        $this->maxLines = max(1, (int) config('menu_cost.recipe_max_lines', 250000));
+    }
+
+    /**
+     * Whether an item's cost comes from its own recipe under the current basis: it has a recipe
+     * and every source tried before the recipe is empty (see the class comment). Static data only,
+     * so the recipe graph below is the same wherever a calculation enters it.
+     */
+    private function usesOwnRecipe(int $id): bool
+    {
+        $i = $this->items[$id] ?? null;
+        if (!$i || empty($this->recipes[$id])) {
+            return false;
+        }
+        $avg = (float) $i->averageCost;
+        $pur = $this->purchaseUnit($i);
+
+        return match ($this->basis) {
+            'purchase' => $pur <= 0,
+            'last'     => ($this->lastPrice[$id] ?? 0.0) <= 0 && $avg <= 0 && $pur <= 0,
+            default    => $avg <= 0 && $pur <= 0,
+        };
+    }
+
+    /**
+     * Recipe graph of this run (edges only to ingredients costed by their own recipe): strongly
+     * connected components (iterative Tarjan, so no PHP recursion) and each recipe's height
+     * (1 = no costed sub-recipe). A line to an ingredient in the recipe's own component is a loop;
+     * a line to a sub-recipe at or above the depth limit is not expanded. Both make the result
+     * independent of where the calculation entered the graph, so every recipe is costed once.
+     */
+    private function buildGraph(): void
+    {
+        $adj = [];
+        foreach ($this->recipes as $rid => $lines) {
+            $out = [];
+            foreach ($lines as $l) {
+                if ($this->usesOwnRecipe((int) $l->item_id)) {
+                    $out[(int) $l->item_id] = true;
+                }
+            }
+            $adj[(int) $rid] = array_keys($out);
+        }
+
+        $this->scc = [];
+        $this->height = [];
+        $index = [];
+        $low = [];
+        $onStack = [];
+        $stack = [];
+        $next = 0;
+        $comp = 0;
+        foreach (array_keys($adj) as $root) {
+            if (isset($index[$root])) {
+                continue;
+            }
+            $index[$root] = $low[$root] = $next++;
+            $stack[] = $root;
+            $onStack[$root] = true;
+            $work = [[$root, 0]];
+            while ($work) {
+                $top = count($work) - 1;
+                [$v, $pos] = $work[$top];
+                $succ = $adj[$v] ?? [];
+                if ($pos < count($succ)) {
+                    $work[$top][1]++;
+                    $w = $succ[$pos];
+                    if (!isset($index[$w])) {
+                        $index[$w] = $low[$w] = $next++;
+                        $stack[] = $w;
+                        $onStack[$w] = true;
+                        $work[] = [$w, 0];
+                    } elseif (isset($onStack[$w])) {
+                        $low[$v] = min($low[$v], $index[$w]);
+                    }
+                    continue;
+                }
+                array_pop($work);
+                if ($work) {
+                    $p = $work[count($work) - 1][0];
+                    $low[$p] = min($low[$p], $low[$v]);
+                }
+                if ($low[$v] === $index[$v]) {
+                    $members = [];
+                    do {
+                        $w = array_pop($stack);
+                        unset($onStack[$w]);
+                        $members[] = $w;
+                        $this->scc[$w] = $comp;
+                    } while ($w !== $v);
+                    // Components come out after everything they use, so those heights are known.
+                    $h = 0;
+                    foreach ($members as $m) {
+                        foreach ($adj[$m] as $w) {
+                            if ($this->scc[$w] !== $comp) {
+                                $h = max($h, $this->height[$w]);
+                            }
+                        }
+                    }
+                    foreach ($members as $m) {
+                        $this->height[$m] = $h + 1;
+                    }
+                    $comp++;
+                }
+            }
+        }
+    }
+
+    /** One costing issue: what is wrong, on which item, and the sub-recipes leading to it. */
+    private function issue(string $type, ?object $item, int $id): array
+    {
+        return [
+            'type'      => $type,
+            'item_id'   => $id,
+            'item_code' => (string) ($item->code ?? ''),
+            'item_name' => (string) ($item->name ?? ('#' . $id)),
+            'path'      => [],
+        ];
+    }
+
+    /** "Name (CODE)" of an item, for an issue's sub-recipe path. */
+    private function label(object $item): string
+    {
+        return trim((string) $item->name . ((string) $item->code !== '' ? ' (' . $item->code . ')' : ''));
+    }
+
+    /** Add issues to a capped list; the total is counted separately. */
+    private static function collect(array &$into, array $issues): void
+    {
+        foreach ($issues as $i) {
+            if (count($into) >= self::MAX_ISSUES) {
+                return;
+            }
+            $into[] = $i;
+        }
+    }
+
     /**
      * Cost of one inventory unit of an item under the current basis.
      *
-     * @return array{0: float, 1: string, 2: array} cost, source (average|purchase|last|recipe|none), flags
+     * @return array{0: float, 1: string, 2: array, 3: ?array} cost, source (average|purchase|last|recipe|none),
+     *         flags, and for a recipe cost its completeness (complete, issues, issueCount, types)
      */
     public function unitCost(int $id, array $stack = []): array
     {
@@ -298,17 +487,19 @@ class ItemEngineeringReport
         }
         $i = $this->items[$id] ?? null;
         if (!$i) {
-            return [0.0, 'none', ['unknown_item']];
+            return [0.0, 'none', ['unknown_item'], null];
         }
 
         $avg = (float) $i->averageCost > 0 ? (float) $i->averageCost : 0.0;
         $pur = $this->purchaseUnit($i);
         $last = $this->lastPrice[$id] ?? 0.0;
-        $recipe = function () use ($id, $stack) {
+        $info = null;
+        $recipe = function () use ($id, &$info) {
             if (empty($this->recipes[$id])) {
                 return [0.0, []];
             }
-            $r = $this->recipeCost($id, $stack);
+            $r = $this->recipeCost($id);
+            $info = ['complete' => $r['complete'], 'issues' => $r['issues'], 'issueCount' => $r['issueCount'], 'types' => $r['types']];
 
             return [$r['portion'], $r['flags']];
         };
@@ -335,75 +526,125 @@ class ItemEngineeringReport
                 $result[2] = $flags;
             }
         }
+        // Completeness travels with a recipe cost (also a zero one, so its causes are not lost).
+        $result[3] = in_array($result[1], ['recipe', 'none'], true) ? $info : null;
 
-        // A cycle result depends on where the walk entered it; never cache it.
-        if (!in_array('cycle', $result[2], true)) {
-            $this->memo[$id] = $result;
-        }
-
-        return $result;
+        return $this->memo[$id] = $result;
     }
 
     /**
      * Recipe of an item: its lines with costs, the batch total and the cost of one portion
-     * (batch / production).
+     * (batch / production), and whether that cost is COMPLETE. Incomplete = any line (at any depth)
+     * without a verified cost: a missing ingredient or sub-recipe, no cost, no unit conversion,
+     * a zero or negative quantity or yield, a loop, or a calculation limit. The partial total is
+     * kept (a lower bound of the real cost) but must never be used as a verified cost.
+     *
+     * Costed once per run per recipe (memoised: same basis, price data and calculation time).
+     * Lines carry no sub-recipe trees here; expandLines() adds them for the item detail only.
      */
     public function recipeCost(int $id, array $stack = []): array
     {
-        $item = $this->items[$id] ?? null;
-        $lines = [];
-        $flags = [];
-        $total = 0.0;
-        $missing = 0;
-
-        if (in_array($id, $stack, true)) {
-            return ['lines' => [], 'total' => 0.0, 'portion' => 0.0, 'missing' => 1, 'flags' => ['cycle']];
-        }
         if (isset($this->recipeMemo[$id])) {
             return $this->recipeMemo[$id];
         }
-        $stack[] = $id;
+        if ($this->scc === null) {
+            $this->buildGraph();
+        }
+        $item = $this->items[$id] ?? null;
+        $count = count($this->recipes[$id] ?? []);
+
+        if ($this->linesEvaluated + $count > $this->maxLines) {
+            $limit = $this->issue('complexity_limit', $item, $id);
+
+            return $this->recipeMemo[$id] = ['lines' => [], 'total' => 0.0, 'portion' => 0.0, 'missing' => 1, 'flags' => [],
+                'complete' => false, 'issues' => [$limit], 'issueCount' => 1, 'types' => ['complexity_limit']];
+        }
+        $this->linesEvaluated += $count;
+
+        $lines = [];
+        $issues = [];
+        $issueCount = 0;
+        $types = [];
+        $total = 0.0;
+        $missing = 0;
+        $own = $this->scc[$id] ?? null;
 
         foreach ($this->recipes[$id] ?? [] as $r) {
-            $m = $this->items[$r->item_id] ?? null;
+            $cid = (int) $r->item_id;
+            $m = $this->items[$cid] ?? null;
+            $qty = (float) $r->quantity;
             $conv = $m ? (float) $m->invToRecipe : 0.0;
-            $invQty = $conv > 0 ? (float) $r->quantity / $conv : null;
-            [$unit, $source, $sub] = $m ? $this->unitCost((int) $r->item_id, $stack) : [0.0, 'none', ['unknown_item']];
+            $invQty = $conv > 0 ? $qty / $conv : null;
+            $unit = 0.0;
+            $source = 'none';
+            $lineFlags = [];
+            $lineIssues = [];
+            $lineCount = 0;
 
-            $lineFlags = $sub;
-            if ($invQty === null) {
-                $lineFlags[] = 'no_conversion';
-            }
-            if ($unit <= 0) {
-                $lineFlags[] = 'no_cost';
-            }
-            $cost = $invQty !== null ? $invQty * $unit : 0.0;
-            if ($invQty === null || $unit <= 0) {
-                $missing++;
-            }
-            if (in_array('cycle', $sub, true)) {
-                $flags[] = 'cycle';
-            }
+            if (!$m) {
+                $lineFlags[] = 'unknown_item';
+                $lineIssues[] = $this->issue('unknown_item', null, $cid);
+                $lineCount++;
+            } elseif ($own !== null && $this->usesOwnRecipe($cid) && ($this->scc[$cid] ?? null) === $own) {
+                $lineFlags[] = 'cycle';
+                $lineIssues[] = $this->issue('cycle', $m, $cid);
+                $lineCount++;
+            } elseif ($this->usesOwnRecipe($cid) && ($this->height[$cid] ?? 0) >= $this->maxDepth) {
+                $lineFlags[] = 'depth_limit';
+                $lineIssues[] = $this->issue('depth_limit', $m, $cid);
+                $lineCount++;
+            } else {
+                $u = $this->unitCost($cid);
+                [$unit, $source, $lineFlags] = $u;
+                $info = $u[3] ?? null;
+                if ($info && !$info['complete']) {
+                    // The sub-recipe is incomplete: so is this line, for the same reasons.
+                    $lineFlags[] = 'incomplete_sub';
+                    $path = $this->label($m);
+                    $lineIssues = array_map(function ($is) use ($path) {
+                        $is['path'] = [$path, ...$is['path']];
 
-            // A sub-recipe line shows the sub-recipe's own ingredients, scaled to the quantity used
-            // (inventory quantity ÷ the sub-recipe's yield).
-            $children = [];
-            $subRecipeUnit = null;
-            if ($m && !empty($this->recipes[$r->item_id]) && $invQty !== null) {
-                $sub = $this->recipeCost((int) $r->item_id, $stack);
-                if (!in_array('cycle', $sub['flags'], true)) {
-                    $yield = (float) $m->production > 0 ? (float) $m->production : 1.0;
-                    $children = $this->scaleLines($sub['lines'], $invQty / $yield);
-                    $subRecipeUnit = $sub['portion'];
+                        return $is;
+                    }, $info['issues']);
+                    $lineCount += $info['issueCount'];
+                    $types += array_fill_keys($info['types'], true);
+                } elseif ($unit <= 0) {
+                    $type = empty($this->recipes[$cid]) && (float) $m->production > 1 ? 'missing_sub_recipe' : 'no_cost';
+                    $lineIssues[] = $this->issue($type, $m, $cid);
+                    $lineCount++;
                 }
+                if ($unit <= 0) {
+                    $lineFlags[] = 'no_cost';
+                }
+            }
+            if ($m && $invQty === null) {
+                $lineFlags[] = 'no_conversion';
+                $lineIssues[] = $this->issue('no_conversion', $m, $cid);
+                $lineCount++;
+            }
+            if (!($qty > 0)) {
+                $lineFlags[] = 'invalid_qty';
+                $lineIssues[] = $this->issue('invalid_qty', $m, $cid);
+                $lineCount++;
+            }
+
+            // A line costs only with a valid quantity and conversion; never a guessed zero.
+            $cost = $invQty !== null && $qty > 0 ? $invQty * $unit : 0.0;
+            if ($lineCount > 0) {
+                $missing++;
+                $issueCount += $lineCount;
+                foreach ($lineIssues as $is) {
+                    $types[$is['type']] = true;
+                }
+                self::collect($issues, $lineIssues);
             }
 
             $total += $cost;
             $lines[] = [
-                'item_id'   => (int) $r->item_id,
+                'item_id'   => $cid,
                 'code'      => $m->code ?? '',
-                'name'      => $m->name ?? ('#' . $r->item_id),
-                'qty'       => (float) $r->quantity,
+                'name'      => $m->name ?? ('#' . $cid),
+                'qty'       => $qty,
                 'recipeUom' => $m->recipeUom ?? '',
                 'invQty'    => $invQty,
                 'uom'       => $m->uom ?? '',
@@ -411,9 +652,11 @@ class ItemEngineeringReport
                 'cost'      => $cost,
                 'source'    => $source,
                 'flags'     => array_values(array_unique($lineFlags)),
-                'subRecipe' => $m !== null && !empty($this->recipes[$r->item_id]),
-                'subRecipeUnit' => $subRecipeUnit,
-                'children'  => $children,
+                'ok'        => $lineCount === 0,
+                'issues'    => array_slice($lineIssues, 0, self::MAX_ISSUES),
+                'subRecipe' => $m !== null && !empty($this->recipes[$cid]),
+                'subRecipeUnit' => null,
+                'children'  => [],
             ];
         }
 
@@ -422,21 +665,48 @@ class ItemEngineeringReport
         }
         unset($l);
 
-        $production = $item && (float) $item->production > 0 ? (float) $item->production : 1.0;
-
-        $result = [
-            'lines'   => $lines,
-            'total'   => $total,
-            'portion' => $total / $production,
-            'missing' => $missing,
-            'flags'   => array_values(array_unique($flags)),
-        ];
-        // A loop result depends on where the walk entered it; never cache it.
-        if (!in_array('cycle', $result['flags'], true)) {
-            $this->recipeMemo[$id] = $result;
+        $production = $item ? (float) $item->production : 1.0;
+        if ($item && $count > 0 && !($production > 0)) {
+            $missing++;
+            $issueCount++;
+            $types['invalid_yield'] = true;
+            self::collect($issues, [$this->issue('invalid_yield', $item, $id)]);
         }
+        $yield = $production > 0 ? $production : 1.0;
 
-        return $result;
+        return $this->recipeMemo[$id] = [
+            'lines'      => $lines,
+            'total'      => $total,
+            'portion'    => $total / $yield,
+            'missing'    => $missing,
+            'flags'      => isset($types['cycle']) ? ['cycle'] : [],
+            'complete'   => $issueCount === 0,
+            'issues'     => $issues,
+            'issueCount' => $issueCount,
+            'types'      => array_keys($types),
+        ];
+    }
+
+    /**
+     * Lines with each sub-recipe's own ingredients, scaled to the quantity used, at any depth
+     * (item detail only: built for one item, never for a whole list). A sub-recipe already on the
+     * path is not opened again.
+     */
+    public function expandLines(array $lines, array $stack = [], int $depth = 1): array
+    {
+        foreach ($lines as &$l) {
+            $sid = (int) $l['item_id'];
+            if (!$l['subRecipe'] || $l['invQty'] === null || in_array($sid, $stack, true) || $depth > $this->maxDepth) {
+                continue;
+            }
+            $sub = $this->recipeCost($sid);
+            $yield = (float) $this->items[$sid]->production > 0 ? (float) $this->items[$sid]->production : 1.0;
+            $l['children'] = $this->scaleLines($this->expandLines($sub['lines'], [...$stack, $sid], $depth + 1), $l['invQty'] / $yield);
+            $l['subRecipeUnit'] = $sub['portion'];
+        }
+        unset($l);
+
+        return $lines;
     }
 
     /**
@@ -472,7 +742,7 @@ class ItemEngineeringReport
             $out[$id] = [
                 'id' => $id, 'code' => $i->code ?? '', 'name' => $i->name ?? '',
                 'production' => (float) $i->production > 0 ? (float) $i->production : 1.0, 'uom' => $i->uom ?? '',
-                'total' => $rc['total'], 'portion' => $rc['portion'], 'lines' => $rc['lines'],
+                'total' => $rc['total'], 'portion' => $rc['portion'], 'lines' => $rc['lines'], 'complete' => $rc['complete'],
             ];
         }
         uasort($out, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
@@ -510,11 +780,12 @@ class ItemEngineeringReport
         if (!empty($this->recipes[$id])) {
             $rc = $this->recipeCost($id);
 
-            return ['cost' => $rc['portion'], 'source' => 'recipe', 'lines' => $rc['lines'], 'missing' => $rc['missing'], 'flags' => $rc['flags']];
+            return ['cost' => $rc['portion'], 'source' => 'recipe', 'lines' => $rc['lines'], 'missing' => $rc['missing'],
+                'flags' => $rc['flags'], 'complete' => $rc['complete']];
         }
         [$cost, $source, $flags] = $this->unitCost($id);
 
-        return ['cost' => $cost, 'source' => $source, 'lines' => [], 'missing' => $cost > 0 ? 0 : 1, 'flags' => $flags];
+        return ['cost' => $cost, 'source' => $source, 'lines' => [], 'missing' => $cost > 0 ? 0 : 1, 'flags' => $flags, 'complete' => $cost > 0];
     }
 
     /**
@@ -576,9 +847,9 @@ class ItemEngineeringReport
                 'priceFallback' => $fallback,
                 'cost'     => $c['cost'],
                 'source'   => $c['source'],
-                'costPct'  => $price > 0 ? $c['cost'] / $price * 100 : null,
+                'costPct'  => $price > 0 && $c['complete'] ? $c['cost'] / $price * 100 : null,
                 'lines'    => $c['lines'],
-                'missing'  => $c['missing'] > 0,
+                'missing'  => !$c['complete'],
                 'nested'   => array_values(array_unique($nested)),
                 'sold'     => $sold === null ? null : (float) ($sold[$id] ?? 0),
             ];
@@ -648,15 +919,20 @@ class ItemEngineeringReport
                 $source = 'recipe';
             } else {
                 [$cost, $source, $sub] = $this->unitCost((int) $id);
-                $rc = ['lines' => [], 'total' => $cost, 'portion' => $cost, 'missing' => $cost > 0 ? 0 : 1, 'flags' => $sub];
+                $rc = ['lines' => [], 'total' => $cost, 'portion' => $cost, 'missing' => $cost > 0 ? 0 : 1, 'flags' => $sub,
+                    'complete' => false, 'issues' => [], 'issueCount' => 0, 'types' => []];
             }
+            // Only a complete recipe cost is verified; a partial recipe cost and the own cost of an
+            // item without a recipe are kept for reference but give no financial figures.
+            $verified = $hasRecipe && $rc['complete'];
+            $costStatus = $verified ? 'verified' : ($hasRecipe ? 'partial' : ($cost > 0 ? 'reference' : 'none'));
 
             [$price, $priceFallback] = $this->priceOf($i, $f['price_level']);
             $s = $sales[$id] ?? null;
             $qty = $s ? (float) $s->quantity : 0.0;
             $net = $s ? (float) $s->subtotal - (float) $s->discount : 0.0;
             $avgPrice = $qty > 0 ? $net / $qty : null;
-            $cmUnit = ($avgPrice ?? $price) - $cost;
+            $cmUnit = $verified ? ($avgPrice ?? $price) - $cost : null;
             $mods = $this->modifierGroups($i, $f['price_level'], $period ? ($modSales[$id] ?? []) : null);
             $modCost = $qty > 0 ? $mods['cost'] / $qty : null;
 
@@ -673,17 +949,18 @@ class ItemEngineeringReport
             if (in_array('cycle', $rc['flags'], true)) {
                 $flags[] = 'cycle';
             }
-            $costPct = $price > 0 ? $cost / $price * 100 : null;
+            $costPct = $verified && $price > 0 ? $cost / $price * 100 : null;
             if ($costPct !== null && $costPct > $f['target']) {
                 $flags[] = 'over_target';
             }
-            if ($price > 0 && $cost > $price) {
+            if ($verified && $price > 0 && $cost > $price) {
                 $flags[] = 'over_price';
             }
 
             $rows[] = [
                 'id'          => (int) $id,
                 'department'  => $i->department ?? '',
+                'department_id' => $i->department_id,
                 'category'    => $i->category ?? '',
                 'category_id' => $i->category_id,
                 'code'        => $i->code ?? '',
@@ -697,22 +974,29 @@ class ItemEngineeringReport
                 'batchCost'   => $rc['total'],
                 'cost'        => $cost,
                 'costSource'  => $source,
+                'costStatus'  => $costStatus,
+                'verified'    => $verified,
                 'costPct'     => $costPct,
-                'margin'      => $price - $cost,
+                // Partial or reference cost ÷ price, never a verified cost % (a partial one is a lower bound).
+                'indicativeCostPct' => !$verified && $price > 0 && $cost > 0 ? $cost / $price * 100 : null,
+                'margin'      => $verified ? $price - $cost : null,
                 'lines'       => $rc['lines'],
                 'missing'     => $rc['missing'],
+                'issues'      => $rc['issues'],
+                'issueCount'  => $rc['issueCount'],
+                'issueTypes'  => $rc['types'],
                 'flags'       => $flags,
                 'qty'         => $qty,
                 'net'         => $net,
                 'avgPrice'    => $avgPrice,
                 'quinosCost'  => $s && $qty > 0 ? (float) $s->cost / $qty : null,
                 'cmUnit'      => $cmUnit,
-                'cmTotal'     => $qty * $cmUnit,
+                'cmTotal'     => $cmUnit === null ? null : $qty * $cmUnit,
                 'mix'         => null,
                 'class'       => null,
                 'modifiers'   => $mods['groups'],
                 'modCost'     => $modCost,
-                'costPctWithMods' => $modCost !== null && $price > 0 ? ($cost + $modCost) / $price * 100 : null,
+                'costPctWithMods' => $verified && $modCost !== null && $price > 0 ? ($cost + $modCost) / $price * 100 : null,
             ];
         }
 
@@ -739,6 +1023,11 @@ class ItemEngineeringReport
      * Popular: mix ≥ 70 % of an equal share (0.7 / N). High contribution: CM per unit ≥ the
      * group's sales-weighted average CM. A group with no sales gets no class. Inactive items that
      * did not sell are not on the menu: they get no class and do not count towards N.
+     *
+     * Comparison population: popularity (mix, N) uses every item on the menu, because it only
+     * needs sales. Profitability uses VERIFIED items only: the average CM is weighted over the
+     * verified items' sales, and an item without a verified cost gets no class (its mix is still
+     * shown), so a partial or reference cost never moves another item's class.
      */
     public function classify(array $rows, string $scope): array
     {
@@ -756,14 +1045,19 @@ class ItemEngineeringReport
             if ($totalQty <= 0) {
                 continue;
             }
-            $avgCm = array_sum(array_map(fn ($k) => $rows[$k]['cmTotal'], $keys)) / $totalQty;
+            $verified = array_filter($keys, fn ($k) => $rows[$k]['verified']);
+            $verifiedQty = array_sum(array_map(fn ($k) => $rows[$k]['qty'], $verified));
+            $avgCm = $verifiedQty > 0 ? array_sum(array_map(fn ($k) => $rows[$k]['cmTotal'], $verified)) / $verifiedQty : null;
             $popular = self::POPULARITY_FACTOR / $n;
 
             foreach ($keys as $k) {
                 $mix = $rows[$k]['qty'] / $totalQty;
+                $rows[$k]['mix'] = $mix;
+                if ($avgCm === null || !$rows[$k]['verified']) {
+                    continue;
+                }
                 $highPop = $mix >= $popular;
                 $highCm = $rows[$k]['cmUnit'] >= $avgCm;
-                $rows[$k]['mix'] = $mix;
                 $rows[$k]['class'] = match (true) {
                     $highPop && $highCm  => 'star',
                     $highPop && !$highCm => 'plowhorse',
@@ -834,9 +1128,9 @@ class ItemEngineeringReport
 
         return match ($sort) {
             'cost_pct' => $rows->sortByDesc(fn ($r) => $nullsLast($r['costPct'])),
-            'margin'   => $rows->sortByDesc('margin'),
+            'margin'   => $rows->sortByDesc(fn ($r) => $nullsLast($r['margin'])),
             'qty'      => $rows->sortByDesc('qty'),
-            'cm_total' => $rows->sortByDesc('cmTotal'),
+            'cm_total' => $rows->sortByDesc(fn ($r) => $nullsLast($r['cmTotal'])),
             'cost'     => $rows->sortByDesc('cost'),
             default    => $rows->sortBy(fn ($r) => mb_strtolower($r['department'] . "\x1F" . $r['category'] . "\x1F" . $r['name'])),
         };
@@ -844,13 +1138,18 @@ class ItemEngineeringReport
 
     private function menuSummary(Collection $rows, bool $withSales): array
     {
-        $priced = $rows->filter(fn ($r) => $r['price'] > 0);
+        // Financial figures from verified costs only (see classify() for the comparison population).
+        $verified = $rows->filter(fn ($r) => $r['verified']);
+        $priced = $verified->filter(fn ($r) => $r['price'] > 0);
         $qty = $rows->sum('qty');
         $net = $rows->sum('net');
-        $costSold = $rows->sum(fn ($r) => $r['qty'] * $r['cost']);
+        $verifiedNet = $verified->sum('net');
+        $costSold = $verified->sum(fn ($r) => $r['qty'] * $r['cost']);
 
         return [
             'items'          => $rows->count(),
+            'verified'       => $verified->count(),
+            'unverified'     => $rows->count() - $verified->count(),
             'avgCostPct'     => $priced->count() ? $priced->avg('costPct') : null,
             'avgMargin'      => $priced->count() ? $priced->avg('margin') : null,
             'missingCost'    => $rows->filter(fn ($r) => in_array('missing_cost', $r['flags'], true))->count(),
@@ -860,8 +1159,9 @@ class ItemEngineeringReport
             'withSales'      => $withSales,
             'qty'            => $qty,
             'net'            => $net,
-            'cmTotal'        => $rows->sum('cmTotal'),
-            'weightedCostPct' => $withSales && $net > 0 ? $costSold / $net * 100 : null,
+            'verifiedNet'    => $verifiedNet,
+            'cmTotal'        => $verified->sum('cmTotal'),
+            'weightedCostPct' => $withSales && $verifiedNet > 0 ? $costSold / $verifiedNet * 100 : null,
             'classes'        => collect(self::CLASSES)->map(fn ($l, $k) => $rows->where('class', $k)->count())->all(),
         ];
     }
@@ -1006,14 +1306,19 @@ class ItemEngineeringReport
             $notes['Price'] = 'Price level ' . $f['price_level'] . ' as stored in Quinos'
                 . ($f['price_level'] !== 1 ? '; items without it use price 1 (flagged)' : '');
             $notes['Cost per portion'] = 'Recipe total ÷ production (yield). Items without a recipe use their own unit cost.';
-            $notes['Sub-recipes'] = 'Costed per the cost basis; their own ingredients are listed scaled to the quantity used.';
+            $notes['Verified cost'] = 'Cost %, margin, contribution, class and the averages use verified recipe costs only (every ingredient '
+                . 'and sub-recipe costed, at every level). An incomplete recipe shows its partial cost (a lower bound) and an item without '
+                . 'a recipe its own cost as a reference; neither is used as a financial result.';
+            $notes['Sub-recipes'] = 'Costed per the cost basis; their own ingredients are listed scaled to the quantity used. '
+                . 'A sub-recipe with a missing cost makes every recipe that uses it incomplete.';
             $notes['Modifiers'] = 'Options on the item\'s modifier pages. Cost %, margin and class are without modifiers; '
                 . ($period ? '"Modifier cost / portion" is the cost of the options chosen with the item in the period ÷ quantity sold.' : 'choose a sales period to see how often each was chosen.');
             $notes['Cost % target'] = rtrim(rtrim(number_format($f['target'], 1), '0'), '.') . ' %';
             $notes['Sales period'] = $period ? $period[0]->toDateString() . ' to ' . $period[1]->toDateString() : 'none (no sales figures)';
             if ($period) {
                 $notes['Menu engineering'] = 'Within ' . ($f['scope'] === 'all' ? 'all listed items' : 'each category')
-                    . '. Popular: mix ≥ 70 % of an equal share. High contribution: contribution per unit ≥ the sales-weighted average. '
+                    . '. Popular: mix ≥ 70 % of an equal share (all items on the menu). High contribution: contribution per unit ≥ the '
+                    . 'sales-weighted average of the items with a verified cost. Items without a verified cost get no class. '
                     . 'Contribution uses the average net sold price (after discount) minus the current cost.';
             }
         } else {

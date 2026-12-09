@@ -61,7 +61,7 @@
             <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:14px 16px;">
               <p style="margin:0;font-size:13px;color:#374151;line-height:1.6;">
                 Check your ticket status at any time:
-                <strong>{{ config('app.url') }}/tickets/status?number={{ $ticket->ticket_number }}</strong>
+                <strong>{{ \App\Helpers\PublicUrl::to('/tickets/status?number=' . $ticket->ticket_number) ?? 'the ticket status page of ' . config('brand.name') }}</strong>
               </p>
             </div>
           </td>
@@ -71,7 +71,7 @@
         <tr>
           <td style="background:#f9fafb;border-top:1px solid #e5e7eb;padding:20px 32px;text-align:center;">
             <p style="margin:0;font-size:12px;color:#9ca3af;">
-              &copy; {{ date('Y') }} Gundaling Farmstead &mdash; This is an automated message, please do not reply.
+              &copy; {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved. &mdash; {{ config('brand.name') }} &mdash; This is an automated message, please do not reply.
             </p>
           </td>
         </tr>

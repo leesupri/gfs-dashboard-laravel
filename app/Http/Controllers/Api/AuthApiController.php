@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\StaffUser;
+use App\Services\Auth\LoginThrottle;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -11,20 +12,35 @@ use Illuminate\Support\Str;
 
 class AuthApiController extends Controller
 {
-    public function login(Request $request): JsonResponse
+    public function login(Request $request, LoginThrottle $throttle): JsonResponse
     {
         $request->validate([
-            'username' => 'required|string',
+            'username' => 'required|string|max:255',
             'password' => 'required|string',
         ]);
+
+        // Same failed-attempt counters as the web login (docs/https-cloudflare.md section 4).
+        if ($wait = $throttle->availableIn($request, $request->username)) {
+            $throttle->logRefusal($request, $request->username, $wait, 'api');
+
+            return response()->json(['message' => "Too many login attempts. Please try again in {$wait} seconds."], 429)
+                ->header('Retry-After', (string) $wait);
+        }
 
         $staffUser = StaffUser::where('username', $request->username)
             ->where('is_active', true)
             ->first();
 
-        if (! $staffUser || ! Hash::check($request->password, $staffUser->password)) {
+        // Always one password check, so the response time does not reveal whether the name exists.
+        $passwordOk = Hash::check($request->password, $staffUser?->password ?: LoginThrottle::dummyHash());
+
+        if (! $staffUser || ! $passwordOk) {
+            $throttle->hit($request, $request->username);
+
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
+
+        $throttle->clearAccount($request, $request->username);
 
         $token = Str::random(64);
         $staffUser->update(['api_token' => $token]);

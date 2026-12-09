@@ -66,6 +66,13 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     /*
+    | Optional Host header allow-list (comma-separated exact host names, no ports or schemes), for
+    | example "portal.pimsgundaling.com,192.168.2.15,localhost". Empty = every host is accepted. Applied
+    | outside APP_ENV=local only. Include the LAN address if LAN access must keep working.
+    */
+    'trusted_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_HOSTS', ''))))),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Timezone
     |--------------------------------------------------------------------------
