@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — {{ config('brand.name') }}</title>
+    @include('partials.favicon')
     <meta name="application-name" content="{{ config('brand.name') }}">
     <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
     <meta name="author" content="{{ config('brand.owner') }}">

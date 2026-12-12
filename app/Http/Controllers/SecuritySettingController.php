@@ -36,6 +36,7 @@ class SecuritySettingController extends Controller
         'reports.productionSummary' => 'Production Summary',
         'reports.productionCard.index' => 'Production Card',
         'reports.productionCard.show' => 'Production Card Show',
+        'reports.productionDetail' => 'Production Detail and production costs (lines, recorded unit costs, values and reconciliation on Summary, Card and their Excel files)',
         'reports.purchaseSummary' => 'Purchase Summary',
         'reports.purchaseDetail' => 'Purchase Detail',
         'reports.purchaseDetailPartner' => 'Purchase Detail by Partner',

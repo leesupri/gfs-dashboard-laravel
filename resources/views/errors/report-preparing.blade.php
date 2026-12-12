@@ -9,7 +9,7 @@
 
   <div class="slide-up-1 relative mx-auto mb-2 w-56">
     <div class="mascot-float">
-      <img src="{{ asset('images/brand/53.png') }}"
+      <img src="{{ asset('images/brand/53-480.png') }}"
            alt=""
            class="w-full drop-shadow-2xl">
     </div>

@@ -6,7 +6,7 @@
   <div class="slide-up-1 relative mx-auto mb-2 w-56">
     <span class="q-mark-1 absolute -right-2 -top-4 text-2xl font-black" style="color:#38bdf8">⏱</span>
     <div class="mascot-float">
-      <img src="{{ asset('images/brand/53.png') }}"
+      <img src="{{ asset('images/brand/53-480.png') }}"
            alt="Confused farmstead cow mascot"
            class="mascot-wiggle w-full drop-shadow-2xl"
            style="filter:drop-shadow(0 20px 40px rgba(56,189,248,0.15))">

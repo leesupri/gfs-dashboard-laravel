@@ -39,6 +39,10 @@ class CheckRoutePermission
     'reports.recipe-board.export'             => 'reports.recipe-board',
     'reports.itemEngineering.export'          => 'reports.itemEngineering',
     'reports.itemEngineering.item'            => 'reports.itemEngineering',
+    // Production Detail (lines with recorded costs) has its own permission, which also shows production
+    // costs on Summary and Card; a card's Excel file follows the card itself
+    'reports.productionDetail.export'         => 'reports.productionDetail',
+    'reports.productionCard.export'           => 'reports.productionCard.show',
 
     // MENU COST ALERTS — view / create / send / manage are separate permissions
     'reports.menuCostAlerts.show'      => 'reports.menuCostAlerts',

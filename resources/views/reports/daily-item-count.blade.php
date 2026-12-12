@@ -350,6 +350,7 @@ function printThermal() {
 <head>
 <meta charset="utf-8">
 <title>Daily Item Count</title>
+@include('partials.favicon')
 <style>
 @page { size: 80mm auto; margin: 0; }
 * { box-sizing: border-box; }

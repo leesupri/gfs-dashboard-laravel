@@ -43,15 +43,34 @@
         </div>
         <div>
           <label for="f-warehouse" class="mb-1 block text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Warehouse</label>
-          <input id="f-warehouse" type="text" name="warehouse" value="{{ $warehouse }}" placeholder="Warehouse name…"
-            class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
+          <select id="f-warehouse" name="warehouse_id" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
+            <option value="">All warehouses</option>
+            @foreach($options['warehouses'] as $w)
+              <option value="{{ $w['id'] }}" @selected($f->warehouseId === (int) $w['id'])>{{ $w['name'] }}</option>
+            @endforeach
+          </select>
+          @if($f->warehouseText !== '')
+            {{-- older links used a warehouse name --}}
+            <input type="hidden" name="warehouse" value="{{ $f->warehouseText }}">
+            <p class="mt-1 text-[11px]" style="color:var(--text-muted)">Also: name contains “{{ $f->warehouseText }}”</p>
+          @endif
         </div>
         <div>
+          <label for="f-saved" class="mb-1 block text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Saved by</label>
+          <select id="f-saved" name="saved_by" class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
+            <option value="">Anyone</option>
+            @foreach($options['savedBy'] as $s)
+              <option value="{{ $s }}" @selected($f->savedBy === $s)>{{ $s }}</option>
+            @endforeach
+          </select>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-4">
           <label for="f-q" class="mb-1 block text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Search</label>
-          <input id="f-q" type="text" name="q" value="{{ $q }}" placeholder="Production ID / item / notes…"
+          <input id="f-q" type="text" name="q" value="{{ $q }}" placeholder="Production ID / item code or name / notes / warehouse…"
             class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
         </div>
       </div>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">Shows the last 30 days unless you choose dates; up to {{ \App\Services\Reports\Production\ProductionFilters::MAX_DAYS }} days at a time.</p>
       <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
         <div class="flex flex-wrap gap-2">
           <span class="text-xs font-medium" style="color:var(--text-muted)">Quick:</span>
@@ -59,7 +78,7 @@
             ['Today',      ['start' => now()->toDateString(),                             'end' => now()->toDateString()]],
             ['Yesterday',  ['start' => now()->subDay()->toDateString(),                    'end' => now()->subDay()->toDateString()]],
             ['This Month', ['start' => now()->startOfMonth()->toDateString(),              'end' => now()->endOfMonth()->toDateString()]],
-            ['Last Month', ['start' => now()->subMonth()->startOfMonth()->toDateString(),  'end' => now()->subMonth()->endOfMonth()->toDateString()]],
+            ['Last Month', ['start' => now()->subMonthNoOverflow()->startOfMonth()->toDateString(),  'end' => now()->subMonthNoOverflow()->endOfMonth()->toDateString()]],
           ] as [$ql, $qp])
             <a href="{{ route('reports.productionCard.index', $qp) }}"
               class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium transition hover:border-green-400 hover:text-green-600"
@@ -69,7 +88,7 @@
         <div class="flex items-center gap-2">
           <a href="{{ route('reports.productionCard.index') }}"
             class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
-            style="color:var(--text-secondary)">Clear</a>
+            style="color:var(--text-secondary)">Reset</a>
           <button type="submit"
             class="rounded-xl bg-green-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-700 active:scale-95">
             Apply
@@ -90,11 +109,7 @@
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Period</p>
         <p class="mt-0.5 text-xs font-bold leading-snug" style="color:var(--text-primary)">
-          @if($start && $end)
-            {{ \Carbon\Carbon::parse($start)->format('d M') }} – {{ \Carbon\Carbon::parse($end)->format('d M Y') }}
-          @else
-            All dates
-          @endif
+          {{ \Carbon\Carbon::parse($start)->format('d M') }} – {{ \Carbon\Carbon::parse($end)->format('d M Y') }}
         </p>
       </div>
     </div>
@@ -106,7 +121,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Total Cards</p>
-        <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format($summary->total_cards ?? 0) }}</p>
+        <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format($rows->total(), 0, ',', '.') }}</p>
       </div>
     </div>
     <div class="gfs-card flex items-center gap-3 p-4">
@@ -143,8 +158,9 @@
               <th class="px-4 py-3 w-36">Date</th>
               <th class="px-4 py-3 w-36">Warehouse</th>
               <th class="px-4 py-3 w-36">Saved By</th>
-              <th class="px-4 py-3 w-24 text-center">Products</th>
+              <th class="px-4 py-3">Products</th>
               <th class="px-4 py-3 w-20 text-center">Lines</th>
+              @if($f->costs)<th class="px-4 py-3 w-32 text-right">Output value</th>@endif
               <th class="px-4 py-3">Notes</th>
               <th class="px-4 py-3 w-28 text-center">Action</th>
             </tr>
@@ -202,10 +218,16 @@
                 </td>
 
                 {{-- Products --}}
-                <td class="px-4 py-3 text-center">
+                <td class="px-4 py-3">
                   <span class="inline-flex items-center justify-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
                     {{ number_format($row->total_products ?? 0) }}
                   </span>
+                  @if($row->products)
+                    <span class="ml-1 text-xs" style="color:var(--text-secondary)" title="{{ $row->products }}">{{ \Illuminate\Support\Str::limit($row->products, 60) }}</span>
+                  @endif
+                  @if((int) $row->warning_lines > 0)
+                    <span class="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800" title="Lines with data-quality warnings">⚠ {{ (int) $row->warning_lines }}</span>
+                  @endif
                 </td>
 
                 {{-- Lines --}}
@@ -214,6 +236,13 @@
                     {{ number_format($row->total_lines ?? 0) }}
                   </span>
                 </td>
+
+                {{-- Output value (recorded by Quinos): Production Detail permission only --}}
+                @if($f->costs)
+                  <td class="px-4 py-3 text-right text-sm tabular-nums" style="color:var(--text-primary)">
+                    {{ $row->output_value === null ? '—' : number_format((float) $row->output_value, 0, ',', '.') }}
+                  </td>
+                @endif
 
                 {{-- Notes --}}
                 <td class="px-4 py-3 max-w-xs">

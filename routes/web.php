@@ -24,6 +24,7 @@ use App\Http\Controllers\Reports\OrderBoardController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ProductionSummaryController;
 use App\Http\Controllers\ProductionCardController;
+use App\Http\Controllers\ProductionDetailController;
 use App\Http\Controllers\PurchaseSummaryController;
 use App\Http\Controllers\PurchaseDetailController;
 use App\Http\Controllers\PurchaseDetailPartnerController;
@@ -99,6 +100,8 @@ Route::middleware(['staff.auth', 'route.permission', 'restrict.today.report'])->
     Route::get('/reports/order-board', [OrderBoardController::class, 'index'])->name('reports.orderBoard');
     Route::get('/reports/production-summary', [ProductionSummaryController::class, 'index'])->name('reports.productionSummary');
     Route::get('/reports/production-card', [ProductionCardController::class, 'index'])->name('reports.productionCard.index');
+    Route::get('/reports/production-detail', [ProductionDetailController::class, 'index'])->name('reports.productionDetail');
+    Route::get('/reports/production-detail/export', [ProductionDetailController::class, 'export'])->name('reports.productionDetail.export');
     Route::get('/reports/purchase-summary', [PurchaseSummaryController::class, 'index'])->name('reports.purchaseSummary');
     Route::get('/reports/purchase-detail', [PurchaseDetailController::class, 'index'])->name('reports.purchaseDetail');
     Route::get('/reports/purchase-detail-partner', [PurchaseDetailPartnerController::class, 'index'])->name('reports.purchaseDetailPartner');
@@ -123,6 +126,9 @@ Route::middleware(['staff.auth', 'route.permission', 'restrict.today.report'])->
     Route::get('/reports/production-card/{id}', [ProductionCardController::class, 'show'])
         ->whereNumber('id')
         ->name('reports.productionCard.show');
+    Route::get('/reports/production-card/{id}/export', [ProductionCardController::class, 'export'])
+        ->whereNumber('id')
+        ->name('reports.productionCard.export');
 });
 
 // Item Engineering: its sales period is optional, so it is not behind restrict.today.report;

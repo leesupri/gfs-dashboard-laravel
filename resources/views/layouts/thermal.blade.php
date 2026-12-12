@@ -4,8 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ ($title ?? 'Print') . ' — ' . config('brand.name') }}</title>
-  @php $faviconPath = \App\Models\AppSetting::get('logo_path'); @endphp
-  <link rel="icon" href="{{ $faviconPath ? asset('storage/' . $faviconPath) : asset('favicon.ico') }}">
+  @include('partials.favicon')
   <style>
     /* ── Thermal paper: 80mm ───────────────────────────── */
     @page {

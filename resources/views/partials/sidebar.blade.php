@@ -70,7 +70,8 @@
       'icon'  => 'layers',
       'items' => [
         ['label' => 'Production Summary', 'href' => route('reports.productionSummary'),    'key' => 'reports.productionSummary',    'icon' => 'layers'],
-        ['label' => 'Production Card',    'href' => route('reports.productionCard.index'), 'key' => 'reports.productionCard.index', 'icon' => 'grid'],
+        ['label' => 'Production Card',    'href' => route('reports.productionCard.index'), 'key' => 'reports.productionCard.index', 'icon' => 'grid', 'also' => ['reports.productionCard.show']],
+        ['label' => 'Production Detail',  'href' => route('reports.productionDetail'),     'key' => 'reports.productionDetail',     'icon' => 'file'],
       ],
     ],
     [
@@ -114,12 +115,16 @@
     ],
   ];
 
+  // 'key' is the item's route; 'permission' overrides the permission checked (default: the key);
+  // 'also' lists other routes on which the item is shown as active (e.g. a card opened from its list).
+  $isActive = fn (array $i) => $routeName === $i['key'] || in_array($routeName, $i['also'] ?? [], true);
+
   // Filter items by permission, then remove empty groups
   $navGroups = array_values(array_filter(
     array_map(function ($group) use ($staffUser) {
       $group['items'] = array_values(array_filter(
         $group['items'],
-        fn ($i) => $staffUser && $staffUser->hasAccess($i['key'])
+        fn ($i) => $staffUser && $staffUser->hasAccess($i['permission'] ?? $i['key'])
       ));
       return $group;
     }, $allGroups),
@@ -190,7 +195,7 @@
     {{-- Mobile grouped nav (always expanded) --}}
     <nav class="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="Main navigation">
       @foreach($navGroups as $group)
-        @php $groupActive = collect($group['items'])->contains(fn($i) => $routeName === $i['key']); @endphp
+        @php $groupActive = collect($group['items'])->contains($isActive); @endphp
         <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="mb-0.5">
           <button @click="open = !open"
             class="gfs-nav-link gfs-nav-group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider"
@@ -218,7 +223,7 @@
                 'href'   => $item['href'],
                 'label'  => $item['label'],
                 'icon'   => $item['icon'],
-                'active' => $routeName === $item['key'],
+                'active' => $isActive($item),
               ])
             @endforeach
           </div>
@@ -321,7 +326,7 @@
           'href'   => $item['href'],
           'label'  => $item['label'],
           'icon'   => $item['icon'],
-          'active' => $routeName === $item['key'],
+          'active' => $isActive($item),
         ])
       @endforeach
     </div>
@@ -329,7 +334,7 @@
     {{-- ── EXPANDED: grouped accordion ────────────────────────────────── --}}
     <div x-show="!collapsed" class="space-y-0.5">
       @foreach($navGroups as $group)
-        @php $groupActive = collect($group['items'])->contains(fn($i) => $routeName === $i['key']); @endphp
+        @php $groupActive = collect($group['items'])->contains($isActive); @endphp
         <div x-data="{ open: {{ $groupActive ? 'true' : 'false' }} }" class="mb-0.5">
           <button @click="open = !open"
             class="gfs-nav-link gfs-nav-group flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold uppercase tracking-wider"
@@ -357,7 +362,7 @@
                 'href'   => $item['href'],
                 'label'  => $item['label'],
                 'icon'   => $item['icon'],
-                'active' => $routeName === $item['key'],
+                'active' => $isActive($item),
               ])
             @endforeach
           </div>

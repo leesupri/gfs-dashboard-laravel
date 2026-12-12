@@ -7,7 +7,7 @@
     <span class="q-mark-1 absolute -right-2 -top-4 text-2xl font-black" style="color:#a78bfa">?</span>
     <span class="q-mark-2 absolute -left-1 top-2 text-lg font-black" style="color:#a78bfa; opacity:0.7">?</span>
     <div class="mascot-float">
-      <img src="{{ asset('images/brand/53.png') }}"
+      <img src="{{ asset('images/brand/53-480.png') }}"
            alt="Confused farmstead cow mascot"
            class="mascot-wiggle w-full drop-shadow-2xl"
            style="filter:drop-shadow(0 20px 40px rgba(167,139,250,0.15))">

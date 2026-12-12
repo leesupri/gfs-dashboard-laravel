@@ -8,8 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
   <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
   <meta name="author" content="{{ config('brand.owner') }}">
-  @php $faviconPath = \App\Models\AppSetting::get('logo_path'); @endphp
-  <link rel="icon" href="{{ $faviconPath ? asset('storage/' . $faviconPath) : asset('favicon.ico') }}">
+  @include('partials.favicon')
 
   {{-- Sora: geometric, farmstead-premium. Pairs with the glassmorphism login. --}}
   <link rel="preconnect" href="https://fonts.googleapis.com">

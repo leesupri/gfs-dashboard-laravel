@@ -473,6 +473,10 @@
     scroll-behavior: auto !important;
   }
   .gfs-card:hover, .gfs-app :is(a, button):hover { transform: none !important; }
+  /* The active sidebar item starts from its hover colours (dark text on a light fill). A near-zero
+     animation can stay on that first frame where animations are throttled, leaving dark text on the
+     dark active fill; without the animation the final colours apply at once. */
+  .gfs-nav-link.is-active, .gfs-nav-link.is-active .gfs-nav-pill { animation: none !important; }
 }
 
 /* ==========================================================================

@@ -81,8 +81,9 @@ class ExcelExportTest extends TestCase
         $this->assertSame(12.5, $sheet->getCell('C4')->getValue());
         $this->assertSame('#,##0.0', $this->fmt($sheet, 'C4'), 'quantities keep the decimals they need');
         $this->assertEquals(15000, $sheet->getCell('D4')->getValue());
-        $this->assertSame('#,##0', $this->fmt($sheet, 'D5'), 'whole money');
-        $this->assertSame('#,##0.00', $this->fmt($sheet, 'E4'), 'money with cents: 2 decimals');
+        $this->assertSame('#,##0.00', $this->fmt($sheet, 'D5'), 'money: always 2 decimals');
+        $this->assertSame('#,##0.000', $this->fmt($sheet, 'E4'), 'unit cost: 3 decimals');
+        $this->assertSame(1234.5678, $sheet->getCell('E4')->getValue(), 'full precision kept, rounded for display only');
 
         // Percent: "12.50%" text and 7.25 points in a % column both become fractions.
         $this->assertEqualsWithDelta(0.125, $sheet->getCell('F4')->getValue(), 1e-9);
@@ -92,9 +93,9 @@ class ExcelExportTest extends TestCase
         // Dates become Excel dates.
         $this->assertSame('2026-12-01', ExcelDate::excelToDateTimeObject($sheet->getCell('G4')->getValue())->format('Y-m-d'));
         $this->assertSame('2026-12-07', ExcelDate::excelToDateTimeObject($sheet->getCell('G5')->getValue())->format('Y-m-d'));
-        $this->assertSame('dd mmm yyyy', $this->fmt($sheet, 'G4'));
+        $this->assertSame('dd/mm/yyyy', $this->fmt($sheet, 'G4'));
         $this->assertSame('2026-12-01 09:30', ExcelDate::excelToDateTimeObject($sheet->getCell('H4')->getValue())->format('Y-m-d H:i'));
-        $this->assertSame('dd mmm yyyy hh:mm', $this->fmt($sheet, 'H4'));
+        $this->assertSame('dd/mm/yyyy hh:mm', $this->fmt($sheet, 'H4'));
 
         $this->assertSame('—', $sheet->getCell('I5')->getValue());
         $this->assertSame('A4', $sheet->getFreezePane());
@@ -111,10 +112,10 @@ class ExcelExportTest extends TestCase
         $this->assertStringStartsWith('Date: Monday, 07 Dec 2026', $sheet->getCell('A2')->getValue());
         $this->assertSame('SUMMARY', $sheet->getCell('A4')->getValue());
         $this->assertSame(1500000, $sheet->getCell('B6')->getValue());
-        $this->assertSame('#,##0', $this->fmt($sheet, 'B6'));
+        $this->assertSame('#,##0.00', $this->fmt($sheet, 'B6'));
         $this->assertEqualsWithDelta(0.325, $sheet->getCell('B7')->getValue(), 1e-9);
         $this->assertSame('0.00%', $this->fmt($sheet, 'B7'), 'a percent in a money column keeps its own format');
-        $this->assertSame('dd mmm yyyy hh:mm', $this->fmt($sheet, 'B8'));
+        $this->assertSame('dd/mm/yyyy hh:mm', $this->fmt($sheet, 'B8'));
         $this->assertSame('Ana', $sheet->getCell('B9')->getValue());
 
         $this->assertSame('PAYMENT', $sheet->getCell('A11')->getValue());
@@ -131,6 +132,60 @@ class ExcelExportTest extends TestCase
         $this->assertSame(0.32, $sheet->getCell('B4')->getValue(), 'explicit % format: value is already a fraction');
         $this->assertSame('0.0%', $this->fmt($sheet, 'B4'));
         $this->assertStringStartsWith('Period: 01 Dec 2026', $sheet->getCell('A2')->getValue());
+    }
+
+    public function test_quantities_counts_and_missing_values(): void
+    {
+        $headers = ['Total Qty', 'Sales Transactions', 'Value of items', 'Avg Cost', 'Quantity'];
+        $rows = [[12, 3, 2500, 10.5, 1.23456], [7, 4, null, null, 2]];
+        $sheet = $this->load(ExcelExport::download('q', 'Q', $headers, $rows, period: ['2026-12-01', '2026-12-07']))->getActiveSheet();
+
+        $this->assertSame('#,##0', $this->fmt($sheet, 'A4'), 'a total quantity is not money');
+        $this->assertSame('#,##0', $this->fmt($sheet, 'B4'), 'a count is not money');
+        $this->assertSame('#,##0.00', $this->fmt($sheet, 'C4'), 'an amount of items is money');
+        $this->assertSame('#,##0.000', $this->fmt($sheet, 'D4'));
+        $this->assertSame('#,##0.000', $this->fmt($sheet, 'E4'), 'quantities: at most 3 decimals shown');
+        $this->assertSame(1.23456, $sheet->getCell('E4')->getValue(), 'the value itself is not rounded');
+        $this->assertNull($sheet->getCell('C5')->getValue(), 'missing stays empty, never 0');
+        $this->assertSame('null', $sheet->getCell('C5')->getDataType());
+    }
+
+    public function test_text_never_becomes_a_formula(): void
+    {
+        $rows = [['=1+1', '+SUM(A1)', '@cmd', '-2+3', '00123']];
+        $sheet = $this->load(ExcelExport::download('f', 'F', ['Note', 'Name', 'Other', 'Remark', 'Item Code'], $rows))->getActiveSheet();
+        foreach (['A4' => '=1+1', 'B4' => '+SUM(A1)', 'C4' => '@cmd', 'E4' => '00123'] as $cell => $text) {
+            $this->assertSame('s', $sheet->getCell($cell)->getDataType(), $cell);
+            $this->assertSame($text, $sheet->getCell($cell)->getValue(), $cell);
+        }
+        $this->assertNotSame('f', $sheet->getCell('D4')->getDataType());
+    }
+
+    public function test_workbook_standard_print_emphasis_and_row_formats(): void
+    {
+        $book = $this->load(ExcelExport::downloadWorkbook('w', [
+            ['title' => 'Lines', 'headers' => ['Group', 'Amount'], 'rows' => [['A', 1], ['A total', 1], ['All', 1]],
+                'emphasis' => [0 => 'heading', 1 => 'subtotal', 2 => 'total']],
+            ['title' => 'Notes', 'headers' => ['Item', 'Value'], 'rows' => [['Amount', 12.5], ['Lines', 3]], 'table' => false,
+                'formats' => [2 => '#,##0.00'], 'rowFormats' => [1 => '#,##0']],
+        ], period: ['2026-12-01', '2026-12-07']));
+
+        $lines = $book->getSheetByName('Lines');
+        $setup = $lines->getPageSetup();
+        $this->assertSame('landscape', $setup->getOrientation());
+        $this->assertSame(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4, $setup->getPaperSize());
+        $this->assertSame(1, $setup->getFitToWidth());
+        $this->assertSame([3, 3], $setup->getRowsToRepeatAtTop(), 'header row on every printed page');
+        $this->assertStringContainsString('Page &P of &N', $lines->getHeaderFooter()->getOddFooter());
+        $this->assertTrue($lines->getStyle('A4')->getFont()->getBold());
+        $this->assertSame('F3F6F0', $lines->getStyle('A5')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('E8EFE3', $lines->getStyle('A6')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('medium', $lines->getStyle('A6')->getBorders()->getTop()->getBorderStyle());
+
+        $notes = $book->getSheetByName('Notes');
+        $this->assertSame('#,##0.00', $this->fmt($notes, 'B4'));
+        $this->assertSame('#,##0', $this->fmt($notes, 'B5'), 'a count in a key / value sheet keeps a count format');
+        $this->assertNull($notes->getFreezePane(), 'key / value sheets are not tables');
     }
 
     /** Every report export states its period, except master-data reports (shown "As of"). */

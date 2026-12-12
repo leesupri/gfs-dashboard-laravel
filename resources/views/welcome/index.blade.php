@@ -21,6 +21,7 @@
         ['group' => 'Reports',   'icon' => 'recipe',      'label' => 'Item Engineering',       'route' => 'reports.itemEngineering',        'desc' => 'Cost %, margin and menu engineering per item'],
         ['group' => 'Reports',   'icon' => 'factory',     'label' => 'Production Summary',     'route' => 'reports.productionSummary',        'desc' => 'Production output by category and UOM'],
         ['group' => 'Reports',   'icon' => 'card',        'label' => 'Production Card',        'route' => 'reports.productionCard.index',     'desc' => 'Browse individual production cards'],
+        ['group' => 'Reports',   'icon' => 'detail',      'label' => 'Production Detail',      'route' => 'reports.productionDetail',         'desc' => 'Production history line by line, with recorded costs'],
         ['group' => 'Reports',   'icon' => 'purchase',    'label' => 'Purchase Summary',       'route' => 'reports.purchaseSummary',          'desc' => 'Purchase totals by category and item'],
         ['group' => 'Reports',   'icon' => 'detail',      'label' => 'Purchase Detail',        'route' => 'reports.purchaseDetail',           'desc' => 'Line-by-line purchase invoice detail'],
         ['group' => 'Reports',   'icon' => 'partner',     'label' => 'Purchase By Partner',    'route' => 'reports.purchaseDetailPartner',    'desc' => 'Purchases grouped by supplier'],
@@ -58,7 +59,7 @@
     ];
 
     $shortcuts = collect($allShortcuts)->filter(function ($item) use ($staffUser) {
-        return $staffUser && $staffUser->hasAccess($item['route']);
+        return $staffUser && $staffUser->hasAccess($item['permission'] ?? $item['route']);
     })->values()->groupBy('group');
 
     // Icon class per group for card icons

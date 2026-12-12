@@ -12,6 +12,7 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\PageSetup;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -24,10 +25,14 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *    generated. The period is added to the file name too.
  *  - Real cell types: numbers as numbers (also numeric text from the database), "12.5%" as a
  *    percentage, date text as Excel dates; code / ID / invoice columns stay text (leading zeros).
- *  - Number formats per column worked out from the data (unless given): whole numbers #,##0;
- *    money with cents #,##0.00; quantities with the decimals they need (up to 4); percentages
- *    0.00%; dates dd mmm yyyy (with hh:mm when there is a time).
+ *  - Number formats per column worked out from the data (unless given): money #,##0.00;
+ *    unit / average costs #,##0.000; counts #,##0; quantities with the decimals they need (up
+ *    to 3); percentages 0.00%; dates dd/mm/yyyy (with hh:mm when there is a time). Excel shows
+ *    them with the reader's separators (Indonesian: 1.234,567). Values keep full precision.
  *  - Frozen header row, filter arrows, zebra stripes, borders, column widths from the data.
+ *  - Print: landscape A4, one page wide, header row repeated, page numbers in the footer.
+ *  - Text is always written as text, so a value such as "=SUM(A1)" can never become a formula.
+ *  - A missing value stays an empty cell, never 0.
  */
 class ExcelExport
 {
@@ -40,16 +45,27 @@ class ExcelExport
     private const COLOR_STRIPE      = 'F5F4F1';
     private const COLOR_BORDER      = 'E5E7EB';
     private const COLOR_SECTION_BG  = '22C55E';
+    private const COLOR_TOTAL_BG    = 'E8EFE3';
+    private const COLOR_SUBTOTAL_BG = 'F3F6F0';
 
     /** Columns whose values are identifiers, never numbers or dates (matched on the header). */
     private const TEXT_HEADER = '/(\bcode\b|\bid\b|invoice|order\s*#|\bbill\b|barcode|\bplu\b|receipt|\bref\b|phone|\bno\.?$|#)/i';
-    /** Money columns: at most 2 decimals. */
+    /** Money columns: always 2 decimals. */
     private const MONEY_HEADER = '/(amount|price|cost|total|sales|revenue|balance|discount|tax|service|profit|spend|paid|pay\s|payment|subtotal|diff|value|margin|contribution|nominal|rp)/i';
+    /** Counts and quantities ("Total Qty", "Sales Transactions") are not money, unless the header also names an amount. */
+    private const QTY_HEADER = '/(qty|quantity|guests?|\bpax\b|covers?|transactions|receipts|\bbills?\b|count|\blines\b|documents|\bdays\b|shifts|\btimes\b|\bitems\b)/i';
+    private const AMOUNT_HEADER = '/(amount|value|price|cost|\brp\b|revenue|spend|paid|payment|balance|discount|tax|service\s*charge|margin|contribution|nominal)/i';
+    /** Unit and average cost columns (cost of one unit): 3 decimals, before the money rule. */
+    private const UNIT_COST_HEADER = '/(unit\s*cost|avg\.?\s*cost|average\s*cost|cost\s*\/\s*(unit|inv|recipe|kg|pcs)|cost\s+per\b)/i';
+    private const UNIT_COST_FORMAT = '#,##0.000';
     /** Percent columns: numbers in them are percentage points (12.5 = 12.5 %). */
     private const PERCENT_HEADER = '/(%|percent)/i';
 
-    private const DATE_FORMAT     = 'dd mmm yyyy';
-    private const DATETIME_FORMAT = 'dd mmm yyyy hh:mm';
+    private const DATE_FORMAT     = 'dd/mm/yyyy';
+    private const DATETIME_FORMAT = 'dd/mm/yyyy hh:mm';
+
+    /** Most decimals shown for quantities (values keep their full precision). */
+    private const MAX_DECIMALS = 3;
 
     /**
      * Stream a single-sheet Excel download.
@@ -148,6 +164,9 @@ class ExcelExport
      *   'rows'    => [['A1', 25000, 0.32], ...],   // with an explicit % format, give fractions (0.32 = 32 %)
      *   'formats' => [2 => '#,##0', 3 => '0.0%'],   // 1-based column => Excel number format (else automatic)
      *   'table'   => true,                          // false: plain key/value sheet (no filter/freeze)
+     *   'emphasis'=> [4 => 'subtotal', 9 => 'total', 0 => 'heading'],  // 0-based data row => row style
+     *   'rowFormats' => [3 => '#,##0'],             // 0-based data row => number format (key/value sheets
+     *                                               // mixing amounts and counts in one column)
      * ], ...]
      */
     public static function downloadWorkbook(string $filename, array $sheets, ?array $period = null): StreamedResponse
@@ -170,6 +189,11 @@ class ExcelExport
             $row = self::writeTitle($sheet, $def['heading'] ?? $title, $totalCols, $from, $to);
             $end = self::writeTable($sheet, $row, $headers, $rows, $formats);
             self::finishTable($sheet, $row, $end, $totalCols, $def['table'] ?? true);
+            self::emphasise($sheet, $row, $totalCols, $def['emphasis'] ?? []);
+            foreach ($def['rowFormats'] ?? [] as $index => $format) {
+                $r = $row + 1 + (int) $index;
+                $sheet->getStyle("A{$r}:" . Coordinate::stringFromColumnIndex($totalCols) . $r)->getNumberFormat()->setFormatCode($format);
+            }
             self::setWidths($sheet, $headers, $rows, $formats);
         }
 
@@ -263,7 +287,9 @@ class ExcelExport
             $kinds[$c] = [
                 'text'     => $header !== '' && preg_match(self::TEXT_HEADER, $header) === 1,
                 'percent'  => !isset($formats[$c]) && preg_match(self::PERCENT_HEADER, $header) === 1,
-                'money'    => preg_match(self::MONEY_HEADER, $header) === 1,
+                'money'    => preg_match(self::MONEY_HEADER, $header) === 1
+                    && !(preg_match(self::QTY_HEADER, $header) === 1 && preg_match(self::AMOUNT_HEADER, $header) !== 1),
+                'unitCost' => preg_match(self::UNIT_COST_HEADER, $header) === 1,
                 'decimals' => 0, 'numbers' => 0, 'dates' => 0, 'times' => 0, 'pcts' => 0,
                 'cells'    => [],   // coordinate => own format (percent / date cells), used when the column's format is another kind
             ];
@@ -352,6 +378,37 @@ class ExcelExport
             $sheet->freezePane('A' . ($headerRow + 1));
             $sheet->setAutoFilter("A{$headerRow}:{$lastCol}{$lastRow}");
         }
+        self::printSetup($sheet, $headerRow, $asTable);
+    }
+
+    /** Landscape A4, one page wide, the header row on every page, page numbers in the footer. */
+    private static function printSetup(Worksheet $sheet, int $headerRow, bool $asTable): void
+    {
+        $setup = $sheet->getPageSetup();
+        $setup->setOrientation(PageSetup::ORIENTATION_LANDSCAPE)->setPaperSize(PageSetup::PAPERSIZE_A4)
+            ->setFitToWidth(1)->setFitToHeight(0);
+        if ($asTable) {
+            $setup->setRowsToRepeatAtTopByStartAndEnd($headerRow, $headerRow);
+        }
+        $sheet->getPageMargins()->setTop(0.5)->setBottom(0.5)->setLeft(0.4)->setRight(0.4)->setHeader(0.25)->setFooter(0.25);
+        $sheet->getHeaderFooter()->setOddFooter('&L&8' . str_replace('&', '&&', (string) config('brand.name')) . '&C&8&A&R&8Page &P of &N');
+    }
+
+    /** Group headings, subtotals and totals: bold rows with a light fill and a rule above totals. */
+    private static function emphasise(Worksheet $sheet, int $headerRow, int $cols, array $emphasis): void
+    {
+        $lastCol = Coordinate::stringFromColumnIndex(max(1, $cols));
+        foreach ($emphasis as $index => $kind) {
+            $r = $headerRow + 1 + (int) $index;
+            $style = ['font' => ['bold' => true]];
+            if ($kind === 'total' || $kind === 'subtotal') {
+                $style['fill'] = ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $kind === 'total' ? self::COLOR_TOTAL_BG : self::COLOR_SUBTOTAL_BG]];
+            }
+            if ($kind === 'total') {
+                $style['borders'] = ['top' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => '527C42']]];
+            }
+            $sheet->getStyle("A{$r}:{$lastCol}{$r}")->applyFromArray($style);
+        }
     }
 
     /**
@@ -429,16 +486,16 @@ class ExcelExport
         return null;
     }
 
-    /** Decimal places a number needs, up to 4. */
+    /** Decimal places a number needs, up to MAX_DECIMALS. */
     private static function decimalsOf(int|float $v): int
     {
-        for ($d = 0; $d < 4; $d++) {
+        for ($d = 0; $d < self::MAX_DECIMALS; $d++) {
             if (abs($v - round($v, $d)) < 1e-9 * max(1, abs($v))) {
                 return $d;
             }
         }
 
-        return 4;
+        return self::MAX_DECIMALS;
     }
 
     private static function autoFormat(array $k): ?string
@@ -452,10 +509,13 @@ class ExcelExport
         if ($k['numbers'] === 0) {
             return null;
         }
-        $d = $k['money'] ? min(2, $k['decimals']) : $k['decimals'];
-        if ($k['money'] && $d === 1) {
-            $d = 2;
+        if ($k['unitCost']) {
+            return self::UNIT_COST_FORMAT;
         }
+        if ($k['money']) {
+            return '#,##0.00';
+        }
+        $d = $k['decimals'];
 
         return '#,##0' . ($d > 0 ? '.' . str_repeat('0', $d) : '');
     }

@@ -24,6 +24,7 @@
     'reports.productionSummary'            => 'Production Summary',
     'reports.productionCard.index'         => 'Production Cards',
     'reports.productionCard.show'          => 'Production Card Detail',
+    'reports.productionDetail'             => 'Production Detail',
     'reports.purchaseSummary'              => 'Purchase Summary',
     'reports.purchaseDetail'               => 'Purchase Detail',
     'reports.purchaseDetailPartner'        => 'Purchase by Partner',

@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
   <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
   <meta name="author" content="{{ config('brand.owner') }}">
+  @include('partials.favicon')
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   {{-- Google Fonts — SRI omitted intentionally; same as app.blade.php --}}
