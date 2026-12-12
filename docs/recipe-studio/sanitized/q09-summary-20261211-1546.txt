@@ -1,0 +1,11 @@
+﻿Q09 item reference: d935cd8dee
+Recipe lines: 3; batch cost complete: yes; single level: yes; production <> 1: yes; conversion <> 1: yes
+Investigation threshold: 10%
+H1 batch / production (inventory units per run) vs averageCost: +29.1% (ABOVE threshold: investigate)
+H2 batch / (production / conversion) (recipe units) vs averageCost: -99.9% (ABOVE threshold: investigate)
+H3 batch (production ignored) vs averageCost: -87.1% (ABOVE threshold: investigate)
+Closest hypothesis: H1
+Latest production record: 47 days old; ingredient quantities stored negative: no
+Record consumption per output vs product unitCost x conversion: +0.0%; vs product unitCost: +99900.1%
+averageCost vs product unitCost x conversion: -0.0%
+Note: a difference within the threshold only means no investigation is needed. It is NOT proof of the costing semantics; Q09-1 and Q09-2 need the hand calculation and the Quinos operator's confirmation.

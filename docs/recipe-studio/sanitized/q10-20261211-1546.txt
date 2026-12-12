@@ -1,0 +1,16 @@
+﻿Recipe Studio read-only verification (q10) — 2026-12-11 15:51:46 WIB
+------------------------------------------------------------------------
+C-00   PASS    environment production, config cached yes, database db_gundaling, charset latin1, collation latin1_swedish_ci, strict false, emulate prepares true, DB host matches expected: yes, APP_URL host matches expected: yes
+C-01   PASS    server version 5.0.21-community-nt (production expected 5.0.21)
+C-02   PASS    database charset latin1, collation latin1_swedish_ci, connection latin1 (expected latin1 / latin1_swedish_ci)
+C-03   PASS    11 expected tables present
+C-04   PASS    all expected columns present
+C-05   PASS    all column types match the local copy
+C-06   PASS    required indexes present
+C-07   INFO    tbl_setting: dineInPriceLevel=2, takeAwayPriceLevel=2, deliveryPriceLevel=2, tabPriceLevel=2, dineInServiceChargeRate=5, tax1Rate=10, tax2Rate=0, tax3Rate=0, compoundTax=0, taxOnServiceCharge=0, rounding=50, decimalCurrency=0
+C-08   PASS    CAST(float AS DECIMAL(30,10)) works; float column arrives in PHP as double (6.0 / 6.0000000000)
+C-09   INFO    tbl_items: engine InnoDB, collation latin1_swedish_ci, rows ~3425
+C-09   INFO    tbl_recipes: engine InnoDB, collation latin1_swedish_ci, rows ~6130
+C-09   INFO    tbl_purchase_invoice_lines: engine InnoDB, collation latin1_swedish_ci, rows ~59278
+------------------------------------------------------------------------
+Summary: 0 FAIL, 0 REVIEW. Check the output for anything sensitive before sharing it.

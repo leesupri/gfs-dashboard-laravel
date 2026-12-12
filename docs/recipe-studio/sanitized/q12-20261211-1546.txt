@@ -1,0 +1,9 @@
+﻿Recipe Studio read-only verification (q12) — 2026-12-11 15:52:14 WIB
+------------------------------------------------------------------------
+C-00   PASS    environment production, config cached yes, database db_gundaling, charset latin1, collation latin1_swedish_ci, strict false, emulate prepares true, DB host matches expected: yes, APP_URL host matches expected: yes
+G-01   INFO    account in use: <account> (host part is specific); matches the configured reporting user: yes
+G-02   PASS    only USAGE / SELECT / SHOW VIEW privileges
+         GRANT USAGE ON *.* TO <account> IDENTIFIED BY PASSWORD '<redacted>'
+         GRANT SELECT ON `db_gundaling`.* TO <account>
+------------------------------------------------------------------------
+Summary: 0 FAIL, 0 REVIEW. Check the output for anything sensitive before sharing it.
