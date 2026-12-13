@@ -73,6 +73,7 @@ final class SecretRedactor
         foreach ((array) config('mail.mailers', []) as $m) {
             $values[] = $m['password'] ?? null;
             $values[] = $m['url'] ?? null;
+            $values[] = $m['client_secret'] ?? null;   // Microsoft Graph (mailers.graph)
         }
         foreach ((array) config('services', []) as $s) {
             foreach (['secret', 'token', 'key', 'password'] as $k) {

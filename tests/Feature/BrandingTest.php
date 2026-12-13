@@ -57,7 +57,7 @@ class BrandingTest extends TestCase
         $this->assertGreaterThanOrEqual(2, substr_count($html, '>GFS Portal</div>'), 'desktop and mobile sidebar');
         $this->assertStringContainsString('Gundaling Farmstead Portal &mdash; select a module', $html);
         $this->assertStringContainsString('© ' . date('Y') . ' Gundaling Farmstead. All rights reserved.', $html);
-        $this->assertStringContainsString('GFS Portal v' . ltrim(config('app.version'), 'vV'), $html);
+        $this->assertStringContainsString('GFS Portal v' . config('brand.version'), $html);
         $this->assertStringContainsString('aria-label="Loading GFS Portal"', $html);
         $this->assertStringNotContainsString('GFS Dashboard', $html);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Transport\MailFailureLog;
 use App\Mail\TicketAssignedMail;
 use App\Mail\TicketRepliedMail;
 use App\Mail\TicketStatusChangedMail;
@@ -128,8 +129,9 @@ class TicketManagementController extends Controller
         // Notify submitter
         try {
             Mail::to($ticket->submitter_email)->send(new TicketRepliedMail($ticket, $reply));
-        } catch (\Throwable) {
-            // Non-fatal
+        } catch (\Throwable $e) {
+            // Non-fatal, sent once; logged without the address.
+            MailFailureLog::record('Ticket reply e-mail', $e, ['ticket' => $ticket->ticket_number]);
         }
 
         return redirect()
@@ -165,8 +167,8 @@ class TicketManagementController extends Controller
             Mail::to($ticket->submitter_email)->send(
                 new TicketStatusChangedMail($ticket, $oldStatus, $newStatus)
             );
-        } catch (\Throwable) {
-            // Non-fatal
+        } catch (\Throwable $e) {
+            MailFailureLog::record('Ticket status e-mail', $e, ['ticket' => $ticket->ticket_number]);
         }
 
         return redirect()
@@ -193,8 +195,8 @@ class TicketManagementController extends Controller
             if ($assignee && $assignee->email) {
                 try {
                     Mail::to($assignee->email)->send(new TicketAssignedMail($ticket, $assignee));
-                } catch (\Throwable) {
-                    // Non-fatal
+                } catch (\Throwable $e) {
+                    MailFailureLog::record('Ticket assignment e-mail', $e, ['ticket' => $ticket->ticket_number, 'staff_user_id' => $assignee->id]);
                 }
             }
         }

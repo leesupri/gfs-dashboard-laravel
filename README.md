@@ -4,6 +4,7 @@
 
 * Public address: `https://portal.pimsgundaling.com` (Cloudflare Tunnel, HTTPS). LAN: `http://<server LAN IP>:8090` (plain HTTP).
 * Names shown in the app, e-mails, print layouts and exports come from `config/brand.php`.
+* Version **1.0.1**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -138,7 +139,10 @@ DB_REPORTS_COLLATION=utf8mb4_unicode_ci
 DB_REPORTS_STRICT=true
 DB_REPORTS_EMULATE_PREPARES=false
 
-# Mail — Office 365
+# Mail — Office 365. MAIL_MAILER=graph sends through Microsoft Graph (docs/microsoft-graph-mail.md);
+# MAIL_MAILER=smtp uses the SMTP settings below. No automatic fallback between the two. SMTP AUTH is
+# blocked by Security Defaults: switching back to smtp does not guarantee delivery.
+# Replies go to MAIL_REPLY_TO_ADDRESS (default support@pimsgundaling.com) unless an e-mail sets its own.
 MAIL_MAILER=smtp
 MAIL_HOST=smtp.office365.com
 MAIL_PORT=587
@@ -147,6 +151,14 @@ MAIL_USERNAME=noreply@pimsgundaling.com
 MAIL_PASSWORD=<password>
 MAIL_FROM_ADDRESS=noreply@pimsgundaling.com
 MAIL_FROM_NAME="PIMS Gundaling"
+# Microsoft Graph (MAIL_MAILER=graph): app registration with the Mail.Send application permission,
+# limited to the sender mailbox by the Exchange application RBAC scope. MAIL_FROM_ADDRESS must equal GRAPH_MAIL_SENDER.
+GRAPH_MAIL_TENANT_ID=<tenant id>
+GRAPH_MAIL_CLIENT_ID=<client id>
+GRAPH_MAIL_CLIENT_SECRET=<client secret>
+GRAPH_MAIL_SENDER=noreply@pimsgundaling.com
+GRAPH_MAIL_CONNECT_TIMEOUT=10
+GRAPH_MAIL_TIMEOUT=30
 
 # Helpdesk: copy of every new ticket goes to this address
 SUPPORT_NOTIFY_EMAIL=support@pimsgundaling.com
@@ -375,6 +387,10 @@ php artisan cost:check-daily [--date=YYYY-MM-DD] [--force]
 
 # Menu cost alerts: retries, snapshots, digests (scheduler, every 10 min; idle while switched off)
 php artisan menu-cost:run [--dry-run] [--force]
+
+# Microsoft Graph mail check: --dry-run (no network), --check-token (token only, no e-mail),
+# --to=address [--yes] sends ONE test e-mail; HTTP 202 = accepted for processing, not delivered
+php artisan mail:graph-test [--dry-run] [--check-token] [--to=address] [--yes]
 
 # Docker production: never run config/route/view cache or clear commands by hand. OPcache
 # keeps the old compiled files (validate_timestamps=0), so every cache change needs a PHP-FPM

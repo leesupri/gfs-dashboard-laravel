@@ -2,6 +2,7 @@
 
 namespace App\Services\MenuCost;
 
+use App\Mail\Transport\MailFailureLog;
 use App\Mail\MenuCostReminderMail;
 use App\Models\MenuCostAlert;
 use App\Models\MenuCostRecipientGroup;
@@ -321,8 +322,10 @@ class MenuCostAutomation
             try {
                 Mail::to($email)->send(new MenuCostReminderMail($open));
                 $accepted++;
-            } catch (Throwable) {
-                // Reminders are informational; the alerts themselves keep their own status.
+            } catch (Throwable $e) {
+                // Reminders are informational and sent once a day (never retried); the alerts themselves
+                // keep their own status. Logged so a failure stays visible.
+                MailFailureLog::record('Menu cost reminder e-mail', $e, ['to' => $email]);
             }
         }
         MenuCostAlert::whereIn('id', $open->pluck('id'))->update(['last_reminded_at' => now()]);

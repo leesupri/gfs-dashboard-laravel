@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Mail\Graph\GraphMailException;
+use App\Mail\Graph\GraphMailOutcomeUnknownException;
 use App\Mail\MenuCostAlertMail;
 use App\Models\AppSetting;
 use App\Models\MenuCostAlert;
@@ -28,6 +30,7 @@ use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use LogicException;
 use RuntimeException;
@@ -390,6 +393,111 @@ class MenuCostAlertTest extends TestCase
         $this->assertSame(3, $d->attempts, 'default max_delivery_attempts');
         $this->assertNull($d->next_attempt_at);
         $this->assertSame('failed', MenuCostAlert::first()->delivery_status);
+    }
+
+    /** A channel failure of the given kind, with automatic retries on; returns the delivery and the channel. */
+    private function failWith(\Throwable $e): array
+    {
+        $this->emailOn(retries: true);
+        $user = $this->sender();
+        $g = $this->group('finance', ['fin@example.test']);
+        $channel = new FakeAlertChannel(['fin@example.test'], $e);
+        $dispatcher = app(MenuCostAlertDispatcher::class);
+        $dispatcher->useChannels(['mail' => $channel]);
+        $this->app->instance(MenuCostAlertDispatcher::class, $dispatcher);
+        $this->createAlert($user, [201], 'send', [$g->id])->assertOk();
+
+        return [MenuCostAlertDelivery::firstOrFail(), $channel, $dispatcher];
+    }
+
+    public function test_unknown_mail_outcome_is_never_retried(): void
+    {
+        [$d, $channel, $dispatcher] = $this->failWith(new GraphMailOutcomeUnknownException('Outcome unknown: Microsoft Graph returned an error (HTTP 504).', 504));
+
+        $this->assertSame('failed', $d->status);
+        $this->assertStringStartsWith(MenuCostAlertDispatcher::UNKNOWN, $d->last_error);
+        $this->assertNull($d->next_attempt_at, 'no automatic retry although retries are on');
+        for ($h = 1; $h <= 3; $h++) {
+            Carbon::setTestNow(Carbon::parse(self::TODAY . ' 10:00:00', 'Asia/Jakarta')->addHours($h));
+            $dispatcher->processDue();
+        }
+        $this->assertSame(0, $dispatcher->retryFailed(MenuCostAlert::first()), '"Retry failed" skips it too');
+        $this->assertSame(['fin@example.test' => 1], $channel->calls);
+    }
+
+    public function test_permanent_mail_failure_is_not_retried_automatically(): void
+    {
+        [$d, $channel] = $this->failWith(GraphMailException::make('Not sent: the attachment is 5,2 MB.', 'too_large', 413));
+
+        $this->assertSame('failed', $d->status);
+        $this->assertStringStartsWith('GraphMailPermanentException: Not sent', $d->last_error);
+        $this->assertNull($d->next_attempt_at);
+        $this->assertSame(['fin@example.test' => 1], $channel->calls);
+    }
+
+    public function test_retryable_mail_failure_is_retried_automatically(): void
+    {
+        [$d] = $this->failWith(GraphMailException::make('Not sent: Microsoft Graph is throttling this mailbox.', 'throttled', 429));
+
+        $this->assertStringStartsWith('GraphMailException: Not sent', $d->last_error);
+        $this->assertNotNull($d->next_attempt_at);
+    }
+
+    public function test_automatic_retry_waits_for_retry_after(): void
+    {
+        [$d] = $this->failWith(new GraphMailException('Not sent: throttled.', 'throttled', 429, 3600));
+
+        $this->assertEqualsWithDelta(now()->addHour()->getTimestamp(), $d->next_attempt_at->getTimestamp(), 2, 'one hour, not 5 minutes');
+        $this->assertSame(300, MenuCostAlertDispatcher::retryDelay(1, new RuntimeException('x')));
+        $this->assertSame(86400, MenuCostAlertDispatcher::retryDelay(1, new GraphMailException('x', 'throttled', 429, 86400)));
+        $this->assertNull(MenuCostAlertDispatcher::retryDelay(1, new GraphMailException('x', 'throttled', 429, 86401)), 'never shortened');
+    }
+
+    public function test_retry_after_beyond_the_window_stops_automatic_retries(): void
+    {
+        [$d] = $this->failWith(new GraphMailException('Not sent: throttled.', 'throttled', 429, 2 * 86400));
+
+        $this->assertSame('failed', $d->status);
+        $this->assertNull($d->next_attempt_at, 'not retried earlier than asked');
+        $this->assertStringStartsWith('Retry-After beyond 24 h, not retried automatically', $d->last_error);
+        $this->assertSame(1, app(MenuCostAlertDispatcher::class)->retryFailed(MenuCostAlert::first()), '"Retry failed" is still possible');
+    }
+
+    public function test_graph_503_on_send_is_an_unknown_outcome_for_alerts(): void
+    {
+        [$d] = $this->failWith(new GraphMailOutcomeUnknownException('Outcome unknown: Microsoft Graph returned an error (HTTP 503).', 503));
+
+        $this->assertStringStartsWith(MenuCostAlertDispatcher::UNKNOWN, $d->last_error);
+        $this->assertNull($d->next_attempt_at);
+    }
+
+    public function test_alert_mail_through_microsoft_graph(): void
+    {
+        $this->emailOn(retries: true);
+        $user = $this->sender();
+        $g = $this->group('finance', ['fin@example.test']);
+        config([
+            'mail.default' => 'graph', 'mail.from.address' => 'noreply@example.test',
+            'mail.mailers.graph' => ['transport' => 'graph', 'tenant_id' => 't', 'client_id' => 'c', 'client_secret' => 'TestOnly~Secret_0123456789',
+                'sender' => 'noreply@example.test', 'cache_store' => 'array'],
+        ]);
+        Mail::purge('graph');
+        Http::preventStrayRequests();
+        Http::fake([
+            'login.microsoftonline.com/*' => Http::response(['access_token' => 'tok', 'expires_in' => 3599]),
+            'graph.microsoft.com/*'       => Http::sequence()->push(null, 504)->push(null, 202),
+        ]);
+
+        $this->createAlert($user, [201], 'send', [$g->id])->assertOk();
+        $d = MenuCostAlertDelivery::firstOrFail();
+        $this->assertStringStartsWith(MenuCostAlertDispatcher::UNKNOWN, $d->last_error);
+        $this->assertStringNotContainsString('TestOnly~Secret', $d->last_error);
+        $this->assertNull($d->next_attempt_at);
+
+        // Only a confirmed resend sends it again; then Graph accepts it.
+        $this->as($user)->post(route('reports.menuCostAlerts.resend', MenuCostAlert::first()), ['confirm' => 1])->assertRedirect();
+        $this->assertSame('accepted', $d->fresh()->status);
+        Http::assertSentCount(3); // token, 504, 202
     }
 
     public function test_resend_needs_confirmation_and_is_audited(): void
@@ -878,7 +986,7 @@ class FakeAlertChannel implements AlertChannel
     /** @var array<string, int> */
     public array $calls = [];
 
-    public function __construct(public array $failing = [])
+    public function __construct(public array $failing = [], public ?\Throwable $exception = null)
     {
     }
 
@@ -891,7 +999,7 @@ class FakeAlertChannel implements AlertChannel
     {
         $this->calls[$delivery->recipient] = ($this->calls[$delivery->recipient] ?? 0) + 1;
         if (in_array($delivery->recipient, $this->failing, true)) {
-            throw new RuntimeException('550 mailbox unavailable');
+            throw $this->exception ?? new RuntimeException('550 mailbox unavailable');
         }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Mail\Transport\MailFailureLog;
 use App\Mail\DailyCostAlertMail;
 use App\Models\AppSetting;
 use Carbon\Carbon;
@@ -141,9 +142,11 @@ class CheckDailyCost extends Command
                     itemThreshold: $itemThreshold,
                     eod:           $eod,
                 ));
-                $this->info("Alert sent to {$email}");
+                $this->info("Alert accepted by the mail service for {$email}");
             } catch (\Throwable $e) {
-                $this->error("Failed to send to {$email}: {$e->getMessage()}");
+                // Sent once a day: no automatic retry (an unknown outcome may already have arrived).
+                MailFailureLog::record('Daily cost alert e-mail', $e, ['date' => $date->toDateString(), 'to' => $email]);
+                $this->error('Alert ' . MailFailureLog::outcome($e) . " for {$email}: {$e->getMessage()}");
             }
         }
 

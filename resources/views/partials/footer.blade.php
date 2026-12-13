@@ -4,7 +4,7 @@
     <span>© {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved.</span>
     <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
       <span>{{ config('brand.attribution') }}</span>
-      <span class="tabular-nums" title="Application version">{{ config('brand.name') }} v{{ ltrim(config('app.version'), 'vV') }}</span>
+      <span class="tabular-nums" title="Application version">{{ config('brand.name') }} v{{ config('brand.version') }}</span>
     </span>
   </div>
 </footer>

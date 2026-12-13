@@ -20,11 +20,11 @@ return [
     | Application Version
     |--------------------------------------------------------------------------
     |
-    | Shown in the dashboard footer. Set APP_VERSION in ".env" when releasing.
+    | Alias of brand.version (config/brand.php), the single source of truth. Not read from .env.
     |
     */
 
-    'version' => env('APP_VERSION', '1.0.0'),
+    'version' => (require __DIR__ . '/brand.php')['version'],
 
     /*
     |--------------------------------------------------------------------------

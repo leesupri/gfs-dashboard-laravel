@@ -6,6 +6,11 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use App\Mail\DefaultReplyTo;
+use App\Mail\Graph\GraphMailTransport;
+use App\Mail\Graph\GraphTokenProvider;
 use App\Models\StaffUser;
 use App\Services\Reports\ReportCacheHealth;
 use App\Services\Reports\ReportCacheKey;
@@ -16,6 +21,7 @@ use App\Services\Reports\ReportCacheWarmer;
 use App\Services\Reports\ReportQueryProbe;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Opcodes\LogViewer\Facades\LogViewer;
@@ -67,6 +73,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::configureVite($this->app->environment('production'));
+
+        // MAIL_MAILER=graph: Microsoft Graph sendMail (config/mail.php mailers.graph).
+        Mail::extend('graph', function (array $config) {
+            $http = $this->app->make(HttpFactory::class);
+            $cache = $this->app->make('cache')->store($config['cache_store'] ?? null);
+
+            return new GraphMailTransport($config, new GraphTokenProvider($config, $cache, $http), $http);
+        });
+        // Replies go to the support mailbox unless the Mailable sets its own Reply-To (any mailer).
+        Event::listen(MessageSending::class, [DefaultReplyTo::class, 'handle']);
 
         // Every POST /login, successful or not (backstop under the failed-attempt layers in
         // App\Services\Auth\LoginThrottle): per verified visitor address, or one broader limit per

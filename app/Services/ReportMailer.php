@@ -27,6 +27,9 @@ use App\Http\Controllers\TransferDetailController;
 use App\Http\Controllers\VoidReportController;
 use App\Http\Controllers\WasteSummaryController;
 use App\Mail\ReportExportMail;
+use App\Mail\Transport\DeliveryOutcomeUnknown;
+use App\Mail\Transport\PermanentDeliveryFailure;
+use App\Mail\Transport\RetryAfterHint;
 use App\Models\ReportEmailLog;
 use App\Models\ReportSchedule;
 use Carbon\Carbon;
@@ -190,7 +193,12 @@ class ReportMailer
     /**
      * Build the selected reports and email them.
      *
-     * @return array{sent: string[], failed: array<string,string>}  recipients sent to / failed with reason
+     * "sent" = the mail service ACCEPTED the message (SMTP server, or Microsoft Graph HTTP 202), not that it
+     * reached the inbox. "unknown" = the outcome is unknown (e.g. a Graph time-out after sending: it may have
+     * been accepted); it is logged as such and never resent automatically. "permanent" lists the failed
+     * recipients whose failure will repeat unchanged (message too large, sender or permission refused).
+     *
+     * @return array{sent: string[], failed: array<string,string>, unknown: array<string,string>, permanent: string[]}
      */
     public function send(
         array $keys,
@@ -232,7 +240,7 @@ class ReportMailer
 
         $attachments = array_map(fn ($f) => ['name' => $f['name'], 'size' => strlen($f['data'])], $files);
 
-        $result = ['sent' => [], 'failed' => []];
+        $result = ['sent' => [], 'failed' => [], 'unknown' => [], 'permanent' => [], 'retry_after' => []];
         foreach ($recipients as $email) {
             $mail = new ReportExportMail(
                 labels:     $labels,
@@ -250,9 +258,15 @@ class ReportMailer
                 $result['sent'][] = $email;
                 $this->log($entry + ['status' => 'sent']);
             } catch (\Throwable $e) {
-                Log::error('Report email failed', ['to' => $email, 'reports' => $keys, 'error' => $e->getMessage()]);
-                $result['failed'][$email] = $e->getMessage();
-                $this->log($entry + ['status' => 'failed', 'error' => $e->getMessage()]);
+                $unknown = $e instanceof DeliveryOutcomeUnknown;
+                Log::error($unknown ? 'Report email outcome unknown' : 'Report email failed', ['to' => $email, 'reports' => $keys, 'error' => $e->getMessage()]);
+                $result[$unknown ? 'unknown' : 'failed'][$email] = $e->getMessage();
+                if ($e instanceof PermanentDeliveryFailure) {
+                    $result['permanent'][] = $email;
+                } elseif ($e instanceof RetryAfterHint && $e->retryAfterSeconds() !== null) {
+                    $result['retry_after'][$email] = $e->retryAfterSeconds();
+                }
+                $this->log($entry + ['status' => $unknown ? 'unknown' : 'failed', 'error' => $e->getMessage()]);
             }
         }
 

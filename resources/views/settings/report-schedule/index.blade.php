@@ -98,10 +98,13 @@
       </dl>
 
       <p class="mt-3 border-t pt-3 text-xs" style="border-color:var(--card-border); color:var(--text-muted)">
-        Last send: {{ $s->last_result ?: 'not sent yet' }}
-        · Last 30 days: {{ $s->sent_30d }} sent
+        Last run: {{ $s->last_result ?: 'not run yet' }}
+        · Last 30 days: {{ $s->sent_30d }} accepted
         @if($s->failed_30d)
           · <span class="text-red-500">{{ $s->failed_30d }} failed</span>
+        @endif
+        @if($s->unknown_30d)
+          · <span class="text-amber-600" title="The mail service may have accepted these: they are not resent automatically.">{{ $s->unknown_30d }} outcome unknown</span>
         @endif
       </p>
     </div>

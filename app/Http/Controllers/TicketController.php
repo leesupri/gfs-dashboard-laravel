@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Transport\MailFailureLog;
 use App\Mail\TicketCreatedMail;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
@@ -40,15 +41,21 @@ class TicketController extends Controller
 
         // 1. Confirmation to the person who submitted the ticket
         // 2. Alert copy to the support inbox so staff know a new ticket arrived
+        // Each sent once and separately (a failed confirmation does not stop the support copy). Mail
+        // failure is non-fatal: the ticket is saved; the failure is logged without the address.
         try {
             Mail::to($ticket->submitter_email)->send(new TicketCreatedMail($ticket));
+        } catch (\Throwable $e) {
+            MailFailureLog::record('Ticket confirmation e-mail', $e, ['ticket' => $ticket->ticket_number]);
+        }
 
-            $supportInbox = config('mail.support_notify_email');
-            if ($supportInbox && $supportInbox !== $ticket->submitter_email) {
+        $supportInbox = config('mail.support_notify_email');
+        if ($supportInbox && $supportInbox !== $ticket->submitter_email) {
+            try {
                 Mail::to($supportInbox)->send(new TicketCreatedMail($ticket));
+            } catch (\Throwable $e) {
+                MailFailureLog::record('Ticket support copy e-mail', $e, ['ticket' => $ticket->ticket_number]);
             }
-        } catch (\Throwable) {
-            // Mail failure is non-fatal
         }
 
         return redirect()

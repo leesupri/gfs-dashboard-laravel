@@ -12,7 +12,7 @@
     <div>
       <a href="{{ route('settings.reportSchedule') }}" class="text-xs font-medium hover:text-green-600" style="color:var(--text-muted)">← Scheduled Report Emails</a>
       <h1 class="mt-1 text-2xl font-bold" style="color:var(--text-primary)">Report Email History</h1>
-      <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">Every report email sent, one line per recipient. Kept for one year.</p>
+      <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">Every report email sent, one line per recipient. Kept for one year. "Accepted" means the mail service accepted it, not that it reached the inbox; "Outcome unknown" needs checking with the recipient; "Failed" was not sent.</p>
     </div>
   </div>
 
@@ -33,8 +33,9 @@
         <span class="{{ $label }}" style="color:var(--text-muted)">Status</span>
         <select name="status" class="{{ $field }}">
           <option value="">All</option>
-          <option value="sent" @selected($filters['status'] === 'sent')>Sent</option>
+          <option value="sent" @selected($filters['status'] === 'sent')>Accepted</option>
           <option value="failed" @selected($filters['status'] === 'failed')>Failed</option>
+          <option value="unknown" @selected($filters['status'] === 'unknown')>Outcome unknown</option>
         </select>
       </label>
       <label class="block">
@@ -68,7 +69,7 @@
           <thead>
             <tr class="text-left text-[10px] font-semibold uppercase tracking-wider"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
-              <th class="px-4 py-3">Sent</th>
+              <th class="px-4 py-3">Time</th>
               <th class="px-4 py-3">Schedule</th>
               <th class="px-4 py-3">Recipient</th>
               <th class="px-4 py-3">Reports</th>
@@ -117,7 +118,10 @@
                 </td>
                 <td class="px-4 py-3">
                   @if($log->status === 'sent')
-                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">Sent</span>
+                    <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700" title="Accepted by the mail service. Not a confirmation that it reached the inbox.">Accepted</span>
+                  @elseif($log->status === 'unknown')
+                    <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Outcome unknown</span>
+                    <p class="mt-1 max-w-xs text-xs text-amber-800">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</p>
                   @else
                     <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-600">Failed</span>
                     <p class="mt-1 max-w-xs text-xs text-red-500">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</p>

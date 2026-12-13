@@ -23,6 +23,7 @@ class ReportScheduleSettingController extends Controller
             'schedules' => ReportSchedule::orderBy('name')
                 ->withCount(['logs as sent_30d' => fn ($q) => $q->where('status', 'sent')->where('created_at', '>=', now()->subDays(30))])
                 ->withCount(['logs as failed_30d' => fn ($q) => $q->where('status', 'failed')->where('created_at', '>=', now()->subDays(30))])
+                ->withCount(['logs as unknown_30d' => fn ($q) => $q->where('status', 'unknown')->where('created_at', '>=', now()->subDays(30))])
                 ->get(),
             'reports'   => ReportMailer::REPORTS,
             'periods'   => ReportMailer::PERIODS,
@@ -34,7 +35,7 @@ class ReportScheduleSettingController extends Controller
     {
         $filters = [
             'schedule' => (string) $request->query('schedule', ''),   // id | manual | ''
-            'status'   => (string) $request->query('status', ''),     // sent | failed | ''
+            'status'   => (string) $request->query('status', ''),     // sent | failed | unknown | ''
             'start'    => (string) $request->query('start', now()->subDays(30)->toDateString()),
             'end'      => (string) $request->query('end', now()->toDateString()),
             'q'        => trim((string) $request->query('q', '')),
@@ -43,7 +44,7 @@ class ReportScheduleSettingController extends Controller
         $logs = ReportEmailLog::query()
             ->when($filters['schedule'] === 'manual', fn ($q) => $q->where('source', 'manual'))
             ->when(ctype_digit($filters['schedule']), fn ($q) => $q->where('report_schedule_id', (int) $filters['schedule']))
-            ->when(in_array($filters['status'], ['sent', 'failed'], true), fn ($q) => $q->where('status', $filters['status']))
+            ->when(in_array($filters['status'], ['sent', 'failed', 'unknown'], true), fn ($q) => $q->where('status', $filters['status']))
             ->when($filters['start'] !== '', fn ($q) => $q->where('created_at', '>=', Carbon::parse($filters['start'])->startOfDay()))
             ->when($filters['end'] !== '', fn ($q) => $q->where('created_at', '<=', Carbon::parse($filters['end'])->endOfDay()))
             ->when($filters['q'] !== '', fn ($q) => $q->where('recipient', 'like', '%' . $filters['q'] . '%'))

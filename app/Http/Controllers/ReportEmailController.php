@@ -93,15 +93,19 @@ class ReportEmailController extends Controller
             return back()->withInput()->with('error', 'Could not create the report file: ' . $e->getMessage());
         }
 
-        if (!$result['sent']) {
+        $unknown = $result['unknown'] ?? [];
+        if (!$result['sent'] && !$unknown) {
             return back()->withInput()->with('error', 'Email could not be sent: ' . collect($result['failed'])->first());
         }
 
-        $msg = 'Report emailed to ' . implode(', ', $result['sent']) . '.';
+        $msg = $result['sent'] ? 'Report emailed to ' . implode(', ', $result['sent']) . ' (accepted by the mail service).' : '';
         if ($result['failed']) {
-            $msg .= ' Failed for: ' . implode(', ', array_keys($result['failed'])) . '.';
+            $msg .= ' Failed for: ' . implode(', ', array_keys($result['failed'])) . ' (' . collect($result['failed'])->first() . ').';
+        }
+        if ($unknown) {
+            $msg .= ' Outcome unknown for: ' . implode(', ', array_keys($unknown)) . '. It may have arrived: check with them before sending it again.';
         }
 
-        return back()->with($result['failed'] ? 'error' : 'success', $msg);
+        return back()->with($result['failed'] || $unknown ? 'error' : 'success', trim($msg));
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\Transport\MailFailureLog;
 use App\Mail\DailyCostAlertMail;
 use App\Models\AppSetting;
 use Illuminate\Http\Request;
@@ -66,8 +67,10 @@ class CostAlertSettingController extends Controller
             ],
         ]);
 
-        try {
-            foreach ($recipients as $email) {
+        $accepted = [];
+        $problems = [];
+        foreach ($recipients as $email) {
+            try {
                 Mail::to($email)->send(new DailyCostAlertMail(
                     date:          now(),
                     summary:       $summary,
@@ -77,12 +80,18 @@ class CostAlertSettingController extends Controller
                     itemThreshold: $itemThreshold,
                     eod:           $eod,
                 ));
+                $accepted[] = $email;
+            } catch (\Throwable $e) {
+                $problems[] = 'Test email ' . MailFailureLog::outcome($e) . " for {$email}: " . $e->getMessage();
             }
-        } catch (\Throwable $e) {
-            return back()->with('error', 'Failed to send test email: ' . $e->getMessage());
         }
 
-        return back()->with('success', 'Test email sent to ' . implode(', ', $recipients) . '.');
+        $done = $accepted ? 'Test email accepted by the mail service for ' . implode(', ', $accepted) . '. ' : '';
+        if ($problems) {
+            return back()->with('error', trim($done . implode(' ', $problems)));
+        }
+
+        return back()->with('success', trim($done) . ' Check that it arrived.');
     }
 
     public function runCheck(Request $request)

@@ -3,6 +3,9 @@
 namespace App\Services\MenuCost;
 
 use App\Jobs\DeliverMenuCostAlert;
+use App\Mail\Transport\DeliveryOutcomeUnknown;
+use App\Mail\Transport\PermanentDeliveryFailure;
+use App\Mail\Transport\RetryAfterHint;
 use App\Models\MenuCostAlert;
 use App\Models\MenuCostAlertDelivery;
 use App\Services\MenuCost\Channels\AlertChannel;
@@ -24,9 +27,11 @@ use Throwable;
  *  - Failures are retried automatically only when "automatic retries" is on, up to
  *    max_delivery_attempts with a growing delay (by the scheduled menu-cost:run). An authorised
  *    manual retry never resends recipients that were already accepted.
- *  - A delivery stuck in "sending" (process died) is marked failed with an UNKNOWN outcome: it is
- *    never resent automatically nor by "Retry failed" (it may have arrived); only an explicit,
- *    confirmed resend sends it again.
+ *  - A delivery stuck in "sending" (process died), or one the mail transport reports with an unknown
+ *    outcome (DeliveryOutcomeUnknown, e.g. a Microsoft Graph time-out after sending), is marked failed
+ *    with an UNKNOWN outcome: it is never resent automatically nor by "Retry failed" (it may have
+ *    arrived); only an explicit, confirmed resend sends it again. Permanent failures
+ *    (PermanentDeliveryFailure) are not retried automatically either.
  *  - Sending, retrying and resending one alert hold that alert's lock, so repeated clicks or two
  *    staff members cannot run them at the same time.
  */
@@ -251,13 +256,48 @@ class MenuCostAlertDispatcher
         } catch (Throwable $e) {
             $max = (int) $this->settings->get('max_delivery_attempts');
             $autoRetry = (bool) $this->settings->get('auto_retry_enabled');
+            $error = app(SecretRedactor::class)->redact($e->getMessage());
+            $delay = null;
+            if ($e instanceof DeliveryOutcomeUnknown) {
+                // The mail service may have accepted it (e.g. Microsoft Graph time-out after sending): recorded
+                // like a stale "sending" row, so neither automatic retries nor "Retry failed" send it again.
+                $error = str_starts_with($error, self::UNKNOWN) ? $error : self::UNKNOWN . ': ' . $error;
+                $retry = false;
+            } else {
+                $error = class_basename($e) . ': ' . $error;
+                // Permanent failures (too large, sender or permission refused) fail the same way again.
+                $retry = $autoRetry && $attempts < $max && !$e instanceof PermanentDeliveryFailure;
+                $delay = $retry ? self::retryDelay($attempts, $e) : null;
+                if ($retry && $delay === null) {
+                    // Retry-After asks for longer than the automatic retry window: stop rather than retry early.
+                    $retry = false;
+                    $error = 'Retry-After beyond 24 h, not retried automatically (use "Retry failed" later). ' . $error;
+                }
+            }
             $delivery->forceFill([
                 'status'          => 'failed',
                 'attempts'        => $attempts,
-                'last_error'      => mb_substr(class_basename($e) . ': ' . app(SecretRedactor::class)->redact($e->getMessage()), 0, 250),
-                'next_attempt_at' => $autoRetry && $attempts < $max ? now()->addMinutes(5 * 2 ** ($attempts - 1)) : null,
+                'last_error'      => mb_substr($error, 0, 250),
+                'next_attempt_at' => $retry ? now()->addSeconds($delay) : null,
             ])->save();
         }
+    }
+
+    /** Automatic retries are planned at most this far ahead. */
+    public const RETRY_WINDOW_SECONDS = 86400;
+
+    /**
+     * Seconds until the next automatic attempt: 5, 10, 20 … minutes, or longer when the mail service
+     * asked for it (Retry-After). Never earlier than asked: when the requested delay is beyond the
+     * retry window, null (no automatic retry) instead of a shorter delay.
+     */
+    public static function retryDelay(int $attempts, Throwable $e): ?int
+    {
+        $backoff = 300 * 2 ** max(0, $attempts - 1);
+        $asked = $e instanceof RetryAfterHint ? (int) $e->retryAfterSeconds() : 0;
+        $delay = max($backoff, $asked);
+
+        return $delay > self::RETRY_WINDOW_SECONDS ? null : $delay;
     }
 
     /** @return array<string, AlertChannel> */

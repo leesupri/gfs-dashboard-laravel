@@ -249,7 +249,7 @@
       <div>
         <dt class="{{ $label }}" style="color:var(--text-muted)">Application</dt>
         <dd class="mt-1 space-y-0.5 tabular-nums" style="color:var(--text-primary)">
-          <span class="block font-semibold">{{ config('brand.name') }} v{{ ltrim(config('app.version'), 'vV') }}</span>
+          <span class="block font-semibold">{{ config('brand.name') }} v{{ config('brand.version') }}</span>
           <span class="block">Laravel {{ $rt['laravel'] }} · PHP {{ $rt['php'] }}</span>
           <span class="block">{{ $rt['environment'] }} · {{ $rt['timezone'] }}</span>
           <span class="block" style="color:{{ $rt['debug'] && $rt['environment'] === 'production' ? $bad : 'var(--text-secondary)' }}">Debug {{ $rt['debug'] ? 'on' : 'off' }}{{ $rt['debug'] && $rt['environment'] === 'production' ? ' (turn off in production)' : '' }}</span>

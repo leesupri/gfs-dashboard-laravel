@@ -25,4 +25,11 @@ return [
 
     'attribution' => 'Designed & Developed In-House by Gundaling Farmstead',
 
+    /*
+    | Release version, the single source of truth (footer, System Health, CHANGELOG.md). It is part of
+    | the code, so every deploy shows the version of the code it runs. APP_VERSION in .env is no longer
+    | read: an old value left there is ignored. Bump it with each release and add a CHANGELOG entry.
+    */
+    'version' => '1.0.1',
+
 ];

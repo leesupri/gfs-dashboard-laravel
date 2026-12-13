@@ -49,6 +49,28 @@ return [
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
+        /*
+        | Microsoft Graph sendMail (App\Mail\Graph\GraphMailTransport), MAIL_MAILER=graph. Sends only as
+        | GRAPH_MAIL_SENDER (must equal MAIL_FROM_ADDRESS), with the app registration's existing Mail.Send
+        | application permission and Exchange RBAC scope. No automatic fallback to SMTP: switch back with
+        | MAIL_MAILER=smtp. See docs/microsoft-graph-mail.md.
+        */
+        'graph' => [
+            'transport' => 'graph',
+            'tenant_id' => env('GRAPH_MAIL_TENANT_ID'),
+            'client_id' => env('GRAPH_MAIL_CLIENT_ID'),
+            'client_secret' => env('GRAPH_MAIL_CLIENT_SECRET'),
+            'sender' => env('GRAPH_MAIL_SENDER', env('MAIL_FROM_ADDRESS')),
+            'connect_timeout' => (int) env('GRAPH_MAIL_CONNECT_TIMEOUT', 10),
+            'timeout' => (int) env('GRAPH_MAIL_TIMEOUT', 30),
+            'save_to_sent_items' => (bool) env('GRAPH_MAIL_SAVE_TO_SENT_ITEMS', true),
+            // Request and attachment limits (bytes); see GraphMessageBuilder. Lower them, never raise them.
+            'max_request_bytes' => (int) env('GRAPH_MAIL_MAX_REQUEST_BYTES', 4000000),
+            'max_attachment_bytes' => 3145728,
+            // Cache store for the encrypted access token (null: the default store).
+            'cache_store' => env('GRAPH_MAIL_CACHE_STORE'),
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],
@@ -113,6 +135,17 @@ return [
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', 'Example'),
+    ],
+
+    /*
+    | Reply-To for every message that sets none itself (App\Mail\DefaultReplyTo): replies to
+    | noreply@ reach the support mailbox. A Mailable's own Reply-To wins. Deliberately not named
+    | "reply_to": Laravel would add that one next to a Mailable's own Reply-To instead of replacing it.
+    | Only a header: the sending app gets no access to the support mailbox. Empty = no default.
+    */
+    'default_reply_to' => [
+        'address' => env('MAIL_REPLY_TO_ADDRESS', 'support@pimsgundaling.com'),
+        'name' => env('MAIL_REPLY_TO_NAME'),
     ],
 
     /*
