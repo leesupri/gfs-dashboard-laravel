@@ -325,6 +325,9 @@
 
   /* Chart placeholders: a chart area shimmers until its chart is drawn
      (the dashboard adds .gfs-chart-ready to the canvas wrapper). */
+  /* A chart never widens the page: until Chart.js has resized a canvas to a narrower box (a
+     vertical scrollbar appearing, a navigation change), the canvas stays inside it (v1.1.4). */
+  .main-content .relative:has(> canvas:only-child) { min-width: 0; overflow: hidden; }
   .main-content .relative:has(> canvas:only-child):not(.gfs-chart-ready) {
     border-radius: var(--gfs-radius-md);
     background: linear-gradient(90deg, rgba(168, 195, 142, 0.10) 0%, rgba(168, 195, 142, 0.22) 50%, rgba(168, 195, 142, 0.10) 100%);

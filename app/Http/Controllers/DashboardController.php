@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\DashboardReport;
 use App\Services\Reports\ReportCacheManager;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -19,10 +20,15 @@ class DashboardController extends Controller
         // (config/report_cache.php "dashboard"); with caching off they are calculated live.
         $report = $cache->fetch('dashboard', ['from' => $from, 'to' => $to], app('currentStaffUser')?->id);
 
-        return view('dashboard.index', $report->data + [
-            'start'     => $start,
-            'end'       => $end,
-            'cacheMeta' => $report->meta(),
+        // Derived on each request from the (cached) figures, so cached data needs no change.
+        $data = $report->data;
+
+        return view('dashboard.index', $data + [
+            'start'       => $start,
+            'end'         => $end,
+            'cacheMeta'   => $report->meta(),
+            'salesPerDay' => DashboardReport::salesPerDay((float) ($data['kpi']->total ?? 0), $from, $to, now()),
+            'hourlyShown' => DashboardReport::activeHours($data['hourlySales'] ?? []),
         ]);
     }
 }

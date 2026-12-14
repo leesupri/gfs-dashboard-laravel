@@ -8,6 +8,7 @@ use App\Services\Reports\ReportCacheRegistry;
 use App\Services\SummarySalesReport;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\Support\IsolatedReportDatabases;
 use Tests\Support\QuinosSalesFixture;
 use Tests\TestCase;
@@ -72,16 +73,18 @@ class DashboardReportTest extends TestCase
         $this->assertSame([['FOOD', 360000.0, 5.0], ['BEVERAGE', 75000.0, 4.0], ['OTHER', 5000.0, 1.0]], $this->rows($r['byDept'], 'name', 'total', 'qty'));
         $this->assertSame([['Main', 360000.0, 5.0], ['Drinks', 75000.0, 4.0], ['Modifier', 5000.0, 1.0]], $this->rows($r['byCategory'], 'name', 'total', 'qty'));
         // By quantity; equal quantities in name order. Iced Tea: #3004 (2) and the compliment #3006 (1).
+        // Modifiers are left out (v1.1.4): the paid Extra Cheese counts in department OTHER above, not here.
         $this->assertSame([['Iced Tea', 3.0, 60000.0], ['Aglio E Olio', 2.0, 160000.0], ['Nasi Goreng', 2.0, 100000.0],
-            ['Chicken Pizza', 1.0, 100000.0], ['Extra Cheese', 1.0, 5000.0], ['Hot Tea', 1.0, 15000.0]],
+            ['Chicken Pizza', 1.0, 100000.0], ['Hot Tea', 1.0, 15000.0]],
             $this->rows($r['topProducts'], 'name', 'qty', 'total'));
         $this->assertSame(['name', 'total', 'qty'], array_keys((array) $r['byDept'][0]), 'same fields as before');
         $this->assertSame(['name', 'qty', 'total'], array_keys((array) $r['topProducts'][0]));
 
         // Revenue view: its own top 10 by revenue (equal revenue in name order), same rows and figures.
         $this->assertSame([['Aglio E Olio', 2.0, 160000.0], ['Chicken Pizza', 1.0, 100000.0], ['Nasi Goreng', 2.0, 100000.0],
-            ['Iced Tea', 3.0, 60000.0], ['Hot Tea', 1.0, 15000.0], ['Extra Cheese', 1.0, 5000.0]],
+            ['Iced Tea', 3.0, 60000.0], ['Hot Tea', 1.0, 15000.0]],
             $this->rows($r['topRevenue'], 'name', 'qty', 'total'));
+        $this->assertNotContains('Extra Cheese', collect($r['topProducts'])->merge($r['topRevenue'])->pluck('name')->all(), 'modifier');
         $this->assertSame(['name', 'qty', 'total'], array_keys((array) $r['topRevenue'][0]));
     }
 
@@ -104,6 +107,26 @@ class DashboardReportTest extends TestCase
         $this->assertSame('Bulk 12', $r['topProducts'][0]->name);
         $this->assertSame('Aglio E Olio', $r['topRevenue'][0]->name);
         $this->assertNotContains('Bulk 12', collect($r['topRevenue'])->pluck('name')->all(), 'qty 12 but revenue 1 000: not a top-10 revenue item');
+    }
+
+    public function test_items_sold_by_weight_count_in_packs_of_250_grams(): void
+    {
+        // Cheese and cold cuts are rung up in grams at a price per gram (unit "Gram" in Quinos).
+        $db = DB::connection('reports_mysql');
+        $db->table('tbl_items')->insert([['id' => 8, 'code' => 'CH1', 'category_id' => 10, 'noReport' => 0, 'modifier' => 0, 'uom' => 'Gram'],
+            ['id' => 9, 'code' => 'PP1', 'category_id' => 10, 'noReport' => 0, 'modifier' => 0, 'uom' => ' gram ']]);
+        $db->table('tbl_sales_lines')->insert([$this->line(201, 1, 1, 8, 'Gundaling Cheese', 1000, 400),
+            $this->line(202, 1, 1, 9, 'Pepperoni', 500, 300)]);
+        $r = $this->report('2026-12-09');
+
+        // 1 000 g = 4 packs, 500 g = 2; revenue is grams x price per gram, as before.
+        $this->assertSame([['Gundaling Cheese', 4.0, 400000.0], ['Iced Tea', 3.0, 60000.0], ['Aglio E Olio', 2.0, 160000.0]],
+            array_slice($this->rows($r['topProducts'], 'name', 'qty', 'total'), 0, 3));
+        $this->assertContains(['Pepperoni', 2.0, 150000.0], $this->rows($r['topProducts'], 'name', 'qty', 'total'));
+        $this->assertSame(['Gundaling Cheese', 4.0, 400000.0], $this->rows($r['topRevenue'], 'name', 'qty', 'total')[0]);
+        // Revenue charts are unchanged: FOOD gains the 550 000.
+        $this->assertSame(['FOOD', 910000.0], $this->rows($r['byDept'], 'name', 'total')[0]);
+        $this->assertSame(250, DashboardReport::GRAMS_PER_PACK);
     }
 
     public function test_payments_outlets_and_time_charts(): void
@@ -190,13 +213,75 @@ class DashboardReportTest extends TestCase
         $this->as($this->staff(['sales.index']))->get('/dashboard')->assertForbidden();
     }
 
-    public function test_cached_dashboards_from_v1_1_2_are_not_served(): void
+    public function test_sales_per_day_divides_by_the_calendar_days_so_far(): void
     {
-        // v1.1.2 entries (calc 1) have no topRevenue; version 2 gives every Dashboard entry a new key.
+        $today = Carbon::parse('2026-12-10 10:00:00');
+        $per = fn (string $a, string $b, float $total = 900000) => DashboardReport::salesPerDay($total, Carbon::parse($a)->startOfDay(), Carbon::parse($b)->endOfDay(), $today);
+
+        $this->assertSame(['value' => 900000.0, 'days' => 1, 'partial' => false], $per('2026-12-09', '2026-12-09'), 'one day: no dash');
+        $this->assertSame(['value' => 300000.0, 'days' => 3, 'partial' => false], $per('2026-12-01', '2026-12-03'), 'both ends included');
+        $this->assertSame(['value' => 450000.0, 'days' => 2, 'partial' => true], $per('2026-12-09', '2026-12-10'), 'today counts, still trading');
+        $this->assertSame(['value' => 90000.0, 'days' => 10, 'partial' => true], $per('2026-12-01', '2026-12-31'), 'days after today left out');
+        $this->assertSame(['value' => 0.0, 'days' => 1, 'partial' => false], $per('2026-12-07', '2026-12-07', 0), 'no sales: 0, not a dash');
+        $this->assertSame(['value' => null, 'days' => 0, 'partial' => false], $per('2026-12-20', '2026-12-21', 0), 'not started');
+    }
+
+    public function test_hourly_chart_shows_the_hours_with_sales(): void
+    {
+        $hours = fn (array $active) => collect(range(0, 23))->map(fn ($h) => ['label' => sprintf('%02d:00', $h),
+            'trx' => in_array($h, $active, true) ? 1 : 0, 'total' => in_array($h, $active, true) ? 1000.0 : 0.0])->all();
+        $labels = fn (array $active) => DashboardReport::activeHours($hours($active))->pluck('label')->all();
+
+        // First to last hour with sales; the empty 16:00 in between is kept.
+        $r = $this->report('2026-12-09');
+        $shown = DashboardReport::activeHours($r['hourlySales']);
+        $this->assertSame(['12:00', '13:00', '14:00', '15:00', '16:00', '17:00'], $shown->pluck('label')->all());
+        $this->assertSame([127000.0, 110000.0, 176000.0, 40000.0, 0.0, 0.0], $shown->pluck('total')->all(), 'same figures');
+        $this->assertEquals($r['kpi']->total, $shown->sum('total'), 'no hour with sales left out');
+
+        $this->assertSame(['06:00', '07:00', '08:00'], $labels([6, 8]), 'early opening');
+        $this->assertSame(['22:00', '23:00', '00:00', '01:00'], $labels([22, 23, 0, 1]), 'late close past midnight');
+        $this->assertSame(['10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00',
+            '21:00', '22:00', '23:00', '00:00'], $labels([10, 14, 23, 0]));
+        $this->assertSame(['09:00'], $labels([9]));
+        $this->assertCount(24, $labels([]), 'no sales: the whole day');
+        $this->assertSame('00:00', $labels(range(0, 23))[0]);
+        // A Rp 0 bill (compliment) is activity.
+        $this->assertSame(['17:00'], DashboardReport::activeHours(array_replace($hours([]), [17 => ['label' => '17:00', 'trx' => 1, 'total' => 0.0]]))->pluck('label')->all());
+    }
+
+    public function test_page_shows_sales_per_day_and_the_trading_hours(): void
+    {
+        $user = $this->staff(['dashboard']);
+
+        $this->as($user)->get('/dashboard?start=2026-12-09&end=2026-12-09')->assertOk()
+            ->assertSeeInOrder(['Sales / Day', '453.000', 'Daily avg revenue'], false)
+            ->assertSee('const hourlyData  = [{"label":"12:00"', false)
+            ->assertSee('"label":"17:00","trx":1,"total":0}];', false);
+
+        // Today (2026-12-10) is still trading: 984 000 over 1 day, so far.
+        $this->as($user)->get('/dashboard')->assertOk()->assertSeeInOrder(['Sales / Day', '984.000', 'Daily avg · today so far'], false);
+        $this->as($user)->get('/dashboard?start=2026-12-20&end=2026-12-21')->assertOk()->assertSeeInOrder(['Sales / Day', '—', 'Period not started'], false);
+        $this->as($user)->get('/dashboard?start=2026-12-01&end=2026-12-10')->assertOk()->assertSeeInOrder(['Sales / Day', '153.600', 'today so far'], false);
+    }
+
+    public function test_chart_animation_defaults_are_extended_not_replaced(): void
+    {
+        // Replacing Chart.defaults.animation dropped its `type` option: colour animations threw
+        // "this._fn is not a function" and froze every chart (v1.1.3 in production).
+        $view = File::get(resource_path('views/dashboard/index.blade.php'));
+        $this->assertStringContainsString('Object.assign(Chart.defaults.animation, {', $view);
+        $this->assertDoesNotMatchRegularExpression('/Chart\.defaults\.animation\s*=\s*\{/', $view);
+    }
+
+    public function test_cached_dashboards_of_earlier_versions_are_not_served(): void
+    {
+        // v1.1.2 entries (calc 1) have no topRevenue; v1.1.3 entries (calc 2) list modifiers in Top
+        // Products. Version 3 (v1.1.4) gives every Dashboard entry a new key.
         $policy = app(ReportCacheRegistry::class)->get('dashboard');
-        $this->assertSame(2, $policy->calcVersion);
+        $this->assertSame(3, $policy->calcVersion);
         $key = app(ReportCacheKey::class)->make($policy, ['from' => '2026-12-09', 'to' => '2026-12-09']);
-        $this->assertStringContainsString(':dashboard:c2:', $key);
+        $this->assertStringContainsString(':dashboard:c3:', $key);
         $this->assertSame(1, app(ReportCacheRegistry::class)->get('summary-sales')->calcVersion, 'other reports keep their entries');
     }
 

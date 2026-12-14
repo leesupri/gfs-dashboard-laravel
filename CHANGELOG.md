@@ -3,6 +3,51 @@
 All notable changes to GFS Portal. The version shown in the app (footer, System Health) comes from
 `config/brand.php` (`version`); bump it there and add an entry here with each release.
 
+## [1.1.4] - unreleased
+
+### Dashboard visual hotfix
+
+Corrects the Dashboard display problems found in production acceptance of v1.1.3. Figures, filters,
+permissions, themes and navigation modes are unchanged, and so are the v1.1.3 load times. Details:
+[docs/report-performance.md](docs/report-performance.md), section 10.
+
+- **Charts froze, and Top Selling Products appeared blank.** The page replaced Chart.js's default
+  animation settings with its own object. That dropped the setting Chart.js uses to animate colours,
+  so the first colour animation failed with `this._fn is not a function` and stopped every chart's
+  animation:
+  - the Department and Payment doughnuts stopped part-way, for example at 17–56° of 360°;
+  - the bars of Top Products, Outlets and the daily trend stayed short or empty;
+  - charts no longer resized after a navigation change or window resize, so a canvas could stay
+    wider than its card and cause a horizontal scrollbar.
+
+  v1.1.3 triggered it on every load, because the Top Products chart changed colour right after being
+  drawn. The settings are now added to Chart.js's own defaults, and Top Products is drawn with its
+  data from the start. Chart areas are also kept inside their cards, so a canvas cannot widen the page
+  while it is being resized.
+- **Sales / Day** showed "—" for a one-day period. It is now Total Sales divided by the period's
+  calendar days, both ends included:
+  - Days after today are not counted.
+  - A period that includes today says "today so far".
+  - A period with no sales shows 0; one that has not started yet shows "—".
+- **Hourly Sales** shows only the trading hours: from the first hour with sales to the last, with any
+  empty hours in between.
+  - Early openings and closes after midnight are followed automatically; after-midnight hours appear
+    after 23:00.
+  - The figures per hour are unchanged and there is no extra query.
+  - The line no longer swings above the busiest hour or below zero.
+  - The tooltip also shows the number of bills.
+- **Top Selling Products leaves out modifiers**: the items Quinos flags as modifiers, such as toppings,
+  "no sugar" and cooking notes. They still count in Sales by Department and Sales by Category.
+  Set-menu components are not modifiers and stay.
+- **Top Selling Products counts cheese and cold cuts in packs.** These items (unit "Gram" in Quinos:
+  the Cheese category and the Frozen Food cold cuts) are rung up in grams, so 1 kg of cheese counted
+  as 1,000 and pushed them to the top of the Quantity ranking. They now count one per 250 g pack, and
+  the chart note says so. Revenue and the department and category figures are unchanged.
+- **Smart Report Cache.** Because the top-10 lists changed, the Dashboard's `calc_version` went from
+  2 to 3. Only Dashboard entries are affected: each period is calculated again on its first visit, and
+  nothing needs clearing. Sales / Day and the hourly window are worked out from the cached figures on
+  every page view.
+
 ## [1.1.3] - unreleased
 
 ### Dashboard performance

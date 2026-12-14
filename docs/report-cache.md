@@ -35,6 +35,8 @@ Quinos was much slower on the morning of the Phase 2 checks: Dashboard 14.4 s co
 
 **v1.1.3 (14 Dec 2026):** the Dashboard now reads the base tables instead of the order and payment views (8 queries → 6). Uncached, it takes 0.03 s (1 day) to 0.27 s (90 days) and 1.8 s for a year, against 14–16 s before; a cached view takes 0.014 s. The figures are identical on the local copy. The cached data gained one key (`topRevenue`, the Revenue view of Top Selling Products), so the Dashboard's `calc_version` went from 1 to 2: a targeted invalidation of Dashboard entries only. Each period is calculated once more on its first visit, version-1 entries expire and are pruned as usual, and nothing is cleared. Freshness and warming (off) are unchanged. Details: [report-performance.md](report-performance.md), section 9.
 
+**v1.1.4:** Top Selling Products leaves out modifiers and counts items sold by weight in 250 g packs, so the Dashboard's `calc_version` went from 2 to 3. Like the v1.1.3 change, this is targeted: only Dashboard entries get new keys and are calculated again on their first visit, and nothing is cleared. Sales / Day and the trading-hours window of Hourly Sales are derived from the cached figures on each request and are not part of the cached data. Details: [report-performance.md](report-performance.md), section 10.
+
 ### 1.2 Access frequency
 
 Source: the app's own page log (`user_page_logs`), read with a read-only, aggregate-only query (counts per route; no names or URLs).

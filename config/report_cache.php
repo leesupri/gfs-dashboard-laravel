@@ -118,7 +118,9 @@ return [
             'enabled'      => true,
             // 2 (v1.1.3): the data gained topRevenue (Top Products, Revenue view). Version-1
             // entries have no such key, so they get new keys rather than being served.
-            'calc_version' => 2,
+            // 3 (v1.1.4): Top Products leaves modifiers out and counts items sold by weight in
+            // 250 g packs; version-2 lists hold modifiers and grams.
+            'calc_version' => 3,
             'scope'        => 'global',
             'weight'       => 'light',
             'priority'     => 10,

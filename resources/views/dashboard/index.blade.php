@@ -155,13 +155,19 @@
     </div>
   </div>
 
-  {{-- Secondary KPIs --}}
+  {{-- Secondary KPIs. Sales / Day: Total Sales over the period's calendar days up to today, both ends
+       included (DashboardReport::salesPerDay); a dash only for a period that has not started. --}}
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
     @foreach([
       ['Pax / Guests',   number_format($totalPax),                    'Total guests served'],
       ['Avg / Pax',      number_format($avgPerPax, 0, ',', '.'),      'Revenue per guest'],
       ['Net Sales',      number_format($netSales, 0, ',', '.'),       'After discount'],
-      ['Sales / Day',    $days > 1 ? number_format($total / $days, 0, ',', '.') : '—', 'Daily avg revenue'],
+      ['Sales / Day',    $salesPerDay['value'] === null ? '—' : number_format($salesPerDay['value'], 0, ',', '.'),
+                         match (true) {
+                           $salesPerDay['value'] === null => 'Period not started',
+                           $salesPerDay['partial']        => 'Daily avg · today so far',
+                           default                        => 'Daily avg revenue',
+                         }],
     ] as [$label, $val, $sub])
       <div class="gfs-card px-4 py-3">
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ $label }}</p>
@@ -247,7 +253,7 @@
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Top Selling Products</h2>
-        <p class="mt-0.5 text-xs" style="color:var(--text-muted)" id="topChartNote">Top 10 by quantity sold.</p>
+        <p class="mt-0.5 text-xs" style="color:var(--text-muted)" id="topChartNote">Top 10 by quantity sold (cheese and cold cuts: 1 = {{ \App\Services\DashboardReport::GRAMS_PER_PACK }} g).</p>
       </div>
       <fieldset class="gfs-tabs gfs-tabs-sm">
         <legend class="sr-only">Rank top products by</legend>
@@ -281,7 +287,11 @@
     : { text: '#606B5C', grid: 'rgba(48,85,58,0.08)',    arc: '#FFFDF7' };
   Chart.defaults.color       = chartTheme().text;
   Chart.defaults.elements.arc.borderColor = chartTheme().arc;
-  Chart.defaults.animation   = { duration: 650, easing: 'easeOutQuart' };
+  // Change the default animation's settings, never replace the object: Chart.js reads its option
+  // names (type, fn, from, to, …) from it. Replacing it dropped `type`, so every colour animation
+  // threw "this._fn is not a function", which stopped Chart.js's shared animation loop and froze all
+  // charts mid-draw (v1.1.4).
+  Object.assign(Chart.defaults.animation, { duration: 650, easing: 'easeOutQuart' });
   Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(39,53,42,0.92)';
   Chart.defaults.plugins.tooltip.cornerRadius    = 10;
   Chart.defaults.plugins.tooltip.padding         = 10;
@@ -290,9 +300,13 @@
   const grid   = { color: chartTheme().grid, lineWidth: 1 };
   const money  = v => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 0 });
   const tip    = ctx => money(ctx.raw);
+  // Axis amounts: in full, or "100 jt" on charts narrower than 480 px (tooltips keep the full amount).
+  const axisMoney = (chart, v) => chart.width < 480
+    ? Number(v || 0).toLocaleString('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
+    : money(v);
 
   const dailyData   = @json($dateRange);
-  const hourlyData  = @json($hourlySales);
+  const hourlyData  = @json($hourlyShown);
   const deptData    = @json($byDept);
   const catData     = @json($byCategory);
   const topData     = @json($topProducts);
@@ -312,7 +326,7 @@
 
   // Top products: one ranking at a time (Quantity or Revenue), each on its own scale.
   const topMetrics = {
-    qty:   { rows: topData,    label: 'Qty',     note: 'Top 10 by quantity sold.', colour: 'rgba(82,124,66,0.75)',
+    qty:   { rows: topData,    label: 'Qty',     note: 'Top 10 by quantity sold (cheese and cold cuts: 1 = {{ \App\Services\DashboardReport::GRAMS_PER_PACK }} g).', colour: 'rgba(82,124,66,0.75)',
              fmt: v => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }) },
     total: { rows: topRevData, label: 'Revenue', note: 'Top 10 by revenue (before discount).', colour: 'rgba(66,123,145,0.75)',
              fmt: money },
@@ -353,6 +367,8 @@
   @endif
 
   // ── Hourly Sales ─────────────────────────────────────────────────────────
+  // Hours from the first to the last hour with sales (DashboardReport::activeHours), empty hours
+  // in between kept. Monotone curve: never above the busiest hour or below zero.
   new Chart(document.getElementById('hourlyChart'), {
     type: 'line',
     data: {
@@ -360,7 +376,7 @@
       datasets: [{
         label: 'Sales',
         data:  hourlyData.map(x => x.total),
-        tension: 0.4,
+        cubicInterpolationMode: 'monotone',
         fill: true,
         borderColor:     P.green,
         backgroundColor: 'rgba(82,124,66,0.08)',
@@ -370,10 +386,13 @@
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { callbacks: { label: tip } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: tip,
+        afterLabel: ctx => { const n = hourlyData[ctx.dataIndex]?.trx ?? 0; return `${n} bill${n === 1 ? '' : 's'}`; },
+      } } },
       scales: {
         x: { grid: { display: false } },
-        y: { grid, ticks: { callback: v => money(v) } }
+        y: { grid, beginAtZero: true, ticks: { maxTicksLimit: 6, callback(v) { return axisMoney(this.chart, v); } } }
       }
     }
   });
@@ -463,9 +482,11 @@
   });
 
   // ── Top Products (horizontal bar) ─────────────────────────────────────────
+  // Built with the Quantity ranking; the toggle swaps labels, data and colour (setTopMetric).
   const topChart = new Chart(document.getElementById('topChart'), {
     type: 'bar',
-    data: { labels: [], datasets: [{ label: '', data: [], backgroundColor: '', borderRadius: 4, borderSkipped: false }] },
+    data: { labels: topMetrics.qty.rows.map(x => x.name), datasets: [{ label: topMetrics.qty.label,
+      data: topMetrics.qty.rows.map(x => x.qty), backgroundColor: topMetrics.qty.colour, borderRadius: 4, borderSkipped: false }] },
     options: {
       indexAxis: 'y',
       responsive: true, maintainAspectRatio: false,
@@ -484,10 +505,7 @@
       },
       scales: {
         x: { grid, ticks: { maxTicksLimit: 6, callback(v) {
-          // Narrow screens: "100 jt" instead of "100.000.000" (the tooltip keeps the full amount).
-          return this.chart.width < 480 && topMetric === 'total'
-            ? Number(v || 0).toLocaleString('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
-            : topMetrics[topMetric].fmt(v);
+          return topMetric === 'total' ? axisMoney(this.chart, v) : topMetrics.qty.fmt(v);
         } } },
         y: { grid: { display: false }, ticks: {
           // Long names are shortened on narrow screens; the tooltip shows the full name.
@@ -500,20 +518,22 @@
     }
   });
 
-  function showTopMetric(metric) {
+  function setTopMetric(metric, redraw = true) {
     const m = topMetrics[metric];
     if (!m) return;
     topMetric = metric;
-    topChart.data.labels = m.rows.map(x => x.name);
-    Object.assign(topChart.data.datasets[0], { label: m.label, data: m.rows.map(x => x[metric]), backgroundColor: m.colour });
-    topChart.update();
+    if (redraw) {
+      topChart.data.labels = m.rows.map(x => x.name);
+      Object.assign(topChart.data.datasets[0], { label: m.label, data: m.rows.map(x => x[metric]), backgroundColor: m.colour });
+      topChart.update();
+    }
     document.getElementById('topChartNote').textContent = m.note;
     document.getElementById('topChart').setAttribute('aria-label',
       m.note.replace(/\.$/, '') + ': ' + m.rows.map(x => `${x.name} ${m.fmt(x[metric])}`).join(', '));
     document.querySelectorAll('[data-top-metric]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.topMetric === metric)));
   }
-  document.querySelectorAll('[data-top-metric]').forEach(b => b.addEventListener('click', () => showTopMetric(b.dataset.topMetric)));
-  showTopMetric(topMetric);
+  document.querySelectorAll('[data-top-metric]').forEach(b => b.addEventListener('click', () => setTopMetric(b.dataset.topMetric)));
+  setTopMetric('qty', false);   // note, aria-label and pressed state for the initial view
   } // gfsDrawCharts
 
   // Chart areas shimmer (theme.css) until drawn; cleared even if a chart fails.

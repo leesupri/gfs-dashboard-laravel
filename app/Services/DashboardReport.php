@@ -26,6 +26,12 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardReport
 {
+    /**
+     * Items sold by weight (unit "Gram": cheese, cold cuts) are rung up in grams, in packs of
+     * 250 g. Top Products counts them in packs, so 1 000 g is 4, not 1 000 (v1.1.4).
+     */
+    public const GRAMS_PER_PACK = 250;
+
     private ConnectionInterface $db;
 
     public function __construct(private Carbon $from, private Carbon $to)
@@ -70,6 +76,65 @@ class DashboardReport
             'byDept', 'byCategory', 'topProducts', 'topRevenue',
             'hourlySales', 'paymentRows', 'outletRows'
         );
+    }
+
+    /**
+     * Sales / Day card (v1.1.4): Total Sales over the calendar days of the period, both ends
+     * included, counted up to today. A one-day period divides by 1 (it showed "—" before). Today
+     * counts as a day although it is still trading (`partial`). Days after today have no sales
+     * yet and are left out, so a period that has not started has 0 days and no average.
+     *
+     * @return array{value: float|null, days: int, partial: bool}
+     */
+    public static function salesPerDay(float $total, Carbon $from, Carbon $to, Carbon $today): array
+    {
+        $first = $from->copy()->startOfDay();
+        $last  = $to->copy()->startOfDay()->min($today->copy()->startOfDay());
+        $days  = $last->lt($first) ? 0 : (int) $first->diffInDays($last) + 1;
+
+        return [
+            'value'   => $days > 0 ? $total / $days : null,
+            'days'    => $days,
+            'partial' => $days > 0 && $to->copy()->startOfDay()->gte($today->copy()->startOfDay()),
+        ];
+    }
+
+    /**
+     * Hourly Sales chart (v1.1.4): the hours from the first to the last hour with sales, empty
+     * hours in between kept. Hours are a 24-hour circle: the window starts after the longest run
+     * of hours without sales, so trading past midnight (a late close) is shown after 23:00 instead
+     * of stretching the chart over the whole day. Uses the hourlySales rows as they are (cached
+     * data of v1.1.3 included); no hour with sales is ever left out. No sales at all: all 24 hours.
+     *
+     * @param  iterable<array{label: string, trx: int, total: float}>  $hours  the 24 hourlySales rows, 00:00 first
+     */
+    public static function activeHours(iterable $hours): Collection
+    {
+        $hours  = collect($hours)->values();
+        $active = $hours->map(fn ($h) => (int) $h['trx'] > 0 || (float) $h['total'] != 0.0)->all();
+        $n      = count($active);
+        if ($n === 0 || ! in_array(true, $active, true)) {
+            return $hours;
+        }
+
+        // The longest run of empty hours, going round the clock; the first such run on a tie.
+        [$bestStart, $bestLen] = [0, 0];
+        for ($i = 0; $i < $n; $i++) {
+            if ($active[$i] || ! $active[($i - 1 + $n) % $n]) {
+                continue;                            // not the first empty hour of a run
+            }
+            $len = 0;
+            while ($len < $n && ! $active[($i + $len) % $n]) {
+                $len++;
+            }
+            if ($len > $bestLen) {
+                [$bestStart, $bestLen] = [$i, $len];
+            }
+        }
+
+        $first = ($bestStart + $bestLen) % $n;      // first hour with sales after the gap
+
+        return collect(range(0, $n - $bestLen - 1))->map(fn ($k) => $hours[($first + $k) % $n]);
     }
 
     private function kpi($base)
@@ -121,6 +186,10 @@ class DashboardReport
      * The period's v_order_index rows, totalled per department, category and item name
      * (one read for the three item charts). qty = quantity - voidQuantity,
      * total = qty x unitPrice (before discount), as the view's columns gave them.
+     * `modifier` (v1.1.4): 1 for items Quinos flags as a modifier (tbl_items.modifier), kept
+     * apart so Top Products can leave them out while departments and categories keep them.
+     * `weighed` (v1.1.4): 1 for items whose unit is grams (tbl_items.uom "Gram" or "gr"), whose
+     * quantity Top Products counts in packs (GRAMS_PER_PACK).
      */
     private function itemTotals(): Collection
     {
@@ -132,9 +201,11 @@ class DashboardReport
                 cat.name                        AS category,
                 sl.description                  AS description,
                 SUM($qty)                       AS qty,
-                SUM($qty * sl.unitPrice)        AS total
+                SUM($qty * sl.unitPrice)        AS total,
+                CASE WHEN item.modifier = 1 THEN 1 ELSE 0 END AS modifier,
+                CASE WHEN LOWER(TRIM(item.uom)) IN ('gram', 'gr') THEN 1 ELSE 0 END AS weighed
             ")
-            ->groupBy('dept.name', 'cat.name', 'sl.description')
+            ->groupBy('dept.name', 'cat.name', 'sl.description', 'modifier', 'weighed')
             ->get();
     }
 
@@ -151,14 +222,21 @@ class DashboardReport
     }
 
     /**
-     * The 10 items sold most by item name (empty names left out), ranked by quantity
-     * ('qty', the Top Products chart) or by revenue ('total', its Revenue view, v1.1.3).
-     * Both rankings are sums of the same item rows, so an item's quantity and revenue
-     * are the same in either list.
+     * The 10 items sold most by item name, ranked by quantity ('qty', the Top Products chart)
+     * or by revenue ('total', its Revenue view, v1.1.3). Left out: empty names and, since
+     * v1.1.4, modifiers (toppings, "no sugar", cooking notes: tbl_items.modifier), which are
+     * sold with an item rather than on their own. Set-menu components are not modifiers and
+     * stay. Items sold by weight count in packs of GRAMS_PER_PACK grams (v1.1.4), not grams.
+     * Both rankings are sums of the same item rows, so an item's quantity and revenue are the
+     * same in either list.
      */
     private function topProducts(Collection $items, string $by = 'qty'): Collection
     {
-        $named = $items->filter(fn ($r) => $r->description !== null && rtrim($r->description, ' ') !== '');
+        $named = $items->filter(fn ($r) => (int) $r->modifier === 0
+            && $r->description !== null && rtrim($r->description, ' ') !== '')
+            ->map(fn ($r) => (int) $r->weighed === 1
+                ? (object) ['description' => $r->description, 'qty' => (float) $r->qty / self::GRAMS_PER_PACK, 'total' => $r->total]
+                : $r);
 
         return $this->sumBy($named, fn ($r) => $r->description, $by, qtyFirst: true)->take(10)->values();
     }

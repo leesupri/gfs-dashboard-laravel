@@ -1,7 +1,7 @@
-# Report performance: Sales, Summary Sales (v1.1.2) and Dashboard (v1.1.3)
+# Report performance: Sales, Summary Sales (v1.1.2) and Dashboard (v1.1.3, v1.1.4)
 
 Sections 1–8 cover v1.1.2 (Sales and Summary Sales). The Dashboard (v1.1.3) is section 9; it reuses the
-same methods, data and production checks.
+same methods, data and production checks. The Dashboard visual hotfix (v1.1.4) is section 10.
 
 v1.1.2 does two things:
 
@@ -935,3 +935,174 @@ Graph or scheduler change). Then:
 
 **Rollback:** redeploy v1.1.2. Nothing changed in Quinos or the app database. v1.1.2 reads only
 version-1 Dashboard keys; any still fresh are served, the others are calculated again on first visit.
+
+---
+
+## 10. Dashboard visual hotfix (v1.1.4)
+
+Production acceptance of v1.1.3 reported:
+* Top Selling Products blank;
+* the Department and Payment doughnuts incomplete;
+* an unexpected horizontal scrollbar;
+* Sales / Day showing "—" for one day.
+
+Browser console: `Uncaught TypeError: this._fn is not a function` (Chart.js animation `tick`). Figures,
+filters, permissions, themes and navigation modes are unchanged.
+
+### 10.1 Root cause: one Chart.js error froze every chart
+
+* The page set `Chart.defaults.animation = { duration: 650, easing: 'easeOutQuart' }`, replacing
+  Chart.js's default animation object.
+* Chart.js takes the list of animation option names (`type`, `fn`, `from`, `to`, …) from the keys of
+  that object, so every animation lost its `type`.
+* Numbers still animated, because the interpolator falls back to `typeof from`, which is `'number'`.
+  A colour animation found no interpolator (`'string'`) and threw.
+* The exception escapes Chart.js's shared animation loop (one `requestAnimationFrame` loop for all
+  charts), so the loop stops. Every chart freezes in the frame where it was, and later updates and
+  resizes are never drawn.
+* v1.1.3 made it happen on every load. The Top Products chart was created empty and then updated
+  with its data and colour, which is a colour animation. Before v1.1.3 nothing changed colour while
+  loading; a hover (which animates colours) could still have triggered it, but that was not reproduced.
+* Reproduced headless with production-like data (emulated prepares) and normal motion. The earlier
+  screenshot passes forced reduced motion, which turns Chart.js animation off, and so missed it.
+
+Measured on the v1.1.3 page, after waiting for the animations:
+
+| Chart | Drawn |
+|---|---|
+| Sales by Department (doughnut) | 28–56° of 360° |
+| Payment Breakdown (doughnut) | 17–44° of 360° |
+| Outlet Comparison, Daily trend | some bars missing (for example 2 of 3, 6 of 7) |
+| Top Selling Products | 1–9 of 10 bars, most a few pixels long (blank in practice) |
+| After a navigation change or a window resize to 940 px | canvases kept their old width (1,072 px in boxes of 1,248 / 588 px) |
+
+The horizontal scrollbar follows from the last row:
+* A canvas that is not resized stays wider than its card when the content area narrows. A
+  vertical scrollbar appearing after load is enough, and the headless browser (overlay scrollbars)
+  does not show that case.
+* The other v1.1.3 changes (toggle, outlet colours) were not involved: the toggle fits its card at
+  every width, and the colours are static.
+
+### 10.2 Changes
+
+`resources/views/dashboard/index.blade.php`, `resources/css/theme.css`, `app/Services/DashboardReport.php`,
+`app/Http/Controllers/DashboardController.php`, `config/report_cache.php`:
+
+* **Animation settings** are added to Chart.js's own object
+  (`Object.assign(Chart.defaults.animation, {...})`); reduced motion still turns animation off. A test
+  guards against replacing the object again.
+* **Top Products** is created with its Quantity data; the toggle updates it afterwards.
+* **Chart areas** (`.relative` wrappers of a canvas) get `min-width: 0; overflow: hidden`, so a canvas
+  can never widen the page, even for the moment before Chart.js resizes it.
+* **Sales / Day** (`DashboardReport::salesPerDay`, computed in the controller on each request):
+  * Total Sales ÷ the calendar days of the period, both ends included, counted up to today.
+  * One day divides by 1: v1.1.3 and earlier showed "—".
+  * Today counts as a day although it is still trading; the card then says "Daily avg · today so far".
+  * Days after today are not counted, since they cannot have sales yet.
+  * No sales gives 0; a period that has not started shows "—" ("Period not started").
+* **Hourly Sales** (`DashboardReport::activeHours`, computed in the controller on each request from the
+  24 cached hourly rows, so there is no extra query):
+  * The chart runs from the first to the last hour with sales (a bill closed in that hour, including
+    Rp 0 bills), with empty hours in between kept.
+  * Hours are treated as a 24-hour circle: the window starts after the longest run of hours without
+    sales. So a late close (sales at 00:00–01:00) appears after 23:00 instead of stretching the chart
+    over the whole day, and an early opening simply starts the window earlier.
+  * No hour with sales is ever left out; the shown hours add up to Total Sales.
+  * With no sales at all, the whole day is shown.
+  * Monotone curve: the line never goes above the busiest hour or below zero (the old tension 0.4
+    could). The axis starts at 0, amounts read "100 jt" on narrow charts, and the tooltip adds the
+    bill count.
+* **Top Selling Products leaves out modifiers** (requested during the hotfix):
+  * Excluded: items Quinos flags as a modifier (`tbl_items.modifier = 1`), such as toppings,
+    "no sugar" or cooking notes, sold with an item rather than on their own.
+  * Kept: set-menu components (for example the dishes of "International Buffet Menu 1") are child
+    lines but not modifiers.
+  * The flag is read in the same item query (one more column, grouped with it). Departments and
+    categories still include modifiers, so no total changes.
+  * On the copy (past year), modifiers are 101 items and 44,048 lines with Rp 0.5 m of Rp 5.86 bn
+    item revenue. They appeared in the Quantity top 10 of every non-empty test period
+    ("T.Skip", "~ Spaghetti", "- Ayam Kuning", …).
+* **Top Selling Products counts items sold by weight in 250 g packs** (requested during the hotfix):
+  * Cheese (Gundaling Cheese, Mozzarela, the Tommes, …) and the Frozen Food cold cuts (Pepperoni,
+    Beef Pastrami, Beef Mortadella, Chicken Meat Loaf) have the unit "Gram" in Quinos and a price per
+    gram. They are rung up in grams, so 1 kg counted as 1,000 and put them at the top of the
+    Quantity ranking.
+  * On the copy, every one of their sale lines in the past year is a whole multiple of 250 g.
+  * They now count one per pack: grams ÷ 250 (`DashboardReport::GRAMS_PER_PACK`). The item's unit
+    (`tbl_items.uom` "Gram" or "gr") is read in the same item query. The chart note says
+    "cheese and cold cuts: 1 = 250 g".
+  * Revenue, departments and categories are unchanged. A weighed item in the Revenue list shows its
+    packs too (for example, Tomme de Andaliman on 1 December: 2 instead of 500).
+
+### 10.3 Verification
+
+**Tests and build.** The full suite gives **495 passed (4,784 assertions)**, against the 490 baseline.
+`npm run build` succeeds, with CSS and JS unchanged in size. New tests cover:
+* Sales / Day for one day, several days, today and future days;
+* the hourly window (early opening, closing after midnight, gaps, a single hour, no sales);
+* the page itself;
+* the animation-defaults guard;
+* modifiers, and weighed items in packs;
+* cache version 3.
+
+**Charts, in a headless browser with normal motion, after the animations finished:**
+* Pages: one day, 7 days, a year, an empty day, today, and month-to-date.
+* Widths 320, 390, 768, 1440, 1920 and 2560 px, light and dark: 72 runs and 600 checks.
+* Steps: load, hover, Revenue and Quantity toggle, theme switch; on desktop also the three
+  navigation modes and window resizes from 768 to 2560 px.
+* Result: no console error, every doughnut 360°, every bar drawn, every canvas inside its card, no
+  horizontal overflow, and no animation still running. The longest wait was 1.0 s.
+* After the packs change, 320–1440 px in both themes (48 runs, 360 checks) were checked again, with
+  the same result.
+
+**Figures, on the local copy, against v1.1.3 in 9 periods:**
+* KPIs, departments, categories, payments, outlets, daily and hourly figures are identical, and so
+  is the Revenue ranking.
+* Only the Quantity top 10 differs: modifiers have left, and cheese and cold cuts now rank by packs.
+* Both rankings equal an independent query on `v_order_index` with modifiers left out and weighed
+  items ÷ 250: 0 differences (on 1 December, two items tie at rank 10).
+* The cross-check against Summary Sales and the recorded bills shows 0 differences in 8 periods.
+
+**Speed** (local copy, medians of 3–5 runs, uncached):
+
+| Period | v1.1.3 | v1.1.4 |
+|---|---|---|
+| 1 day | 21 ms | 21 ms |
+| 30 days | 103 ms | 107 ms |
+| 90 days | 249 ms | 260 ms |
+| 1 year | 1,742 ms | 1,792 ms |
+
+* Still 6 Quinos queries, and memory is slightly lower.
+* The extra item columns cost up to about 3 % on a full year.
+* Through the page, uncached times are within 1–4 % of v1.1.3; a cached page is still about 15 ms
+  with 0 Quinos queries.
+* Emulated prepares (as on production) give the same picture.
+
+### 10.4 Cache
+
+* **Dashboard `calc_version` 2 → 3**, because Top Products changed (modifiers removed, weighed items in packs). This is a
+  targeted change, as in 9.6:
+  * Dashboard entries get new keys, and each period is calculated again on its first visit.
+  * Version-2 entries expire and are pruned as usual; nothing is cleared.
+  * Other reports and the cache settings are unchanged.
+* **Sales / Day and the hourly window are not cached data.** They are derived on each request from
+  the cached Total Sales and the 24 hourly rows, which keep their v1.1.3 shape.
+
+### 10.5 Production checks after deploying
+
+Deploy with `deploy-update.ps1` (code only). Then, in a normal desktop browser and on a phone, with
+motion not reduced:
+
+1. [ ] The browser console shows no `this._fn is not a function`.
+2. [ ] Both doughnuts are complete circles, and Top Products shows 10 bars in Quantity and in Revenue.
+3. [ ] Changing the navigation mode or resizing the window resizes the charts, with no horizontal
+   scrollbar.
+4. [ ] For one closed day, Sales / Day equals Total Sales; for 1–7 of a past month, it equals Total
+   Sales ÷ 7.
+5. [ ] Hourly Sales starts at the first and ends at the last trading hour of the day.
+6. [ ] Top Products shows no modifiers (names such as "~ …", "- …", "T.Skip").
+7. [ ] Cheese and cold cuts in the Quantity view count packs: Total grams ÷ 250 (compare one item
+   with the Sales report, which shows grams).
+
+Rollback: redeploy v1.1.3 (cache version 2 keys; any still fresh are served, the others are
+calculated again).

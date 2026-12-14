@@ -87,7 +87,7 @@ trait QuinosSalesFixture
         $s = Schema::connection('reports_mysql');
         $s->create('tbl_departments', function ($t) { $t->integer('id'); $t->string('name'); });
         $s->create('tbl_categories', function ($t) { $t->integer('id'); $t->string('name'); $t->integer('department_id'); });
-        $s->create('tbl_items', function ($t) { $t->integer('id'); $t->string('code')->nullable(); $t->integer('category_id'); $t->boolean('noReport')->default(0); });
+        $s->create('tbl_items', function ($t) { $t->integer('id'); $t->string('code')->nullable(); $t->integer('category_id'); $t->boolean('noReport')->default(0); $t->boolean('modifier')->default(0); $t->string('uom')->nullable(); });
         $s->create('tbl_employees', function ($t) { $t->integer('id'); $t->string('name'); });
         $s->create('tbl_customers', function ($t) { $t->integer('id'); $t->string('name'); });
         $s->create('tbl_invoices', function ($t) { $t->integer('id'); });
@@ -128,8 +128,9 @@ trait QuinosSalesFixture
         $db->table('tbl_departments')->insert([['id' => 1, 'name' => 'FOOD'], ['id' => 2, 'name' => 'BEVERAGE'], ['id' => 3, 'name' => 'OTHER']]);
         $db->table('tbl_categories')->insert([['id' => 10, 'name' => 'Main', 'department_id' => 1], ['id' => 20, 'name' => 'Drinks', 'department_id' => 2],
             ['id' => 30, 'name' => 'Modifier', 'department_id' => 3]]);
-        foreach ([[1, 'AG1', 10, 0], [2, 'PZ1', 10, 0], [3, 'IT1', 20, 0], [6, 'NG1', 10, 0], [7, 'HT1', 20, 0], [52, null, 30, 0], [53, null, 30, 1]] as [$id, $code, $cat, $noReport]) {
-            $db->table('tbl_items')->insert(['id' => $id, 'code' => $code, 'category_id' => $cat, 'noReport' => $noReport]);
+        // 52 and 53 are modifiers (paid "Extra Cheese", free "~ No Sugar"), as Quinos flags them.
+        foreach ([[1, 'AG1', 10, 0, 0], [2, 'PZ1', 10, 0, 0], [3, 'IT1', 20, 0, 0], [6, 'NG1', 10, 0, 0], [7, 'HT1', 20, 0, 0], [52, null, 30, 0, 1], [53, null, 30, 1, 1]] as [$id, $code, $cat, $noReport, $modifier]) {
+            $db->table('tbl_items')->insert(['id' => $id, 'code' => $code, 'category_id' => $cat, 'noReport' => $noReport, 'modifier' => $modifier]);
         }
         $db->table('tbl_employees')->insert([['id' => 1, 'name' => 'Leo'], ['id' => 2, 'name' => 'Reza']]);
         foreach ([3001, 3002, 3003, 3004, 3005, 3006, 3007, 3008, 3009, 3010, 2999, 2990] as $inv) {
