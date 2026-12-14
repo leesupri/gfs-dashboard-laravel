@@ -74,6 +74,8 @@ export default function registerSalesPage(Alpine) {
                 const res = await fetch(`/sales/${invoiceId}/receipt`, {
                     headers: { Accept: "application/json" },
                 });
+                if (res.status === 403) throw new Error("Hari ini belum ditutup (today is not closed yet).");
+                if (res.status === 404) throw new Error("Invoice tidak ditemukan.");
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
                 const data = await res.json();
@@ -83,6 +85,7 @@ export default function registerSalesPage(Alpine) {
                     invoice_id: data.invoice_id,
                     paid_total: data.paid_total,
                     diff: data.diff,
+                    balance: data.balance,
                 };
 
                 this.receiptItems = this.groupReceiptItems(

@@ -3,6 +3,79 @@
 All notable changes to GFS Portal. The version shown in the app (footer, System Health) comes from
 `config/brand.php` (`version`); bump it there and add an entry here with each release.
 
+## [1.1.2] - unreleased
+
+### Sales payment accuracy
+
+The paid amounts on the Sales page now come from the payments recorded in Quinos: the amount received
+minus change, with voided payments left out. Rules, old and new values per period, and production
+checks: [docs/report-performance.md](docs/report-performance.md), sections 2.1, 5.3, 6 and 7.
+
+- **Paid Total and Diff** (Sales export, receipt popup):
+  - The paid total used to be the bill total repeated once per payment line, so a bill paid by cash
+    plus card showed twice its total. It is now the sum of the bill's own payment lines.
+  - Diff = paid − bill total. A negative Diff is shown as **Outstanding**, a positive one as
+    **Overpaid**, otherwise Balanced.
+  - Example: bill 500,000; cash received 300,000, change 50,000; debit 250,000. Paid 500,000, Diff 0.
+  - In the local data for the year to 5 Dec 2026, 1,479 of 21,110 bills had a wrong Paid Total. Now no
+    bill shows a difference that was not recorded.
+- **Payment cards** (Cash, EDC, QRIS, Other):
+  - Each payment line now counts in its own card: the cash part of a cash + card bill in Cash, the card
+    part in EDC. MIXED bills used to appear on no card.
+  - The four cards add up to the paid total of the period. For example, 30 days went from
+    Rp 335,420,750 to Rp 355,566,750, which equals Gross Sales.
+  - A card's count is the number of bills that used that method.
+- **Voided payments** pay nothing. They still appear, unchanged, in Summary Sales VOID PAYMENT, and void
+  checks in VOID CHECK. Summary Sales Payment and Cashier now exclude voided payments and the payments of
+  voided checks explicitly. Quinos already clears their payment method, so the figures are unchanged
+  locally.
+- **Bills without an invoice number** (duty meal, compliment) show their own recorded payment, no longer
+  "-" with paid 0. Every row shown as OTHER is included in the "Other" payment filter.
+- **Receipt popup**: amount per method (received minus change, with received and change shown when change
+  was given), Paid, and Diff with Balanced / Outstanding / Overpaid.
+- **Printed receipt**: amount received per method and the change recorded. Its item lines are the
+  popup's.
+- **`/sales/{invoiceId}`** (route `sales.show`) works again. It shows the existing invoice page with the
+  popup's figures. It returns 404 for an unknown invoice number, and `0` or zero-padded numbers never
+  match a bill without an invoice number.
+- **Today restriction**: users restricted from today's figures can no longer open today's invoices through
+  the invoice link, the receipt or the printed receipt (403 until the day is closed).
+- Same XLSX columns (Paid Total and Diff keep their places); no Quinos, database, cache, `.env`, Docker or
+  Cloudflare change.
+
+### Sales and Summary Sales performance
+
+Same figures, columns, filters, exports, routes and permissions, apart from the payment corrections
+above. Only how the data is read changed. Details, measurements and production checks:
+[docs/report-performance.md](docs/report-performance.md).
+
+- **Summary Sales**: the sections no longer read the Quinos views (`v_order_index`,
+  `v_void_order_index`, `v_sales_index`, `v_payment_index`, `v_discount_index`, `v_nosales`). Read with a
+  date filter, `v_order_index` took about 4.7 s whatever the period and was read five times. The same
+  joins and conditions are now written out on the base tables. Department, Category, Discount per
+  Department, Profit and Item per Category share one read of the item lines. Locally, one day went from
+  27.5 s to 0.07 s and 90 days from 28.2 s to 0.66 s.
+- **Sales**: the payment summary of each bill (bucket, methods, paid total) used to be calculated for
+  every invoice in the sales history, on every page and export query. It is now calculated only for the
+  bills of the period, and without a payment filter or search only for the 16 bills on the page.
+  Summary cards and the payment breakdown still cover every bill of the period. Locally, one day went
+  from 1.0 s to 0.01 s and one year from 8.2 s to 0.6 s.
+- Bills of a period are also bounded by `tbl_sales.dateIndex` (indexed, yyyymm of the bill date), as the
+  Void, Item Sales and Sales Consumption reports already do. `tbl_sales.date` has no index.
+- Void Payment in Summary Sales narrows its scan by bill date with the 31-day margin of the Void
+  Payment report. No-sales cost totals only the period's no-sales bills.
+- Sales list order: bills with the same time (or total) and no invoice number used to come back in
+  any order, so one could appear on two pages. They are now ordered by bill id after the existing
+  order.
+- Equal-value groups in Department and Category (for example two Rp 0 categories) are listed in
+  name order. Before, their order was not fixed.
+- No new indexes, views, procedures or migrations on Quinos; read-only SELECTs that MySQL 5.0 accepts.
+  Smart Report Cache settings, keys and invalidation are unchanged.
+
+### Version
+
+- 1.1.1 → 1.1.2 (`config/brand.php`).
+
 ## [1.1.1] - unreleased
 
 ### Order Board accuracy

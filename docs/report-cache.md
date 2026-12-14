@@ -31,6 +31,8 @@ Measured on 8 Dec 2026 through the `reports_mysql` connection of the **developme
 
 Quinos was much slower on the morning of the Phase 2 checks: Dashboard 14.4 s cold, Summary Sales 28.6 s cold. Compare timings only within one run.
 
+**v1.1.2 (14 Dec 2026):** Summary Sales and Sales were rewritten for speed. Summary Sales now takes 0.07 s (1 day) to 0.7 s (90 days) when not cached; Sales takes 0.01–0.12 s. The Summary Sales figures are unchanged on the local copy, Payment and Cashier included, so the cache registration (`calc_version`, keys, freshness, warming off) is unchanged. The Sales payment corrections (paid total, Diff, payment cards) do not involve the cache, because Sales is not cached. If production check 7.7 in [report-performance.md](report-performance.md) finds voided payments that still carry a payment method, refresh the affected Summary Sales periods in Report Cache. Do not clear the cache. Measurements and production checks: [report-performance.md](report-performance.md).
+
 ### 1.2 Access frequency
 
 Source: the app's own page log (`user_page_logs`), read with a read-only, aggregate-only query (counts per route; no names or URLs).
@@ -83,6 +85,7 @@ A newly registered report keeps `warm.enabled: false` until its cached output ha
   * Its filters and pagination make many distinct keys with few repeat hits.
   * It links to `sales.show` and receipts, which must stay live.
 * **What to do instead:** profile its 4 queries first. If caching is still wanted, cache only past-date ranges (the `history` window), never ranges that include today.
+* **v1.1.2:** profiled and fixed without caching (see [report-performance.md](report-performance.md)): the payment summary was built for the whole sales history on every query. It is still not cached.
 
 ### 1.5 Activity Log: scope and freshness review
 

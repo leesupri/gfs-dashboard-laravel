@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AppSetting;
 use App\Models\PrinterStation;
+use App\Services\Reports\SalesPayments;
 use App\Services\SummarySalesReport;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -27,48 +28,23 @@ class PrintController extends Controller
                 (s.tax1Amount + s.tax2Amount + s.tax3Amount) AS taxAmount,
                 s.total, s.printCount,
                 e.name AS cashier,
-                c.name AS member
+                c.name AS member,
+                s.id AS sales_id
             ")
             ->first();
 
         abort_if(!$sale, 404, 'Invoice not found.');
+        // Not in the restrict.today.report group (no period in the URL): check the bill's day.
+        abort_if(SalesController::restricted($sale->date), 403, "Today's sales are not available until the day is closed.");
 
-        $items = DB::connection('reports_mysql')
-            ->table('v_order_index')
-            ->select(['id', 'invoice_id', 'created', 'salesType', 'description',
-                      'quantity', 'unitPrice', 'discountAmount', 'department', 'category'])
-            ->where('invoice_id', $invoiceId)
-            ->whereRaw("COALESCE(NULLIF(TRIM(description),''),'') <> ''")
-            ->where(function ($w) {
-                $w->where('quantity', '!=', 0)
-                  ->orWhere('unitPrice', '!=', 0)
-                  ->orWhere('discountAmount', '!=', 0)
-                  ->orWhereRaw("UPPER(COALESCE(category,'')) = 'MODIFIER'")
-                  ->orWhereRaw("UPPER(COALESCE(department,'')) = 'MODIFIER'")
-                  ->orWhereRaw("LEFT(TRIM(description),1) IN ('~','-')");
-            })
-            ->orderBy('created')->orderBy('id')
-            ->get();
+        // Same item lines as the receipt popup.
+        $items = SalesController::invoiceItems(DB::connection('reports_mysql'), $invoiceId);
 
-        $payments = DB::connection('reports_mysql')
-            ->table('v_payment_index')
-            ->selectRaw("
-                CASE
-                  WHEN paymentType='CASH' THEN 'CASH'
-                  WHEN paymentType='CARD' AND name LIKE '%QRIS%' THEN 'QRIS'
-                  WHEN paymentType='CARD' THEN 'EDC'
-                  ELSE 'OTHER'
-                END AS bucket,
-                COALESCE(NULLIF(name,''), paymentType) AS method,
-                ROUND(SUM(total), 2) AS amount
-            ")
-            ->where('invoice_id', $invoiceId)
-            ->groupBy('bucket', 'method')
-            ->orderByDesc('amount')
-            ->get();
-
-        $paidTotal = $payments->sum('amount');
-        $change    = round($paidTotal - $sale->total, 2);
+        // The bill's effective payments (received per method; voided payments left
+        // out) and the change the cashier recorded.
+        $payments  = SalesPayments::forBill(DB::connection('reports_mysql'), (int) $sale->sales_id);
+        $paidTotal = round((float) $payments->sum('amount'), 2);
+        $change    = round((float) $payments->sum('changeAmount'), 2);
 
         return view('print.receipt', [
             'sale'      => $sale,

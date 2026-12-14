@@ -4,7 +4,7 @@
 
 * Public address: `https://portal.pimsgundaling.com` (Cloudflare Tunnel, HTTPS). LAN: `http://<server LAN IP>:8090` (plain HTTP).
 * Names shown in the app, e-mails, print layouts and exports come from `config/brand.php`.
-* Version **1.1.1**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
+* Version **1.1.2**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -183,6 +183,8 @@ Two separate MySQL connections are used:
 | `reports_mysql` | `db_gundaling` | POS data: orders, inventory, production (read-only) |
 
 All report controllers query `reports_mysql`. The app database is managed by Laravel migrations.
+
+Sales and Summary Sales read the Quinos base tables rather than the Quinos views, and bound every period by the indexed `tbl_sales.dateIndex` (v1.1.2). Read by date, the views took seconds whatever the period. Sales payments (Paid Total, Diff, payment cards, receipts) are the bill's recorded payment lines: received minus change, voided payments excluded (`app/Services/Reports/SalesPayments.php`). Measurements, payment rules, reconciliation and production checks: [docs/report-performance.md](docs/report-performance.md).
 
 The Quinos connection's charset, collation, strict mode and prepare emulation come from `DB_REPORTS_CHARSET`, `DB_REPORTS_COLLATION`, `DB_REPORTS_STRICT` and `DB_REPORTS_EMULATE_PREPARES`. The defaults suit development (MySQL 5.7, utf8mb4). Production Quinos (MySQL 5.0.21, latin1) needs the values listed in `.env.example`. These settings never affect the app database. Values, verification and the one-time sync of the production working tree: [docs/quinos-connection.md](docs/quinos-connection.md).
 

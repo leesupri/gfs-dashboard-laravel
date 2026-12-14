@@ -145,9 +145,14 @@
                   </span>
                   <span class="text-xs text-gray-500">{{ $payment->method }}</span>
                 </div>
-                <span class="text-sm font-semibold text-gray-900">
-                  {{ number_format((float)$payment->amount, 0, ',', '.') }}
-                </span>
+                <div class="text-right">
+                  <span class="text-sm font-semibold text-gray-900">
+                    {{ number_format((float)$payment->amount, 0, ',', '.') }}
+                  </span>
+                  @if((float)($payment->changeAmount ?? 0) > 0)
+                    <p class="text-[11px] text-gray-400">Received {{ number_format((float)$payment->received, 0, ',', '.') }} · change {{ number_format((float)$payment->changeAmount, 0, ',', '.') }}</p>
+                  @endif
+                </div>
               </div>
             @empty
               <div class="rounded-xl border border-gray-100 px-4 py-3 text-sm text-gray-400">No payments found.</div>
@@ -189,13 +194,20 @@
               <span class="text-sm font-medium text-gray-900">{{ number_format((float)$paid_total, 0, ',', '.') }}</span>
             </div>
 
-            <div class="flex items-center justify-between rounded-b-xl px-4 py-3
-              {{ $diff == 0 ? 'bg-green-50' : 'bg-red-50' }}"
-              style="border-top:1px solid {{ $diff == 0 ? '#E5EEDB' : '#fee2e2' }}">
-              <span class="text-sm font-semibold {{ $diff == 0 ? 'text-green-700' : 'text-red-700' }}">
-                {{ $diff == 0 ? '✓ Balanced' : 'Difference' }}
+            @php
+              // Diff = paid - bill total: negative = outstanding, positive = overpaid.
+              [$diffLabel, $diffBg, $diffBorder, $diffText] = match ($balance) {
+                'outstanding' => ['Outstanding', 'bg-red-50', '#fee2e2', 'text-red-700'],
+                'overpaid'    => ['Overpaid', 'bg-amber-50', '#fef3c7', 'text-amber-700'],
+                default       => ['✓ Balanced', 'bg-green-50', '#E5EEDB', 'text-green-700'],
+              };
+            @endphp
+            <div class="flex items-center justify-between rounded-b-xl px-4 py-3 {{ $diffBg }}"
+              style="border-top:1px solid {{ $diffBorder }}">
+              <span class="text-sm font-semibold {{ $diffText }}">
+                {{ $diffLabel }}
               </span>
-              <span class="text-sm font-semibold {{ $diff == 0 ? 'text-green-700' : 'text-red-700' }}">
+              <span class="text-sm font-semibold {{ $diffText }}">
                 {{ number_format((float)$diff, 0, ',', '.') }}
               </span>
             </div>

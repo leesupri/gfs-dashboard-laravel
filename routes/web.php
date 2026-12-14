@@ -118,7 +118,8 @@ Route::middleware(['staff.auth', 'route.permission', 'restrict.today.report'])->
     Route::get('/sales', [SalesController::class, 'index'])->name('sales.index');
     Route::get('/sales/export', [SalesController::class, 'export'])->name('sales.export');
     
-    Route::get('/sales/{invoiceId}', [SalesController::class, 'show'])->name('sales.show'); // optional detail page
+    // Invoice page: the receipt of one invoice (resources/views/sales/receipt.blade.php).
+    Route::get('/sales/{invoiceId}', [SalesController::class, 'show'])->whereNumber('invoiceId')->name('sales.show');
     
     Route::get('/sales/{invoice_id}/receipt', [SalesController::class, 'receipt'])
         ->whereNumber('invoice_id')

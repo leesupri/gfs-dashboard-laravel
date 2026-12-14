@@ -114,7 +114,7 @@
 @foreach($payments as $pmt)
 <div class="kpi-row">
   <span>{{ $pmt->method }}</span>
-  <span class="kpi-val">{{ number_format($pmt->amount, 0, ',', '.') }}</span>
+  <span class="kpi-val">{{ number_format($pmt->received, 0, ',', '.') }}</span>
 </div>
 @endforeach
 @if($change > 0)

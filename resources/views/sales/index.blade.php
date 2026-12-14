@@ -558,7 +558,12 @@
                         </span>
                         <span class="text-xs" style="color:var(--text-muted)" x-text="p.method || ''"></span>
                       </div>
-                      <span class="text-sm font-medium" style="color:var(--text-primary)" x-text="idr(p.amount)"></span>
+                      <div class="text-right">
+                        <span class="text-sm font-medium" style="color:var(--text-primary)" x-text="idr(p.amount)"></span>
+                        <template x-if="Number(p.changeAmount) > 0">
+                          <p class="text-[11px]" style="color:var(--text-muted)" x-text="'Received ' + idr(p.received) + ' · change ' + idr(p.changeAmount)"></p>
+                        </template>
+                      </div>
                     </div>
                   </template>
                   <template x-if="receiptPayments.length === 0">
@@ -566,12 +571,22 @@
                   </template>
                 </div>
                 <template x-if="receipt && typeof receipt.diff !== 'undefined'">
-                  <div class="flex items-center justify-between px-4 py-3" style="border-top:1px solid var(--card-border); background:var(--content-bg)">
-                    <span class="text-xs font-medium" style="color:var(--text-muted)">Diff (paid − total)</span>
-                    <span class="text-sm font-semibold"
-                      :class="Number(receipt.diff) === 0 ? 'text-green-600' : 'text-red-600'"
-                      x-text="idr(receipt.diff)">
-                    </span>
+                  <div style="border-top:1px solid var(--card-border); background:var(--content-bg)">
+                    <div class="flex items-center justify-between px-4 pt-3 pb-1">
+                      <span class="text-xs font-medium" style="color:var(--text-muted)">Paid</span>
+                      <span class="text-sm font-medium" style="color:var(--text-primary)" x-text="idr(receipt.paid_total)"></span>
+                    </div>
+                    <div class="flex items-center justify-between px-4 pt-1 pb-3">
+                      <span class="text-xs font-medium" style="color:var(--text-muted)">Diff (paid − total)</span>
+                      <span class="text-sm font-semibold"
+                        :class="{
+                          'text-green-600': receipt.balance === 'balanced',
+                          'text-red-600':   receipt.balance === 'outstanding',
+                          'text-amber-600': receipt.balance === 'overpaid',
+                        }"
+                        x-text="idr(receipt.diff) + (receipt.balance === 'outstanding' ? ' · Outstanding' : receipt.balance === 'overpaid' ? ' · Overpaid' : ' · Balanced')">
+                      </span>
+                    </div>
                   </div>
                 </template>
               </div>

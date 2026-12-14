@@ -15,7 +15,7 @@ class AppVersionTest extends TestCase
 {
     use IsolatedReportDatabases;
 
-    private const VERSION = '1.1.1';
+    private const VERSION = '1.1.2';
 
     protected function setUp(): void
     {
@@ -58,7 +58,10 @@ class AppVersionTest extends TestCase
         $this->assertStringContainsString('Microsoft Graph', $changelog);
         $this->assertStringContainsString('Production', $changelog);
         $this->assertStringContainsString('Order Board accuracy', $changelog);
-        $this->assertLessThan(strpos($changelog, '## [1.1.0]'), strpos($changelog, '## [' . self::VERSION . ']'), 'newest first');
+        $this->assertStringContainsString('Sales and Summary Sales performance', $changelog);
+        $this->assertStringContainsString('Sales payment accuracy', $changelog);
+        $this->assertLessThan(strpos($changelog, '## [1.1.1]'), strpos($changelog, '## [' . self::VERSION . ']'), 'newest first');
+        $this->assertLessThan(strpos($changelog, '## [1.1.0]'), strpos($changelog, '## [1.1.1]'));
         $this->assertLessThan(strpos($changelog, '## [1.0.1]'), strpos($changelog, '## [1.1.0]'));
         $this->assertLessThan(strpos($changelog, '## [1.0.0]'), strpos($changelog, '## [1.0.1]'));
     }
