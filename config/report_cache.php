@@ -116,7 +116,9 @@ return [
             'source'       => App\Services\Reports\Sources\DashboardOverviewSource::class,
             'strategy'     => 'scheduled',
             'enabled'      => true,
-            'calc_version' => 1,
+            // 2 (v1.1.3): the data gained topRevenue (Top Products, Revenue view). Version-1
+            // entries have no such key, so they get new keys rather than being served.
+            'calc_version' => 2,
             'scope'        => 'global',
             'weight'       => 'light',
             'priority'     => 10,

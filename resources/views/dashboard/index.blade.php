@@ -242,13 +242,21 @@
   </div>
 
   {{-- Top Products --}}
+  {{-- Quantity and revenue are separate rankings (topProducts / topRevenue), one at a time on one axis. --}}
   <div class="gfs-card p-5">
-    <div class="mb-4">
-      <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Top Selling Products</h2>
-      <p class="mt-0.5 text-xs" style="color:var(--text-muted)">Top 10 by quantity sold.</p>
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Top Selling Products</h2>
+        <p class="mt-0.5 text-xs" style="color:var(--text-muted)" id="topChartNote">Top 10 by quantity sold.</p>
+      </div>
+      <fieldset class="gfs-tabs gfs-tabs-sm">
+        <legend class="sr-only">Rank top products by</legend>
+        <button type="button" class="gfs-tab" data-top-metric="qty" aria-pressed="true">Quantity</button>
+        <button type="button" class="gfs-tab" data-top-metric="total" aria-pressed="false">Revenue</button>
+      </fieldset>
     </div>
     <div class="relative h-90">
-      <canvas id="topChart"></canvas>
+      <canvas id="topChart" role="img" aria-label="Top 10 products by quantity sold"></canvas>
     </div>
   </div>
 
@@ -288,8 +296,28 @@
   const deptData    = @json($byDept);
   const catData     = @json($byCategory);
   const topData     = @json($topProducts);
+  const topRevData  = @json($topRevenue ?? []);
   const paymentData = @json($paymentRows);
   const outletData  = @json($outletRows);
+
+  // Outlet colours follow the outlet, never its rank. Steps of the theme's green / amber /
+  // blue chosen for each theme (colour-vision separation and contrast checked against the
+  // card surface); OTHER is a neutral grey. The bars are also labelled by name.
+  const outletColour = (outlet) => {
+    const c = document.documentElement.classList.contains('dark')
+      ? { HALL: '#4AB074', BALKON: '#C28E24', VIP: '#3EA3D7', OTHER: '#7A7F78' }
+      : { HALL: '#416B25', BALKON: '#CC7200', VIP: '#06658E', OTHER: '#80857E' };
+    return c[outlet] ?? c.OTHER;
+  };
+
+  // Top products: one ranking at a time (Quantity or Revenue), each on its own scale.
+  const topMetrics = {
+    qty:   { rows: topData,    label: 'Qty',     note: 'Top 10 by quantity sold.', colour: 'rgba(82,124,66,0.75)',
+             fmt: v => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits: 2 }) },
+    total: { rows: topRevData, label: 'Revenue', note: 'Top 10 by revenue (before discount).', colour: 'rgba(66,123,145,0.75)',
+             fmt: money },
+  };
+  let topMetric = 'qty';
 
   // Charts are drawn once the web font has loaded: Chart.js measures axis labels
   // when it draws, and measuring with the fallback font clipped the long rupiah ticks.
@@ -420,7 +448,7 @@
       datasets: [{
         label: 'Revenue',
         data:  outletData.map(x => x.total),
-        backgroundColor: [P.green, P.teal, P.blue, P.slate],
+        backgroundColor: outletData.map(x => outletColour(x.outlet)),
         borderRadius: 6, borderSkipped: false,
       }]
     },
@@ -435,48 +463,57 @@
   });
 
   // ── Top Products (horizontal bar) ─────────────────────────────────────────
-  new Chart(document.getElementById('topChart'), {
+  const topChart = new Chart(document.getElementById('topChart'), {
     type: 'bar',
-    data: {
-      labels: topData.map(x => x.name),
-      datasets: [
-        {
-          label: 'Qty',
-          data:  topData.map(x => x.qty),
-          backgroundColor: 'rgba(82,124,66,0.75)',
-          borderRadius: 4, borderSkipped: false,
-          yAxisID: 'yQty',
-        },
-        {
-          label: 'Revenue',
-          data:  topData.map(x => x.total),
-          backgroundColor: 'rgba(66,123,145,0.55)',
-          borderRadius: 4, borderSkipped: false,
-          yAxisID: 'yRev',
-        }
-      ]
-    },
+    data: { labels: [], datasets: [{ label: '', data: [], backgroundColor: '', borderRadius: 4, borderSkipped: false }] },
     options: {
       indexAxis: 'y',
       responsive: true, maintainAspectRatio: false,
       plugins: {
-        legend: { position: 'top', labels: { boxWidth: 12, padding: 16 } },
+        legend: { display: false },
         tooltip: {
           callbacks: {
-            label: ctx => ctx.dataset.label === 'Qty'
-              ? `Qty: ${Number(ctx.raw).toLocaleString('id-ID')}`
-              : `Revenue: ${money(ctx.raw)}`
+            // Both figures for the item, the ranked one first.
+            label: ctx => {
+              const row = topMetrics[topMetric].rows[ctx.dataIndex] || {};
+              const lines = [`Qty: ${topMetrics.qty.fmt(row.qty)}`, `Revenue: ${money(row.total)}`];
+              return topMetric === 'qty' ? lines : lines.reverse();
+            }
           }
         }
       },
       scales: {
-        yQty: { position: 'left',  display: false },
-        yRev: { position: 'right', display: false },
-        y:    { grid: { display: false } },
-        x:    { display: false }
+        x: { grid, ticks: { maxTicksLimit: 6, callback(v) {
+          // Narrow screens: "100 jt" instead of "100.000.000" (the tooltip keeps the full amount).
+          return this.chart.width < 480 && topMetric === 'total'
+            ? Number(v || 0).toLocaleString('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
+            : topMetrics[topMetric].fmt(v);
+        } } },
+        y: { grid: { display: false }, ticks: {
+          // Long names are shortened on narrow screens; the tooltip shows the full name.
+          callback(v) {
+            const name = String(this.getLabelForValue(v) ?? ''), max = this.chart.width < 480 ? 16 : 34;
+            return name.length > max ? name.slice(0, max - 1) + '…' : name;
+          }
+        } }
       }
     }
   });
+
+  function showTopMetric(metric) {
+    const m = topMetrics[metric];
+    if (!m) return;
+    topMetric = metric;
+    topChart.data.labels = m.rows.map(x => x.name);
+    Object.assign(topChart.data.datasets[0], { label: m.label, data: m.rows.map(x => x[metric]), backgroundColor: m.colour });
+    topChart.update();
+    document.getElementById('topChartNote').textContent = m.note;
+    document.getElementById('topChart').setAttribute('aria-label',
+      m.note.replace(/\.$/, '') + ': ' + m.rows.map(x => `${x.name} ${m.fmt(x[metric])}`).join(', '));
+    document.querySelectorAll('[data-top-metric]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.topMetric === metric)));
+  }
+  document.querySelectorAll('[data-top-metric]').forEach(b => b.addEventListener('click', () => showTopMetric(b.dataset.topMetric)));
+  showTopMetric(topMetric);
   } // gfsDrawCharts
 
   // Chart areas shimmer (theme.css) until drawn; cleared even if a chart fails.
@@ -492,6 +529,8 @@
     const c = chartTheme();
     Chart.defaults.color = c.text;
     Chart.defaults.elements.arc.borderColor = c.arc;
+    const outlets = Chart.getChart('outletChart');
+    if (outlets) outlets.data.datasets[0].backgroundColor = outletData.map(x => outletColour(x.outlet));
     Object.values(Chart.instances).forEach(chart => {
       Object.values(chart.options.scales || {}).forEach(sc => {
         if (sc.ticks) sc.ticks.color = c.text;

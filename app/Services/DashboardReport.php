@@ -2,17 +2,35 @@
 
 namespace App\Services;
 
+use App\Services\Reports\QuinosSql;
+use App\Services\Reports\SalesPayments;
 use Carbon\Carbon;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Dashboard overview figures. Moved unchanged out of DashboardController so the
- * page and the report cache warmer share one calculation (same queries, same results).
+ * Dashboard overview figures, shared by the page and the report cache warmer.
+ *
+ * v1.1.3 (docs/report-performance.md, "Dashboard"): same figures, read faster.
+ *  - Department, Category and Top Products read v_order_index three times, about
+ *    4.6 s each whatever the period. They now come from one read of the same rows,
+ *    written out on the base tables and totalled per department, category and item
+ *    name in SQL; the three lists are sums of those rows, grouped by name the way
+ *    MySQL's GROUP BY did (letter case and trailing spaces ignored).
+ *  - Payments read v_payment_index by date; now the same rows written out, with the
+ *    verified payment rules (SalesPayments::invoicedLines).
+ *  - The bill queries (cards, daily, hourly, outlets) were already quick and indexed
+ *    by dateIndex; they are unchanged.
  */
 class DashboardReport
 {
+    private ConnectionInterface $db;
+
     public function __construct(private Carbon $from, private Carbon $to)
     {
+        $this->db = DB::connection('reports_mysql');
     }
 
     public static function forRange(Carbon $from, Carbon $to): self
@@ -28,7 +46,7 @@ class DashboardReport
         $diFrom = (int) $from->format('Ym');
         $diTo   = (int) $to->format('Ym');
 
-        $salesBase = DB::connection('reports_mysql')->table('tbl_sales')
+        $salesBase = $this->db->table('tbl_sales')
             ->where('closed', 1)->where('voidCheck', 0)->whereNotNull('invoice_id')
             ->whereBetween('dateIndex', [$diFrom, $diTo])
             ->whereBetween('date', [$from, $to]);
@@ -39,15 +57,17 @@ class DashboardReport
         $days        = max(1, (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay()) + 1);
         $dateRange   = $this->dailyTrend($salesBase, $from, $days);
         $hourlySales = $this->hourlySales($salesBase);
-        $byDept      = $this->byDept($from, $to);
-        $byCategory  = $this->byCategory($from, $to);
-        $topProducts = $this->topProducts($from, $to);
-        $paymentRows = $this->payments($from, $to);
+        $items       = $this->itemTotals();
+        $byDept      = $this->byDept($items);
+        $byCategory  = $this->byCategory($items);
+        $topProducts = $this->topProducts($items);
+        $topRevenue  = $this->topProducts($items, 'total');
+        $paymentRows = $this->payments();
         $outletRows  = $this->outlets($salesBase);
 
         return compact(
             'kpi', 'dateRange', 'days',
-            'byDept', 'byCategory', 'topProducts',
+            'byDept', 'byCategory', 'topProducts', 'topRevenue',
             'hourlySales', 'paymentRows', 'outletRows'
         );
     }
@@ -97,48 +117,91 @@ class DashboardReport
         ]);
     }
 
-    private function byDept(Carbon $from, Carbon $to)
+    /**
+     * The period's v_order_index rows, totalled per department, category and item name
+     * (one read for the three item charts). qty = quantity - voidQuantity,
+     * total = qty x unitPrice (before discount), as the view's columns gave them.
+     */
+    private function itemTotals(): Collection
     {
-        return DB::connection('reports_mysql')->table('v_order_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw("COALESCE(NULLIF(department,''),'OTHER') AS name,
-                COALESCE(SUM(quantity*unitPrice),0) AS total, COALESCE(SUM(quantity),0) AS qty")
-            ->groupByRaw("COALESCE(NULLIF(department,''),'OTHER')")
-            ->orderByDesc('total')->get();
+        $qty = QuinosSql::ORDER_QTY;
+
+        return QuinosSql::orderIndexLines($this->db, $this->from, $this->to)
+            ->selectRaw(QuinosSql::straight($this->db) . "
+                dept.name                       AS department,
+                cat.name                        AS category,
+                sl.description                  AS description,
+                SUM($qty)                       AS qty,
+                SUM($qty * sl.unitPrice)        AS total
+            ")
+            ->groupBy('dept.name', 'cat.name', 'sl.description')
+            ->get();
     }
 
-    private function byCategory(Carbon $from, Carbon $to)
+    /** Revenue per department, largest first: COALESCE(NULLIF(department,''),'OTHER'). */
+    private function byDept(Collection $items): Collection
     {
-        return DB::connection('reports_mysql')->table('v_order_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw("COALESCE(NULLIF(category,''),'OTHER') AS name,
-                COALESCE(SUM(quantity*unitPrice),0) AS total, COALESCE(SUM(quantity),0) AS qty")
-            ->groupByRaw("COALESCE(NULLIF(category,''),'OTHER')")
-            ->orderByDesc('total')->limit(10)->get();
+        return $this->sumBy($items, fn ($r) => self::orOther($r->department), 'total');
     }
 
-    private function topProducts(Carbon $from, Carbon $to)
+    /** The 10 largest categories by revenue: COALESCE(NULLIF(category,''),'OTHER'). */
+    private function byCategory(Collection $items): Collection
     {
-        return DB::connection('reports_mysql')->table('v_order_index')
-            ->whereBetween('date', [$from, $to])
-            ->whereNotNull('description')->where('description', '!=', '')
-            ->selectRaw("description AS name,
-                COALESCE(SUM(quantity),0) AS qty, COALESCE(SUM(quantity*unitPrice),0) AS total")
-            ->groupBy('description')->orderByDesc('qty')->limit(10)->get();
+        return $this->sumBy($items, fn ($r) => self::orOther($r->category), 'total')->take(10)->values();
     }
 
-    private function payments(Carbon $from, Carbon $to)
+    /**
+     * The 10 items sold most by item name (empty names left out), ranked by quantity
+     * ('qty', the Top Products chart) or by revenue ('total', its Revenue view, v1.1.3).
+     * Both rankings are sums of the same item rows, so an item's quantity and revenue
+     * are the same in either list.
+     */
+    private function topProducts(Collection $items, string $by = 'qty'): Collection
     {
-        $case = "CASE
-            WHEN paymentType='CASH'                         THEN 'CASH'
-            WHEN paymentType='CARD' AND name LIKE '%QRIS%'  THEN 'QRIS'
-            WHEN paymentType='CARD'                         THEN 'EDC'
-            ELSE 'OTHER' END";
+        $named = $items->filter(fn ($r) => $r->description !== null && rtrim($r->description, ' ') !== '');
 
-        return DB::connection('reports_mysql')->table('v_payment_index')
-            ->whereBetween('date', [$from, $to])
-            ->selectRaw("{$case} AS bucket, COUNT(*) AS trx, COALESCE(SUM(amount),0) AS total")
-            ->groupByRaw($case)->orderByDesc('total')->get();
+        return $this->sumBy($named, fn ($r) => $r->description, $by, qtyFirst: true)->take(10)->values();
+    }
+
+    /**
+     * Sum item rows per name, grouped as MySQL's GROUP BY on that name did (letter case
+     * and trailing spaces ignored; the label is the first spelling met), sorted by
+     * $order descending and then by name, so equal values keep one order.
+     */
+    private function sumBy(Collection $items, callable $name, string $order, bool $qtyFirst = false): Collection
+    {
+        $groups = [];
+        foreach ($items as $r) {
+            $label = $name($r);
+            $key = QuinosSql::nameKey($label);
+            $g = $groups[$key] ??= ['name' => $label, 'total' => 0.0, 'qty' => 0.0];
+            $g['total'] += (float) $r->total;
+            $g['qty']   += (float) $r->qty;
+            $groups[$key] = $g;
+        }
+        uksort($groups, fn ($a, $b) => ($groups[$b][$order] <=> $groups[$a][$order]) ?: strcmp($a, $b));
+
+        // Same fields, in the same order, as the v1.1.2 rows.
+        return collect($groups)->values()->map(fn ($g) => (object) ($qtyFirst
+            ? ['name' => $g['name'], 'qty' => $g['qty'], 'total' => $g['total']]
+            : ['name' => $g['name'], 'total' => $g['total'], 'qty' => $g['qty']]));
+    }
+
+    private static function orOther(?string $name): string
+    {
+        return $name === null || rtrim($name, ' ') === '' ? 'OTHER' : $name;
+    }
+
+    /** Payment lines and amount (received - change) per bucket, largest first. */
+    private function payments(): Collection
+    {
+        $bucket = SalesPayments::BUCKET;
+
+        return SalesPayments::invoicedLines($this->db, $this->from, $this->to)
+            ->selectRaw(QuinosSql::straight($this->db) . "{$bucket} AS bucket, COUNT(*) AS trx, COALESCE(SUM" . SalesPayments::AMOUNT . ',0) AS total')
+            ->groupBy('bucket')
+            ->orderByDesc('total')
+            ->get();
     }
 
     private function outlets($base)
@@ -151,7 +214,7 @@ class DashboardReport
 
         $sub = (clone $base)->selectRaw("{$case} AS outlet, total");
 
-        return DB::connection('reports_mysql')->query()
+        return $this->db->query()
             ->fromSub($sub, 'x')
             ->selectRaw("outlet, COUNT(*) AS trx, COALESCE(SUM(total),0) AS total")
             ->groupBy('outlet')->orderByDesc('total')->get();

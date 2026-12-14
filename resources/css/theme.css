@@ -377,14 +377,20 @@
                 box-shadow var(--gfs-transition-normal) var(--gfs-ease);
   }
   .gfs-tab:hover { color: var(--text-primary); background: rgba(168, 195, 142, 0.16); }
-  .gfs-tab[aria-current="page"] {
+  .gfs-tab[aria-current="page"],
+  .gfs-tab[aria-pressed="true"] {
     color: var(--gfs-primary);
     font-weight: 600;
     background: var(--gfs-glass-raised);
     box-shadow: inset 0 0 0 1px var(--gfs-glass-border-strong), var(--gfs-shadow-sm);
     animation: gfs-pop-in 260ms var(--gfs-ease) backwards;
   }
-  html.dark .gfs-tab[aria-current="page"] { color: var(--gfs-secondary); }
+  html.dark .gfs-tab[aria-current="page"],
+  html.dark .gfs-tab[aria-pressed="true"] { color: var(--gfs-secondary); }
+  .gfs-tab:focus-visible { outline: 2px solid var(--gfs-primary); outline-offset: 1px; }
+  /* Compact variant for a toggle in a card header (buttons with aria-pressed). */
+  .gfs-tabs-sm { padding: 0.2rem; border-radius: var(--gfs-radius-md); }
+  .gfs-tabs-sm .gfs-tab { padding: 0.3rem 0.7rem; font-size: 0.75rem; border-radius: calc(var(--gfs-radius-md) - 0.2rem); cursor: pointer; }
   .gfs-tab-panel { animation: gfs-card-enter 360ms var(--gfs-ease) backwards; }
 
   /* Thin horizontal meter (budget, hit rate). Width is set inline. */

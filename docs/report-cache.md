@@ -33,6 +33,8 @@ Quinos was much slower on the morning of the Phase 2 checks: Dashboard 14.4 s co
 
 **v1.1.2 (14 Dec 2026):** Summary Sales and Sales were rewritten for speed. Summary Sales now takes 0.07 s (1 day) to 0.7 s (90 days) when not cached; Sales takes 0.01–0.12 s. The Summary Sales figures are unchanged on the local copy, Payment and Cashier included, so the cache registration (`calc_version`, keys, freshness, warming off) is unchanged. The Sales payment corrections (paid total, Diff, payment cards) do not involve the cache, because Sales is not cached. If production check 7.7 in [report-performance.md](report-performance.md) finds voided payments that still carry a payment method, refresh the affected Summary Sales periods in Report Cache. Do not clear the cache. Measurements and production checks: [report-performance.md](report-performance.md).
 
+**v1.1.3 (14 Dec 2026):** the Dashboard now reads the base tables instead of the order and payment views (8 queries → 6). Uncached, it takes 0.03 s (1 day) to 0.27 s (90 days) and 1.8 s for a year, against 14–16 s before; a cached view takes 0.014 s. The figures are identical on the local copy. The cached data gained one key (`topRevenue`, the Revenue view of Top Selling Products), so the Dashboard's `calc_version` went from 1 to 2: a targeted invalidation of Dashboard entries only. Each period is calculated once more on its first visit, version-1 entries expire and are pruned as usual, and nothing is cleared. Freshness and warming (off) are unchanged. Details: [report-performance.md](report-performance.md), section 9.
+
 ### 1.2 Access frequency
 
 Source: the app's own page log (`user_page_logs`), read with a read-only, aggregate-only query (counts per route; no names or URLs).
@@ -66,7 +68,7 @@ Criteria:
 |---|---|---|---|---|---|
 | `summarySales.index` | heavy | 29 queries; `voidPayments` alone about 2.8 s | minutes | `summarySales.index` | **Cached**, heavy, on visit; scheduled warming off |
 | `reports.activityLog` | heavy | 3 queries on `tbl_activity_logs`; paginated, free-text search | audit trail: near-live | `reports.activityLog` | **Cached**, heavy, on demand, 2 min fresh / 5 min stale (see 1.5) |
-| `dashboard` | medium | 8 aggregate queries | minutes | `dashboard` | **Cached**, light, the most visited; warming every 10 min when switched on |
+| `dashboard` | medium | 6 aggregate queries (8 before v1.1.3) | minutes | `dashboard` | **Cached**, light, the most visited; warming every 10 min when switched on |
 | `reports.dailyHour`, `dailyCategory`, `dailyItemCount` | fast | 1–2 queries | minutes | own route | **Cached**, light, on demand. Requested; saves repeated Quinos queries, not visible time |
 | `sales.index` | medium | 4 queries; filters, pagination, drill-down | high: staff look up invoices just rung up | `sales.index` | **Future candidate**, not cached (see 1.4) |
 | `reports.orderBoard` | fast | 3 queries | **live**: operational board | own route | **Live** |

@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use Carbon\Carbon;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
@@ -48,6 +49,26 @@ final class SalesPayments
     {
         return $q->leftJoin('tbl_sales_lines as pl', fn (JoinClause $j) => self::activeLine($j->on('pl.sales_id', '=', "$bill.id")))
             ->leftJoin('tbl_payment_methods as pm', 'pm.id', '=', 'pl.paymentMethod_id');
+    }
+
+    /**
+     * Effective payment lines (pl) of the closed, invoiced bills (s) of [from, to], with
+     * their method (pm) and employee (emp): the v_payment_index rows, written out, without
+     * cancelled amounts (voided payments and the payments of void checks; Quinos clears
+     * their payment method, so the view's join drops them as well). Used by Summary Sales
+     * (Payment, Cashier) and the Dashboard payment chart.
+     */
+    public static function invoicedLines(ConnectionInterface $db, Carbon $from, Carbon $to): Builder
+    {
+        $q = QuinosSql::billDateBetween($db->table('tbl_sales as s'), 's', $from, $to)
+            ->join('tbl_sales_lines as pl', 'pl.sales_id', '=', 's.id')
+            ->join('tbl_invoices as inv', 'inv.id', '=', 's.invoice_id')
+            ->join('tbl_payment_methods as pm', 'pm.id', '=', 'pl.paymentMethod_id')
+            ->join('tbl_employees as emp', 'emp.id', '=', 'pl.employee_id')
+            ->where('s.closed', 1)
+            ->where(fn ($w) => $w->whereNull('s.voidCheck')->orWhere('s.voidCheck', 0));
+
+        return $q->where(fn ($w) => $w->whereNull('pl.voidPayment')->orWhere('pl.voidPayment', '=', 0));
     }
 
     /**

@@ -3,6 +3,47 @@
 All notable changes to GFS Portal. The version shown in the app (footer, System Health) comes from
 `config/brand.php` (`version`); bump it there and add an entry here with each release.
 
+## [1.1.3] - unreleased
+
+### Dashboard performance
+
+The Dashboard opens in a fraction of the time when not cached; every card, chart, filter and permission
+is unchanged, apart from the two chart corrections below. Details, measurements and production checks:
+[docs/report-performance.md](docs/report-performance.md), section 9.
+
+- **Speed.** The department, category and top products charts each read a Quinos view over the whole
+  history, about 4.7 s each, whatever the period. They now share one read of the period's own
+  lines. The payment chart reads the payment lines directly instead of the payment view.
+  - Uncached calculation, local copy: 1 day 14.5 s → 0.02 s; 30 days 14.3 s → 0.10 s; 90 days
+    14.4 s → 0.25 s; 1 year 16.0 s → 1.8 s. Whole page uncached 0.03–1.8 s; cached 0.014 s.
+  - Quinos queries: 8 → 6. PHP memory stays under 1 MB.
+- **Same figures.** In nine test periods every card, chart value and total is identical to v1.1.2, and
+  matches Summary Sales and the recorded bills. In Top Products, items that tie on quantity at the
+  10th place are now chosen in name order; before, the choice was arbitrary.
+- **Payments.** Voided payments and the payments of voided checks are now excluded explicitly. Quinos
+  already removes their payment method, so the figures do not change.
+- **Top Selling Products: Quantity / Revenue toggle.** The chart showed quantity and revenue on one
+  axis, so the quantity bars were invisible. It now shows one ranking at a time on its own axis:
+  - **Quantity** (default) is the 10 items sold most, as before.
+  - **Revenue** is the 10 items with the highest revenue before discount. It is its own top 10,
+    calculated from the same data with no extra query.
+  - The tooltip shows both figures and the full item name.
+  - On phones, long names are shortened and revenue ticks read "100 jt".
+- **Outlet Comparison colours** now follow the outlet, not its rank: HALL green, BALKON amber, VIP
+  blue, OTHER grey. These are theme steps for light and dark, checked for colour-vision separation and
+  contrast.
+- **Smart Report Cache.** The Dashboard's cached data gained the revenue ranking, so its
+  `calc_version` went from 1 to 2. This targeted change affects Dashboard entries only: each period
+  is calculated again on its first visit, and old entries expire and are pruned as usual. Do not clear
+  the cache. Other reports are unaffected; settings and warming (off) are unchanged.
+- **Shared code.** Sales, Summary Sales and the Dashboard now share the order-line and payment-line
+  queries (`QuinosSql`, `SalesPayments`). Summary Sales figures are unchanged.
+- **Tests.** Dashboard reconciliation tests on hand-checked bills, including both top-10 rankings and
+  the cache version. A regression test checks 6 queries, no Quinos views, and every query bounded by
+  `dateIndex`.
+- **Production requirement.** Check 7.1 in docs/report-performance.md (`dateIndex` matches the bill
+  date) must pass before deploying, as for v1.1.2.
+
 ## [1.1.2] - unreleased
 
 ### Sales payment accuracy

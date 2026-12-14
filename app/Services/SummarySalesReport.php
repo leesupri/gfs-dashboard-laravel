@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Services\Reports\QuinosSql;
+use App\Services\Reports\SalesPayments;
 use Carbon\Carbon;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
@@ -160,8 +161,8 @@ class SummarySalesReport
     public function payments(): Collection
     {
         $rows = $this->paymentIndex()
-            ->selectRaw($this->straight() . 'sl.description name, COUNT(*) qty, SUM(sl.amount - sl.changeAmount) amount')
-            ->groupBy('sl.description')
+            ->selectRaw($this->straight() . 'pl.description name, COUNT(*) qty, SUM(pl.amount - pl.changeAmount) amount')
+            ->groupBy('pl.description')
             ->orderBy('name')
             ->get();
 
@@ -172,8 +173,8 @@ class SummarySalesReport
     public function cashiers(): Collection
     {
         return $this->paymentIndex()
-            ->selectRaw($this->straight() . "COALESCE(NULLIF(emp.name,''),'-') employee, sl.description name, COUNT(*) qty, SUM(sl.amount - sl.changeAmount) amount")
-            ->groupBy('emp.name', 'sl.description')
+            ->selectRaw($this->straight() . "COALESCE(NULLIF(emp.name,''),'-') employee, pl.description name, COUNT(*) qty, SUM(pl.amount - pl.changeAmount) amount")
+            ->groupBy('emp.name', 'pl.description')
             ->orderBy('employee')
             ->orderBy('name')
             ->get();
@@ -397,7 +398,7 @@ class SummarySalesReport
     /** Grouping and sort key of a name under a case-insensitive, PAD SPACE collation; NULL first. */
     private static function nameKey(?string $name): string
     {
-        return $name === null ? '' : "\1" . mb_strtoupper(rtrim($name, ' '));
+        return QuinosSql::nameKey($name);
     }
 
     /* ───────────────────────── Discounts ───────────────────────── */
@@ -684,7 +685,7 @@ class SummarySalesReport
 
     /**
      * Effective payments: the v_payment_index rows (payment lines of closed, invoiced
-     * bills with a payment method and an employee; amount = sl.amount - sl.changeAmount)
+     * bills with a payment method and an employee; amount = pl.amount - pl.changeAmount)
      * without cancelled amounts: voided payments (voidPayment = 1) and payments of void
      * checks. Quinos clears the payment method of a voided payment and voids the
      * payments of a void check, so the view drops them through its payment-method join
@@ -694,14 +695,7 @@ class SummarySalesReport
      */
     private function paymentIndex(): Builder
     {
-        return $this->inRange($this->db->table('tbl_sales as s'), 's')
-            ->join('tbl_sales_lines as sl', 'sl.sales_id', '=', 's.id')
-            ->join('tbl_invoices as inv', 'inv.id', '=', 's.invoice_id')
-            ->join('tbl_payment_methods as payment', 'payment.id', '=', 'sl.paymentMethod_id')
-            ->join('tbl_employees as emp', 'emp.id', '=', 'sl.employee_id')
-            ->where('s.closed', 1)
-            ->where(fn ($w) => $w->whereNull('s.voidCheck')->orWhere('s.voidCheck', 0))
-            ->where(fn ($w) => $w->whereNull('sl.voidPayment')->orWhere('sl.voidPayment', 0));
+        return SalesPayments::invoicedLines($this->db, $this->from, $this->to);
     }
 
     /**
@@ -711,15 +705,7 @@ class SummarySalesReport
      */
     private function orderLines(): Builder
     {
-        return $this->inRange($this->db->table('tbl_sales as s'), 's')
-            ->join('tbl_invoices as inv', 'inv.id', '=', 's.invoice_id')
-            ->join('tbl_sales_lines as sl', 'sl.sales_id', '=', 's.id')
-            ->join('tbl_items as item', 'item.id', '=', 'sl.item_id')
-            ->join('tbl_categories as cat', 'cat.id', '=', 'item.category_id')
-            ->join('tbl_departments as dept', 'dept.id', '=', 'cat.department_id')
-            ->join('tbl_employees as emp', 'emp.id', '=', 'sl.employee_id')
-            ->where('s.closed', 1)
-            ->where('s.voidCheck', 0);
+        return QuinosSql::orderLineJoins($this->db, $this->from, $this->to);
     }
 
     /* ───────────────────────── Helpers ───────────────────────── */
