@@ -2,6 +2,7 @@
 @import 'tailwindcss';
 @import './theme.css';
 @import './theme-dark.css';
+@import './navigation.css';
 
 /* `dark:` utilities, for new markup: follow the html.dark toggle. */
 @custom-variant dark (&:where(.dark, .dark *));

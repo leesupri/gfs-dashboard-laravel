@@ -1,7 +1,8 @@
 @props([
     'name' => 'file',
     'active' => false,
-    'class' => '',
+    'class' => 'h-5 w-5',   // size (and any extra classes)
+    'plain' => false,       // true: inherit the colour of the parent (mobile bar)
 ])
 
 @php
@@ -32,16 +33,22 @@
         'printer'  => '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
         'mail'     => '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
         'logout' => '<path d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-7.5A2.25 2.25 0 0 0 3.75 5.25v13.5A2.25 2.25 0 0 0 6 21h7.5a2.25 2.25 0 0 0 2.25-2.25V15" /><path d="M18 12H9m0 0 3-3m-3 3 3 3" />',
-        'ticket' => 'M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z',
+        'ticket' => '<path d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 0 0-2 2v3a2 2 0 1 1 0 4v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3a2 2 0 1 1 0-4V7a2 2 0 0 0-2-2H5Z"/>',
+        'receipt' => '<path d="M6 2.25h12v19.5l-3-1.5-3 1.5-3-1.5-3 1.5V2.25Z"/><path d="M9 7.5h6M9 11.25h6M9 15h3.75"/>',
+        'card' => '<rect x="2.25" y="5.25" width="19.5" height="13.5" rx="2"/><path d="M2.25 9.75h19.5M6 15h3"/>',
+        'tag' => '<path d="M3 3h7.5l10.5 10.5-7.5 7.5L3 10.5V3Z"/><path d="M7.5 7.5h.01"/>',
+        'gauge' => '<path d="M3.5 15.5a8.5 8.5 0 1 1 17 0"/><path d="m12 15.5 4-5"/><path d="M3.5 19h17"/>',
+        'dots' => '<path d="M5.25 12h.01M12 12h.01M18.75 12h.01"/>',
+        'sliders' => '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     ];
 
-    $iconClass = $active
+    $iconClass = $plain ? '' : ($active
         ? 'text-white scale-110'
-        : 'text-gray-400 group-hover:text-gray-700';
+        : 'text-gray-400 group-hover:text-gray-700');
 @endphp
 
 <svg xmlns="http://www.w3.org/2000/svg"
-     {{ $attributes->merge(['class' => "h-5 w-5 shrink-0 transition-all duration-200 {$iconClass} {$class}"]) }}
-     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+     {{ $attributes->merge(['class' => "shrink-0 transition-all duration-200 {$iconClass} {$class}"]) }}
+     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
     {!! $paths[$name] ?? '<circle cx="12" cy="12" r="6"/>' !!}
 </svg>

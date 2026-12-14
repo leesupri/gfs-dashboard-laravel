@@ -15,7 +15,7 @@ class AppVersionTest extends TestCase
 {
     use IsolatedReportDatabases;
 
-    private const VERSION = '1.0.1';
+    private const VERSION = '1.1.0';
 
     protected function setUp(): void
     {
@@ -54,8 +54,10 @@ class AppVersionTest extends TestCase
         $changelog = File::get(base_path('CHANGELOG.md'));
 
         $this->assertStringContainsString('## [' . self::VERSION . ']', $changelog);
+        $this->assertStringContainsString('Adaptive navigation', $changelog);
         $this->assertStringContainsString('Microsoft Graph', $changelog);
         $this->assertStringContainsString('Production', $changelog);
-        $this->assertLessThan(strpos($changelog, '## [1.0.0]'), strpos($changelog, '## [' . self::VERSION . ']'), 'newest first');
+        $this->assertLessThan(strpos($changelog, '## [1.0.1]'), strpos($changelog, '## [' . self::VERSION . ']'), 'newest first');
+        $this->assertLessThan(strpos($changelog, '## [1.0.0]'), strpos($changelog, '## [1.0.1]'));
     }
 }

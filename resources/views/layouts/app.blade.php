@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ !empty($title) ? $title . ' — ' . config('brand.name') : config('brand.name') . ' — ' . config('brand.full_name') }}</title>
   <meta name="application-name" content="{{ config('brand.name') }}">
   <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
@@ -17,6 +17,7 @@
 
   {{-- Dark mode: applied before first paint so the page never flashes light. Toggle: header; logic: resources/js/theme.js --}}
   <script>try { if (localStorage.getItem('gfs-theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}</script>
+  @include('partials.navigation.prepaint')
 
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -25,7 +26,7 @@
 
 <body
   class="gfs-app"
-  x-data="{ mobileMenuOpen: false, loading: false, collapsed: false }"
+  x-data="{ loading: false }"
   x-init="window.addEventListener('pageshow', () => loading = false)"
 >
 
@@ -57,11 +58,11 @@
   </div>
 
   {{-- ── App Shell ───────────────────────────────────── --}}
-  <div class="flex h-screen overflow-hidden">
+  <div class="gfs-shell flex h-screen overflow-hidden">
 
     @include('partials.sidebar')
 
-    <div class="flex min-w-0 flex-1 flex-col overflow-hidden">
+    <div class="gfs-main-col flex min-w-0 flex-1 flex-col overflow-hidden">
 
       {{-- Header --}}
       <header class="app-header shrink-0">
@@ -73,6 +74,9 @@
         @yield('content')
       </main>
 
+      {{-- Phone shortcut bar (bottom bar / floating pill): between the page and the footer --}}
+      @include('partials.navigation.mobile-bar')
+
       {{-- Footer --}}
       <footer class="app-footer shrink-0">
         @include('partials.footer')
@@ -80,6 +84,10 @@
 
     </div>
   </div>
+
+  {{-- ── Navigation: tooltip layer, appearance panel ── --}}
+  <div id="gfs-nav-tip" class="gfs-tooltip gfs-nav-tip" aria-hidden="true"></div>
+  @include('partials.navigation.appearance')
 
   {{-- ── Flash data for toast system ──────────────────── --}}
   @php

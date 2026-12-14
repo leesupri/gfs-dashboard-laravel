@@ -5,6 +5,7 @@ import registerSalesPage from "./pages/sales";
 import registerRecipeBoardPage from "./pages/recipe-board";
 import registerStockCountsPage from "./pages/stock-counts";
 import registerFilterLoading from "./loading";
+import registerNavigation from "./navigation";
 import { fitKpiValues, glideNavIndicator, playCardEntrance, playCountUp } from "./theme";   // also sets window.gfsTheme
  
 window.Alpine = Alpine;
@@ -15,6 +16,7 @@ Alpine.plugin(Collapse);
 registerSalesPage(Alpine);
 registerRecipeBoardPage(Alpine);
 registerStockCountsPage(Alpine);
+registerNavigation(Alpine);   // sidebar layouts, menu button, appearance panel
  
 Alpine.start();
 

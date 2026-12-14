@@ -106,14 +106,16 @@
   {{-- Left: menu toggle + page title --}}
   <div class="flex items-center gap-3">
 
-    {{-- Hamburger / collapse toggle --}}
+    {{-- Menu button: opens, collapses or hides the sidebar, depending on the navigation layout (resources/js/navigation.js) --}}
     <button
       type="button"
       aria-label="Toggle navigation"
-      @click="window.innerWidth < 768 ? mobileMenuOpen = true : collapsed = !collapsed"
-      class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white p-2 transition hover:bg-gray-50 active:scale-95"
+      aria-controls="gfs-sidebar"
+      :aria-expanded="$store.nav.expanded() ? 'true' : 'false'"
+      @click="$store.nav.toggle($el)"
+      class="gfs-nav-toggle items-center justify-center rounded-xl border border-gray-200 bg-white p-2 transition hover:bg-gray-50 active:scale-95"
     >
-      <svg class="h-4 w-4 transition-transform duration-200" :class="collapsed ? 'rotate-90' : ''"
+      <svg class="h-4 w-4 transition-transform duration-200" :class="$store.nav.rotated() ? 'rotate-90' : ''" aria-hidden="true"
         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
       </svg>
@@ -240,6 +242,16 @@
             </svg>
             Change Password
           </a>
+
+          <button type="button"
+            @click="userOpen = false; $store.nav.openAppearance()"
+            class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition hover:bg-gray-50"
+            style="color:var(--text-secondary)">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>
+            </svg>
+            Navigation appearance
+          </button>
 
           @if(($currentStaffUser ?? null)?->hasAccess('settings.pageLog'))
             <a href="{{ route('settings.pageLog') }}"

@@ -4,7 +4,7 @@
 
 * Public address: `https://portal.pimsgundaling.com` (Cloudflare Tunnel, HTTPS). LAN: `http://<server LAN IP>:8090` (plain HTTP).
 * Names shown in the app, e-mails, print layouts and exports come from `config/brand.php`.
-* Version **1.0.1**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
+* Version **1.1.0**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
@@ -203,6 +203,55 @@ The app uses **session-based staff authentication** — not Laravel's built-in A
 ### Staff roles & permissions
 
 Staff users are managed in `/settings/staff`. Each user has a set of named permissions mapped to route groups. New users have no permissions until explicitly granted.
+
+---
+
+## Navigation
+
+Each staff member can choose how the menu looks on their own device: **user menu (top right) → Navigation appearance**. The choice changes presentation only. Every layout shows the same menu, built from the staff member's permissions, and route permissions are still checked on every request.
+
+**Desktop and tablet (768 px and wider).** The menu button (☰) in the header is present in every layout.
+
+| Layout | Behaviour | Menu button |
+|---|---|---|
+| Docked (default) | Sidebar beside the page, as before v1.1.0 | Collapses to icons / expands |
+| Overlay | Sidebar slides over the page with a backdrop | Opens / closes |
+| Push | Sidebar moves the page aside | Hides / shows |
+| Reveal | Page slides aside to reveal the menu behind it | Opens / closes |
+| Icon rail | Icons with tooltips | Opens the full menu over the page |
+| Expanding | Icons that open on hover or click (setting), with a pin to keep it open | Opens / closes, or unpins |
+| Floating | Detached rounded panel | Collapses to icons / expands |
+
+**Organisation:** Grouped (default, all sections open), Accordion (one section open at a time; open sections are remembered) or Two-level (sections, then the pages of one section).
+
+**Phones (narrower than 768 px):**
+
+- **Drawer** (default): the menu button opens the menu from the left.
+- **Bottom bar** or **Floating pill**: Home plus up to three permitted pages, and **More**, which opens the full menu as a sheet. Settings and support pages are never shortcuts. Bar labels may be shortened (for example *Prod Sum*); the full menu name stays the accessible name and tooltip. The bar sits above a compact footer at the bottom of the screen; page content scrolls above both.
+
+The panel also has **Motion** (turn animations off). The operating system's *reduce motion* setting is always honoured.
+
+**Large screens.** Sidebar widths stay fixed; the Welcome page grid adds columns as space allows, up to 6 (QHD 2560×1440 at 100 % Windows scaling: 6; at 125 %: 5–6; at 150 %: 4–5, depending on the layout).
+
+### Where preferences are stored
+
+- In the browser's `localStorage`, under `gfs-nav:v1:<hash>`, one entry per staff member per browser. The hash is derived from the staff ID and `APP_KEY`, so the ID is not shown and staff sharing a device keep separate settings.
+- Nothing is stored on the server: no database table, no migration. A preference does not follow the staff member to another device or browser.
+- Values are checked when the page loads. Anything missing, unknown or unreadable falls back to the default: Docked, Grouped, Drawer, motion on.
+- Changing the layout does not reload the page or the report, and runs no queries.
+
+### Resetting
+
+- **Staff:** user menu → Navigation appearance → **Reset to default**.
+- **Support, for one browser:** clear the site data for the portal (browser settings → site data / cookies for the portal address), or delete the `gfs-nav:v1:…` keys in the browser's developer tools (Application → Local Storage). Clearing site data also signs the staff member out and resets the light/dark theme.
+- Rotating `APP_KEY` changes every key, so all staff return to the default layout. Their old entries are ignored.
+
+### For developers
+
+- Menu source: `app/Services/Navigation/NavigationMenu.php` (groups, settings, phone shortcuts, short labels, preference defaults). Sidebar, phone bars and tooltips all render from it.
+- Views: `resources/views/partials/sidebar.blade.php` and `resources/views/partials/navigation/`; behaviour: `resources/js/navigation.js`; styles: `resources/css/navigation.css`.
+- The inline `prepaint` script applies the saved layout before the first paint, so pages do not flash the default layout.
+- Tests: `tests/Feature/NavigationTest.php`.
 
 ---
 

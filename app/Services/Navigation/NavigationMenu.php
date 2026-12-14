@@ -1,0 +1,318 @@
+<?php
+
+namespace App\Services\Navigation;
+
+use App\Models\StaffUser;
+use Illuminate\Http\Request;
+
+/**
+ * The portal's one navigation definition.
+ *
+ * Every layout (docked, overlay, rail, floating, mobile drawer, bottom bar,
+ * pill bar, "More" sheet) renders from this object, so names, order, icons
+ * and permission filtering are defined once. It is built per request for the
+ * signed-in staff member only (memoised on the request, never in a shared
+ * cache) from the permissions StaffAuth has already eager-loaded, so it adds
+ * no database query.
+ *
+ * Navigation preferences (layout, organisation, mobile bar …) are kept in the
+ * browser and change presentation only. Access is still enforced on every
+ * request by the route.permission middleware.
+ */
+final class NavigationMenu
+{
+    /** Browser-side appearance preferences: allowed values and defaults. The defaults are the production layout. */
+    public const PREFERENCES = [
+        'version'  => 1,
+        'options'  => [
+            'desktop' => ['classic', 'overlay', 'push', 'reveal', 'rail', 'expanding', 'floating'],
+            'org'     => ['standard', 'accordion', 'two-level'],
+            'mobile'  => ['drawer', 'bottom', 'pill'],
+            'expand'  => ['hover', 'click'],
+        ],
+        'defaults' => [
+            'desktop'   => 'classic',
+            'org'       => 'standard',
+            'mobile'    => 'drawer',
+            'expand'    => 'hover',
+            'collapsed' => false,
+            'pinned'    => false,
+            'motion'    => true,
+            'sections'  => [],
+        ],
+    ];
+
+    /** Mobile bar: Home plus this many permitted pages, then "More". */
+    public const MOBILE_SHORTCUTS = 4;
+
+    /**
+     * Groups and pages, in menu order. 'route' is the page's route and, unless
+     * 'permission' says otherwise, the permission checked. 'also' lists further
+     * routes (detail pages) on which the entry is shown as active. 'short' is
+     * the label shown on the phone shortcut bar, chosen to fit five across on a
+     * 320 px screen; the bar keeps the full name as the accessible name.
+     */
+    private const GROUPS = [
+        ['key' => 'overview', 'label' => 'Overview', 'icon' => 'home', 'items' => [
+            ['label' => 'Dashboard',     'route' => 'dashboard',          'icon' => 'home', 'bar_icon' => 'gauge'],
+            ['label' => 'Sales',         'route' => 'sales.index',        'icon' => 'cart', 'also' => ['sales.show', 'sales.receipt']],
+            ['label' => 'Item Sales',    'route' => 'itemSales.index',    'icon' => 'chart'],
+            ['label' => 'Summary Sales', 'route' => 'summarySales.index', 'icon' => 'trend', 'short' => 'Summary'],
+            ['label' => 'Email Reports', 'route' => 'reports.email',      'icon' => 'mail', 'short' => 'Email'],
+            ['label' => 'Order Board',   'route' => 'reports.orderBoard', 'icon' => 'clipboard', 'short' => 'Orders'],
+        ]],
+        ['key' => 'sales-ops', 'label' => 'Sales Operations', 'icon' => 'cart', 'items' => [
+            ['label' => 'No Sales',         'route' => 'noSales.index',                'icon' => 'x'],
+            ['label' => 'No Sales Receipt', 'route' => 'reports.noSalesReceiptDetail', 'icon' => 'receipt', 'short' => 'Receipts'],
+            ['label' => 'Cashier Shift',    'route' => 'reports.cashierShift',         'icon' => 'card', 'short' => 'Shift'],
+            ['label' => 'Opening Day',      'route' => 'reports.openingDay',           'icon' => 'activity', 'short' => 'Opening'],
+        ]],
+        ['key' => 'void', 'label' => 'Void Reports', 'icon' => 'alert', 'items' => [
+            ['label' => 'Void Item',         'route' => 'reports.void',            'icon' => 'x'],
+            ['label' => 'Void Check',        'route' => 'reports.voidCheck',       'icon' => 'receipt', 'short' => 'Checks'],
+            ['label' => 'Void Check Detail', 'route' => 'reports.voidCheckDetail', 'icon' => 'file', 'short' => 'Void Dtl'],
+            ['label' => 'Void Payment',      'route' => 'reports.voidPayment',     'icon' => 'card', 'short' => 'Payments'],
+            ['label' => 'Pre Order Void',    'route' => 'reports.preOrderVoid',    'icon' => 'clipboard', 'short' => 'Pre Order'],
+        ]],
+        ['key' => 'daily', 'label' => 'Daily Reports', 'icon' => 'clipboard', 'items' => [
+            ['label' => 'Daily Category',   'route' => 'reports.dailyCategory',  'icon' => 'tag', 'short' => 'Category'],
+            ['label' => 'Daily Hour Sales', 'route' => 'reports.dailyHour',      'icon' => 'activity', 'short' => 'By Hour'],
+            ['label' => 'Daily Item Count', 'route' => 'reports.dailyItemCount', 'icon' => 'grid', 'short' => 'Item Cnt'],
+            ['label' => 'Activity Logs',    'route' => 'reports.activityLog',    'icon' => 'activity', 'short' => 'Activity'],
+        ]],
+        ['key' => 'menu', 'label' => 'Menu & Recipes', 'icon' => 'book', 'items' => [
+            ['label' => 'Market List',      'route' => 'reports.marketList',      'icon' => 'list', 'short' => 'Market'],
+            ['label' => 'Recipes Report',   'route' => 'reports.recipe',          'icon' => 'book', 'short' => 'Recipes'],
+            ['label' => 'Recipes Board',    'route' => 'reports.recipe-board',    'icon' => 'book', 'short' => 'Board'],
+            ['label' => 'Item Engineering', 'route' => 'reports.itemEngineering', 'icon' => 'grid', 'short' => 'Menu Eng', 'also' => ['reports.itemEngineering.item']],
+            ['label' => 'Menu Cost Alerts', 'route' => 'reports.menuCostAlerts',  'icon' => 'mail', 'short' => 'Alerts', 'also' => ['reports.menuCostAlerts.show']],
+        ]],
+        ['key' => 'production', 'label' => 'Production', 'icon' => 'layers', 'items' => [
+            ['label' => 'Production Summary', 'route' => 'reports.productionSummary',    'icon' => 'layers', 'short' => 'Prod Sum'],
+            ['label' => 'Production Card',    'route' => 'reports.productionCard.index', 'icon' => 'grid', 'short' => 'Cards', 'also' => ['reports.productionCard.show']],
+            ['label' => 'Production Detail',  'route' => 'reports.productionDetail',     'icon' => 'file', 'short' => 'Prod Dtl'],
+        ]],
+        ['key' => 'purchasing', 'label' => 'Purchasing', 'icon' => 'bag', 'items' => [
+            ['label' => 'Purchase Summary', 'route' => 'reports.purchaseSummary',       'icon' => 'bag', 'short' => 'Purchases'],
+            ['label' => 'Purchase Detail',  'route' => 'reports.purchaseDetail',        'icon' => 'file', 'short' => 'Purch Dtl'],
+            ['label' => 'By Partner',       'route' => 'reports.purchaseDetailPartner', 'icon' => 'users'],
+        ]],
+        ['key' => 'inventory', 'label' => 'Inventory', 'icon' => 'database', 'items' => [
+            ['label' => 'Consumption DI',  'route' => 'reports.consumptionDetailInvoice', 'icon' => 'file', 'short' => 'Cons DI'],
+            ['label' => 'Consumption WH',  'route' => 'reports.consumptionWarehouse',     'icon' => 'database', 'short' => 'Cons WH'],
+            ['label' => 'Transfer Detail', 'route' => 'reports.transferDetail',           'icon' => 'repeat', 'short' => 'Transfers'],
+            ['label' => 'Physical Stock',  'route' => 'reports.physicalStockCountSummary', 'icon' => 'archive', 'short' => 'Stock'],
+            ['label' => 'Waste Summary',   'route' => 'reports.wasteSummary',             'icon' => 'trash', 'short' => 'Waste'],
+            ['label' => 'Stock Count',     'route' => 'stock.counts.index',               'icon' => 'clipboard', 'short' => 'Counts', 'also' => ['stock.counts.show']],
+        ]],
+        ['key' => 'analytics', 'label' => 'Analytics', 'icon' => 'trend', 'items' => [
+            ['label' => 'Sales Forecast', 'route' => 'reports.salesForecast', 'icon' => 'trend', 'short' => 'Forecast'],
+        ]],
+        ['key' => 'support-nav', 'label' => 'Support', 'icon' => 'ticket', 'items' => [
+            ['label' => 'Support Tickets', 'route' => 'support.tickets.index', 'icon' => 'ticket', 'short' => 'Tickets', 'also' => ['support.tickets.show']],
+        ]],
+    ];
+
+    /**
+     * Settings, in menu order. 'open' entries need no permission (self-service);
+     * 'prefix' marks the entry active on every route that starts with it;
+     * 'unless' hides the entry when the staff member can open that route instead.
+     */
+    private const SETTINGS = [
+        ['label' => 'Staff Settings',          'route' => 'settings.staff',                    'icon' => 'users'],
+        ['label' => 'Security Settings',       'route' => 'settings.security',                 'icon' => 'shields'],
+        ['label' => 'Change Password',         'route' => 'settings.changePassword',           'icon' => 'key', 'open' => true],
+        ['label' => 'Activity Log',            'route' => 'settings.pageLog',                  'icon' => 'activity'],
+        ['label' => 'Printer Settings',        'route' => 'settings.printer',                  'icon' => 'printer'],
+        ['label' => 'Cost Alert Settings',     'route' => 'settings.costAlert',                'icon' => 'mail'],
+        ['label' => 'Scheduled Report Emails', 'route' => 'settings.reportSchedule',           'icon' => 'mail', 'prefix' => 'settings.reportSchedule'],
+        ['label' => 'Report Cache',            'route' => 'settings.reportCache',              'icon' => 'database'],
+        ['label' => 'Menu Cost Alerts',        'route' => 'settings.menuCostAlert',            'icon' => 'mail', 'prefix' => 'settings.menuCostAlert'],
+        ['label' => 'Menu Cost Recipients',    'route' => 'settings.menuCostAlert.recipients', 'icon' => 'mail', 'prefix' => 'settings.menuCostAlert', 'unless' => 'settings.menuCostAlert'],
+        ['label' => 'Log Viewer',              'route' => 'log-viewer.index',                  'icon' => 'terminal', 'prefix' => 'log-viewer'],
+    ];
+
+    /** Mobile shortcuts are taken first from these pages, then in menu order. Never Settings or Support. */
+    private const SHORTCUT_PRIORITY = ['dashboard', 'sales.index', 'summarySales.index', 'itemSales.index', 'reports.orderBoard'];
+    private const SHORTCUT_EXCLUDED_GROUPS = ['support-nav'];
+
+    private ?array $groups = null;
+    private ?array $settings = null;
+
+    public function __construct(
+        private readonly ?StaffUser $user,
+        private readonly string $routeName,
+    ) {}
+
+    /** The menu for the current request's staff member, built once per request. */
+    public static function forRequest(?Request $request = null): self
+    {
+        $request ??= request();
+        $user = app()->bound('currentStaffUser') ? app('currentStaffUser') : null;
+        $user = $user instanceof StaffUser ? $user : null;
+
+        $cached = $request->attributes->get(self::class);
+        if ($cached instanceof self && $cached->user?->getKey() === $user?->getKey()) {
+            return $cached;
+        }
+
+        $menu = new self($user, $request->route()?->getName() ?? '');
+        $request->attributes->set(self::class, $menu);
+
+        return $menu;
+    }
+
+    /** Permitted groups (empty groups removed), each with its permitted pages and active state. */
+    public function groups(): array
+    {
+        if ($this->groups !== null) {
+            return $this->groups;
+        }
+
+        $groups = [];
+        foreach (self::GROUPS as $group) {
+            $items = [];
+            foreach ($group['items'] as $item) {
+                if (! $this->can($item['permission'] ?? $item['route'])) {
+                    continue;
+                }
+                $items[] = [
+                    'label'  => $item['label'],
+                    'short'  => $item['short'] ?? $item['label'],
+                    'route'  => $item['route'],
+                    'href'   => route($item['route']),
+                    'icon'   => $item['icon'],
+                    'bar_icon' => $item['bar_icon'] ?? $item['icon'],   // mobile bar, where Home has the house
+                    'active' => $this->routeName === $item['route'] || in_array($this->routeName, $item['also'] ?? [], true),
+                ];
+            }
+            if ($items === []) {
+                continue;
+            }
+            $groups[] = [
+                'key'    => $group['key'],
+                'label'  => $group['label'],
+                'icon'   => $group['icon'],
+                'items'  => $items,
+                'active' => in_array(true, array_column($items, 'active'), true),
+            ];
+        }
+
+        return $this->groups = $groups;
+    }
+
+    /** Settings the staff member can open; Change Password is always there. */
+    public function settings(): array
+    {
+        if ($this->settings !== null) {
+            return $this->settings;
+        }
+
+        $items = [];
+        foreach (self::SETTINGS as $item) {
+            if (! ($item['open'] ?? false) && ! $this->can($item['route'])) {
+                continue;
+            }
+            if (isset($item['unless']) && $this->can($item['unless'])) {
+                continue;
+            }
+            $items[] = [
+                'label'  => $item['label'],
+                'route'  => $item['route'],
+                'href'   => route($item['route']),
+                'icon'   => $item['icon'],
+                'active' => isset($item['prefix'])
+                    ? str_starts_with($this->routeName, $item['prefix'])
+                    : $this->routeName === $item['route'],
+            ];
+        }
+
+        return $this->settings = $items;
+    }
+
+    public function settingsActive(): bool
+    {
+        return in_array(true, array_column($this->settings(), 'active'), true);
+    }
+
+    public function activeGroupKey(): ?string
+    {
+        foreach ($this->groups() as $group) {
+            if ($group['active']) {
+                return $group['key'];
+            }
+        }
+
+        return null;
+    }
+
+    /** Every permitted page in menu order (Settings excluded). */
+    public function items(): array
+    {
+        return array_merge([], ...array_column($this->groups(), 'items'));
+    }
+
+    /**
+     * Mobile bar shortcuts: Home, then up to MOBILE_SHORTCUTS - 1 permitted pages
+     * (priority list first, then menu order). Settings, administration and
+     * support pages are never shortcuts; they stay under "More".
+     */
+    public function shortcuts(): array
+    {
+        $pages = [];
+        foreach ($this->groups() as $group) {
+            if (in_array($group['key'], self::SHORTCUT_EXCLUDED_GROUPS, true)) {
+                continue;
+            }
+            foreach ($group['items'] as $item) {
+                $pages[$item['route']] = $item;
+            }
+        }
+
+        $ordered = [];
+        foreach (self::SHORTCUT_PRIORITY as $route) {
+            if (isset($pages[$route])) {
+                $ordered[$route] = $pages[$route];
+            }
+        }
+        $ordered += $pages;
+
+        $home = [
+            'label'  => 'Home',
+            'short'  => 'Home',
+            'route'  => 'welcome',
+            'href'   => route('welcome'),
+            'icon'   => 'home',
+            'bar_icon' => 'home',
+            'active' => $this->routeName === 'welcome',
+        ];
+
+        return array_merge([$home], array_slice(array_values($ordered), 0, self::MOBILE_SHORTCUTS - 1));
+    }
+
+    /** True when the current page is in the menu but not on the mobile bar, so "More" holds it. */
+    public function activeInMore(): bool
+    {
+        if (in_array(true, array_column($this->shortcuts(), 'active'), true)) {
+            return false;
+        }
+
+        return $this->activeGroupKey() !== null || $this->settingsActive();
+    }
+
+    /**
+     * localStorage key for this staff member's preferences on this device. A keyed
+     * hash, so the key does not reveal the staff id and differs between installs.
+     */
+    public function storageKey(): string
+    {
+        $id = (string) ($this->user?->getKey() ?? 'guest');
+
+        return 'gfs-nav:v' . self::PREFERENCES['version'] . ':' . substr(hash_hmac('sha256', $id, (string) config('app.key')), 0, 16);
+    }
+
+    private function can(string $route): bool
+    {
+        return $this->user !== null && $this->user->hasAccess($route);
+    }
+}

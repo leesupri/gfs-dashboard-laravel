@@ -3,6 +3,35 @@
 All notable changes to GFS Portal. The version shown in the app (footer, System Health) comes from
 `config/brand.php` (`version`); bump it there and add an entry here with each release.
 
+## [1.1.0] - unreleased
+
+### Adaptive navigation
+
+- New **Navigation appearance** panel in the user menu. Each staff member chooses the menu layout on
+  their own device; **Docked stays the default**, so nobody's layout changes until they choose.
+- Desktop layouts: Docked, Overlay, Push, Reveal, Icon rail, Expanding (hover or click, with pin) and
+  Floating. The header menu button is kept in every layout.
+- Menu organisation: Grouped, Accordion or Two-level.
+- Phones: Drawer (default), Bottom bar or Floating pill. The bars show Home and up to three permitted
+  pages plus More, with short labels sized for 320 px screens; the full menu name stays the accessible
+  name. In these modes the bar sits above a compact footer at the bottom of the screen (copyright,
+  version and in-house credit kept), so neither covers page content, pagination or action buttons.
+  The desktop and drawer footers are unchanged.
+- One permission-filtered menu (`App\Services\Navigation\NavigationMenu`) feeds every layout: no
+  unauthorised links, the menu is built per request and per staff member, and there are no extra
+  queries per menu item. Route permissions are unchanged.
+- Preferences are stored in the browser (`localStorage`, one entry per staff member per device; key
+  `gfs-nav:v1:<hash>`). No database table, no migration. **Reset to default** in the panel restores
+  the production layout; invalid stored values fall back to it.
+- Accessibility: keyboard operation, tooltips on icon-only menus, focus kept inside modal menus and
+  returned to the menu button, `aria-current` on the open page (detail pages included), reduced
+  motion honoured, plus a Motion switch in the panel.
+- Safe-area insets (notch, home indicator) respected in every phone and landscape layout.
+- Layering: phone bars sit below page dialogs, receipt popup, dropdowns and the loading overlay.
+- QHD and large screens: fixed sidebar widths; the Welcome page grid grows to 6 columns on wide screens.
+- Menu icons: ticket icon fixed; new receipt, card, tag and gauge icons.
+- No new dependencies. No changes to reports, report cache, XLSX exports, mail, Docker or Quinos access.
+
 ## [1.0.1] - unreleased
 
 ### Production reports (hotfix, deployed before this release was numbered)

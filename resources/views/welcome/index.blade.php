@@ -148,7 +148,7 @@
     $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
 @endphp
 
-<div class="space-y-6">
+<div class="gfs-welcome space-y-6">
 
   {{-- ── Hero greeting ── --}}
   <div class="relative overflow-hidden rounded-2xl p-6 sm:p-8"
@@ -231,8 +231,8 @@
             </span>
           </div>
 
-          {{-- Cards grid --}}
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {{-- Cards grid: columns follow the available width (resources/css/navigation.css) --}}
+          <div class="gfs-module-grid">
             @foreach($groupItems as $item)
               @php
                 $iconPath  = $icons[$item['icon']] ?? $icons['receipt'];

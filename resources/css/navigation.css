@@ -1,0 +1,681 @@
+/* ==========================================================================
+   Adaptive navigation
+   --------------------------------------------------------------------------
+   One sidebar (partials/sidebar.blade.php) serves every layout. The layout is
+   chosen here from attributes on <html>, set before first paint by
+   partials/navigation/prepaint and kept up to date by resources/js/navigation.js:
+
+     data-nav-desktop   classic | overlay | push | reveal | rail | expanding | floating
+     data-nav-org       standard | accordion | two-level
+     data-nav-mobile    drawer | bottom | pill
+     data-nav-compact   the desktop sidebar is narrow (icon rail width)
+     data-nav-icons     … and shows icons only right now (not while peeking)
+     data-nav-collapsed / data-nav-pinned / data-nav-still (animations off)
+     .gfs-nav-open      the drawer / overlay / reveal / rail is open
+     .gfs-nav-modal     … as a modal menu (backdrop, focus kept inside)
+     .gfs-nav-peek      the rail or expanding sidebar is temporarily widened
+
+   Widths never scale with the screen: 16rem expanded, 5rem as icons.
+   Only transform, opacity, width and margin are transitioned (180–300 ms),
+   and prefers-reduced-motion (theme.css) or "Smooth animations" off stop them.
+   ========================================================================== */
+
+@layer components {
+  :root {
+    /* Screen insets (notch, home indicator) from viewport-fit=cover; 0px everywhere else. */
+    --gfs-safe-t: env(safe-area-inset-top, 0px);
+    --gfs-safe-r: env(safe-area-inset-right, 0px);
+    --gfs-safe-b: env(safe-area-inset-bottom, 0px);
+    --gfs-safe-l: env(safe-area-inset-left, 0px);
+    /* The sidebar widths include the left inset, so every layout offset clears a landscape notch. */
+    --gfs-sb-w: calc(16rem + var(--gfs-safe-l));
+    --gfs-sb-rail: calc(5rem + var(--gfs-safe-l));
+    --gfs-sb-gap: 0.75rem;
+    --gfs-nav-dur: 260ms;
+    --gfs-nav-dur-fast: 200ms;
+    --gfs-mbar-h: 3.75rem;
+    --gfs-nav-offset: var(--gfs-sb-w);
+    /* Shown states list no visibility transition: they become visible (and focusable) at once,
+       while hidden states keep visibility until the slide-out has finished. */
+    --gfs-nav-show: transform var(--gfs-nav-dur) var(--gfs-ease), width var(--gfs-nav-dur) var(--gfs-ease), box-shadow var(--gfs-nav-dur) ease;
+    --gfs-nav-accent: var(--gfs-primary);
+    --gfs-nav-float-bg: rgba(246, 248, 241, 0.80);
+    --gfs-nav-sheet-bg: rgba(246, 248, 241, 0.97);
+  }
+  html.dark {
+    --gfs-nav-accent: #C5DAB0;
+    --gfs-nav-float-bg: rgba(27, 36, 27, 0.84);
+    --gfs-nav-sheet-bg: rgba(27, 36, 27, 0.98);
+  }
+
+  /* Dynamic viewport height, so phone browser bars never hide the bottom bar. */
+  .gfs-shell { height: 100vh; height: 100dvh; padding-top: var(--gfs-safe-t); padding-right: var(--gfs-safe-r); }
+  .gfs-main-col { padding-bottom: var(--gfs-safe-b); }
+
+  /* ── Sidebar structure ─────────────────────────────────────────────── */
+  .gfs-app .gfs-sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    width: calc(min(18rem, 86vw) + var(--gfs-safe-l));
+    padding: var(--gfs-safe-t) 0 var(--gfs-safe-b) var(--gfs-safe-l);
+    overflow: hidden;
+    transition:
+      transform var(--gfs-nav-dur) var(--gfs-ease),
+      width var(--gfs-nav-dur) var(--gfs-ease),
+      box-shadow var(--gfs-nav-dur) ease,
+      visibility 0s linear var(--gfs-nav-dur);
+    will-change: auto;
+  }
+
+  .gfs-sb-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.5rem;
+    height: 3.5rem;
+    padding: 0 0.75rem 0 1rem;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .gfs-sb-logo { display: flex; flex-shrink: 0; align-items: center; border-radius: 0.5rem; }
+  .gfs-sb-brand { min-width: 0; flex: 1 1 auto; line-height: 1.25; }
+  .gfs-sb-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 0.625rem;
+    color: var(--sidebar-text);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .gfs-sb-btn:hover { background-color: rgba(168, 195, 142, 0.26); color: var(--sidebar-text-hover); }
+  .gfs-sb-btn[aria-pressed="true"] { background-color: rgba(168, 195, 142, 0.30); color: var(--sidebar-text-hover); }
+  .gfs-sb-pin, .gfs-sb-close { display: none; }
+
+  .gfs-sb-nav {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-height: 0;
+    padding: 0.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .gfs-sb-foot {
+    display: flex;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    max-height: 50%;
+    padding: 0.75rem;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  /* ── Links and section headers ─────────────────────────────────────── */
+  .gfs-nav-item {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    text-align: left;
+  }
+  .gfs-nav-link.gfs-nav-item:not(.is-active):hover { transform: translateX(2px); }
+  .gfs-nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Active indicator: grows in on load and glides from the previous item (theme.js). */
+  .gfs-nav-pill {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 0.25rem;
+    height: 1.25rem;
+    margin-top: -0.625rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--sidebar-pill);
+    opacity: 0;
+    transition: opacity 300ms var(--gfs-ease);
+  }
+  .gfs-nav-link:hover .gfs-nav-pill { opacity: 0.6; }
+  .gfs-nav-link.is-active .gfs-nav-pill { opacity: 1; }
+
+  .gfs-nav-group {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+  .gfs-nav-group-label { flex: 1 1 auto; }
+  .gfs-nav-group--settings {
+    gap: 0.75rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .gfs-nav-count { flex-shrink: 0; padding: 0.1875rem 0.375rem; border-radius: 9999px; font-size: 10px; line-height: 1; }
+  .gfs-nav-chevron { color: var(--sidebar-text); transition: transform var(--gfs-nav-dur-fast) var(--gfs-ease); }
+  .gfs-nav-section.is-open > .gfs-nav-group { color: var(--sidebar-text-hover); }
+  .gfs-nav-section.is-open > .gfs-nav-group .gfs-nav-chevron { transform: rotate(180deg); }
+  .gfs-nav-back, .gfs-nav-back-text { display: none; }
+
+  .gfs-nav-section { margin-bottom: 0.125rem; }
+
+  /* Sections expand by animating the grid row; a closed section is also hidden from
+     focus and assistive technology (visibility), after the animation. */
+  .gfs-nav-items {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--gfs-nav-dur-fast) var(--gfs-ease),
+      visibility 0s linear var(--gfs-nav-dur-fast);
+  }
+  .gfs-nav-section.is-open > .gfs-nav-items {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows var(--gfs-nav-dur-fast) var(--gfs-ease);
+  }
+  .gfs-nav-items-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .gfs-sb-nav .gfs-nav-items-inner {
+    margin: 0.125rem 0 0.125rem 0.875rem;
+    padding: 0.125rem 0.25rem 0.125rem 0.5rem;
+    border-left: 2px solid rgba(82, 124, 66, 0.22);
+  }
+  .gfs-nav-section--settings .gfs-nav-items-inner { gap: 0.25rem; padding: 0.25rem 0.25rem 0.125rem 0.5rem; }
+
+  .gfs-sb-logout { color: #B4533C; transition: background-color 200ms ease, transform 200ms var(--gfs-ease); }
+  .gfs-sb-logout:hover { background-color: rgba(166, 75, 54, 0.08); transform: translateX(2px); }
+  html.dark .gfs-sb-logout { color: #E39A86; }
+  html.dark .gfs-sb-logout:hover { background-color: rgba(227, 154, 134, 0.10); }
+
+  /* Focus rings drawn inside, so clipped containers never cut them off. */
+  .gfs-sidebar :is(.gfs-nav-item, .gfs-nav-group, .gfs-sb-btn, .gfs-sb-logo):focus-visible {
+    outline: 2px solid var(--gfs-nav-accent);
+    outline-offset: -2px;
+  }
+
+  /* ── Icons only (rail, unpinned expanding, collapsed docked/floating) ── */
+  html[data-nav-icons] .gfs-sidebar :is(.gfs-nav-label, .gfs-nav-count, .gfs-nav-chevron) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  html[data-nav-icons] .gfs-sidebar :is(.gfs-sb-brand, .gfs-sb-pin, .gfs-sb-close) { display: none; }
+  html[data-nav-icons] .gfs-sb-head { justify-content: center; padding: 0 0.5rem; }
+  html[data-nav-icons] :is(.gfs-sb-nav, .gfs-sb-foot) { padding-inline: 0.625rem; scrollbar-width: none; }
+  html[data-nav-icons] .gfs-sidebar :is(.gfs-nav-item, .gfs-nav-group--settings) { justify-content: center; gap: 0; padding: 0.625rem 0; }
+  html[data-nav-icons] .gfs-sidebar .gfs-nav-link.gfs-nav-item:not(.is-active):hover,
+  html[data-nav-icons] .gfs-sidebar .gfs-sb-logout:hover { transform: none; }
+  html[data-nav-icons] .gfs-sb-nav .gfs-nav-group { display: none; }
+  html[data-nav-icons] .gfs-sb-nav .gfs-nav-items { grid-template-rows: 1fr; visibility: visible; transition: none; }
+  html[data-nav-icons] .gfs-sb-nav .gfs-nav-items-inner { margin: 0; padding: 0; border-left: 0; }
+  html[data-nav-icons] .gfs-nav-section--settings .gfs-nav-items-inner { padding: 0.25rem 0 0; }
+  html[data-nav-icons] .gfs-sb-nav .gfs-nav-section + .gfs-nav-section {
+    margin-top: 0.25rem;
+    padding-top: 0.375rem;
+    border-top: 1px solid var(--sidebar-border);
+  }
+
+  /* ── Two-level: sections first, then the chosen section's pages ────── */
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav .gfs-nav-items { grid-template-rows: 0fr; visibility: hidden; transition: none; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav .gfs-nav-group { padding-block: 0.625rem; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav .gfs-nav-chevron { transform: rotate(-90deg); }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .gfs-nav-section:not(.is-current) { display: none; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current > .gfs-nav-items { grid-template-rows: 1fr; visibility: visible; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current > .gfs-nav-group {
+    margin-bottom: 0.25rem;
+    background-color: rgba(168, 195, 142, 0.18);
+    color: var(--sidebar-text-hover);
+  }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current > .gfs-nav-group .gfs-nav-back { display: block; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current > .gfs-nav-group :is(.gfs-nav-count, .gfs-nav-chevron) { display: none; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current > .gfs-nav-group .gfs-nav-back-text {
+    display: inline;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.has-level .is-current .gfs-nav-items-inner { margin-left: 0; padding-left: 0; border-left: 0; }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.is-live.has-level .is-current { animation: gfs-nav-level-in var(--gfs-nav-dur) var(--gfs-ease); }
+  html[data-nav-org="two-level"]:not([data-nav-icons]) .gfs-sb-nav.is-live:not(.has-level) .gfs-nav-section { animation: gfs-nav-level-back var(--gfs-nav-dur) var(--gfs-ease); }
+
+  /* ── Backdrop and tooltip layer ────────────────────────────────────── */
+  .gfs-nav-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity var(--gfs-nav-dur-fast) ease, visibility 0s linear var(--gfs-nav-dur-fast);
+  }
+  html.gfs-nav-modal .gfs-nav-backdrop { opacity: 1; visibility: visible; transition: opacity var(--gfs-nav-dur-fast) ease; }
+
+  .gfs-nav-tip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 60;
+    max-width: 16rem;
+    padding: 0.375rem 0.75rem;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 150ms ease, visibility 0s linear 150ms;
+  }
+  .gfs-nav-tip.is-visible { opacity: 1; visibility: visible; transition: opacity 150ms ease; }
+
+  .gfs-nav-toggle { display: inline-flex; }
+
+  /* ── Phone shortcut bar (bottom bar / floating pill) ───────────────── */
+  /* In the page column's flow, between the scrolling page and the footer, so it can never cover
+     content, pagination or action buttons. No z-index: page modals and backdrops (z-40/50), the
+     sidebar sheet (50) and the loading overlay stay above it. Isolated for its indicator layers. */
+  .gfs-mobile-bar { display: none; position: relative; flex-shrink: 0; isolation: isolate; }
+  .gfs-mb-list {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: var(--gfs-mbar-h);
+    margin: 0;
+    padding: 0 0.25rem;
+    list-style: none;
+  }
+  .gfs-mb-link {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1875rem;
+    border-radius: 0.875rem;
+    font-size: 0.6875rem;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--sidebar-text);
+    -webkit-tap-highlight-color: transparent;
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .gfs-mb-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 1.75rem;
+    border-radius: 9999px;
+    transition: background-color 200ms ease, transform 200ms var(--gfs-ease);
+  }
+  /* Active indicator surface, behind the icon or the whole item; grows in on load. */
+  .gfs-mb-icon::before, .gfs-mb-link::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+  }
+  .gfs-mb-text { max-width: 100%; padding: 0 0.125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gfs-mb-link:active .gfs-mb-icon { transform: scale(0.92); }
+  /* Very narrow phones: slightly tighter labels so "Dashboard" still fits five across. */
+  @media (max-width: 359.98px) {
+    .gfs-mb-text { padding: 0; font-size: 0.65rem; letter-spacing: -0.01em; }
+  }
+  .gfs-mb-link.is-active { color: var(--gfs-nav-accent); font-weight: 600; }
+  .gfs-mb-link:focus-visible { outline: 2px solid var(--gfs-nav-accent); outline-offset: -2px; }
+
+  html[data-nav-mobile="bottom"] .gfs-mobile-bar {
+    background: var(--gfs-glass-header);
+    border-top: 1px solid var(--gfs-glass-border);
+    box-shadow: 0 -4px 16px rgba(39, 53, 42, 0.05);
+    -webkit-backdrop-filter: blur(var(--gfs-blur-shell)) saturate(1.08);
+    backdrop-filter: blur(var(--gfs-blur-shell)) saturate(1.08);
+  }
+  html[data-nav-mobile="bottom"] .gfs-mb-link.is-active .gfs-mb-icon::before {
+    background-color: rgba(168, 195, 142, 0.34);
+    animation: gfs-nav-indicator-in 300ms var(--gfs-ease) backwards;
+  }
+
+  /* Detached: a margin all round, at most 30rem wide and centred. */
+  html[data-nav-mobile="pill"] .gfs-mobile-bar {
+    margin: 0.375rem max(0.75rem, calc((100% - 30rem) / 2)) 0.5rem;
+    border: 1px solid var(--gfs-glass-border);
+    border-radius: 9999px;
+    background: var(--gfs-nav-float-bg);
+    box-shadow: var(--gfs-shadow-md);
+    -webkit-backdrop-filter: blur(14px) saturate(1.1);
+    backdrop-filter: blur(14px) saturate(1.1);
+  }
+  html[data-nav-mobile="pill"] .gfs-mb-list { padding: 0.3125rem; }
+  /* The pill floats inside a margin, so it is narrower than the bottom bar:
+     give it back some width on phones narrower than 375 px. */
+  @media (max-width: 374.98px) {
+    html[data-nav-mobile="pill"] .gfs-mobile-bar { margin-inline: 0.375rem; }
+    html[data-nav-mobile="pill"] .gfs-mb-list { padding: 0.25rem 0.1875rem; }
+  }
+  html[data-nav-mobile="pill"] .gfs-mb-link { border-radius: 9999px; }
+  html[data-nav-mobile="pill"] .gfs-mb-link.is-active { color: var(--sidebar-active-text); }
+  html[data-nav-mobile="pill"] .gfs-mb-link.is-active::before {
+    background-color: var(--sidebar-active-bg);
+    box-shadow: var(--gfs-shadow-primary);
+    animation: gfs-nav-indicator-in 300ms var(--gfs-ease) backwards;
+  }
+
+  /* ── Phones: drawer, or a sheet from the bottom with the shortcut bars ── */
+  @media (max-width: 767.98px) {
+    .gfs-main-col { margin-left: var(--gfs-safe-l); }
+    .gfs-app .gfs-sidebar { transform: translateX(-100%); visibility: hidden; }
+    html.gfs-nav-open .gfs-sidebar {
+      transform: none;
+      visibility: visible;
+      transition: var(--gfs-nav-show);
+      box-shadow: var(--gfs-shadow-lg);
+    }
+    .gfs-sidebar .gfs-sb-close { display: inline-flex; }
+    .gfs-sidebar :is(.gfs-nav-item, .gfs-nav-group) { min-height: 2.75rem; }
+
+    html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-sidebar {
+      top: auto;
+      right: 0;
+      width: auto;
+      max-height: min(85dvh, 46rem);
+      padding: 0 var(--gfs-safe-r) var(--gfs-safe-b) var(--gfs-safe-l);
+      border-top: 1px solid var(--gfs-glass-border);
+      border-right: 0;
+      border-radius: 1.25rem 1.25rem 0 0;
+      background: var(--gfs-nav-sheet-bg);
+      transform: translateY(100%);
+    }
+    html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]).gfs-nav-open .gfs-sidebar { transform: none; }
+    html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-mobile-bar { display: block; }
+    html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-nav-toggle { display: none; }
+    /* Bottom area: page, then bar, then compact footer; the footer carries the home-indicator inset. */
+    html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-main-col { padding-bottom: 0; }
+  }
+
+  /* ── Desktop layouts ───────────────────────────────────────────────── */
+  @media (min-width: 768px) {
+    .gfs-app .gfs-sidebar { z-index: 40; width: var(--gfs-sb-w); }
+    .gfs-main-col { margin-left: max(var(--gfs-nav-offset), var(--gfs-safe-l)); transition: margin-left var(--gfs-nav-dur) var(--gfs-ease); }
+
+    /* Narrow sidebar: content starts after the rail; a peek widens the sidebar over the page. */
+    html[data-nav-compact] { --gfs-nav-offset: var(--gfs-sb-rail); }
+    html[data-nav-compact] .gfs-sidebar { width: var(--gfs-sb-rail); }
+    html[data-nav-compact].gfs-nav-peek .gfs-sidebar { width: var(--gfs-sb-w); box-shadow: var(--gfs-shadow-lg); }
+
+    /* Expanding: the pin button keeps it open beside the page. */
+    html[data-nav-desktop="expanding"] .gfs-sb-pin { display: inline-flex; }
+
+    /* Push: open beside the page, which narrows; the menu button hides it. */
+    html[data-nav-desktop="push"][data-nav-collapsed] { --gfs-nav-offset: 0px; }
+    html[data-nav-desktop="push"][data-nav-collapsed] .gfs-sidebar { transform: translateX(-100%); visibility: hidden; }
+
+    /* Overlay: over the page, which keeps its place; backdrop behind. */
+    html[data-nav-desktop="overlay"] { --gfs-nav-offset: 0px; }
+    html[data-nav-desktop="overlay"] .gfs-sidebar { z-index: 50; transform: translateX(-100%); visibility: hidden; }
+    html[data-nav-desktop="overlay"].gfs-nav-open .gfs-sidebar {
+      transform: none;
+      visibility: visible;
+      transition: var(--gfs-nav-show);
+      box-shadow: var(--gfs-shadow-lg);
+    }
+    html:is([data-nav-desktop="overlay"], [data-nav-desktop="reveal"]) .gfs-sb-close { display: inline-flex; }
+
+    /* Reveal: the menu waits behind the page, which slides aside (transform only, so wide
+       tables are not re-laid out). The page keeps the app background so nothing shows through. */
+    html[data-nav-desktop="reveal"] { --gfs-nav-offset: 0px; }
+    html[data-nav-desktop="reveal"] .gfs-sidebar {
+      z-index: 0;
+      box-shadow: none;
+      transform: translateX(calc(var(--gfs-sb-w) * -0.2));
+      visibility: hidden;
+    }
+    html[data-nav-desktop="reveal"].gfs-nav-open .gfs-sidebar { transform: none; visibility: visible; transition: var(--gfs-nav-show); }
+    html[data-nav-desktop="reveal"] :is(.gfs-shell, .gfs-main-col) { background: inherit; }
+    html[data-nav-desktop="reveal"] .gfs-main-col {
+      position: relative;
+      z-index: 1;
+      transition: transform var(--gfs-nav-dur) var(--gfs-ease), box-shadow var(--gfs-nav-dur) ease;
+    }
+    html[data-nav-desktop="reveal"].gfs-nav-open .gfs-main-col {
+      transform: translateX(var(--gfs-sb-w));
+      box-shadow: -1px 0 0 var(--gfs-glass-border), -18px 0 40px rgba(25, 34, 25, 0.16);
+    }
+    html[data-nav-desktop="reveal"] .gfs-nav-backdrop {
+      left: var(--gfs-sb-w);
+      z-index: 2;
+      background-color: transparent !important;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+
+    /* Floating: a detached, rounded panel with light glass. */
+    html[data-nav-desktop="floating"] { --gfs-nav-offset: calc(var(--gfs-sb-w) + var(--gfs-sb-gap)); }
+    html[data-nav-desktop="floating"][data-nav-compact] { --gfs-nav-offset: calc(var(--gfs-sb-rail) + var(--gfs-sb-gap)); }
+    html[data-nav-desktop="floating"] .gfs-sidebar {
+      top: var(--gfs-sb-gap);
+      bottom: var(--gfs-sb-gap);
+      left: var(--gfs-sb-gap);
+      border: 1px solid var(--gfs-glass-border);
+      border-radius: var(--gfs-radius-lg);
+      background: var(--gfs-nav-float-bg);
+      box-shadow: var(--gfs-shadow-md);
+      -webkit-backdrop-filter: blur(12px) saturate(1.05);
+      backdrop-filter: blur(12px) saturate(1.05);
+    }
+
+    /* Peeking and overlay panels get the same light glass. */
+    html:is([data-nav-desktop="overlay"], .gfs-nav-peek) .gfs-sidebar {
+      background: var(--gfs-nav-sheet-bg);
+    }
+  }
+
+  /* ── Motion off, and no sliding while the window is resized ────────── */
+  html:is([data-nav-still], .gfs-nav-resizing) :is(.gfs-sidebar, .gfs-main-col, .gfs-nav-backdrop, .gfs-nav-items, .gfs-nav-chevron, .gfs-nav-tip, .gfs-mb-icon) {
+    transition: none !important;
+  }
+  /* Reduced motion (theme.css shortens every transition): no hide delay either. */
+  @media (prefers-reduced-motion: reduce) {
+    :is(.gfs-sidebar, .gfs-nav-backdrop, .gfs-nav-items, .gfs-nav-tip) { transition-delay: 0s !important; }
+  }
+  html[data-nav-still] :is(.gfs-nav-section, .gfs-nav-link.is-active, .gfs-nav-link.is-active .gfs-nav-pill, .gfs-mb-icon::before, .gfs-mb-link::before) {
+    animation: none !important;
+  }
+
+  /* ── Navigation appearance panel ───────────────────────────────────── */
+  .gfs-nav-dialog {
+    width: min(42rem, calc(100vw - 1.5rem));
+    max-width: none;
+    max-height: min(90dvh, 54rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--card-border);
+    border-radius: var(--gfs-radius-lg);
+    background: var(--card-bg);
+    color: var(--text-primary);
+    box-shadow: var(--gfs-shadow-lg);
+  }
+  .gfs-nav-dialog[open] { animation: gfs-nav-dialog-in var(--gfs-nav-dur) var(--gfs-ease); }
+  .gfs-nav-dialog::backdrop {
+    background: var(--gfs-scrim);
+    -webkit-backdrop-filter: blur(var(--gfs-blur-sm));
+    backdrop-filter: blur(var(--gfs-blur-sm));
+  }
+  .gfs-nav-dialog-body { display: flex; flex-direction: column; max-height: min(90dvh, 54rem); }
+  .gfs-nav-dialog-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.125rem 1.25rem 0.875rem;
+    border-bottom: 1px solid var(--card-border);
+  }
+  .gfs-nav-dialog-scroll {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    min-height: 0;
+    padding: 1rem 1.25rem 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .gfs-nav-dialog-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem;
+    border-top: 1px solid var(--card-border);
+  }
+  .gfs-nav-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  .gfs-nav-fieldset > legend { margin-bottom: 0.5rem; padding: 0; font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); }
+  .gfs-nav-hint { font-size: 0.75rem; font-weight: 400; color: var(--text-muted); }
+  legend .gfs-nav-hint { margin-left: 0.375rem; }
+  .gfs-nav-options { display: grid; gap: 0.5rem; }
+  .gfs-nav-options--layouts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); }
+  .gfs-nav-option {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    border: 1px solid var(--card-border);
+    border-radius: var(--gfs-radius-md);
+    cursor: pointer;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  }
+  .gfs-nav-option--row { flex-direction: row; align-items: flex-start; gap: 0.75rem; }
+  .gfs-nav-option:hover { border-color: var(--gfs-glass-border-strong); background-color: rgba(168, 195, 142, 0.08); }
+  .gfs-nav-option:has(input:checked) {
+    border-color: var(--gfs-nav-accent);
+    background-color: rgba(168, 195, 142, 0.14);
+    box-shadow: inset 0 0 0 1px var(--gfs-nav-accent);
+  }
+  .gfs-nav-option:has(input:focus-visible) { outline: 2px solid var(--gfs-nav-accent); outline-offset: 2px; }
+  .gfs-nav-option input { flex-shrink: 0; margin-top: 0.125rem; accent-color: var(--gfs-primary); }
+  html.dark .gfs-nav-option input, html.dark .gfs-nav-check input { accent-color: #A8C38E; }
+  .gfs-nav-option input:focus-visible { outline: none; }
+  .gfs-nav-options--layouts input { position: absolute; top: 0.75rem; right: 0.75rem; }
+  .gfs-nav-option-text { display: flex; min-width: 0; flex-direction: column; gap: 0.125rem; }
+  .gfs-nav-option-label { font-size: 0.8125rem; font-weight: 600; color: var(--text-primary); }
+  .gfs-nav-option-desc { font-size: 0.75rem; line-height: 1.35; color: var(--text-muted); }
+  .gfs-nav-thumb { width: 4.5rem; height: 3rem; }
+  .gfs-th-page { fill: var(--content-bg); stroke: var(--card-border); stroke-width: 1; }
+  .gfs-th-nav { fill: var(--gfs-nav-accent); opacity: 0.85; }
+  .gfs-th-dim { fill: rgba(25, 34, 25, 0.30); }
+  .gfs-th-lift { filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.25)); }
+  .gfs-th-mark { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .gfs-nav-check { display: flex; align-items: center; gap: 0.625rem; padding: 0.25rem 0; font-size: 0.8125rem; color: var(--text-primary); cursor: pointer; }
+  .gfs-nav-check input { width: 1rem; height: 1rem; accent-color: var(--gfs-primary); }
+  .gfs-nav-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 180ms ease, border-color 180ms ease, transform 180ms var(--gfs-ease);
+  }
+  .gfs-nav-btn:active { transform: scale(0.98); }
+  .gfs-nav-btn--primary { background-color: var(--gfs-primary); color: #fff; box-shadow: var(--gfs-shadow-primary); }
+  .gfs-nav-btn--primary:hover { background-color: #284A31; }
+  .gfs-nav-btn--ghost { border: 1px solid var(--card-border); color: var(--text-secondary); }
+  .gfs-nav-btn--ghost:hover { background-color: rgba(168, 195, 142, 0.12); }
+
+  /* ── Welcome module grid: columns follow the width the page actually has (after
+     whichever sidebar is showing), from one on phones to six on QHD screens. Cards
+     never shrink below ~14rem, and the text size stays the same. ── */
+  .gfs-welcome { container: gfs-welcome / inline-size; }
+  .gfs-module-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  @container gfs-welcome (min-width: 28rem)  { .gfs-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container gfs-welcome (min-width: 42rem)  { .gfs-module-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @container gfs-welcome (min-width: 56rem)  { .gfs-module-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @container gfs-welcome (min-width: 90rem)  { .gfs-module-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  @container gfs-welcome (min-width: 116rem) { .gfs-module-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+  @media print {
+    .gfs-sidebar, .gfs-nav-backdrop, .gfs-mobile-bar, .gfs-nav-tip { display: none !important; }
+    .gfs-main-col { margin-left: 0 !important; padding-bottom: 0 !important; transform: none !important; }
+  }
+}
+
+@keyframes gfs-nav-level-in {
+  from { opacity: 0; transform: translateX(12px); }
+}
+@keyframes gfs-nav-level-back {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+@keyframes gfs-nav-indicator-in {
+  from { opacity: 0; transform: scaleX(0.5); }
+}
+@keyframes gfs-nav-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+/* Compact phone footer under the bottom bar / pill. Outside the components layer so it can
+   override the footer's Tailwind utilities; the desktop and drawer footers are unchanged.
+   Same text, reordered: copyright and version first, then the in-house credit. */
+@media (max-width: 767.98px) {
+  html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-footer {
+    justify-content: center;
+    gap: 0.0625rem 0.75rem;
+    padding: 0.3125rem 0.75rem calc(0.3125rem + var(--gfs-safe-b));
+    font-size: 0.6875rem;
+    line-height: 1.35;
+    text-align: center;
+  }
+  html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-footer-meta { display: contents; }
+  html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-footer-version { order: 1; }
+  html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-footer-credit { order: 2; }
+}
+@media (max-width: 359.98px) {
+  html:is([data-nav-mobile="bottom"], [data-nav-mobile="pill"]) .gfs-footer { padding-inline: 0.375rem; font-size: 0.65625rem; letter-spacing: -0.01em; }
+}
