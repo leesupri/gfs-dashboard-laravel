@@ -319,6 +319,18 @@ class ProductionReportsTest extends TestCase
         $this->assertSame(1, (int) $rec->childless_outputs, 'the lone product has no ingredient lines');
     }
 
+    public function test_summary_tables_contain_their_screen_reader_labels_on_phones(): void
+    {
+        // The warnings column's sr-only label is absolutely positioned: its table scroller must be the
+        // containing block, or the label sits at the table's far right and widens the page on phones.
+        $html = $this->as($this->staff(['reports.productionSummary']))
+            ->get('/reports/production-summary?start=2026-10-30&end=2026-10-31')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="sr-only">Warnings</span>', $html);
+        $this->assertSame(0, preg_match('/class="overflow-x-auto[^"]*"/', $html), 'every table scroller is relative');
+        $this->assertGreaterThanOrEqual(2, substr_count($html, 'class="relative overflow-x-auto'));
+    }
+
     public function test_summary_page_export_and_drill_down(): void
     {
         $both = $this->staff(['reports.productionSummary', self::DETAIL]);

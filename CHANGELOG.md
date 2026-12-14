@@ -3,6 +3,41 @@
 All notable changes to GFS Portal. The version shown in the app (footer, System Health) comes from
 `config/brand.php` (`version`); bump it there and add an entry here with each release.
 
+## [1.1.1] - unreleased
+
+### Order Board accuracy
+
+- Bill totals are the values Quinos recorded for the transaction (as in the Quinos Invoice Detail
+  report): **Bill Total**, with Subtotal, Discount, Service, Tax and, when present, Rounding, Delivery
+  and Extra. The old "Net Total" was the item subtotal less line discounts, without service charge or
+  tax; "Gross" is now labelled Subtotal. Payments and change are not shown as sales. Filters never
+  change a bill's totals.
+- Items are read from the sales lines themselves instead of `v_order_all`, which dropped free modifiers
+  flagged "no report" and lines whose item is missing from the item master. Lines follow the invoice
+  order; each modifier (paid or free, by `parent_id`) sits beneath its item, indented. A modifier whose
+  item is not on the bill keeps its own row and is marked; lines missing from the item master are kept.
+- Badge counts items and modifiers separately ("5 items · 3 modifiers"); the quantities are in its
+  tooltip. Voided lines are not shown and are counted in a note.
+- A department, category or search filter shows a matching item together with all its modifiers, and
+  says how many of the bill's lines are shown.
+- Every recorded invoice is listed, Rp 0 invoices included: bills without an invoice number are no
+  longer merged into one card, and bills whose only lines the view used to drop (e.g. a Rp 0 "Take
+  Away Food") are listed. "Ordered by / at / station" now see those lines too.
+- Partially voided lines (items and modifiers) show the remaining quantity and amount. A modifier
+  whose item was voided keeps its row, marked "item voided"; one whose item is not on the bill is
+  marked "item not on this bill".
+- Faster: 4 queries per page whatever the number of bills (5 with a line filter); no query per bill.
+
+### Production Summary on phones
+
+- The page no longer zooms out on phones. The screen-reader label of the warnings column was
+  positioned outside the table's horizontal scroller and widened the page to about 760 px; the table
+  scrollers now contain it. Layout only: no calculation, filter or export changed.
+
+### Version
+
+- 1.1.0 → 1.1.1 (`config/brand.php`).
+
 ## [1.1.0] - unreleased
 
 ### Adaptive navigation

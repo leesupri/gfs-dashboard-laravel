@@ -163,7 +163,7 @@
     @endif
     <div class="gfs-card overflow-hidden">
       <h2 class="px-5 pt-5 text-sm font-bold" style="color:var(--text-primary)">By warehouse</h2>
-      <div class="overflow-x-auto p-2">
+      <div class="relative overflow-x-auto p-2">
         <table class="min-w-full text-sm">
           <thead>
             <tr class="text-right text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
@@ -228,7 +228,10 @@
             </div>
           @endif
         </div>
-        <div class="overflow-x-auto">
+        {{-- relative: the column's screen-reader label (sr-only, absolutely positioned) stays inside this
+             scroller; without it the label sat at the far right of the wide table and widened the whole
+             page on phones, which then zoomed out. --}}
+        <div class="relative overflow-x-auto">
           <table class="min-w-full text-sm">
             <thead>
               <tr class="text-right text-[10px] font-semibold uppercase tracking-wider" style="background:var(--content-bg); border-bottom:1px solid var(--card-border); color:var(--text-muted)">

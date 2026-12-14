@@ -4,7 +4,7 @@
 
 * Public address: `https://portal.pimsgundaling.com` (Cloudflare Tunnel, HTTPS). LAN: `http://<server LAN IP>:8090` (plain HTTP).
 * Names shown in the app, e-mails, print layouts and exports come from `config/brand.php`.
-* Version **1.1.0**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
+* Version **1.1.1**, set in `config/brand.php` (`version`), the single source of truth. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ---
 

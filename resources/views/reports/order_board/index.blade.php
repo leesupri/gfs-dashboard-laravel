@@ -9,6 +9,12 @@ function deptBadge($dept) {
     return ['label' => $d ?: 'OTHER', 'class' => 'bg-gray-100 text-gray-600'];
 }
 }
+if (! function_exists('obQty')) {
+/** Recorded quantity: whole numbers as before, fractions (0,5 kg) kept instead of rounded away. */
+function obQty($q) {
+    return rtrim(rtrim(number_format((float) $q, 3, ',', '.'), '0'), ',');
+}
+}
 @endphp
 
 @extends('layouts.app')
@@ -48,6 +54,18 @@ function deptBadge($dept) {
   .ob-lines td.q, .ob-lines td.u { font-size: 0.875rem; line-height: 1.25rem; }
   .ob-lines td.a { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--text-primary); }
   .ob-lines .dept { display: inline-flex; align-items: center; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: 0.75rem; line-height: 1rem; font-weight: 500; }
+  /* Modifier rows (tr.m): directly beneath their item, indented, smaller secondary text, no divider
+     between an item and its modifiers (tr.j: a modifier follows). tr.m2: a modifier of a modifier. */
+  .ob-lines tbody tr.j { border-bottom-width: 0; }
+  .ob-lines tr.m td { padding-top: 0.125rem; }
+  .ob-lines tr.m td.i { padding-left: 2.25rem; font-size: 0.8125rem; font-weight: 400; color: var(--text-secondary); }
+  .ob-lines tr.m2 td.i { padding-left: 3.5rem; }
+  .ob-lines tr.m td.q, .ob-lines tr.m td.u { font-size: 0.75rem; }
+  .ob-lines tr.m td.a { font-size: 0.8125rem; font-weight: 500; color: var(--text-secondary); }
+  .ob-lines .mk { margin-right: 0.25rem; color: var(--text-muted); }
+  .ob-lines .note { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--text-muted); }
+  .ob-lines td.a .note { color: var(--color-red-500); }
+  .ob-foot { padding: 0.5rem 1rem 0.625rem; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--card-border); }
 
   @container (max-width: 1199px) {
     .ob-lines th, .ob-lines td { padding-left: 0.75rem; padding-right: 0.75rem; }
@@ -89,6 +107,11 @@ function deptBadge($dept) {
     .ob-lines tbody td.e { order: 10; }
     .ob-lines tbody td.s { order: 11; white-space: nowrap; }
     .ob-lines tbody td.c::before, .ob-lines tbody td.e::before, .ob-lines tbody td.s::before { content: '· '; }
+    /* stacked modifier rows: the whole row steps in beneath its item */
+    .ob-lines tbody tr.m { padding-top: 0.125rem; padding-left: 2.25rem; }
+    .ob-lines tbody tr.m2 { padding-left: 3.5rem; }
+    .ob-lines tbody tr.m td.i { padding-left: 0; padding-top: 0; }
+    .ob-lines tbody tr.m td { padding-top: 0; }
   }
 </style>
 <div x-data="{ filtersOpen: {{ request()->except('page') ? 'true' : 'false' }} }" class="space-y-6">
@@ -244,7 +267,7 @@ function deptBadge($dept) {
 
                 {{-- Badges --}}
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-base font-semibold" style="color:var(--text-primary)">Invoice #{{ $bill->invoice_id }}</span>
+                  <span class="text-base font-semibold" style="color:var(--text-primary)">Invoice #{{ $bill->invoice_id ?? '—' }}</span>
                   @if($bill->salesType)
                     <span class="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
                       {{ $bill->salesType }}
@@ -256,8 +279,9 @@ function deptBadge($dept) {
                     </svg>
                     {{ $bill->tableName ?: 'No table' }}
                   </span>
-                  <span class="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700">
-                    {{ $bill->item_count }} {{ $bill->item_count == 1 ? 'item' : 'items' }}
+                  <span class="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700"
+                    title="Item quantity {{ obQty($bill->lines->itemQuantity) }}@if($bill->lines->modifiers) · modifier quantity {{ obQty($bill->lines->modifierQuantity) }}@endif">
+                    {{ $bill->lines->badge() }}
                   </span>
                 </div>
 
@@ -284,23 +308,31 @@ function deptBadge($dept) {
                 </div>
               </div>
 
-              {{-- Right: financial summary --}}
+              {{-- Right: financial summary, as Quinos recorded the bill (tbl_sales), whatever the filters --}}
+              @php
+                $money = fn ($v) => 'Rp ' . number_format(round($v), 0, ',', '.');
+                $parts = array_filter([
+                  'Subtotal' => [$bill->subtotal, true],
+                  'Discount' => [-$bill->discount, $bill->discount != 0],
+                  'Service'  => [$bill->service, $bill->service != 0],
+                  'Tax'      => [$bill->tax, $bill->tax != 0],
+                  'Delivery' => [$bill->delivery, $bill->delivery != 0],
+                  'Extra'    => [$bill->extra, $bill->extra != 0],
+                  'Rounding' => [$bill->rounding, abs($bill->rounding) >= 0.5],
+                ], fn ($p) => $p[1]);
+              @endphp
               <div class="flex shrink-0 flex-col gap-2 lg:items-end lg:text-right">
                 <div>
-                  <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Net Total</p>
-                  <p class="mt-0.5 text-2xl font-semibold text-green-600">Rp {{ number_format($bill->net, 0, ',', '.') }}</p>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Bill Total</p>
+                  <p class="mt-0.5 text-2xl font-semibold text-green-600">{{ $money($bill->total) }}</p>
                 </div>
-                <div class="flex items-center gap-4 lg:justify-end">
-                  <div class="lg:text-right">
-                    <p class="text-[10px]" style="color:var(--text-muted)">Gross</p>
-                    <p class="text-sm font-medium" style="color:var(--text-secondary)">Rp {{ number_format($bill->gross, 0, ',', '.') }}</p>
-                  </div>
-                  @if($bill->discount > 0)
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 lg:justify-end">
+                  @foreach($parts as $label => [$value])
                     <div class="lg:text-right">
-                      <p class="text-[10px]" style="color:var(--text-muted)">Discount</p>
-                      <p class="text-sm font-medium text-red-500">Rp {{ number_format($bill->discount, 0, ',', '.') }}</p>
+                      <p class="text-[10px]" style="color:var(--text-muted)">{{ $label }}</p>
+                      <p class="text-sm font-medium {{ $label === 'Discount' ? 'text-red-500' : '' }}" @if($label !== 'Discount') style="color:var(--text-secondary)" @endif>{{ $value < 0 ? '− ' . $money(-$value) : $money($value) }}</p>
                     </div>
-                  @endif
+                  @endforeach
                 </div>
               </div>
 
@@ -324,13 +356,35 @@ function deptBadge($dept) {
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
-                @foreach($bill->lines as $line)
-@php $dept = deptBadge($line->department); @endphp
-<tr><td class="t">{{ $line->created ? \Carbon\Carbon::parse($line->created)->format('d/m/Y H:i') : '-' }}</td><td class="i">{{ $line->description ?: '-' }}</td><td class="q">{{ number_format((float)$line->quantity, 0) }}</td><td class="u">Rp {{ number_format((float)$line->unitPrice, 0, ',', '.') }}</td><td class="a">Rp {{ number_format(((float)$line->quantity * (float)$line->unitPrice) - (float)($line->discountAmount ?? 0), 0, ',', '.') }}</td><td class="c">{{ $line->category ?: '-' }}</td><td class="d"><span class="dept {{ $dept['class'] }}">{{ $dept['label'] }}</span></td><td class="e">{{ $line->employee ?: '-' }}</td><td class="s">{{ $line->createdAtHo ?: '-' }}</td></tr>
-                @endforeach
+                @forelse($bill->lines->rows as $line)
+@php $dept = $line->item_exists ? deptBadge($line->department) : null; @endphp
+<tr @class(['m' => $line->is_modifier, 'm2' => $line->depth > 1, 'j' => $line->joined])><td class="t">{{ $line->created ? \Carbon\Carbon::parse($line->created)->format('d/m/Y H:i') : '-' }}</td><td class="i">@if($line->is_modifier)<span class="mk" aria-hidden="true">↳</span><span class="sr-only">Modifier: </span>@endif{{ $line->description ?: '-' }}@if($line->orphan)<span class="note">{{ $line->orphan_reason === 'voided' ? 'Modifier · item voided' : 'Modifier · item not on this bill' }}</span>@endif @if(! $line->item_exists)<span class="note">Not in item master</span>@endif</td><td class="q">{{ obQty($line->qty) }}</td><td class="u">Rp {{ number_format((float)$line->unitPrice, 0, ',', '.') }}</td><td class="a">Rp {{ number_format($line->amount, 0, ',', '.') }}@if((float)$line->discountAmount != 0)<span class="note">− Rp {{ number_format((float)$line->discountAmount, 0, ',', '.') }} disc.</span>@endif</td><td class="c">{{ $line->category ?: '-' }}</td><td class="d">@if($dept)<span class="dept {{ $dept['class'] }}">{{ $dept['label'] }}</span>@else - @endif</td><td class="e">{{ $line->employee ?: '-' }}</td><td class="s">{{ $line->station ?: '-' }}</td></tr>
+                @empty
+<tr><td class="i" colspan="9" style="color:var(--text-muted)">No item lines to show.</td></tr>
+                @endforelse
               </tbody>
             </table>
           </div>
+          @php
+            $arr = $bill->lines;
+            $notes = [];
+            if ($arr->isFiltered()) {
+              $notes[] = 'Showing ' . $arr->shownMainItems . ' of ' . $arr->mainItems . ' ' . ($arr->mainItems === 1 ? 'item' : 'items')
+                . ($arr->modifiers ? ' and ' . $arr->shownModifiers . ' of ' . $arr->modifiers . ' ' . ($arr->modifiers === 1 ? 'modifier' : 'modifiers') : '')
+                . ' (filtered). Totals are for the whole bill.';
+            }
+            if ($arr->voidedLines) {
+              $notes[] = $arr->voidedLines . ' voided ' . ($arr->voidedLines === 1 ? 'line' : 'lines') . ' not shown.';
+            }
+          @endphp
+          @if($notes || abs($bill->lines_difference) >= 1)
+            <div class="ob-foot">
+              {{ implode(' ', $notes) }}
+              @if(abs($bill->lines_difference) >= 1)
+                <span class="text-red-500">Item lines differ from the recorded subtotal by Rp {{ number_format($bill->lines_difference, 0, ',', '.') }}.</span>
+              @endif
+            </div>
+          @endif
 
         </div>
       @endforeach
