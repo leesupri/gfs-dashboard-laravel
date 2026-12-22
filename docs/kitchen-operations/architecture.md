@@ -2,7 +2,7 @@
 
 Status: **Phase 0 (design only).** Nothing in this folder is built, migrated, scheduled or deployed. The portal is unchanged at the v1.1.4 baseline (commit 1103ca0, 495 tests).
 
-**Implementation status (2026-12-22):** Phase 1 (collector) and Phase 1A (Exception Management Centre and Order Investigation) are committed. **Phase 2 (station routing and configuration integrity) is implemented for local development, uncommitted and awaiting review**: [phase2-implementation.md](phase2-implementation.md). Gates G1–G3 remain open; nothing connects to production Quinos.
+**Implementation status (2026-12-22):** Phase 1 (collector), Phase 1A (Exception Management Centre and Order Investigation) and Phase 2 (station routing and configuration integrity, [phase2-implementation.md](phase2-implementation.md)) are committed. **Phase 3 (Live Kitchen Monitor and station acknowledgement) is implemented for local development, uncommitted and awaiting review**: [phase3-implementation.md](phase3-implementation.md). Gates G1–G3 remain open; nothing connects to production Quinos.
 
 This folder is the technical foundation for a kitchen operations monitor inside the GFS Portal (Laravel). **Paper kitchen tickets stay the production system and keep working unchanged.**
 
@@ -22,6 +22,7 @@ This folder is the technical foundation for a kitchen operations monitor inside 
 | [production-verification.md](production-verification.md) | Read-only production checks and the operator test checklist |
 | [roadmap.md](roadmap.md) | Staged implementation plan with entry and exit gates |
 | [phase2-implementation.md](phase2-implementation.md) | Phase 2 as built: station management, printer inventory, routing diagnostics, resolver, configuration checks, deviations |
+| [phase3-implementation.md](phase3-implementation.md) | Phase 3 as built: Live Kitchen Monitor, station acknowledgement, overdue detection, monitor settings, development simulation, performance, deviations |
 
 ---
 
@@ -144,6 +145,8 @@ Quinos deletes bumped kitchen orders after 7 days, and orders can be bumped at c
 
 Station screens poll the portal: a small JSON endpoint over local tables, with an ETag or a version counter. Quinos' UDP broadcast is not used, because receiving it would require pointing Quinos printer paths at the portal (a printer settings change).
 
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md)):** the Live Kitchen Monitor polls `GET /kitchen/monitor/feed` (version counter, JSON `unchanged` reply) over `kitchen_work_items` and the snapshots. Acknowledgement writes only the application database. A development-only simulation (`kitchen:simulate`, `KITCHEN_SIMULATION=1`) runs the whole flow against synthetic SQLite databases for local testing.
+
 Historical searches on the Order Investigation page also run on application-database snapshots. The only exception is the explicit one-bill live lookup for records outside coverage ([exception-management.md](exception-management.md), section 9).
 
 ### 5.5 Evidence classes and sources
@@ -188,4 +191,4 @@ Not done in Phase 0, by instruction:
 - No change to Quinos, printers, reports, the Report Cache or Recipe Studio.
 - No printer monitor or other agent on POS or Windows PCs.
 
-**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented: [phase1-implementation.md](phase1-implementation.md); Phase 1A: [phase1a-implementation.md](phase1a-implementation.md); Phase 2, awaiting review: [phase2-implementation.md](phase2-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).
+**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented: [phase1-implementation.md](phase1-implementation.md); Phase 1A: [phase1a-implementation.md](phase1a-implementation.md); Phase 2: [phase2-implementation.md](phase2-implementation.md); Phase 3, awaiting review: [phase3-implementation.md](phase3-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).

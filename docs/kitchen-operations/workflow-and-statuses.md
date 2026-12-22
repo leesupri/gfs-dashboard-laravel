@@ -66,6 +66,15 @@ Rules:
 - Each transition writes one row to `kitchen_work_item_events`, with the actor, time, previous status and reason. Updates use an optimistic lock (`version`), so two screens cannot both apply a transition. The second one sees the new state.
 - Timings (acknowledgement, preparation, ready to served) are measured from the **portal** clock. The Quinos `created` time is shown for reference only, because terminal clocks can drift.
 
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), sections 2–4):**
+
+- Only **Acknowledged** is a staff step. A work item (one per kitchen line per station) stores `pending` or `acknowledged`; Preparing, Ready, Collected and Served are not built.
+- **Detected** is the work item's creation. **Awaiting Display** is not stored: an item whose display eligibility (`eligible_at`) is in the future is shown as *scheduled*. **Pending Acknowledgement** starts at display eligibility, not at delivery to a screen. Delivery is not recorded; a cache-only heartbeat shows whether a station screen is connected.
+- **Cancelled** is derived at read time from Quinos void evidence (`voidQuantity`, voided bill), so a later un-void is reflected. A fully cancelled item cannot be acknowledged.
+- Acknowledgement is a conditional update of the pending row (first staff member wins, repeated requests are idempotent), not an optimistic-lock version. Each acknowledgement writes one `kitchen_work_item_events` row with the actor, station, request id and a source snapshot.
+- Timing is measured on the portal clock from display eligibility = first observed + (Quinos `display` − `created`). Items first seen outside monitoring coverage, or with no send time, get no threshold.
+- Overdue acknowledgement raises `WF_ACK_OVERDUE` in the Exception Centre (one per send and station).
+
 ---
 
 ## 3. Source status

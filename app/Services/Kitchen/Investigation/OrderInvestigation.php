@@ -19,8 +19,11 @@ use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\SourceOrder;
 use App\Models\Kitchen\TerminalClock;
+use App\Models\Kitchen\WorkItem;
+use App\Models\Kitchen\WorkItemEvent;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
+use App\Services\Kitchen\Monitor\WorkItemBuilder;
 use App\Services\Kitchen\Sync\KitchenSync;
 use App\Services\Kitchen\Routing\ConfigTimeline;
 use App\Services\Kitchen\Routing\ItemRouting;
@@ -82,10 +85,15 @@ final class OrderInvestigation
         $billHistory = BillHistory::query()->whereIn('bill_snapshot_id', $bills->pluck('id'))->orderBy('observed_at')->orderBy('id')->get();
         $lineHistory = SalesLineHistory::query()->whereIn('sales_line_snapshot_id', $lines->pluck('id'))->orderBy('observed_at')->orderBy('id')->get();
         $exceptions = $this->exceptions($billIds, $lines, $kitchenLines);
+        // Live Kitchen Monitor (Phase 3): station work items and portal acknowledgements, application database only.
+        $work = WorkItemBuilder::tablesReady()
+            ? WorkItem::query()->with(['station:id,code,name', 'acknowledger:id,name'])->whereIn('source_line_id', $kitchenLines->pluck('id'))->orderBy('id')->get()
+            : collect();
+        $workEvents = $work->isEmpty() ? collect() : WorkItemEvent::query()->whereIn('work_item_id', $work->pluck('id'))->orderBy('id')->get()->groupBy('work_item_id');
         $span = $this->span($bills, $lines, $orders);
 
         $items = $this->items($lines, $links, $kitchenLines);
-        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span);
+        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span, $work);
         $perPage = (int) $this->cfg['investigation']['timeline_per_page'];
 
         return [
@@ -95,7 +103,7 @@ final class OrderInvestigation
             'identity' => $this->identity($salesId, $billIds, $bills, $billHistory, $lines, $relations),
             'items' => $items,
             'routing' => $this->routing($lines, $links, $kitchenLines),
-            'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines),
+            'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines, $work, $workEvents),
             'prints' => $this->prints($activity),
             'movements' => $this->movements($relations, $activity, $billHistory, $bills, $lines, $links, $kitchenLines, $orders),
             'cancellations' => $this->cancellations($lines, $lineHistory, $activity, $bills, $billHistory),
@@ -343,10 +351,11 @@ final class OrderInvestigation
 
     // ── D. Kitchen records ───────────────────────────────────────────────────────────
 
-    private function kitchen(Collection $orders, Collection $kitchenLines, Collection $links, Collection $lines): array
+    private function kitchen(Collection $orders, Collection $kitchenLines, Collection $links, Collection $lines, Collection $work, Collection $workEvents): array
     {
         $salesById = $lines->keyBy('id');
         $byOrder = $kitchenLines->groupBy('source_order_id');
+        $workByLine = $work->groupBy('source_line_id');
 
         return $orders->map(fn (SourceOrder $o) => ['order' => $o,
             'evidence' => self::ev('confirmed', 'tbl_kitchen_orders #' . $o->quinos_kitchen_order_id, $o->source_created_at, $o->first_seen_at,
@@ -356,6 +365,13 @@ final class OrderInvestigation
                 'links' => $links->where('source_line_id', $k->id)->map(fn ($l) => ['link' => $l, 'sales' => $salesById->get($l->sales_line_snapshot_id)])->values()->all(),
                 'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_created_at, $k->first_seen_at,
                     $k->presence === 'removed' ? 'Removed from Quinos; local copy kept.' : null, ['source_line', $k->id]),
+                'monitor' => ($workByLine[$k->id] ?? collect())->map(fn (WorkItem $w) => ['work' => $w,
+                    'events' => ($workEvents[$w->id] ?? collect())->values()->all(),
+                    'evidence' => $w->status === 'acknowledged'
+                        ? self::ev('confirmed', 'kitchen_work_items #' . $w->id, null, $w->acknowledged_at,
+                            'Acknowledged in the portal by ' . ($w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by) . '. A portal record: Quinos is unchanged and it does not prove a paper ticket printed.')
+                        : self::ev('unavailable', 'kitchen_work_items #' . $w->id, null, null, 'No acknowledgement recorded in the portal.'),
+                ])->values()->all(),
             ])->values()->all(),
         ])->values()->all();
     }
@@ -477,7 +493,7 @@ final class OrderInvestigation
     // ── H. Evidence timeline ─────────────────────────────────────────────────────────
 
     private function timeline(Collection $bills, Collection $billHistory, Collection $lines, Collection $lineHistory, Collection $orders,
-        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span): array
+        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span, ?Collection $work = null): array
     {
         $offsets = $this->offsets();
         $ev = [];
@@ -542,6 +558,13 @@ final class OrderInvestigation
                 $add($k->source_completed_at, 'kitchen', "Kitchen line {$k->quinos_kitchen_order_line_id} completed in Quinos",
                     self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_completed_at, null));
             }
+        }
+        $kLines = $kitchenLines->keyBy('id');
+        foreach (($work ?? collect())->where('status', 'acknowledged') as $w) {
+            $k = $kLines->get($w->source_line_id);
+            $add($w->acknowledged_at, 'portal', sprintf('Kitchen line %d acknowledged at %s by %s', $k?->quinos_kitchen_order_line_id, $w->station?->code ?? 'station #' . $w->station_id,
+                $w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by),
+                self::ev('confirmed', 'kitchen_work_items #' . $w->id, null, $w->acknowledged_at, 'Portal acknowledgement (portal clock). Not proof of printing.'), null, false);
         }
         foreach ($activity as $a) {
             $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));

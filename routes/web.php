@@ -300,6 +300,7 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     $rules = App\Http\Controllers\Kitchen\RuleController::class;
     Route::get('/rules', [$rules, 'index'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules');
     Route::post('/rules', [$rules, 'store'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.store');
+    Route::get('/rules/category-preview', [$rules, 'preview'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.preview');
     Route::post('/rules/{rule}/deactivate', [$rules, 'deactivate'])->whereNumber('rule')
         ->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.deactivate');
 
@@ -324,4 +325,20 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/routing', [$rt, 'index'])->middleware($sv)->name('routing');
     Route::get('/printers', [$rt, 'printers'])->middleware($sv)->name('printers');
     Route::get('/printers/{printerId}', [$rt, 'printer'])->whereNumber('printerId')->middleware($sv)->name('printers.show');
+
+    // Phase 3 (docs/kitchen-operations/phase3-implementation.md): Live Kitchen Monitor and station acknowledgement.
+    // Application database only: polling never reaches Quinos and acknowledgement never writes it. Station access
+    // is checked again in the controller for every page, feed and acknowledgement.
+    $mv = 'kitchen.permission:kitchen.monitor.station,kitchen.monitor.all';
+    $mc = 'kitchen.permission:kitchen.monitor.configure';
+    $mo = App\Http\Controllers\Kitchen\MonitorController::class;
+    Route::get('/monitor', [$mo, 'index'])->middleware($mv)->name('monitor');
+    Route::get('/monitor/feed', [$mo, 'feed'])->middleware([$mv, 'throttle:kitchen-monitor-feed'])->name('monitor.feed');
+    Route::post('/monitor/acknowledge', [$mo, 'acknowledge'])->middleware(['kitchen.permission:kitchen.monitor.acknowledge', 'throttle:kitchen-monitor-ack'])->name('monitor.acknowledge');
+    Route::get('/monitor/stations/{station}', [$mo, 'station'])->whereNumber('station')->middleware($mv)->name('monitor.station');
+    Route::get('/monitor/settings', [$mo, 'settings'])->middleware($mc)->name('monitor.settings');
+    Route::post('/monitor/settings', [$mo, 'updateSetting'])->middleware($mc)->name('monitor.settings.update');
+    Route::post('/monitor/stations/{station}/staff', [$mo, 'assignStaff'])->whereNumber('station')->middleware($mc)->name('monitor.staff.store');
+    Route::post('/monitor/stations/{station}/staff/{assignment}/remove', [$mo, 'removeStaff'])->whereNumber(['station', 'assignment'])
+        ->middleware($mc)->name('monitor.staff.remove');
 });

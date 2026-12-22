@@ -4,6 +4,7 @@ import Collapse from "@alpinejs/collapse";
 import registerSalesPage from "./pages/sales";
 import registerRecipeBoardPage from "./pages/recipe-board";
 import registerStockCountsPage from "./pages/stock-counts";
+import registerKitchenMonitor from "./pages/kitchen-monitor";
 import registerFilterLoading from "./loading";
 import registerNavigation from "./navigation";
 import { fitKpiValues, glideNavIndicator, playCardEntrance, playCountUp } from "./theme";   // also sets window.gfsTheme
@@ -16,6 +17,7 @@ Alpine.plugin(Collapse);
 registerSalesPage(Alpine);
 registerRecipeBoardPage(Alpine);
 registerStockCountsPage(Alpine);
+registerKitchenMonitor(Alpine);   // Live Kitchen Monitor: polls the portal's own database only
 registerNavigation(Alpine);   // sidebar layouts, menu button, appearance panel
  
 Alpine.start();

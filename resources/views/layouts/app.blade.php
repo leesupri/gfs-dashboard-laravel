@@ -64,6 +64,9 @@
 
     <div class="gfs-main-col flex min-w-0 flex-1 flex-col overflow-hidden">
 
+      @isset($kitchenSimulation)
+        <div class="shrink-0 bg-amber-400 py-0.5 text-center text-[11px] font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
+      @endisset
       {{-- Header --}}
       <header class="app-header shrink-0">
         @include('partials.header')

@@ -102,6 +102,9 @@
 </head>
 
 <body class="bg-scene min-h-screen">
+@isset($kitchenSimulation)
+  <div class="fixed inset-x-0 top-0 z-[1000] bg-amber-400 py-0.5 text-center text-[11px] font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
+@endisset
 
     {{-- Gradient overlay on photo --}}
     <div class="photo-overlay fixed inset-0"></div>

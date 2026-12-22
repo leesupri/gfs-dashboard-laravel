@@ -23,7 +23,12 @@ use App\Services\Kitchen\Routing\RoutingDiagnostics;
 use App\Services\Kitchen\Investigation\OrderInvestigation;
 use App\Services\Kitchen\Investigation\OrderSearch;
 use App\Services\Kitchen\Matching\KitchenLineMatcher;
+use App\Services\Kitchen\Monitor\AcknowledgementChecker;
+use App\Services\Kitchen\Monitor\KitchenSettings;
+use App\Services\Kitchen\Monitor\MonitorFeed;
+use App\Services\Kitchen\Monitor\WorkItemBuilder;
 use App\Services\Kitchen\Routing\RoutingResolver;
+use App\Services\Kitchen\Simulation\SimulationMode;
 use App\Services\Kitchen\Source\SourceConnectionFactory;
 use App\Services\Kitchen\Source\SourceGuard;
 use App\Services\Kitchen\Sync\ActivitySync;
@@ -31,9 +36,14 @@ use App\Services\Kitchen\Sync\ConfigSync;
 use App\Services\Kitchen\Sync\KitchenSync;
 use App\Services\Kitchen\Sync\SalesSync;
 use App\Services\Kitchen\Support\KitchenMigrationGuard;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -45,6 +55,10 @@ class KitchenServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Development simulation (KITCHEN_SIMULATION=1, APP_ENV local only): every connection, the session and
+        // the cache move to storage/app/kitchen-simulation before anything connects. No-op otherwise.
+        SimulationMode::apply($this->app);
+
         $this->app->bind(Sleeper::class, RealSleeper::class);
         $this->app->singleton(SourceGuard::class);
         $this->app->singleton(SourceConnectionFactory::class);
@@ -57,12 +71,18 @@ class KitchenServiceProvider extends ServiceProvider
 
         // Phase 1A: Exception Management Centre and Order Investigation (application database only).
         $this->app->bind(ExceptionRecorder::class, fn () => new ExceptionRecorder((array) config('kitchen.exceptions')));
-        $this->app->bind(IntegrityChecker::class, fn (Application $app) => new IntegrityChecker($app->make(ExceptionRecorder::class), (array) config('kitchen')));
+        $this->app->bind(IntegrityChecker::class, fn (Application $app) => new IntegrityChecker($app->make(ExceptionRecorder::class), self::kitchenConfig($app)));
         // Phase 2: station configuration and routing diagnostics (application database only).
-        $this->app->bind(ConfigIntegrityChecker::class, fn (Application $app) => new ConfigIntegrityChecker($app->make(ExceptionRecorder::class), (array) config('kitchen')));
-        $this->app->bind(RoutingDiagnostics::class, fn () => new RoutingDiagnostics((array) config('kitchen')));
+        $this->app->bind(ConfigIntegrityChecker::class, fn (Application $app) => new ConfigIntegrityChecker($app->make(ExceptionRecorder::class), self::kitchenConfig($app)));
+        $this->app->bind(RoutingDiagnostics::class, fn (Application $app) => new RoutingDiagnostics(self::kitchenConfig($app)));
+        // Phase 3: Live Kitchen Monitor and station acknowledgement (application database only).
+        // Settings changed in the portal (kitchen_settings) overlay the config for every checker.
+        $this->app->scoped(KitchenSettings::class);
+        $this->app->bind(AcknowledgementChecker::class, fn (Application $app) => new AcknowledgementChecker(
+            $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), self::kitchenConfig($app)));
+        $this->app->bind(MonitorFeed::class, fn (Application $app) => new MonitorFeed($app->make(KitchenSettings::class)));
         $this->app->bind(OrderSearch::class, fn () => new OrderSearch((array) config('kitchen.investigation')));
-        $this->app->bind(OrderInvestigation::class, fn () => new OrderInvestigation((array) config('kitchen')));
+        $this->app->bind(OrderInvestigation::class, fn (Application $app) => new OrderInvestigation(self::kitchenConfig($app)));
 
         $this->app->bind(KitchenCollector::class, function (Application $app) use ($collector) {
             $cfg = $collector();
@@ -84,6 +104,7 @@ class KitchenServiceProvider extends ServiceProvider
                 new CoverageTracker((int) $cfg['coverage_max_lag_seconds']),
                 new ClockEvidence(),
                 $cfg,
+                WorkItemBuilder::tablesReady() ? new WorkItemBuilder((int) config('kitchen.monitor.timing_tolerance_seconds', 120)) : null,
             );
         });
 
@@ -98,8 +119,28 @@ class KitchenServiceProvider extends ServiceProvider
         ));
     }
 
+    /** config('kitchen') with the portal settings (kitchen_settings) applied, once they are migrated. */
+    private static function kitchenConfig(Application $app): array
+    {
+        $settings = $app->make(KitchenSettings::class);
+
+        return $settings->ready() ? $settings->effectiveConfig() : (array) config('kitchen');
+    }
+
     public function boot(): void
     {
+        if (SimulationMode::active()) {
+            View::share('kitchenSimulation', true);
+            Vite::useHotFile(SimulationMode::directory() . '/vite.hot');   // never created: built assets, not the dev server
+        }
+
+        // Kitchen Monitor limits, one counter per staff member and endpoint. A plain throttle:N,1 is keyed
+        // by client IP here (the portal session is not Laravel auth), so every screen behind one address
+        // would share it, and polling would use up the acknowledgement allowance.
+        $staffKey = fn (string $prefix) => fn (Request $r) => $prefix . ':' . ($r->session()->get('staff_user_id') ?? 'ip:' . $r->ip());
+        RateLimiter::for('kitchen-monitor-feed', fn (Request $r) => Limit::perMinute(240)->by($staffKey('kmf')($r)));      // ~20 screens on one login at 5 s
+        RateLimiter::for('kitchen-monitor-ack', fn (Request $r) => Limit::perMinute(120)->by($staffKey('kma')($r)));
+
         // Never let a migrate command touch Quinos (it would create Laravel's migrations table there).
         Event::listen(CommandStarting::class, function (CommandStarting $e) {
             $database = $e->input->getParameterOption('--database', null, true);

@@ -125,13 +125,40 @@ return [
     */
     'routing' => [
         // Configuration evidence older than this is reported as stale (the collector reads it on its slow cycle).
-        'stale_after_seconds' => 3600,
+        // Defaults; a supervisor can change both on the Monitor settings page (kitchen_settings, audited).
+        'stale_after_seconds' => (int) env('KITCHEN_CONFIG_STALE_AFTER_SECONDS', 3600),
         // A configuration change this close to a send makes the routing at send time uncertain (order-integrity.md, 3.2).
-        'change_window_seconds' => 120,
+        'change_window_seconds' => (int) env('KITCHEN_CONFIG_CHANGE_WINDOW_SECONDS', 120),
         // Items listed in one configuration exception's details (all affected items are still subjects).
         'max_detail_items' => 200,
         // Rows per page on the routing diagnostics and printer pages.
         'per_page' => 50,
+    ],
+
+    /*
+    | Phase 3: Live Kitchen Monitor and station acknowledgement (phase3-implementation.md).
+    | Screens poll the APPLICATION database only; Quinos is read by the collector alone, so any
+    | number of screens adds no Quinos query. Acknowledgement is a portal record: it never sets
+    | a Quinos `completed` or employee field and never means that paper printed.
+    | The values below are defaults; kitchen.monitor.configure can override them in the portal
+    | (thresholds also per station). There is no automatic alert: no email, no sound.
+    */
+    'monitor' => [
+        'ack' => [
+            'warning_seconds' => (int) env('KITCHEN_MONITOR_ACK_WARNING_SECONDS', 120),
+            'overdue_seconds' => (int) env('KITCHEN_MONITOR_ACK_OVERDUE_SECONDS', 300),
+        ],
+        'refresh_seconds' => (int) env('KITCHEN_MONITOR_REFRESH_SECONDS', 5),
+        'hidden_refresh_seconds' => (int) env('KITCHEN_MONITOR_HIDDEN_REFRESH_SECONDS', 60),
+        'acknowledged_visible_minutes' => 15,
+        'window_hours' => 12,
+        // A line first seen in the first cycle of a coverage period (after a gap, or the first
+        // collection) counts as sent while monitored only if its send time is this close.
+        'timing_tolerance_seconds' => 120,
+        // A screen counts as connected while it polled within this many seconds (cache only).
+        'screen_seen_seconds' => 60,
+        // Cards per feed response before the screen asks to filter.
+        'max_cards' => 200,
     ],
 
     'investigation' => [

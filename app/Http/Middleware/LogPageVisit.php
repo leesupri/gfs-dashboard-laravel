@@ -19,6 +19,12 @@ class LogPageVisit
         'debugbar.*',
     ];
 
+    // Background polling endpoints: a kitchen screen polls every few seconds, which would add
+    // thousands of identical rows a day per screen. Refusals and errors are still logged.
+    private const SKIP_WHEN_OK = [
+        'kitchen.monitor.feed',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
         return $next($request);
@@ -40,6 +46,10 @@ class LogPageVisit
             if (fnmatch($pattern, $routeName)) {
                 return;
             }
+        }
+
+        if ($response->getStatusCode() < 400 && in_array($routeName, self::SKIP_WHEN_OK, true)) {
+            return;
         }
 
         // Skip CSV / file downloads

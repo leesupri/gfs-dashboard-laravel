@@ -132,6 +132,8 @@
       @endif
       @if ($storage['estimated'])<span class="text-[11px]" style="color:var(--text-muted)">(information_schema estimates)</span>@endif
     </p>
+    <p class="mb-2 text-xs" style="color:var(--text-muted)">Retention is provisional ({{ $storage['retention_days'] }} days) and nothing is pruned. Whatever pruning is designed later keeps, regardless of age:
+      {{ implode('; ', $storage['always_kept'] ?? []) }}.</p>
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-sm">
         <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">

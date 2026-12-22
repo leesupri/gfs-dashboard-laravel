@@ -1,6 +1,6 @@
 # Roadmap: staged implementation
 
-Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1 and Phase 1A are committed and accepted for local development. Phase 2 is implemented locally, uncommitted, awaiting review.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
+Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1, Phase 1A and Phase 2 are committed (Phase 2 accepted with refinements, delivered in Phase 3). Phase 3 is implemented locally, uncommitted, awaiting review.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
 
 **The primary operational deliverable is Phase 1A, the Exception Management Centre and Order Investigation** ([exception-management.md](exception-management.md)). It follows directly on the read-only collector. Everything after it (routing, station screens, recovery tickets) feeds the same exception and evidence model.
 
@@ -96,7 +96,7 @@ Status: implemented and accepted for local development (2026-12-22, commit `feea
 
 ## Phase 2: station routing and configuration integrity
 
-Status: implemented for local development (2026-12-22), uncommitted, awaiting review. See [phase2-implementation.md](phase2-implementation.md). 647 tests (646 passed, 1 skipped). Not built: the re-route action, `kitchen_station_categories`, category no-preparation rules, bulk resolution of a cause group's children. Phase 3 waits for the review.
+Status: implemented for local development (2026-12-22), committed (`63ca19a`), accepted subject to refinements that were delivered in Phase 3 (category no-preparation rules with item overrides, configurable freshness and change window, unverified configuration findings). See [phase2-implementation.md](phase2-implementation.md). Not built: the re-route action, `kitchen_station_categories`, bulk resolution of a cause group's children.
 
 | | |
 |---|---|
@@ -109,6 +109,7 @@ Status: implemented for local development (2026-12-22), uncommitted, awaiting re
 | | |
 |---|---|
 | Build | Work items. The local workflow and status history ([workflow-and-statuses.md](workflow-and-statuses.md)). The station feed endpoint and screens. The link-delay banner. `WF_*` exceptions go to the Centre. |
+| Built (local, awaiting review) | Live Kitchen Monitor: work items per kitchen line per station with display eligibility and timing basis; supervisor view, station view and full-screen display; per-station acknowledgement (idempotent, first wins, portal only); configurable thresholds per station; `WF_ACK_OVERDUE` and `MONITOR_CAUSE` in the Exception Centre; Monitor Settings with history; four `kitchen.monitor.*` permissions (granted manually); isolated development simulation (`kitchen:simulate`). See [phase3-implementation.md](phase3-implementation.md). 669 tests (668 passed, 1 skipped). Not built: Preparing / Ready / bumping, expo, reprint, sound or email alerts, the link-delay banner as a separate element (coverage and collection state are shown instead). |
 | Pilot | One station, with **paper still used as the primary ticket**. The screen is an addition. |
 | Exit | 2–4 weeks of pilot with staff feedback. No missed items attributable to the screen. Timings available. |
 

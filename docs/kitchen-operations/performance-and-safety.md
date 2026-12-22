@@ -88,6 +88,8 @@ The slow cycle (configuration, older rechecks) runs every 5 minutes on success. 
 - Each screen sends a heartbeat. "Delivered to screen" (Pending Acknowledgement) is set by the first feed response that contains the item.
 - There are no websockets and no Quinos UDP. A push channel can be considered later, but it is not needed for 3 s latency.
 
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), sections 7 and 10):** `GET /kitchen/monitor/feed?station=<id|all|unassigned>` every 5 s (configurable 3–60 s; 60 s while the tab is hidden), one request in flight per screen, `since=<version>` answered with a short `unchanged` JSON body (not HTTP 304). Connection loss keeps the cards visible with a banner; after three intervals without fresh data the board is marked Not current. A cache-only heartbeat shows whether a screen is connected; "delivered to screen" is not recorded. Feed and acknowledge are rate-limited per staff member and endpoint (240 and 120 a minute), and successful polls are not written to the page-visit log. The feed reads the application database only; measured Quinos queries per poll: 0.
+
 ---
 
 ### 2.7 Investigation searches and live lookups
@@ -120,6 +122,13 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Detection is off by default.** `kitchen:check` reads only local snapshots and is scheduled only when `KITCHEN_EXCEPTION_DETECTION_ENABLED=true` (default `false`).
 - **Off by flag.** Email notifications and the live Quinos lookup are off, and neither exists in code yet.
 - **Storage.** `kitchen:storage` reports rows, bytes (MySQL estimate) and a 400-day projection. No snapshot pruning exists.
+
+## 4B. Phase 3 status
+
+- **Screens add no Quinos load.** The Live Kitchen Monitor, its feed and acknowledgement read and write the application database only. Tests assert that only the application connection is used; the measurement found the Quinos connection never opened.
+- **Measured on the local simulation** (SQLite, `php -S`, no OPcache): station feed median 22 ms, supervisor feed 37 ms, 24–26 application queries per poll, 21–46 KB per full reply and 0.8 KB unchanged. 16 station screens plus a supervisor cost one 411 ms refresh round in process. Over HTTP on the single-threaded development server, 16 concurrent screens gave median 379 ms and p95 1.1 s with no errors. Production numbers need the server stack (gate G1).
+- **Collection is unchanged.** Work items are built after each collector cycle from local snapshots. Any number of screens leaves the collector's Quinos query budget as it was.
+- **Simulation is isolated.** `KITCHEN_SIMULATION=1` (local or testing only) moves every connection to SQLite files under `storage/app/kitchen-simulation`; nothing is written to Quinos or the portal database.
 
 ## 5. Character set notes
 

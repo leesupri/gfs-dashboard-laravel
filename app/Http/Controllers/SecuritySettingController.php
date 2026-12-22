@@ -76,6 +76,10 @@ class SecuritySettingController extends Controller
         // Kitchen Operations (Phase 2). Portal configuration only: it never changes Quinos or a printer.
         'kitchen.stations.view'     => 'Kitchen — Stations, Printer inventory and Routing diagnostics (view)',
         'kitchen.stations.manage'   => 'Kitchen — manage stations and draft/apply printer assignments (portal only, never Quinos)',
+        'kitchen.monitor.station'   => 'Kitchen — Live Kitchen Monitor: view the stations assigned to this user (station view)',
+        'kitchen.monitor.all'       => 'Kitchen — Live Kitchen Monitor: view all stations (supervisor view, unassigned queue)',
+        'kitchen.monitor.acknowledge' => 'Kitchen — acknowledge orders at viewable stations (portal record only, never Quinos)',
+        'kitchen.monitor.configure' => 'Kitchen — monitoring configuration (thresholds, refresh, station staff)',
         'print.receipt'      => 'Print — Receipt',
         'print.itemSales'    => 'Print — Item Sales',
         'print.summarySales' => 'Print — Summary Sales',

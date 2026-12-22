@@ -111,8 +111,11 @@ final class NavigationMenu
         // Kitchen Operations (Phase 1A): local snapshots only. 'permission' may list several (any one opens the page).
         ['key' => 'kitchen-ops', 'label' => 'Kitchen Operations', 'icon' => 'pot', 'items' => [
             ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view'],
+            // Phase 3: Live Kitchen Monitor (application database only).
+            ['label' => 'Live Kitchen Monitor', 'route' => 'kitchen.monitor',      'icon' => 'grid', 'short' => 'Monitor',
+                'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station']],
             ['label' => 'Exception Centre',    'route' => 'kitchen.exceptions',    'icon' => 'alert', 'short' => 'Exception', 'permission' => 'kitchen.exceptions.view',
-                'also' => ['kitchen.exceptions.show', 'kitchen.rules']],
+                'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview']],
             ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',
                 'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw']],
             ['label' => 'Incident Reports',    'route' => 'kitchen.incidents',     'icon' => 'clipboard', 'short' => 'Incidents',
@@ -123,6 +126,7 @@ final class NavigationMenu
                 'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.stations.show', 'kitchen.stations.preview']],
             ['label' => 'Printers & Routing',  'route' => 'kitchen.routing',       'icon' => 'printer', 'short' => 'Routing',
                 'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show']],
+            ['label' => 'Monitor Settings',    'route' => 'kitchen.monitor.settings', 'icon' => 'sliders', 'short' => 'Mon. set', 'permission' => 'kitchen.monitor.configure'],
         ]],
         ['key' => 'support-nav', 'label' => 'Support', 'icon' => 'ticket', 'items' => [
             ['label' => 'Support Tickets', 'route' => 'support.tickets.index', 'icon' => 'ticket', 'short' => 'Tickets', 'also' => ['support.tickets.show']],

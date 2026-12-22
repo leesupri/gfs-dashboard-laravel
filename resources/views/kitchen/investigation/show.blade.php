@@ -214,6 +214,20 @@
                   @endforeach
                   @if ($line->match_status === 'ambiguous')<div class="mt-0.5 text-[11px] text-amber-700">Candidates: {{ implode(', ', (array) $line->match_candidates) }}</div>@endif
                   <x-kitchen.evidence class="mt-1" :ev="$kl['evidence']" :raw="$raw" :compact="true" />
+                  @foreach ($kl['monitor'] ?? [] as $mw)
+                    @php $w = $mw['work']; @endphp
+                    <div class="mt-1 rounded-md border px-2 py-1 text-[11px]" style="border-color:var(--card-border); color:var(--text-secondary)">
+                      <span class="font-medium" style="color:var(--text-primary)">Monitor:</span>
+                      {{ $w->station ? $w->station->code . ' · ' . $w->station->name : ($w->assignment === 'ignored' ? 'ignored printer role' : 'not assigned to a station') }}
+                      · display eligible {{ $t($w->eligible_at) }} ({{ str_replace('_', ' ', $w->timing_basis) }}{{ $w->prep_delay_seconds ? ', +' . $w->prep_delay_seconds . ' s preparation time' : '' }})
+                      @if ($w->routing_note) · <span class="text-amber-700">{{ $w->routing_note }}</span>@endif
+                      · @if ($w->status === 'acknowledged')<span class="font-medium text-green-700">acknowledged {{ $t($w->acknowledged_at) }} by {{ $w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by }}</span>@else <span>not acknowledged</span>@endif
+                      @foreach ($mw['events'] as $we)
+                        <div class="pl-3" style="color:var(--text-muted)">{{ $t($we->created_at) }} · {{ str_replace('_', ' ', $we->event) }} · request {{ \Illuminate\Support\Str::limit((string) $we->request_id, 14, '…') }}{{ ($we->details['via'] ?? null) ? ' · via ' . $we->details['via'] : '' }}</div>
+                      @endforeach
+                      <x-kitchen.evidence class="mt-0.5" :ev="$mw['evidence']" :raw="$raw" :compact="true" />
+                    </div>
+                  @endforeach
                 </li>
               @endforeach
             </ul>

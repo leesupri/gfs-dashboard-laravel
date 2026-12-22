@@ -63,6 +63,10 @@ final class ExceptionCatalogue
             'Items print to a paper printer that no POS terminal lists in Printer 1-10, so Quinos prints no item ticket to it from any terminal.'],
         'CFG_SNAPSHOT_STALE' => ['Configuration evidence stale or unavailable', 'configuration', 'warning',
             'The printer, item and terminal configuration has not been read recently. Routing checks rely on the last snapshot, which may be out of date.'],
+        'WF_ACK_OVERDUE' => ['Station order not acknowledged in time', 'workflow', 'warning',
+            'Kitchen records of a station order were observed and became eligible for display, but nobody acknowledged them on the portal monitor within the overdue threshold. This concerns acknowledgement only: the kitchen record exists. It does not say whether paper printed or whether the food was prepared.'],
+        'MONITOR_CAUSE' => ['Several orders waiting at one station', 'workflow', 'review',
+            'Several station orders were not acknowledged in time at the same station. One cause (an unwatched or switched-off screen) is more likely than separate failures. Each keeps its own status.'],
         'COL_COVERAGE_GAP' => ['Monitoring coverage gap', 'coverage', 'warning',
             'The collector did not monitor Quinos for longer than the coverage limit. Missing records in the gap cannot be assessed.'],
         'COL_COLLECTOR_STALE' => ['Collector not running', 'coverage', 'error',
@@ -104,6 +108,11 @@ final class ExceptionCatalogue
         'CFG_PRINTER_UNKNOWN_REF' => ['Ask the Quinos administrator whether the printer was deleted, and reassign the items.'],
         'CFG_PRINTER_NO_TERMINAL' => ['Check with the kitchen whether tickets for these items print anywhere.', 'Ask the Quinos administrator to add the printer to the order terminals, or reassign the items.'],
         'CFG_SNAPSHOT_STALE' => ['Check System Health: is the collector running and reading the configuration?'],
+        'WF_ACK_OVERDUE' => ['Open the station on the Live Kitchen Monitor: is its screen on, connected and watched?',
+            'Ask the station whether the order was prepared from the paper ticket (paper stays the production system).',
+            'Open the bill in Order Investigation to check the kitchen records, voids and later sends.'],
+        'MONITOR_CAUSE' => ['Check the station screen and its connection first, then review the listed orders.',
+            'Resolve each order separately; resolving this group does not change them.'],
         'COL_COVERAGE_GAP' => ['Check System Health for the cause of the gap.', 'Treat missing records in the gap as cannot be assessed.'],
         'COL_COLLECTOR_STALE' => ['Check System Health and the collector logs.'],
         'BURST' => ['Check System Health and recent configuration changes before working the individual exceptions.'],
@@ -127,7 +136,7 @@ final class ExceptionCatalogue
     public const CLOSED = ['rejected', 'resolved', 'auto_cleared'];
 
     /** Parents that only group other exceptions; they are not counted as exceptions themselves. */
-    public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE'];
+    public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE', 'MONITOR_CAUSE'];
 
     /**
      * Staff transitions: target => [allowed from statuses, permission level, reason required].

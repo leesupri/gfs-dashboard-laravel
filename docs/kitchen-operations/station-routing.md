@@ -101,6 +101,8 @@ Mapping changes are versioned (`valid_from` / `valid_to`). Work items already cr
 - The role `paper_expectation` marks a paper printer whose items are expected at the station. It drives `CFG_NO_KDS_PRINTER` and `CFG_KDS_WRONG_STATION` without guessing from names.
 - Work items, multi-station work items and the re-route action are **not built**; they belong to Phase 3.
 
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), section 2.1):** `WorkItemBuilder` creates one work item per kitchen line per station whose `prepare` or `expo` assignment was in force at send time, so a shared line has one work item per station, each acknowledged separately. Ambiguous or unknown station text, printers with no station in force and mappings applied only later go to the unassigned queue (station 0) on the supervisor view; nothing is guessed. A work item never moves when the mapping changes. The re-route action is still not built.
+
 ---
 
 ## 5. Ambiguity and configuration reports

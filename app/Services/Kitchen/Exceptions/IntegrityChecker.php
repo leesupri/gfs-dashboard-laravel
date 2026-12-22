@@ -10,7 +10,6 @@ use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\ExceptionSubject;
 use App\Models\Kitchen\LineLink;
 use App\Models\Kitchen\MatchGroup;
-use App\Models\Kitchen\NoPreparationRule;
 use App\Models\Kitchen\PrinterSnapshot;
 use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
@@ -18,6 +17,7 @@ use App\Models\Kitchen\SourceOrder;
 use App\Repositories\Kitchen\CollectorStateRepository;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Routing\ConfigTimeline;
+use App\Services\Kitchen\Routing\NoPreparationPolicy;
 use App\Services\Kitchen\Routing\StationMap;
 use App\Services\Kitchen\Routing\StationResolver;
 use App\Services\Kitchen\Sync\KitchenSync;
@@ -53,8 +53,7 @@ final class IntegrityChecker
     private CoverageTracker $coverage;
     /** @var array<int, string> */
     private array $printerNames = [];
-    /** @var Collection<int, NoPreparationRule> */
-    private Collection $rules;
+    private NoPreparationPolicy $rules;
     private array $stats = [];
     private ConfigTimeline $timeline;
     private ?StationResolver $resolver = null;
@@ -102,7 +101,7 @@ final class IntegrityChecker
         $this->coverage = new CoverageTracker((int) $this->cfg['collector']['coverage_max_lag_seconds']);
         $this->printerNames = PrinterSnapshot::query()->orderBy('observed_from')->get(['quinos_printer_id', 'name'])
             ->mapWithKeys(fn ($p) => [(int) $p->quinos_printer_id => trim((string) $p->name)])->all();
-        $this->rules = NoPreparationRule::query()->where('active', true)->get();
+        $this->rules = NoPreparationPolicy::load();
         $this->timeline = new ConfigTimeline();
         // The station resolver reads the portal station mapping; before the Phase 2 migrations it is not available.
         $this->resolver = StationMap::tablesReady() ? new StationResolver($this->timeline, new StationMap()) : null;
@@ -150,7 +149,7 @@ final class IntegrityChecker
                         $this->skip('routing_basis_unavailable');
                         continue;
                     }
-                    if ($this->excluded($s->quinos_item_id, $s->description)) {
+                    if ($this->excluded($s)) {
                         $this->skip('excluded_by_rule');
                         continue;
                     }
@@ -231,15 +230,13 @@ final class IntegrityChecker
         return Carbon::parse($at)->lte($s->first_seen_at->copy()->addSeconds((int) $this->cfg['integrity']['grace_seconds']));
     }
 
-    private function excluded(?int $itemId, ?string $description): bool
+    /** No-preparation rules; a category rule uses the item's category in force when the line was created. */
+    private function excluded(SalesLineSnapshot $s): bool
     {
-        foreach ($this->rules as $rule) {
-            if ($rule->matches($itemId, $description)) {
-                return true;
-            }
-        }
+        $itemId = $s->quinos_item_id === null ? null : (int) $s->quinos_item_id;
+        $category = $itemId === null ? null : $this->timeline->itemAt($itemId, $s->source_created_at?->format('Y-m-d H:i:s'))[0]?->category_id;
 
-        return false;
+        return $this->rules->excluded($itemId, $category === null ? null : (int) $category, $s->description);
     }
 
     // ── Duplicate-item groups ────────────────────────────────────────────────────────

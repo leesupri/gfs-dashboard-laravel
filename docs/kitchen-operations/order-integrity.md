@@ -43,6 +43,8 @@ Items matching an active `kitchen_no_preparation_rules` row are skipped. Rules c
 
 An exclusion is a **decision**. It is stored with who made it and why, and listed on the supervisor screen.
 
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), section 1.1):** item, category and description-prefix rules, plus **item overrides** (`effect = include`) that keep one item expected inside an excluded category. Precedence: override, item rule, category rule (using the item's category in force at the time), description prefix. A category rule is applied only from a preview of every affected item, bound to that list by a hash; it needs a reason and the `kitchen.exceptions.rules` permission, and is written to `staff_audit_logs` with the preview counts. No rule is created automatically for unrouted items. Category names are not collected yet, so rules show category ids.
+
 ### 2.3 Checks
 
 | Code | Severity | Condition |

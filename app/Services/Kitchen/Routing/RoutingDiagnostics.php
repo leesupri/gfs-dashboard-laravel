@@ -5,7 +5,6 @@ namespace App\Services\Kitchen\Routing;
 use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\ExceptionSubject;
 use App\Models\Kitchen\ItemRoutingSnapshot;
-use App\Models\Kitchen\NoPreparationRule;
 use App\Models\Kitchen\PrinterSnapshot;
 use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
@@ -144,7 +143,7 @@ final class RoutingDiagnostics
      */
     public function items(array $f): array
     {
-        $rules = NoPreparationRule::query()->where('active', true)->get();
+        $rules = NoPreparationPolicy::load();
         $terminals = $this->terminals();
         $connectAll = array_filter($terminals, static fn ($t) => $t->connect_all_printer) !== [];
         $onTerminal = $this->terminalUse();
@@ -167,7 +166,7 @@ final class RoutingDiagnostics
         foreach ($items as $item) {
             $id = (int) $item->quinos_item_id;
             $a = $this->routing->analyse($item, null);
-            $excluded = $rules->first(fn (NoPreparationRule $r) => $r->matches($id, $item->name));
+            $excluded = $rules->excludedBy($id, $item->category_id === null ? null : (int) $item->category_id, $item->name);
             $paperTerminals = [];
             foreach ($termSets as $name => $set) {
                 foreach ($a['slot_printer_ids'] as $pid) {

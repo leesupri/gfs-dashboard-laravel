@@ -4,7 +4,7 @@ namespace App\Services\Kitchen\Exceptions;
 
 use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\ItemRoutingSnapshot;
-use App\Models\Kitchen\NoPreparationRule;
+use App\Services\Kitchen\Routing\NoPreparationPolicy;
 use App\Models\Kitchen\PrinterSnapshot;
 use App\Services\Kitchen\Routing\ConfigTimeline;
 use App\Services\Kitchen\Routing\ItemRouting;
@@ -200,7 +200,7 @@ final class ConfigIntegrityChecker
     /** @return array{0: int, 1: int} items checked, items excluded by a no-preparation rule */
     private function itemChecks(array $mapping): array
     {
-        $rules = NoPreparationRule::query()->where('active', true)->get();
+        $rules = NoPreparationPolicy::load();
         $routing = new ItemRouting($this->timeline);
         $terminals = $this->timeline->currentTerminals();
         $onTerminal = [];
@@ -216,7 +216,7 @@ final class ConfigIntegrityChecker
             ->chunk(1000, function ($items) use (&$checked, &$excluded, $rules, $routing, $mapping, $onTerminal, $connectAll) {
                 foreach ($items as $item) {
                     $this->names[(int) $item->quinos_item_id] = $item->name;
-                    if ($rules->contains(fn (NoPreparationRule $r) => $r->matches((int) $item->quinos_item_id, $item->name))) {
+                    if ($rules->excluded((int) $item->quinos_item_id, $item->category_id === null ? null : (int) $item->category_id, $item->name)) {
                         $excluded++;
                         continue;
                     }
@@ -363,13 +363,21 @@ final class ConfigIntegrityChecker
                 'source_table' => 'kitchen_item_routing_snapshots', 'observed_at' => $this->now,
                 'suggested_steps' => ['Open Routing diagnostics filtered to this cause to see every item and its slots.']];
         }
-        $findings[] = ['finding_code' => $code, 'evidence_class' => 'inferred', 'source_kind' => 'rule', 'summary' => $conclusion,
+        // Inactive printers and unknown printer ids: what Quinos does with them was not verified, so the conclusion is uncertain.
+        $unverified = in_array($code, ['CFG_ONLY_INACTIVE_PRINTERS', 'CFG_PRINTER_UNKNOWN_REF'], true);
+        $findings[] = ['finding_code' => $code, 'evidence_class' => $unverified ? 'uncertain' : 'inferred', 'source_kind' => 'rule', 'summary' => $conclusion,
             'source_table' => 'kitchen_item_routing_snapshots', 'rule_code' => $code, 'rule_version' => 1, 'observed_at' => $this->now];
         if ($code === 'CFG_ONLY_INACTIVE_PRINTERS') {
             $findings[] = ['finding_code' => 'PAPER_INACTIVE_UNVERIFIED', 'evidence_class' => 'unavailable', 'source_kind' => 'rule',
                 'summary' => 'Whether Quinos still prints paper to an inactive printer was not verified. This is not reported as a missing paper route.',
                 'rule_code' => 'PAPER_INACTIVE_UNVERIFIED', 'rule_version' => 1, 'observed_at' => $this->now,
                 'suggested_steps' => ['Ask the kitchen whether tickets still arrive from these printers.']];
+        }
+        if ($code === 'CFG_PRINTER_UNKNOWN_REF') {
+            $findings[] = ['finding_code' => 'UNKNOWN_PRINTER_UNVERIFIED', 'evidence_class' => 'unavailable', 'source_kind' => 'rule',
+                'summary' => 'What Quinos does with a printer id that has no printer row (paper or Kitchen Display) was not verified. It is reported as unverified configuration, not as a missing route.',
+                'rule_code' => 'UNKNOWN_PRINTER_UNVERIFIED', 'rule_version' => 1, 'observed_at' => $this->now,
+                'suggested_steps' => ['Ask the Quinos administrator whether the printer was deleted or renumbered.']];
         }
 
         $subjects = [];

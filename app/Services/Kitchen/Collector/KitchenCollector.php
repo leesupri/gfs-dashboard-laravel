@@ -7,6 +7,7 @@ use App\Repositories\Kitchen\CollectorStateRepository;
 use App\Services\Kitchen\Clock\ClockEvidence;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Matching\KitchenLineMatcher;
+use App\Services\Kitchen\Monitor\WorkItemBuilder;
 use App\Services\Kitchen\Source\QuinosKitchenSource;
 use App\Services\Kitchen\Source\ReadOnlyQuery;
 use App\Services\Kitchen\Source\SourceConnectionFactory;
@@ -50,6 +51,7 @@ final class KitchenCollector
         private readonly CoverageTracker $coverage,
         private readonly ClockEvidence $clocks,
         private readonly array $cfg,
+        private readonly ?WorkItemBuilder $workItems = null,
     ) {
     }
 
@@ -137,6 +139,11 @@ final class KitchenCollector
             $state->save();
         }
         $this->state->succeeded(KitchenSync::RECHECK, $c->now);
+        // Phase 3: place the new kitchen lines at their stations (application database only; after the
+        // coverage update, so a line's timing knows whether it was seen while monitored).
+        if ($this->workItems !== null) {
+            $c->count('work_items', $this->workItems->sync($c->now)['created']);
+        }
         if ($configRan) {
             $this->state->succeeded(ConfigSync::STREAM, $c->now);
         }

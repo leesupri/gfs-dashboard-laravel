@@ -24,6 +24,18 @@ final class KitchenStorage
         'kitchen_exceptions' => 'first_observed_at', 'kitchen_exception_subjects' => 'created_at', 'kitchen_exception_observations' => 'observed_at',
         'kitchen_exception_findings' => 'created_at', 'kitchen_exception_notes' => 'created_at', 'kitchen_exception_events' => 'created_at',
         'kitchen_incident_suggestions' => 'created_at', 'kitchen_no_preparation_rules' => 'created_at',
+        // Phase 3: Live Kitchen Monitor
+        'kitchen_work_items' => 'created_at', 'kitchen_work_item_events' => 'created_at', 'kitchen_setting_changes' => 'created_at',
+    ];
+
+    /**
+     * Provisional retention (400 days). Nothing is pruned: when pruning is designed, these stay regardless of age.
+     * @var list<string>
+     */
+    public const ALWAYS_KEPT = [
+        'Evidence linked to an unresolved exception or an open incident suggestion',
+        'Configuration history (printer, item routing and terminal snapshots, station mappings and events, setting changes)',
+        'Supervisor decisions, notes and acknowledgement records',
     ];
 
     /**
@@ -35,7 +47,7 @@ final class KitchenStorage
     /** Below this many rows the size is mostly page allocation (16 KB pages), not row width: no bytes/row. */
     public const MIN_ROWS_FOR_BYTES_PER_ROW = 1000;
 
-    /** @return array{tables: list<array<string, mixed>>, totals: array<string, mixed>, retention_days: int, estimated: bool, pruning: string, projection_ready: bool, projection_note: string} */
+    /** @return array{tables: list<array<string, mixed>>, totals: array<string, mixed>, retention_days: int, estimated: bool, pruning: string, always_kept: list<string>, projection_ready: bool, projection_note: string} */
     public function measure(): array
     {
         $db = DB::connection((string) config('kitchen.app_connection'));
@@ -84,7 +96,8 @@ final class KitchenStorage
             'projection_ready' => $ready,
             'projection_note' => $ready ? 'Projected from the observed rows per day.'
                 : sprintf('No projection yet: %.1f day(s) of collection, %d needed. Early rows are mostly one-time loads.', $span, self::MIN_PROJECTION_DAYS),
-            'pruning' => 'Not implemented. Nothing is deleted; collector runs alone are pruned after 30 days.'];
+            'pruning' => 'Not implemented. Nothing is deleted; collector runs alone are pruned after 30 days.',
+            'always_kept' => self::ALWAYS_KEPT];
     }
 
     public static function bytes(?int $b): string

@@ -162,7 +162,7 @@ final class ExceptionRecorder
      *
      * @param list<string> $codes
      */
-    public function groupByCause(array $codes, string $since, string $now, string $runId): int
+    public function groupByCause(array $codes, string $since, string $now, string $runId, string $parentCode = 'ROUTING_CAUSE'): int
     {
         $rows = ExceptionCase::query()->whereIn('code', $codes)->whereNull('merged_into_id')
             ->where(fn ($q) => $q->where('last_observed_at', '>=', $since)->orWhereIn('status', ExceptionCatalogue::ACTIVE))
@@ -173,7 +173,7 @@ final class ExceptionRecorder
             if ($cause === '') {
                 continue;
             }
-            $fingerprint = 'ROUTING_CAUSE|' . sha1($cause);
+            $fingerprint = $parentCode . '|' . sha1($cause);
             $parent = ExceptionCase::query()->where('fingerprint', $fingerprint)->first();
             $children = ExceptionCase::query()->whereIn('code', $codes)->where(fn ($q) => $q->whereIn('id', $members->pluck('id'))
                 ->orWhere(fn ($q) => $parent ? $q->where('parent_exception_id', $parent->id) : $q->whereRaw('1 = 0')))
@@ -186,11 +186,12 @@ final class ExceptionRecorder
             $from = $children->min(fn ($c) => $c->first_observed_at->format('Y-m-d H:i:s'));
             $kinds = $children->pluck('code')->unique()->values();
             $title = sprintf('%d exceptions with one probable cause: %s', $children->count(), self::causeLabel($cause));
-            $this->observe(['code' => 'ROUTING_CAUSE', 'origin' => 'system', 'fingerprint' => $fingerprint, 'title' => mb_substr($title, 0, 250),
+            $why = $parentCode === 'ROUTING_CAUSE' ? 'they share this configuration evidence' : 'they are waiting at the same station in the same period';
+            $this->observe(['code' => $parentCode, 'origin' => 'system', 'fingerprint' => $fingerprint, 'title' => mb_substr($title, 0, 250),
                 'details' => ['cause_key' => $cause, 'children' => $children->count(), 'holding' => $holding->count(), 'codes' => $kinds->all()], 'subject_at' => $from,
                 'findings' => [['finding_code' => 'CAUSE_GROUPED', 'evidence_class' => 'inferred', 'source_kind' => 'rule',
-                    'summary' => $title . ' (' . $kinds->map(fn ($c) => ExceptionCatalogue::title($c))->implode(', ') . '). Grouped because they share this configuration evidence; each keeps its own status and decision.',
-                    'rule_code' => 'ROUTING_CAUSE', 'rule_version' => 1, 'observed_at' => $now]]], $now, $runId);
+                    'summary' => $title . ' (' . $kinds->map(fn ($c) => ExceptionCatalogue::title($c))->implode(', ') . "). Grouped because {$why}; each keeps its own status and decision.",
+                    'rule_code' => $parentCode, 'rule_version' => 1, 'observed_at' => $now]]], $now, $runId);
             $parent = ExceptionCase::query()->where('fingerprint', $fingerprint)->first();
             foreach ($members as $child) {
                 if ($child->parent_exception_id !== null) {
@@ -198,12 +199,12 @@ final class ExceptionRecorder
                 }
                 ExceptionCase::query()->whereKey($child->id)->update(['parent_exception_id' => $parent->id]);
                 $this->event(ExceptionCase::query()->find($child->id), 'grouped', null, $parent->reference,
-                    'Grouped under a probable configuration cause. Its own status is kept.', $now);
+                    'Grouped under a probable ' . ($parentCode === 'ROUTING_CAUSE' ? 'configuration' : 'station') . ' cause. Its own status is kept.', $now);
                 $attached++;
             }
         }
         // A cause parent of these codes whose children all stopped holding: the cause no longer shows.
-        $parents = ExceptionCase::query()->where('code', 'ROUTING_CAUSE')->whereNull('condition_cleared_at')
+        $parents = ExceptionCase::query()->where('code', $parentCode)->whereNull('condition_cleared_at')
             ->whereIn('id', ExceptionCase::query()->select('parent_exception_id')->whereIn('code', $codes)->whereNotNull('parent_exception_id'))->get();
         foreach ($parents as $p) {
             if (isset($seen[$p->fingerprint])) {
@@ -233,6 +234,7 @@ final class ExceptionRecorder
             str_starts_with($cause, 'printer:') => 'configuration of printer #' . $num('printer:'),
             str_starts_with($cause, 'printers:') => 'printers ' . substr($cause, 9),
             str_starts_with($cause, 'station:') => 'portal station #' . $num('station:') . ' mapping',
+            str_starts_with($cause, 'ack_station:') => 'orders waiting for acknowledgement at station #' . (int) explode(':', $cause)[1] . ' (is its screen watched?)',
             $cause === 'rule:no_printer' => 'active items with no printer and no no-preparation rule',
             str_starts_with($cause, 'name:') => 'one printer name',
             default => $cause,

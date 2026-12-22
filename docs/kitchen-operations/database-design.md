@@ -184,6 +184,15 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 
 `id`, `work_item_id`, `from_status`, `to_status`, `actor_type` (`staff` / `collector` / `system`), `staff_user_id`, `reason`, `details` (json), `created_at`. Nothing is updated or deleted in this table.
 
+> **As implemented in Phase 3** ([phase3-implementation.md](phase3-implementation.md)), migration `2026_12_25_000002`:
+>
+> - `kitchen_work_items`: `source_line_id`, `source_order_id`, `station_key` (station id, or 0 = unassigned queue), `station_id`, `printer_ids` (json), `assignment` (`mapped` / `unassigned`), `routing_status`, `routing_class`, `routing_note`, `eligible_at` (display eligibility, portal clock), `timing_basis` (`observed` / `scheduled` / `outside_coverage` / `unavailable`), `prep_delay_seconds`, `status` (`pending` / `acknowledged`), `acknowledged_at`, `acknowledged_by`, timestamps. Unique (`source_line_id`, `station_key`) as `kitchen_work_items_line_station_unique`; indexes (`station_key`, `status`, `eligible_at`) and (`status`, `eligible_at`). Description, modifiers and quantities are read from the source snapshots, not copied; cancellation is derived, not stored.
+> - `kitchen_work_item_events`: `work_item_id`, `event` (`acknowledged`), `station_id`, `actor_id`, `request_id` (idempotency key), `source_snapshot` (json: the kitchen line as acted on), `details`, `created_at`. Append-only.
+> - `kitchen_settings` (`scope` `system`/`station`, `scope_id`, `key`, `value`, `updated_by`; unique scope+id+key) and `kitchen_setting_changes` (old/new value, reason, actor, append-only): monitor thresholds, refresh and the configuration freshness windows.
+> - `kitchen_station_staff`: station ↔ staff assignments for the station view (`active`, `assigned_by`, `removed_by`, `removed_at`); never deleted.
+> - Migration `2026_12_25_000001` adds `kitchen_no_preparation_rules.effect` (`exclude` / `include` item override).
+> - Both `down()` methods refuse while supervisor data exists (acknowledgements, settings, staff assignments, category rules or overrides).
+
 ### 2.4 Exceptions and incidents
 
 These tables serve the Exception Management Centre. Rules: [exception-management.md](exception-management.md), section 7.
@@ -292,6 +301,8 @@ These indexes are created only in the **application** database. Quinos indexes a
 Source snapshots, history, events, exceptions, findings, notes and reprints are kept for at least 400 days. Collector runs are kept for 30 days and then aggregated, while coverage periods are kept for as long as the snapshots they describe. Nothing is deleted because Quinos deleted it.
 
 Phase 1A measures growth (`php artisan kitchen:storage`, also on System Health) and projects it to 400 days. Pruning is **not implemented**; it needs a separate decision once real growth has been measured.
+
+**Phase 3:** retention stays provisional at 400 days and nothing is pruned. System Health also measures the work item, work item event and setting change tables, and states what any later pruning must keep regardless of age: unresolved exception and open incident evidence, configuration history, and supervisor decisions, notes and acknowledgements ([phase3-implementation.md](phase3-implementation.md), section 1.3).
 
 ---
 
