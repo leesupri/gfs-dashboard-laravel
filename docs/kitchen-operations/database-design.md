@@ -151,21 +151,21 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 
 **`kitchen_bill_relations`**: links between bills, for transfers, merges and splits.
 
-`id`, `from_bill_snapshot_id`, `to_bill_snapshot_id`, `relation` (`transfer_full` / `transfer_partial` / `merge` / `split`), `sales_line_snapshot_id` (nullable), `evidence` (`activity_log` / `ar_remark` / `line_moved` / `inferred`), `activity_event_id`, `observed_at`.
+`id`, `from_quinos_sales_id`, `to_quinos_sales_id` (Quinos bill ids, each nullable: a transfer to a new bill or a table-only transfer names one end), `from_table`, `to_table`, `relation` (`transfer_full` / `transfer_partial` / `merge` / `split`), `sales_line_snapshot_id` (nullable), `evidence` (`activity_log` / `ar_remark` / `line_moved` / `inferred`), `activity_event_id`, `observed_at`. Phase 1 keys relations by the Quinos bill id rather than the snapshot id, because a relation can name a bill that has no snapshot yet ([phase1-implementation.md](phase1-implementation.md), section 4).
 
 **`kitchen_activity_events`**: parsed activity-log rows of interest.
 
-`id`, `quinos_activity_log_id` (unique), `event_type` (`transfer` / `change_table` / `reprint_order` / `reprint_receipt` / `print_checker` / `print_guest_check` / `void_before_done` / `printer_maintenance` / `backoffice_save` / `other`), `quinos_sales_id`, `target_sales_id` (parsed), `description_raw`, `terminal`, `quinos_employee_id`, `source_at`, `observed_at`. Print events are **requests**: Quinos records no print result ([exception-management.md](exception-management.md), section 6).
+`id`, `quinos_activity_log_id` (unique), `event_type` (`transfer` / `change_table` / `reprint_order` / `reprint_receipt` / `print_checker` / `print_guest_check` / `void_before_done` / `printer_maintenance` / `backoffice_save` / `other`), `quinos_sales_id`, `target_sales_id` (parsed), `from_table`, `to_table`, `quantity`, `item_description` (parsed), `description_raw`, `terminal`, `quinos_employee_id`, `activity_type`, `source_at`, `observed_at`, `observed_late`. Print events are **requests**: Quinos records no print result ([exception-management.md](exception-management.md), section 6).
 
 ### 2.3 Linking and workflow
 
 **`kitchen_line_links`**: kitchen line ↔ sales line.
 
-`id`, `source_line_id`, `sales_line_snapshot_id`, `pass` (1–3), `confidence` (`high` / `medium` / `low`), `match_group_id` (nullable), `interchangeable` (bool: paired inside a duplicate group by creation order), `criteria` (json: which criteria held, and the rejected candidates), `rule_version`, `time_delta_seconds`, `state` (`auto` / `confirmed` / `rejected`), `reviewed_by`, `reviewed_at`, timestamps. There is a unique key on `source_line_id` where the state is not `rejected`; this is enforced in code, because MySQL has no partial unique index.
+`id`, `source_line_id`, `sales_line_snapshot_id`, `link_kind` (`item` / `remark` / `void` / `modifier`), `pass` (1–3; 0 for modifier coverage), `confidence` (`high` / `medium` / `low`), `match_group_id` (nullable), `interchangeable` (bool: another sales line of the group was equally close, so which one it is cannot be told), `quantity_matches` (bool), `criteria` (json: the criteria that held, and notes such as `outside_pass1_window` or `group_short`), `rule_version`, `time_delta_seconds`, `state` (`auto` / `confirmed` / `rejected`), `reviewed_by`, `reviewed_at`, timestamps. A kitchen line has at most one item, remark or void link whose state is not `rejected`; this is enforced in code, because MySQL has no partial unique index. Modifier links are additional.
 
 **`kitchen_match_groups`**: duplicate-item groups ([exception-management.md](exception-management.md), section 3.3).
 
-`id`, `bill_snapshot_id`, `group_key` (normalised description plus parent context), `sales_line_count`, `kitchen_line_count`, `sales_quantity_total`, `kitchen_quantity_total`, `outcome` (`matched` / `short` / `surplus` / `quantity_differs`), `state` (`auto` / `confirmed` / `split_by_supervisor`), `reviewed_by`, `reviewed_at`, timestamps.
+`id`, `quinos_sales_id`, `group_key` (quantity sign and exact description), `sales_line_count`, `kitchen_line_count`, `sales_quantity_total`, `kitchen_quantity_total`, `outcome` (`matched` / `short` / `surplus` / `quantity_differs`), `state` (`auto` / `confirmed` / `split_by_supervisor`), `reviewed_by`, `reviewed_at`, timestamps.
 
 **`kitchen_work_items`**: one row per source line **per station**.
 
@@ -329,15 +329,15 @@ erDiagram
     }
     kitchen_match_groups {
         bigint id PK
-        bigint bill_snapshot_id FK
+        bigint quinos_sales_id
         string group_key
         string outcome
         string state
     }
     kitchen_bill_relations {
         bigint id PK
-        bigint from_bill_snapshot_id FK
-        bigint to_bill_snapshot_id FK
+        bigint from_quinos_sales_id
+        bigint to_quinos_sales_id
         string relation
         string evidence
     }

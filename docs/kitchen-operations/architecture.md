@@ -30,7 +30,7 @@ Every factual statement in this folder is marked with where it was established.
 |---|---|
 | **[Code]** | Verified in the Quinos 7 bytecode. Classes were copied from `F:\aab\Quinos 7 2020\Quinos 7 2026\Quinos7.jar` to a scratch folder and read with `javap`. The installation itself was not modified or run. |
 | **[Local]** | Verified on the development PC's **copy** of `db_gundaling`: MariaDB 10.5.6 with utf8 tables. Kitchen data runs from 2026-10-15 to 2026-12-07 and sales data to 2026-12-08. Read through the `gfs_read` account with SELECT statements only. |
-| **[Prod?]** | **Not verified on production** (MySQL 5.0.21, latin1 tables). It must be checked with [production-verification.md](production-verification.md) before Phase 1. |
+| **[Prod?]** | **Not verified on production** (MySQL 5.0.21, latin1 tables). It must be checked with [production-verification.md](production-verification.md) before the collector connects to production Quinos. |
 | **[Design]** | Proposal. Nothing is built. |
 
 The local copy is a snapshot. Its printer and item configuration may differ from production today. Every count here is a local count.
@@ -185,4 +185,4 @@ Not done in Phase 0, by instruction:
 - No change to Quinos, printers, reports, the Report Cache or Recipe Studio.
 - No printer monitor or other agent on POS or Windows PCs.
 
-**Phase 1 must not start until the printer configuration and real Quinos order behaviour have been verified on production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).
+**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented, awaiting review: [phase1-implementation.md](phase1-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).

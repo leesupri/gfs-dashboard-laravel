@@ -55,3 +55,19 @@ Schedule::command('reports:prune-cache')
 Schedule::command('menu-cost:run')
     ->cron('3-53/10 * * * *')
     ->withoutOverlapping(60);
+
+// ── Kitchen Operations collector (Phase 1, docs/kitchen-operations/) ─────────────
+// Read-only shadow collector. Registered only when KITCHEN_COLLECTOR_ENABLED=true (OFF by default).
+// In production the collector also refuses to read Quinos unless KITCHEN_ALLOW_PRODUCTION_SOURCE=true,
+// which needs gates G1-G3 signed off (docs/kitchen-operations/production-verification.md).
+if (config('kitchen.collector.enabled')) {
+    Schedule::command('kitchen:collect --scheduled')
+        ->everyMinute()
+        ->withoutOverlapping(3)
+        ->runInBackground();
+
+    // Keep 30 days of collector run records.
+    Schedule::command('model:prune', ['--model' => [\App\Models\Kitchen\CollectorRun::class]])
+        ->dailyAt('03:50')
+        ->withoutOverlapping();
+}

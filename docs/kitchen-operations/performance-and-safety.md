@@ -99,15 +99,17 @@ The slow cycle (configuration, older rechecks) runs every 5 minutes on success. 
 
 ## 3. Quiet-hours rule
 
-The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The collector's per-cycle queries are light by design and are measured in check P7 before Phase 1 polling is enabled. Every backfill, historical reconciliation or bulk integrity rerun against Quinos runs **outside 08:30–18:00 WIB**, and those jobs work from local snapshots wherever possible.
+The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The collector's per-cycle queries are light by design and are measured in check P7 before the collector is ever connected to production Quinos. Every backfill, historical reconciliation or bulk integrity rerun against Quinos runs **outside 08:30–18:00 WIB**, and those jobs work from local snapshots wherever possible.
 
 ---
 
-## 4. Phase 0 status
+## 4. Phase 1 status
 
-- No command, scheduler entry, route, migration or table exists.
-- No query has been run against production. All timings above are from the local copy.
-- Polling stays off until Phase 1's exit criteria are met ([roadmap.md](roadmap.md)). Even then it starts in **shadow mode** (collect and compare, no screens), with a feature flag (`KITCHEN_COLLECTOR_ENABLED=false` by default).
+- The read-only collector is implemented for local development (2026-12-22), awaiting review: [phase1-implementation.md](phase1-implementation.md). It is not committed or deployed.
+- The kitchen migrations live in `database/migrations/kitchen/`, which is never loaded by default. They are guarded against Quinos, production and the production app host. Any `migrate` command pointed at the Quinos connection is refused.
+- The schedule entry exists only when `KITCHEN_COLLECTOR_ENABLED=true` (default `false`). With `APP_ENV=production` the collector also refuses to read Quinos unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true`, which requires gates G1–G3.
+- No query has been run against production. All timings are from the local copy. The production query budget (P7) is still to be measured during G1, outside the quiet hours.
+- When polling starts, it runs in **shadow mode** (collect and compare, no screens) until Phase 1's exit criteria are met ([roadmap.md](roadmap.md)).
 
 ---
 

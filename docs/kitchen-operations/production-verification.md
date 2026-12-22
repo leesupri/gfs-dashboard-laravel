@@ -1,6 +1,6 @@
 # Production verification
 
-Status: **Phase 0. Nothing in this document has been run on production.** It is the gate before Phase 1 ([roadmap.md](roadmap.md)). Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+Status: **Phase 0. Nothing in this document has been run on production.** Together with gates G2 and G3 it must pass **before the collector connects to production Quinos or the module is activated in production** ([roadmap.md](roadmap.md)). It does not block local development. Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
 
 The document has two parts:
 
@@ -19,7 +19,7 @@ Both parts need approval before they run.
 - Run everything **outside 08:30–18:00 WIB**. The checks are light, but this is the standing rule.
 - Run one statement at a time. All statements are MySQL 5.0.21 compatible.
 - Save the outputs in a file kept off the repository, with no credentials, PINs or card numbers. None of the queries select them.
-- If any result differs from the local copy, **stop and update these documents before Phase 1**.
+- If any result differs from the local copy, **stop and update these documents before any production connection**.
 
 ### P1: version, grants, schema and character set
 
@@ -136,7 +136,7 @@ A kitchen line can return several rows when the bill has the same item more than
 
 ### P7: collector query timings
 
-Run each stream query from [performance-and-safety.md](performance-and-safety.md), section 2.2, **once**, with `SQL_NO_CACHE`. Use the watermark `MAX(id) − 1000` (or `− 500` for kitchen orders). Record the times. Each should stay under 50 ms. If one does not, revise the design before Phase 1.
+Run each stream query from [performance-and-safety.md](performance-and-safety.md), section 2.2, **once**, with `SQL_NO_CACHE`. Use the watermark `MAX(id) − 1000` (or `− 500` for kitchen orders). Record the times. Each should stay under 50 ms. If one does not, revise the design before any production connection.
 
 Also time the bounded live lookup for one bill ([exception-management.md](exception-management.md), section 9.2): the bill by PK, its lines by `sales_id`, and its activity entries and kitchen orders within the bounded id ranges. It stays disabled until these timings are recorded.
 

@@ -1,6 +1,6 @@
 # Roadmap: staged implementation
 
-Status: **Phase 0 complete when these documents are reviewed. Phase 1 must not start until the printer configuration and real Quinos order behaviour have been verified (gates G1–G3).**
+Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1 is in local development.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
 
 **The primary operational deliverable is Phase 1A, the Exception Management Centre and Order Investigation** ([exception-management.md](exception-management.md)). It follows directly on the read-only collector. Everything after it (routing, station screens, recovery tickets) feeds the same exception and evidence model.
 
@@ -59,7 +59,7 @@ flowchart LR
 | Rollback | Clear the item's KDS printer slot, or unset `kitchenDisplay`. Paper is unaffected either way. |
 | Exit | A written decision. Changes, if any, made and noted with date and time, so the routing snapshots can be checked against them. |
 
-Phase 1A does not depend on the outcome of G2: investigation and incidents work with whatever routing exists. G2 must still be **decided** (including "no change for now") before Phase 1 starts, so that the configuration snapshots have a known baseline.
+Phase 1A does not depend on the outcome of G2: investigation and incidents work with whatever routing exists. G2 must still be **decided** (including "no change for now") before the collector connects to production Quinos, so that the configuration snapshots have a known baseline.
 
 ## Gate G3: operator test
 
@@ -72,11 +72,13 @@ Phase 1A does not depend on the outcome of G2: investigation and incidents work 
 
 ## Phase 1: read-only collector, shadow mode
 
+Status: implemented for local development (2026-12-22), awaiting review. See [phase1-implementation.md](phase1-implementation.md). Shadow running against production starts only after G1–G3 and approval.
+
 | | |
 |---|---|
 | Build | Migrations for the snapshot, history, bill relation, collector, coverage, terminal clock and link tables (app DB only). The `kitchen:collect` command, per [performance-and-safety.md](performance-and-safety.md), section 2. The matcher, including duplicate-item groups. Coverage periods and collector clock bounds. A daily comparison report for supervisors. |
 | Not built | User-facing investigation pages, exceptions UI, station screens, workflow and printing |
-| Flags | `KITCHEN_COLLECTOR_ENABLED=false` by default. Enabled on production only after approval. |
+| Flags | `KITCHEN_COLLECTOR_ENABLED=false` and `KITCHEN_ALLOW_PRODUCTION_SOURCE=false` by default. Local development uses the local Quinos copy and synthetic fixtures. Connecting to production Quinos, or activating the module in production, requires gates G1–G3 and approval. |
 | Tests | A read-only guard (no write SQL), MySQL 5.0 syntax constraints, latin1 fixtures, watermark and crash re-read, removed-by-Quinos handling, coverage gap recording, backoff and circuit, the lock against overlap, and the matcher passes and duplicate groups with the local trial cases |
 | Exit | 2 weeks of shadow running. Collector lag p95 < 15 s. Quinos query times within the P7 budget, with no POS slowdown reported. At least 95 % of kitchen lines linked with high confidence. Coverage periods continuous apart from explained gaps. |
 
