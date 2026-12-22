@@ -1,0 +1,448 @@
+# Database design
+
+Status: **Phase 0, design only. No migration exists or may be written in this phase.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+
+Two databases are involved:
+
+| Connection | Database | Role |
+|---|---|---|
+| `reports_mysql` | Quinos `db_gundaling` | **Source, read-only.** Production runs MySQL 5.0.21 with latin1 tables; the local copy is MariaDB 10.5.6 with utf8. Account `gfs_read`, SELECT only. No index, view, table or temporary table is ever created there. |
+| `mysql` | `db_gfs_dashboard` (container `gfs_mysql`) | **All kitchen-operations data:** snapshots, workflow, exceptions, collector state, audit. The existing migrations already use `json` columns here. |
+
+---
+
+## 1. Quinos source tables
+
+Types and nullability are from `SHOW CREATE TABLE` on the local copy **[Local]**. Production column types, character sets and indexes are **[Prod?]**: check them with [production-verification.md](production-verification.md), check P1.
+
+### 1.1 `tbl_kitchen_orders`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | bigint AI | NO | PK. Local AUTO_INCREMENT 348. |
+| `bumped` | bit(1) | NO | Read with `bumped+0` / `CAST` to get 0/1. |
+| `bumpedTime` | datetime | yes | |
+| `created` | datetime | yes | Sending terminal's clock |
+| `customerName`, `notes`, `station`, `tableName`, `type` | varchar(255) | yes | `station` is empty locally |
+| `orderNo` | bigint | yes | Receipt order-number counter |
+| `pax` | int | NO | |
+| `salesId` | bigint | NO | Bill **at send time**; **not a foreign key, not indexed** |
+| `employee_id` | bigint | yes | FK `tbl_employees` |
+| `invoice_id` | bigint | yes | FK `tbl_invoices`, mostly null |
+
+Indexes: **PK, `invoice_id`, `employee_id` only.** There is no index on `salesId`, `created` or `bumped`, so reads must use primary-key ranges or PK lists.
+
+### 1.2 `tbl_kitchen_order_lines`
+
+| Column | Type | Null | Notes |
+|---|---|---|---|
+| `id` | bigint AI | NO | PK |
+| `kitchen_order_id` | bigint | yes | FK, indexed |
+| `parent_id` | bigint | yes | Self FK, indexed. Cleared by `deleteBumped` before deleting. |
+| `employee_id` | bigint | yes | Bumper; FK, indexed |
+| `comboTitle` | bit(1) | yes | |
+| `completed` | datetime | yes | Null = open on the Quinos screen |
+| `created`, `display` | datetime | yes | `display` = created + item prepTime |
+| `description`, `modifiers`, `printerName`, `station`, `sentBy`, `customerName`, `tableName`, `type` | varchar(255) | yes | `modifiers` is pipe-separated and may be **truncated at 255**. `station` = concatenated KDS printer names. |
+| `orderNo` | bigint | yes | |
+| `quantity` | double | yes | Quantity after void at send time |
+| `idx` | int | yes | |
+
+**There is no sales-line column.**
+
+### 1.3 `tbl_sales` (columns used)
+
+Columns used: `id` (PK), `closed` bit NOT NULL, `created`, `date`, `tableName`, `type`, `pax`, `status`, **`version` int NOT NULL** (Hibernate version, changes on every save), `voidCheck` bit, `voidReason`, `invoice_id`, `dateIndex` bigint.
+
+Indexes include PK, `dateIndex`, `closed`(`closed`, `tableName`) and FKs. 185,098 rows locally.
+
+### 1.4 `tbl_sales_lines` (columns used)
+
+Columns used: `id` (PK), `sales_id`, `item_id`, `parent_id`, `type` int NOT NULL, `quantity` double NOT NULL, **`voidQuantity` double NOT NULL**, `voidReason`, `voidTime`, `remark`, `arRemark` (transfer marks), `department`, `description`, `created`, `createdAt` (terminal name), `employee_id`, `idx`, `comboDetail` bit, `interchangeParent_id`, `mode`.
+
+Indexes include PK, `sales_id`, `item_id`, `parent_id`, `type`, `mode`, `description`, `employee_id` and `interchangeParent_id`. **There is no index on `created`.** About 1.4 M rows locally.
+
+Line types used here: 1 = order line (and negative void lines), 4 = instruction, 3 = payment (ignored).
+
+### 1.5 `tbl_items` (columns used, never `image`)
+
+Columns used: `id`, `name`, `active`, `sales`, `modifier`, `combo`, `printer1_id` … `printer6_id`, `prepTime`, `courseSeparator`, `zeroPriceModifier`, `noReport`, `kitchenDisplay` (old path only).
+
+Locally: 928 active sales items, 564 with any printer and 364 without; 230 modifiers and 44 combos. One item has slots 1–4 all filled, and no item uses slots 5–6. **[Local]**
+
+### 1.6 `tbl_printers`
+
+Columns used: `id`, `name`, **`active` bit NOT NULL**, `kitchenDisplay` bit, `expo` bit, `orderNo` bit, `kitchenStation`, `path`, `socket`, `mode`, `backup_id`, `bumperPrinter_id`, `labelPrinter`, `timer1`, `timer2`, `printerManagerHost`. 15 rows locally.
+
+### 1.7 `tbl_stations` (POS terminals)
+
+Columns used: `id`, `name`, `printer1_id` … `printer10_id`, `checkerPrinter_id`, `connectAllPrinter`. 14 rows locally.
+
+### 1.8 `tbl_employees`
+
+**Allowed columns only:** `id`, `code`, `name`, `shortName`, `active`. **Never select `pin`, `loginCard`, `attendanceCard` or `image`.** Personal fields (address, phones, email, birthday) are not needed and are not read either. Their index `pin(pin, loginCard, attendanceCard)` must not be used.
+
+### 1.9 Context tables
+
+| Table | Use | Indexes |
+|---|---|---|
+| `tbl_activity_logs` (`id`, `date`, `description`, `salesId`, `employee_id`, `location`, `type`) | Transfers, table changes, reprints, "Void before done", printer maintenance | PK + `employee_id` only, so read by PK range |
+| `tbl_void_orders` (`id`, `date`, `description`, `employee`, `modifier`, `quantity`, `station`, `invoice_id`) | POS-only removals (context) | PK + `invoice_id` |
+
+---
+
+## 2. Proposed local tables [Design]
+
+All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identifiers are stored as `unsignedBigInteger` columns named `quinos_*_id`, with **no foreign key to Quinos**. Timestamps are stored twice where it matters: the **source** time (the Quinos terminal clock) and the **observed** time (the portal clock, WIB).
+
+### 2.1 Configuration
+
+**`kitchen_stations`**: portal preparation stations.
+
+`id`, `code` (unique), `name`, `kind` (`preparation` / `expo` / `pass`), `is_active`, `sort_order`, `grace_seconds` (nullable override), `ack_target_seconds`, `ready_target_seconds`, timestamps.
+
+**`kitchen_station_printers`**: Quinos printer → portal station.
+
+`id`, `station_id`, `quinos_printer_id`, `quinos_printer_name` (the exact name, including trailing spaces; binary compare), `role` (`prepare` / `expo` / `ignore` / `paper_expectation`: a paper printer whose items are expected at this station, used by the configuration check), `valid_from`, `valid_to` (nullable), `created_by`, timestamps. A printer may map to several stations, and a station may have several printers. The unique key is (`quinos_printer_id`, `station_id`, `valid_from`).
+
+**`kitchen_printer_snapshots`**: observed printer configuration history.
+
+`id`, `quinos_printer_id`, `name`, `active`, `kitchen_display`, `expo`, `order_no`, `path`, `socket`, `bumper_printer_id`, `config_hash`, `observed_from`, `observed_to` (null = current). A new row is written only when the hash changes. **This is the only "configuration at time of sending" evidence the portal can have**, and it covers only the period after the first snapshot.
+
+**`kitchen_item_routing_snapshots`**: the same pattern for items.
+
+`id`, `quinos_item_id`, `name`, `active`, `is_modifier`, `is_combo`, `printer1_id` … `printer6_id`, `prep_time`, `routing_hash`, `observed_from`, `observed_to`.
+
+**`kitchen_terminal_snapshots`**: the same pattern for POS terminals (`tbl_stations`). It gives the **expected paper printers** shown on the investigation page.
+
+`id`, `quinos_station_id`, `name` (exact, trailing spaces kept), `printer1_id` … `printer10_id`, `checker_printer_id`, `connect_all_printer`, `config_hash`, `observed_from`, `observed_to`.
+
+**`kitchen_station_categories`**: optional category → station expectation for items with no printer. `id`, `station_id`, `quinos_category_id`, timestamps.
+
+**`kitchen_no_preparation_rules`**: intentional exclusions (see [order-integrity.md](order-integrity.md), section 2.2).
+
+`id`, `rule_type` (`item` / `category` / `description_prefix`), `value`, `reason`, `created_by`, `is_active`, timestamps.
+
+### 2.2 Source snapshots
+
+**`kitchen_source_orders`**
+
+`id`, `quinos_kitchen_order_id` (unique), `quinos_sales_id_at_send`, `quinos_invoice_id`, `order_no`, `table_name_at_send`, `type`, `customer_name`, `pax`, `quinos_employee_id`, `source_created_at`, `source_bumped`, `source_bumped_at`, `presence` (`present` / `removed`), `first_seen_at`, `last_seen_at`, `removed_detected_at`, `row_hash`, timestamps.
+
+**`kitchen_source_lines`**
+
+`id`, `quinos_kitchen_order_line_id` (unique), `source_order_id`, `parent_source_line_id`, `description`, `modifiers_raw`, `quantity_sent`, `station_raw`, `printer_name_raw`, `sent_by`, `combo_title`, `idx`, `source_display_at`, `source_completed_at`, `quinos_completed_by_employee_id`, `presence`, `first_seen_at`, `last_seen_at`, `removed_detected_at`, `row_hash`, timestamps.
+
+**`kitchen_sales_line_snapshots`**: every order and instruction line (types 1 and 4 and their children, including items with no KDS routing) on bills active since collection started. The Order Investigation page needs the whole bill, not only the KDS-routed lines. Payment lines (type 3) are not stored.
+
+`id`, `quinos_sales_line_id` (unique), `quinos_sales_id` (current), `quinos_sales_id_first_seen`, `quinos_item_id`, `quinos_parent_id`, `type`, `description`, `quantity`, `void_quantity`, `void_reason`, `remark`, `ar_remark`, `terminal` (`createdAt`), `source_created_at`, `presence`, `first_seen_at`, `last_seen_at`, `row_hash`, timestamps.
+
+**`kitchen_sales_line_history`**: append-only changes to a snapshot (quantity, `voidQuantity`, bill, presence).
+
+`id`, `sales_line_snapshot_id`, `field`, `old_value`, `new_value`, `observed_at`.
+
+**`kitchen_bill_snapshots`**: open-bill tracking and bill identity.
+
+`id`, `quinos_sales_id` (unique), `table_name` (current), `table_name_first_seen`, `type`, `pax`, `opening_terminal` (`createdAt`), `source_opened_at` (`created`), `closed`, `void_check`, `void_reason`, `version`, `quinos_invoice_id`, `invoice_no` (after closing), `first_seen_at`, `last_seen_at`, `closed_seen_at`.
+
+**`kitchen_bill_history`**: append-only changes to a bill snapshot (table, type, pax, closed, void check).
+
+`id`, `bill_snapshot_id`, `field`, `old_value`, `new_value`, `observed_at`, `activity_event_id` (nullable: the activity entry that explains it, for example `Change table from … to …`).
+
+**`kitchen_bill_relations`**: links between bills, for transfers, merges and splits.
+
+`id`, `from_bill_snapshot_id`, `to_bill_snapshot_id`, `relation` (`transfer_full` / `transfer_partial` / `merge` / `split`), `sales_line_snapshot_id` (nullable), `evidence` (`activity_log` / `ar_remark` / `line_moved` / `inferred`), `activity_event_id`, `observed_at`.
+
+**`kitchen_activity_events`**: parsed activity-log rows of interest.
+
+`id`, `quinos_activity_log_id` (unique), `event_type` (`transfer` / `change_table` / `reprint_order` / `reprint_receipt` / `print_checker` / `print_guest_check` / `void_before_done` / `printer_maintenance` / `backoffice_save` / `other`), `quinos_sales_id`, `target_sales_id` (parsed), `description_raw`, `terminal`, `quinos_employee_id`, `source_at`, `observed_at`. Print events are **requests**: Quinos records no print result ([exception-management.md](exception-management.md), section 6).
+
+### 2.3 Linking and workflow
+
+**`kitchen_line_links`**: kitchen line ↔ sales line.
+
+`id`, `source_line_id`, `sales_line_snapshot_id`, `pass` (1–3), `confidence` (`high` / `medium` / `low`), `match_group_id` (nullable), `interchangeable` (bool: paired inside a duplicate group by creation order), `criteria` (json: which criteria held, and the rejected candidates), `rule_version`, `time_delta_seconds`, `state` (`auto` / `confirmed` / `rejected`), `reviewed_by`, `reviewed_at`, timestamps. There is a unique key on `source_line_id` where the state is not `rejected`; this is enforced in code, because MySQL has no partial unique index.
+
+**`kitchen_match_groups`**: duplicate-item groups ([exception-management.md](exception-management.md), section 3.3).
+
+`id`, `bill_snapshot_id`, `group_key` (normalised description plus parent context), `sales_line_count`, `kitchen_line_count`, `sales_quantity_total`, `kitchen_quantity_total`, `outcome` (`matched` / `short` / `surplus` / `quantity_differs`), `state` (`auto` / `confirmed` / `split_by_supervisor`), `reviewed_by`, `reviewed_at`, timestamps.
+
+**`kitchen_work_items`**: one row per source line **per station**.
+
+`id`, `source_line_id`, `station_id`, `routing_token` (the printer name that matched), `description`, `modifiers`, `quantity_sent`, `quantity_effective`, `status` (see [workflow-and-statuses.md](workflow-and-statuses.md)), `status_changed_at`, `source_status`, `acknowledged_at`, `acknowledged_by`, `preparing_at`, `ready_at`, `collected_at`, `served_at`, `cancelled_at`, `cancel_reason`, `needs_review` (bool), `version` (optimistic lock), timestamps. The unique key is (`source_line_id`, `station_id`).
+
+**`kitchen_work_item_events`**: append-only history.
+
+`id`, `work_item_id`, `from_status`, `to_status`, `actor_type` (`staff` / `collector` / `system`), `staff_user_id`, `reason`, `details` (json), `created_at`. Nothing is updated or deleted in this table.
+
+### 2.4 Exceptions and incidents
+
+These tables serve the Exception Management Centre. Rules: [exception-management.md](exception-management.md), section 7.
+
+**`kitchen_exceptions`**: one row per real problem, whether detected by the system or reported by staff.
+
+`id`, `origin` (`integrity_check` / `workflow` / `collector` / `manual`), `check_type` (`configuration` / `transaction` / `routing` / `workflow` / `coverage` / `incident`), `code` (for example `TXN_EXPECTED_NOT_OBSERVED`, or `INCIDENT_MISSING_ITEM`), `severity`, `fingerprint` (unique; a manual incident gets a generated one), `title`, `status` (`open` / `investigating` / `confirmed` / `rejected` / `resolved` / `auto_cleared`), `parent_exception_id` (cause or burst grouping), `merged_into_id`, `assigned_to` (staff user), `observation_count`, `first_observed_at`, `last_observed_at`, `recurred_at`, `auto_cleared_at`, `resolution_code`, `resolution_note`, `decided_by`, `decided_at`, `incident_category`, `incident_from`, `incident_to`, `reported_by`, `reported_at`, `description`, timestamps.
+
+**`kitchen_exception_subjects`**: what an exception is about. An exception can have many subjects.
+
+`id`, `exception_id`, `subject_type` (`bill` / `sales_line` / `source_line` / `source_order` / `work_item` / `item` / `printer` / `station` / `terminal` / `match_group`), `subject_id` (local id, or the Quinos id for items, printers and terminals), `role` (`primary` / `related`), `linked_by` (`system` / staff user), `created_at`.
+
+**`kitchen_exception_observations`**: repeated detections of the same fingerprint. They are grouped, never duplicated as exceptions.
+
+`id`, `exception_id`, `collector_run_id` (nullable), `observed_at`, `details_hash`, `details` (json, only when the hash changes).
+
+**`kitchen_exception_findings`**: diagnostic findings, each with its evidence class and source ([exception-management.md](exception-management.md), section 4).
+
+`id`, `exception_id` (nullable: findings can also belong to an investigation view only), `bill_snapshot_id`, `finding_code`, `summary`, `evidence_class` (`confirmed` / `inferred` / `uncertain` / `outside_coverage` / `unavailable`), `source_kind` (`quinos_snapshot` / `quinos_live_lookup` / `portal_record` / `rule` / `staff_statement` / `printer_monitor`), `source_table`, `source_id`, `snapshot_id`, `source_at`, `source_terminal`, `observed_at`, `rule_code`, `rule_version`, `statement_by`, `created_at`. Append-only. A superseded finding is marked with `superseded_by_id`, not deleted.
+
+**`kitchen_exception_notes`**: append-only investigation notes.
+
+`id`, `exception_id`, `author_id`, `body`, `corrects_note_id` (nullable), `created_at`.
+
+**`kitchen_exception_events`**: full audit history of an exception.
+
+`id`, `exception_id`, `event` (`created` / `observed_again` / `status_changed` / `assigned` / `note_added` / `subject_linked` / `subject_unlinked` / `merged` / `split` / `recurred` / `auto_cleared` / `reopened`), `from_value`, `to_value`, `reason`, `actor_type` (`staff` / `system`), `actor_id`, `created_at`. Decisions are also written to `staff_audit_logs`.
+
+### 2.5 Monitoring coverage and clocks
+
+**`kitchen_coverage_periods`**: when each stream was monitored successfully ([exception-management.md](exception-management.md), section 10).
+
+`id`, `stream`, `covered_from`, `covered_to` (null = ongoing), `ended_reason` (`collector_disabled` / `quinos_unreachable` / `deploy` / `lag_exceeded` / `unknown`), timestamps. Gaps are the spaces between rows.
+
+**`kitchen_terminal_clocks`**: known clock discrepancies per POS terminal ([exception-management.md](exception-management.md), section 5.3).
+
+`id`, `terminal` (exact name), `method` (`collector_bound` / `operator_check` / `db_server`), `offset_min_seconds`, `offset_max_seconds`, `sample_count`, `measured_by` (staff, for operator checks), `measured_at`, `valid_from`, `valid_to`, timestamps.
+
+### 2.6 Collector and recovery
+
+**`kitchen_collector_state`**: one row per stream.
+
+`stream` (PK: `kitchen_orders`, `kitchen_lines`, `sales_lines`, `activity_logs`, `config`), `watermark_id`, `last_success_at`, `last_attempt_at`, `consecutive_failures`, `backoff_until`, `last_error_code`.
+
+**`kitchen_collector_runs`**
+
+`id`, `started_at`, `finished_at`, `status` (`ok` / `partial` / `failed` / `skipped_locked`), `mode` (`fast` / `slow`), `queries`, `rows_read` (json per table), `duration_ms`, `lag_seconds`, `db_clock_offset_seconds`, `error_code`, `error_message` (short, never a stack trace).
+
+**`kitchen_live_lookups`**: audit of bounded live Quinos lookups ([exception-management.md](exception-management.md), section 9.2).
+
+`id`, `requested_by`, `quinos_sales_id`, `reason`, `queries`, `duration_ms`, `status`, `created_at`.
+
+**`kitchen_reprint_requests`**
+
+`id`, `work_item_id` (nullable), `source_order_id`, `station_id`, `exception_id` (nullable: the exception that led to it), `requested_by`, `reason_code`, `reason_text`, `confirmed_at`, `channel` (`browser` / `escpos`), `printer_station_id` (existing `printer_stations`), `copy_number`, `ticket_snapshot` (text), `status` (`requested` / `sent` / `failed` / `cancelled`), `sent_at`, `error_message`, timestamps. `sent` means the portal handed the ticket to the browser print dialog or the printer socket. It does **not** mean that paper came out. The table is append-only apart from `status`, and every change is also written to `staff_audit_logs`.
+
+**Future, not designed:** `kitchen_printer_monitor_events` for the optional Windows Printer Monitor ([exception-management.md](exception-management.md), section 11).
+
+### 2.7 Indexes for historical search (app DB)
+
+The Order Investigation page searches local tables only. Proposed indexes:
+
+- `kitchen_bill_snapshots`: (`source_opened_at`), (`table_name`), (`table_name_first_seen`), (`invoice_no`)
+- `kitchen_bill_history`: (`field`, `new_value`) and (`field`, `old_value`), for "which bill was ever on table B07"
+- `kitchen_sales_line_snapshots`: (`quinos_sales_id`), (`quinos_sales_id_first_seen`), (`quinos_item_id`, `source_created_at`), (`terminal`, `source_created_at`), (`description`)
+- `kitchen_source_orders`: (`quinos_sales_id_at_send`), (`order_no`), (`source_created_at`)
+- `kitchen_source_lines`: (`source_order_id`), (`description`)
+- `kitchen_activity_events`: (`quinos_sales_id`, `source_at`), (`event_type`, `source_at`)
+- `kitchen_exceptions`: (`status`, `last_observed_at`), (`assigned_to`, `status`), (`code`, `status`)
+- `kitchen_exception_subjects`: (`subject_type`, `subject_id`)
+
+These indexes are created only in the **application** database. Quinos indexes are never changed.
+
+### 2.8 Retention
+
+Source snapshots, history, events, exceptions, findings, notes and reprints are kept for at least 400 days. Collector runs are kept for 30 days and then aggregated, while coverage periods are kept for as long as the snapshots they describe. Nothing is deleted because Quinos deleted it.
+
+---
+
+## 3. ER diagram [Design]
+
+The diagram is split in two for readability. Collector state, runs, live lookups, `kitchen_no_preparation_rules` and `kitchen_station_categories` (which belongs to `kitchen_stations`) are omitted.
+
+### 3.1 Source snapshots, routing and workflow
+
+```mermaid
+erDiagram
+    kitchen_stations ||--o{ kitchen_station_printers : "mapped from"
+    kitchen_printer_snapshots }o--|| kitchen_station_printers : "quinos_printer_id"
+    kitchen_item_routing_snapshots }o--o{ kitchen_printer_snapshots : "printer1..6_id"
+    kitchen_terminal_snapshots }o--o{ kitchen_printer_snapshots : "printer1..10_id"
+
+    kitchen_bill_snapshots ||--o{ kitchen_bill_history : changes
+    kitchen_bill_snapshots ||--o{ kitchen_bill_relations : "from / to"
+    kitchen_bill_snapshots ||--o{ kitchen_sales_line_snapshots : "current bill"
+    kitchen_sales_line_snapshots ||--o{ kitchen_sales_line_history : changes
+    kitchen_activity_events }o--o| kitchen_bill_snapshots : "salesId"
+    kitchen_activity_events |o--o{ kitchen_bill_relations : explains
+
+    kitchen_source_orders ||--|{ kitchen_source_lines : contains
+    kitchen_source_lines ||--o{ kitchen_source_lines : parent
+    kitchen_source_lines ||--o{ kitchen_line_links : "linked by"
+    kitchen_sales_line_snapshots ||--o{ kitchen_line_links : "linked to"
+    kitchen_match_groups |o--o{ kitchen_line_links : groups
+    kitchen_bill_snapshots ||--o{ kitchen_match_groups : "duplicate items"
+
+    kitchen_source_lines ||--o{ kitchen_work_items : "one per station"
+    kitchen_stations ||--o{ kitchen_work_items : "works on"
+    kitchen_work_items ||--o{ kitchen_work_item_events : history
+    kitchen_work_items ||--o{ kitchen_reprint_requests : "recovery copies"
+
+    kitchen_bill_snapshots {
+        bigint id PK
+        bigint quinos_sales_id UK
+        string table_name
+        string table_name_first_seen
+        string opening_terminal
+        int version
+    }
+    kitchen_sales_line_snapshots {
+        bigint id PK
+        bigint quinos_sales_line_id UK
+        bigint quinos_sales_id
+        bigint quinos_sales_id_first_seen
+        string terminal
+        double quantity
+        double void_quantity
+    }
+    kitchen_source_orders {
+        bigint id PK
+        bigint quinos_kitchen_order_id UK
+        bigint quinos_sales_id_at_send
+        string table_name_at_send
+        string presence
+    }
+    kitchen_source_lines {
+        bigint id PK
+        bigint quinos_kitchen_order_line_id UK
+        bigint source_order_id FK
+        string station_raw
+        double quantity_sent
+        string presence
+    }
+    kitchen_line_links {
+        bigint id PK
+        bigint source_line_id FK
+        bigint sales_line_snapshot_id FK
+        bigint match_group_id FK
+        string confidence
+        bool interchangeable
+        string state
+    }
+    kitchen_match_groups {
+        bigint id PK
+        bigint bill_snapshot_id FK
+        string group_key
+        string outcome
+        string state
+    }
+    kitchen_bill_relations {
+        bigint id PK
+        bigint from_bill_snapshot_id FK
+        bigint to_bill_snapshot_id FK
+        string relation
+        string evidence
+    }
+    kitchen_work_items {
+        bigint id PK
+        bigint source_line_id FK
+        bigint station_id FK
+        string status
+        string source_status
+        double quantity_effective
+    }
+```
+
+### 3.2 Exception Management and investigation
+
+```mermaid
+erDiagram
+    kitchen_exceptions ||--o{ kitchen_exception_subjects : "is about"
+    kitchen_exceptions ||--o{ kitchen_exception_observations : "observed"
+    kitchen_exceptions ||--o{ kitchen_exception_findings : evidence
+    kitchen_exceptions ||--o{ kitchen_exception_notes : notes
+    kitchen_exceptions ||--o{ kitchen_exception_events : audit
+    kitchen_exceptions |o--o{ kitchen_exceptions : "parent / merged"
+    kitchen_exceptions |o--o{ kitchen_reprint_requests : "led to"
+    kitchen_collector_runs |o--o{ kitchen_exception_observations : "detected in"
+
+    kitchen_exception_subjects }o--o| kitchen_bill_snapshots : bill
+    kitchen_exception_subjects }o--o| kitchen_sales_line_snapshots : sales_line
+    kitchen_exception_subjects }o--o| kitchen_source_lines : source_line
+    kitchen_exception_subjects }o--o| kitchen_work_items : work_item
+    kitchen_exception_subjects }o--o| kitchen_match_groups : match_group
+    kitchen_exception_subjects }o--o| kitchen_stations : station
+
+    kitchen_exception_findings }o--o| kitchen_bill_snapshots : "for bill"
+    kitchen_terminal_clocks }o--o{ kitchen_exception_findings : "corrects source_at"
+    kitchen_coverage_periods }o--o{ kitchen_exception_findings : "coverage class"
+
+    kitchen_exceptions {
+        bigint id PK
+        string origin
+        string code
+        string fingerprint UK
+        string status
+        bigint parent_exception_id FK
+        bigint assigned_to
+        int observation_count
+        datetime last_observed_at
+        datetime recurred_at
+        string resolution_code
+    }
+    kitchen_exception_subjects {
+        bigint id PK
+        bigint exception_id FK
+        string subject_type
+        bigint subject_id
+        string role
+    }
+    kitchen_exception_observations {
+        bigint id PK
+        bigint exception_id FK
+        bigint collector_run_id FK
+        datetime observed_at
+    }
+    kitchen_exception_findings {
+        bigint id PK
+        bigint exception_id FK
+        string evidence_class
+        string source_kind
+        string source_table
+        bigint source_id
+        datetime source_at
+        string source_terminal
+        datetime observed_at
+        string rule_code
+    }
+    kitchen_exception_notes {
+        bigint id PK
+        bigint exception_id FK
+        bigint author_id
+        bigint corrects_note_id
+    }
+    kitchen_exception_events {
+        bigint id PK
+        bigint exception_id FK
+        string event
+        string actor_type
+        bigint actor_id
+    }
+    kitchen_coverage_periods {
+        bigint id PK
+        string stream
+        datetime covered_from
+        datetime covered_to
+    }
+    kitchen_terminal_clocks {
+        bigint id PK
+        string terminal
+        string method
+        int offset_min_seconds
+        int offset_max_seconds
+    }
+```
+
+---
+
+## 4. Character set
+
+Production Quinos text is latin1 **[Prod?]**. Values are read through `reports_mysql` with the existing `DB_REPORTS_*` compatibility settings and stored in utf8mb4 locally. Comparisons of printer and station names are made **in PHP on the bytes as received**, never in SQL with a cross-charset join. See [performance-and-safety.md](performance-and-safety.md), section 5.

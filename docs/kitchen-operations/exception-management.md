@@ -1,0 +1,349 @@
+# Exception Management Centre and Order Investigation
+
+Status: **Phase 0, design only. This is the primary operational deliverable of the kitchen operations work.** It is planned as Phase 1A, immediately after the read-only collector ([roadmap.md](roadmap.md)). Markers ([Code], [Local], [Prod?], [Design]) are defined in [architecture.md](architecture.md#1-evidence-markers).
+
+It has two parts:
+
+- **Exception Management Centre**: one place where system-detected exceptions and staff-reported incidents are grouped, assigned, investigated, decided and audited.
+- **Order Investigation**: a searchable page that assembles every piece of evidence about a bill, an item or a kitchen record, in one chronological timeline, and states for each finding where it came from and how certain it is.
+
+Both read **only** `db_gfs_dashboard` snapshots by default. Neither writes to Quinos, changes a printer or prints anything.
+
+---
+
+## 1. Principles
+
+1. **Evidence, not verdicts.** The page shows what was recorded, what was inferred, and what cannot be known. A person decides.
+2. **Every finding names its source**: the table and record, the snapshot and its observation time, or the rule (code and version) that produced it.
+3. **Five evidence classes, always visible** (section 4). Confirmed evidence is never mixed with inference without a label.
+4. **Paper printing is not observable.** Quinos records nothing when it prints a kitchen ticket **[Code]**, and a kitchen record is written *before* paper printing starts **[Code]**. A kitchen record therefore never means "paper printed". Section 6 has the exact wording.
+5. **One problem, one exception.** Repeated observations of the same condition are grouped (section 7.3).
+6. **History is permanent.** Status changes, notes, assignments and decisions are append-only and audited.
+7. **Local data first.** Historical searches use the application database. A live Quinos lookup is an explicit, bounded, labelled action (section 9).
+
+---
+
+## 2. Users and permissions [Design]
+
+Route permissions follow the portal's existing `SecurityPermission` / `CheckRoutePermission` model. **They are granted manually per staff user and never assigned automatically.**
+
+| Permission (route name) | Allows |
+|---|---|
+| `kitchen.investigation.view` | Search and open the Order Investigation page |
+| `kitchen.investigation.liveLookup` | Run a bounded live Quinos lookup (section 9.2) |
+| `kitchen.exceptions.view` | View the Exception Management Centre |
+| `kitchen.incidents.create` | Report a manual incident |
+| `kitchen.exceptions.work` | Add notes, attach evidence, assign or take an exception, mark it Investigating |
+| `kitchen.exceptions.decide` | **Supervisor:** confirm, reject, resolve, reopen, merge or split exceptions; confirm or reject an item match |
+| `kitchen.exceptions.rules` | Supervisor: manage the no-preparation rules and grouping thresholds |
+
+Every decision and every live lookup is also written to `staff_audit_logs`.
+
+---
+
+## 3. Order Investigation page
+
+### 3.1 Search
+
+The search runs on application-database snapshots ([database-design.md](database-design.md), section 2), so no search reaches Quinos.
+
+| Search by | Notes |
+|---|---|
+| Bill id | Matches the current bill **and** any earlier bill the lines came from (transfers, merges) |
+| Invoice number | Taken from the bill snapshot after closing. Kitchen orders usually have no invoice at send time **[Local]**. |
+| Table | Matches the current table, the table at send time and earlier tables (table-change history) |
+| Order number | Kitchen order `orderNo` |
+| Date and time range | Required for broad searches; local data only |
+| Item or description | Exact item, or text in the description or modifiers |
+| Station or printer | Portal station, Quinos printer, or raw station string |
+| Terminal | `createdAt` terminal of the sales line, or the activity-log location |
+| Staff | Sender (`sentBy`), line employee, or the portal user who acted |
+| Kitchen order or line id, sales line id | Direct |
+| Exception or incident id | Direct |
+
+The results list one row per bill. Each row shows badges for open exceptions, incidents, transfers, voids, reprints and coverage gaps.
+
+### 3.2 Page layout
+
+| Panel | Contents |
+|---|---|
+| **A. Identity** | The current bill id and every earlier bill id involved (with the evidence for each link). The table at first observation, at each send and now. Type, pax, status (open, closed, void-checked), invoice number, opening terminal. A **coverage badge** for the bill's time span (section 4). |
+| **B. Items** | One row per sales line: id, item, type (order, instruction, void), parent and modifiers, quantity, `voidQuantity`, effective quantity, created (source time and terminal), employee, current bill, routing **at send time** (KDS printers in slots 1–4 and expected paper printers, each with evidence class), linked kitchen records, match confidence, and flags |
+| **C. Kitchen records** | Every observed kitchen order and line for these bills, **including unlinked ones**: ids, station string and its decomposition, quantity sent, modifiers text, display, completed, bumped, presence (present, or removed by Quinos) |
+| **D. Paper and print activity** | Expected paper printers (inferred) and Quinos print requests from the activity log (`Print checker`, `Reprint order …`, `Print guest check …`, `REPRINT RECEIPT`) as **print requested**. The physical result is always shown as **Not observable** (section 6). |
+| **E. Timeline** | Chronological evidence (section 5) |
+| **F. Findings** | Diagnostic findings, each with an evidence class and a source (section 4) |
+| **G. Exceptions and incidents** | Linked exceptions with their status, assignee, notes and decision history. Actions according to permission. |
+| **H. Related records** | Linked bills, `tbl_void_orders` entries near the bill (POS-only removals, context), and configuration changes around the send times |
+
+### 3.3 Item matching and duplicate items
+
+Matches come from the matcher in [order-integrity.md](order-integrity.md), section 4, extended with group matching for duplicates.
+
+**Confidence levels**
+
+| Level | Meaning | Shown as |
+|---|---|---|
+| Confirmed | A supervisor confirmed the link | Inferred, confirmed by a person (the confirmer is shown) |
+| High | Pass 1: same bill, description and quantity, nearest time within 120 s, unique candidate. Supporting signals: `sentBy` equals the line employee's name, and the terminal matches. | Inferred |
+| Medium | Pass 2: the bill changed with recorded evidence (transfer, merge, `arRemark`) | Inferred |
+| Low | Pass 3: same table and description within 10 min, single candidate | Uncertain |
+| None | No candidate, or several equally good candidates | Uncertain (several candidates) or Not observed |
+
+Each link stores **why** it matched: which criteria held, the time difference, and which candidates were rejected. The page shows this reasoning on demand.
+
+**Duplicate items.** The same item on the same bill more than once (for example two separate "Nasi Putih" lines, or two sends of the same item) is handled as a **group**:
+
+| Case | Handling |
+|---|---|
+| Group counts equal (n sales lines, n kitchen lines), quantities equal, times in consistent order | The **group** is matched with high confidence. The individual pairings (by creation order) are marked **interchangeable**: the page says "2 of 2 matched; individual pairing not determinable". |
+| More sales lines than kitchen lines | The group is short by k. One exception is raised at **group level** (`TXN_GROUP_SHORT`, "k of n not observed"). Individual lines are marked Uncertain, because which line is missing cannot be known. |
+| More kitchen lines than sales lines | `TXN_DUPLICATE_KITCHEN_RECORD` (possible duplicate preparation). Raised once for the group. |
+| Quantities differ inside the group | The sums are compared. If the totals agree, the group is matched with the note "split differently"; otherwise `TXN_QUANTITY_MISMATCH` at group level. |
+| Same item added twice on the POS by mistake | Not a kitchen issue. Shown as context only. |
+
+A supervisor can confirm a group or split it into explicit pairings. Either decision is stored on the links and never overwritten by the matcher.
+
+---
+
+## 4. Evidence classes and finding sources
+
+### 4.1 Classes
+
+| Class | Definition | Examples |
+|---|---|---|
+| **Confirmed** | Read directly from a recorded source: a Quinos row as snapshotted, a portal record, or a staff action recorded by the portal | "Sales line 1399454 on bill 185028, quantity 1, created 13:42:20 at order3"; "Kitchen line 348 created 16:23:05"; "Acknowledged by Rina at 16:24:10" |
+| **Inferred** | Derived from confirmed facts by a deterministic, versioned rule with a single result | "Line moved from bill 185006 to 185028" (`arRemark` `TRNS FROM` plus activity log); "Routing at send time: asian printer" (routing snapshot covering the send time); a high-confidence match |
+| **Uncertain** | A rule produced more than one result, or a low-confidence one | A pass 3 match; interchangeable pairings; an ambiguous station decomposition; cross-terminal ordering within the clock tolerance |
+| **Outside coverage** | The time in question falls outside a monitoring coverage period, so absence proves nothing | A bill from before the collector started; a gap while the collector was down; a kitchen record that Quinos may have deleted before it was observed |
+| **Unavailable** | Quinos does not record it, or the portal cannot observe it | Physical paper printing; unsaved POS lines; printer queue and spooler state; who picked up a paper ticket; the sales-line id on a kitchen line; routing before the first configuration snapshot |
+
+"Not observed" is used only **inside** coverage, after the grace period. Outside coverage, the page says "Outside coverage: cannot be assessed".
+
+### 4.2 Source of each finding
+
+Every finding (`kitchen_exception_findings`, [database-design.md](database-design.md), section 2.4) stores:
+
+| Field | Meaning |
+|---|---|
+| `evidence_class` | One of the five classes |
+| `source_kind` | `quinos_snapshot`, `quinos_live_lookup`, `portal_record`, `rule`, `staff_statement`, or (future) `printer_monitor` |
+| `source_table`, `source_id` | For example `tbl_sales_lines` / 1399454, or `kitchen_work_item_events` / 9812 |
+| `snapshot_id`, `observed_at` | Which snapshot row it came from and when the collector saw it |
+| `source_at`, `source_terminal` | The time as recorded by Quinos, and the terminal whose clock produced it |
+| `rule_code`, `rule_version` | For inferred and uncertain findings, for example `MATCH_PASS2@1` |
+| `statement_by` | For staff statements in incidents |
+
+The page renders the source next to each finding, for example *"Confirmed · tbl_kitchen_order_lines #348 · observed 16:23:11"*, and links it to the raw snapshot.
+
+---
+
+## 5. Evidence timeline
+
+### 5.1 Events
+
+The timeline merges, for the bill and every linked bill:
+
+- **Bill:** opened (`tbl_sales.created`); table changes (activity log, and the table difference between snapshots); pax changes; closed; void-checked.
+- **Lines:** created; quantity or `voidQuantity` changes (the observation time, plus `voidTime` where recorded); negative void lines; transfers in and out.
+- **Kitchen records:** kitchen order and line created; line completed and order bumped in Quinos; removed by Quinos cleanup (as observed).
+- **Print activity:** print requests (checker prints, reprints, guest check). Always labelled "requested".
+- **POS-only context:** "Void before done" and `tbl_void_orders` entries on the same terminal around the time. Context only.
+- **Configuration:** routing and printer snapshot changes, and Quinos back-office saves (`SAVE / UPDATE: <record>` and `OPEN : printerMaintenance` activity entries) around the send times. These show **when** a record was saved, not **what** changed **[Local]**.
+- **Portal:** work-item status changes, exceptions raised, grouped, decided and reopened, notes, assignments, and recovery tickets.
+- **Monitoring:** coverage gaps and collector outages overlapping the bill.
+
+### 5.2 Timestamps and clocks
+
+Each event shows up to three times:
+
+| Time | Source |
+|---|---|
+| **Source time** | As recorded by Quinos. This comes from the writing terminal's clock **[Code]**, with the terminal shown. |
+| **Observed time** | When the collector first saw the change (portal clock, WIB) |
+| **Estimated true time** | The source time corrected by the terminal's known clock offset, when one is known (section 5.3) |
+
+The order is by estimated true time. Without an offset, the source time is used and the event is marked with the terminal.
+
+When two events from **different** terminals are closer together than the combined clock tolerance, their order is marked **Uncertain** ("order between these events not determinable"). Events from the same terminal keep their recorded order.
+
+Events with no source time, such as a removal by Quinos, a voidQuantity rise without `voidTime`, or a configuration change seen only between snapshots, are placed at their observation time, labelled "observed at / between", and shown as a bracket from the previous observation to this one.
+
+### 5.3 Terminal clock discrepancies [Design]
+
+Quinos timestamps come from each terminal's own clock, and terminals can disagree (the local MariaDB clock alone runs 1 h ahead of WIB **[Local]**). `kitchen_terminal_clocks` keeps one record per terminal:
+
+| Method | How | Result |
+|---|---|---|
+| Collector bound (automatic) | A row first seen at observed time *o*, with the previous cycle at *p*, was written between *p* and *o*. So the terminal offset lies between `source − o` and `source − p`. Many samples narrow the band. | A bounded offset per terminal, for example "+62 s to +67 s", with the sample count |
+| Operator check (manual) | During the operator test (T16) or a later check, staff read the terminal clock against a reference | A measured offset, with who measured it and when |
+| Database server clock | `SELECT NOW()` once per slow cycle compared with the portal clock. This affects only server-side times. | Server offset |
+
+An offset counts as **known** when its band excludes zero by more than 5 s. The timeline then shows "terminal order3 clock +65 s (measured 2026-12-20, collector bound, 412 samples)". Offsets have validity periods, because a clock can be corrected later.
+
+---
+
+## 6. Paper printing: the required wording
+
+| Situation | Shown as |
+|---|---|
+| Any line | **Paper ticket: Not observable.** Quinos does not record kitchen ticket printing results. |
+| The item's routing and the terminal's printer list point at a paper printer | "Expected paper printer: KITCHEN PRINTER" · **Inferred** (routing snapshot plus terminal snapshot) |
+| A kitchen record exists | "Kitchen display record written" · **Confirmed**. **Never** "printed". Quinos writes this record *before* it starts printing paper **[Code]**. |
+| A checker print or reprint appears in the activity log | "Print requested at 12:41 from order2 (activity log #…)" · **Confirmed request**, with the result Not observable |
+| A staff member states that the ticket came out (or did not) | "Staff statement by …" · Confirmed statement. It is the person's statement, not a system fact. |
+| (Future) spooler event from the Windows Printer Monitor | "Spooler reported job sent to the printer port" · Confirmed spooler event, and still not proof of paper (section 11) |
+
+Phrases such as "printed successfully", "ticket delivered" or "kitchen received the ticket" never appear without a staff statement as their source.
+
+---
+
+## 7. Exception Management Centre
+
+### 7.1 Exception sources
+
+| Origin | Examples |
+|---|---|
+| Integrity check | The `CFG_*`, `TXN_*` and `ROUTING_*` codes in [order-integrity.md](order-integrity.md) and [station-routing.md](station-routing.md) |
+| Workflow | `WF_*` codes in [workflow-and-statuses.md](workflow-and-statuses.md) |
+| Collector | `COL_COVERAGE_GAP` (collector down longer than the grace period), `COL_SOURCE_REMOVED_UNEXPECTEDLY` |
+| **Manual incident** | Reported by staff (section 8) |
+
+### 7.2 Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> Open : detected or reported
+    Open --> Investigating : assigned / taken
+    Open --> AutoCleared : condition no longer holds
+    Investigating --> Confirmed : supervisor
+    Investigating --> Rejected : supervisor
+    Open --> Rejected : supervisor
+    Confirmed --> Resolved : supervisor + reason
+    Investigating --> Resolved : supervisor + reason
+    Resolved --> Open : supervisor reopen + reason
+    Rejected --> Open : supervisor reopen + reason
+    AutoCleared --> Open : supervisor reopen + reason
+```
+
+| Status | Meaning |
+|---|---|
+| **Open** | New, not yet worked |
+| **Investigating** | Assigned to a staff member, who adds notes and evidence |
+| **Confirmed** | A supervisor confirms that the problem is real, for example the item really was not prepared, or the configuration really is wrong |
+| **Rejected** | A supervisor decides that it is not a problem (a false positive). A reason is required. |
+| **Resolved** | Closed with a resolution reason and a note. It may follow Confirmed or Investigating. |
+| **AutoCleared** | The system condition stopped holding before anyone acted, for example a late kitchen record arrived. The delay is recorded. Shown in a separate "Auto-cleared" filter, so late syncs stay visible. |
+
+Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening needs a reason. Every transition writes a `kitchen_exception_events` row (who, when, from, to, reason) and a `staff_audit_logs` entry.
+
+**Resolution reasons** (a code plus a note; the note is required for `other` and `cannot_determine`):
+
+`late_sync`, `prepared_from_paper`, `not_required`, `config_corrected`, `config_intended`, `pos_operator_error`, `printer_fault`, `paper_ticket_lost`, `item_voided`, `duplicate_prepared`, `test_transaction`, `removed_by_quinos_cleanup`, `cannot_determine`, `other`.
+
+### 7.3 Grouping repeated observations
+
+- **Fingerprint.** Each detection computes a fingerprint from the code and its subject, for example `TXN_EXPECTED_NOT_OBSERVED|sales_line:1392816`, `CFG_NO_KDS_PRINTER|item:28|station:kitchen` or `COL_COVERAGE_GAP|2026-12-20`. A new detection with an existing fingerprint adds a row to `kitchen_exception_observations` (time, run, details hash) and updates `last_observed_at` and `observation_count` on the **same** exception. No new exception and no new alert are created.
+- **Cause grouping.** Transaction exceptions explained by a known configuration exception are linked to it (`parent_exception_id`). For example, every "not observed" line for item 28 is caused by `CFG_NO_KDS_PRINTER` on item 28. They are listed under the parent with a count, and resolving the parent offers to resolve the children with the same reason.
+- **Burst grouping.** More than N exceptions of one code in M minutes (configurable, default 10 in 15 min) are folded under a `BURST` parent ("27 lines not observed between 12:05 and 12:20"). This usually means a collector or Quinos problem, not 27 separate failures.
+- **Recurrence after closing.** If a Resolved or Rejected exception's condition is observed again, the exception is **not** reopened automatically and no duplicate is created. It gets `recurred_at` and appears in the "Recurred" queue for a supervisor, who may reopen it. An exception resolved as `config_intended` or `not_required` records recurrences silently.
+- **Alerts** are sent only on creation, on a burst and on recurrence, each rate-limited per fingerprint. Alerting is off by default.
+- **Merge and split.** A supervisor can merge two exceptions about the same real problem, or split one. Both actions are audited, and the observations follow.
+
+### 7.4 Assignment and notes
+
+- An exception has one **assignee** at a time. Each assignment change is an event (who assigned whom, and when). "Take" self-assigns.
+- **Notes** are append-only. A correction is a new note referring to the old one, and the original stays visible.
+- **Attachments** are limited to text references (for example "photo of paper ticket kept in the shift folder") at this stage. File uploads would be a later decision.
+- The Centre's queues are: Open, Mine, Investigating, Recurred, Auto-cleared, plus filters by code, station, date and origin.
+
+---
+
+## 8. Manual incident reporting
+
+Staff report what they saw, such as "Table B05 says their Nasi Goreng never came", even when no system exception exists.
+
+| Field | Required | Notes |
+|---|---|---|
+| Reported by, reported at | yes (automatic) | The portal user and time |
+| Incident time | yes | An estimate. Stored as a window (from–to). |
+| Category | yes | `missing_item`, `late_item`, `wrong_item`, `duplicate_prepared`, `wrong_station`, `paper_ticket_missing`, `paper_ticket_unreadable`, `printer_fault`, `screen_fault`, `other` |
+| Table, bill, item, station | at least one | Picked from search results where possible, otherwise free text |
+| Description | yes | Free text. Stored as a `staff_statement` finding. |
+| Who else was involved | no | Free text: names as given. No employee PINs or cards are ever involved. |
+
+On saving, the incident becomes an exception with origin `manual`, status Open. The system then **suggests** related records, without linking them automatically: matching bills and lines in the incident window, existing exceptions on them, and coverage gaps. The person accepts or rejects each suggestion, and accepted links become findings with source `staff_statement` plus the record reference.
+
+Incidents follow the same lifecycle, notes, assignment, resolution reasons and audit as system exceptions.
+
+---
+
+## 9. Data access for investigations
+
+### 9.1 Local snapshots first
+
+| Need | Answered from |
+|---|---|
+| Bills, lines, quantities, voids, transfers, tables | `kitchen_bill_snapshots`, `kitchen_bill_history`, `kitchen_sales_line_snapshots`, `kitchen_sales_line_history`, `kitchen_activity_events` |
+| Kitchen records, including those Quinos deleted | `kitchen_source_orders`, `kitchen_source_lines` |
+| Routing at send time | `kitchen_item_routing_snapshots`, `kitchen_printer_snapshots`, `kitchen_terminal_snapshots` |
+| Coverage | `kitchen_coverage_periods` |
+| Clocks | `kitchen_terminal_clocks` |
+
+Local indexes support every search key in section 3.1. Searches are paginated and need a date range, except for direct id lookups.
+
+### 9.2 Bounded live Quinos lookup
+
+A live lookup is only for records **outside coverage**, for example a bill from before the collector started. It is an explicit button with permission `kitchen.investigation.liveLookup`.
+
+- It is limited to **one bill** (by PK, or by `sales_id` for its lines) and the kitchen orders known to reference it. Kitchen orders have no index on `salesId` **[Local]**, so they are searched only inside a bounded id range estimated from the snapshots, never by full scan.
+- It uses the same read-only connection, the same column exclusions, and the MySQL 5.0 constraints of [performance-and-safety.md](performance-and-safety.md).
+- Rate limit: 10 lookups per user per hour. Range or multi-bill lookups are not offered.
+- Results are labelled **"Live Quinos lookup at <time>, outside monitoring coverage"**. They are stored as findings with `source_kind = quinos_live_lookup` and **do not** extend coverage. Kitchen records may already have been deleted by Quinos, so their absence is reported as Outside coverage, never as Not observed.
+- **Not available in Phase 0.** In later phases it stays off until production check P7 confirms the query costs.
+
+---
+
+## 10. Coverage
+
+`kitchen_coverage_periods` records, per stream, the time spans in which the collector was running successfully, with a lag below the grace period. Gaps are recorded with their cause (`collector_disabled`, `quinos_unreachable`, `deploy`, `unknown`).
+
+- The transaction check evaluates only lines inside coverage ([order-integrity.md](order-integrity.md), section 3.1).
+- The investigation page shows a coverage strip for the bill's time span.
+- A kitchen record that Quinos could have deleted before first observation (bumped and older than 7 days at first sight) is outside coverage.
+- Routing before the first configuration snapshot is **Unavailable**. Back-office save times from the activity log can be shown as context, but they do not show what changed.
+
+---
+
+## 11. Optional future: Windows Printer Monitor
+
+**Not part of any current phase.** It would need a separate approval, because it is a new production component installed on Windows PCs and it needs a Windows logging setting changed.
+
+### 11.1 Purpose
+
+To add evidence the portal cannot otherwise see: whether a print job reached the Windows spooler and the printer port, and the queue and printer state around an incident.
+
+### 11.2 Possible design
+
+| Aspect | Proposal |
+|---|---|
+| Where | A small read-only agent on each Windows PC that hosts a kitchen printer queue. Locally the Quinos printer paths are Windows queue names such as `EPSON TM-T82 Kitchen` **[Local]**, so jobs pass through the local spooler of the printing terminal. Production is **[Prod?]**. |
+| Sources | The Windows event log `Microsoft-Windows-PrintService/Operational`, which must first be **enabled** (it is off by default): event 307 (document printed, meaning sent to the port), plus job failure and deletion events. Queue and job state via WMI (`Win32_PrintJob`, `Win32_Printer` `PrinterStatus` / `DetectedErrorState`). Spooler service state. |
+| Transport | Outbound HTTPS only, to an authenticated portal endpoint with a per-agent token. No inbound port on the POS PCs. |
+| Data | Printer queue name, job id, document name, owner, size, time, status. No document contents. |
+| Storage | `kitchen_printer_monitor_events` (future table; not in the ER diagram). Findings with `source_kind = printer_monitor`. |
+
+### 11.3 Limits (to be stated on the page)
+
+- Event 307 means the spooler handed the job to the port. It is **not** proof that paper came out.
+- Raw ESC/POS printers often report no paper-out or cover-open state through Windows, so "no error" is not "printed".
+- Whether Quinos' Java printing produces normal spooler jobs, and what document names it uses, must be checked before any design work.
+- The Windows logging change and the agent installation are changes to production PCs, made only with approval and outside trading hours. Quinos and its printer settings are not touched.
+
+---
+
+## 12. What this document does not change
+
+- Gates G1–G3 and every production safety requirement in [performance-and-safety.md](performance-and-safety.md) stay in force.
+- No deployment, migration, printer configuration change or continuous production polling in Phase 0.
+- The existing reports, the Report Cache and Recipe Studio are untouched.

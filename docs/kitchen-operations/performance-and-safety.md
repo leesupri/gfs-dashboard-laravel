@@ -1,0 +1,117 @@
+# Performance and safety
+
+Status: **Phase 0, design. No collector exists, and continuous production polling must not be activated in Phase 0.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+
+---
+
+## 1. Safety rules (all phases)
+
+| Rule | How it is enforced |
+|---|---|
+| Quinos is read-only | Only the `reports_mysql` connection (account `gfs_read`, SELECT-only grants) is used. Collector code issues only `SELECT`. A unit test asserts that the collector's query builder never produces `INSERT`, `UPDATE`, `DELETE`, `REPLACE`, DDL, `LOCK` or `SET` (other than the existing session compatibility settings). |
+| No Quinos schema change | No index, view, table, temporary table, trigger or procedure. Every query below works with the indexes that exist **today** ([database-design.md](database-design.md), section 1). |
+| MySQL 5.0.21 compatibility | No CTEs, window functions, JSON functions, `LATERAL`, `IN (subquery … LIMIT)` or fractional seconds. Bit columns are read as `col+0`. Plain `SELECT … WHERE pk > ? ORDER BY pk LIMIT n` and `WHERE pk IN (…)` lists are used. |
+| latin1 | Text is decoded by the existing `DB_REPORTS_*` compatibility settings. Names are compared in PHP, never with a cross-charset SQL join. Unknown bytes are stored as received and shown with the replacement character. |
+| Sensitive columns | Never selected: `tbl_employees.pin`, `loginCard`, `attendanceCard`, `image`, `tbl_items.image`. Employee personal fields are not read. Every query lists its columns explicitly; `SELECT *` is never used. |
+| Quinos credentials | Live only in `.env` (`DB_REPORTS_*`). They are never logged, shown in errors or copied from Quinos `config/properties.txt`. |
+| No writes back | Acknowledgements, completions, cancellations and reprints are local only ([workflow-and-statuses.md](workflow-and-statuses.md)). |
+| No effect on paper | The portal changes no printer, item or terminal setting and never prints automatically ([reprint-and-recovery.md](reprint-and-recovery.md)). |
+| Untouched areas | The existing reports, the Report Cache, Recipe Studio and the Order Board are unchanged. The kitchen feature has its own tables, routes and permissions. |
+| Errors | Users see a short message. Stack traces are never displayed; they go to the log only. |
+
+---
+
+## 2. Collector design [Design]
+
+### 2.1 One shared collector
+
+A single scheduled Artisan command (proposed: `kitchen:collect`) reads Quinos. Station screens, the Exception Management Centre, the Order Investigation page and integrity checks read **only** `db_gfs_dashboard`. The single exception is the optional one-bill live lookup (section 2.7). Twenty screens cost the same Quinos load as one.
+
+The proposed scheduling avoids a new production service:
+
+- The command is scheduled every minute in `routes/console.php`, with `withoutOverlapping(3)` and `runInBackground()`, on the existing `gfs_scheduler` container.
+- Inside, it loops for about 50 s with adaptive sleeps (section 2.4), then exits, so a code deploy takes effect within a minute.
+- An **atomic lock** in the app database (`Cache::lock('kitchen-collector', 120)` on the database store) guarantees a single runner even if two schedulers start. A run that cannot get the lock records `skipped_locked` and exits.
+- The scheduler minute offsets already used by the report jobs are respected.
+
+A dedicated long-running worker container would be a "new production service". It is not proposed unless a later approval asks for lower latency.
+
+### 2.2 Streams and queries (MySQL 5.0 compatible)
+
+Each stream keeps a watermark in `kitchen_collector_state`. The times shown are from the **local** copy **[Local]**; production must be measured (check P7).
+
+| # | Stream | Query (columns abbreviated) | Index used | Local time |
+|---|---|---|---|---|
+| 1 | New kitchen orders | `SELECT id, bumped+0, bumpedTime, created, customerName, orderNo, pax, salesId, station, tableName, type, employee_id, invoice_id FROM tbl_kitchen_orders WHERE id > ? ORDER BY id LIMIT 500` | PK range | 0.7 ms |
+| 2 | New kitchen lines | `SELECT id, kitchen_order_id, parent_id, comboTitle+0, completed, created, description, display, modifiers, quantity, printerName, station, sentBy, employee_id, idx FROM tbl_kitchen_order_lines WHERE id > ? ORDER BY id LIMIT 1000` | PK range | 0.7 ms |
+| 3 | Open-record recheck | `SELECT id, completed, employee_id FROM tbl_kitchen_order_lines WHERE id IN (…≤500)` and `SELECT id, bumped+0, bumpedTime FROM tbl_kitchen_orders WHERE id IN (…≤500)`. An id that does not come back is marked `removed`. | PK list | 0.4 ms |
+| 4 | New sales lines | `SELECT id, sales_id, item_id, parent_id, type, quantity, voidQuantity, voidReason, remark, arRemark, description, created, createdAt, employee_id FROM tbl_sales_lines WHERE id > ? AND type IN (1,4) ORDER BY id LIMIT 1000` | PK range | 14.5 ms (1,000 rows) |
+| 5 | Open bills | `SELECT id, version, tableName, type, closed+0, voidCheck+0 FROM tbl_sales WHERE closed = 0` | `closed` (EXPLAIN: ref, const) | 0.4 ms |
+| 6 | Changed bills | `SELECT id, sales_id, quantity, voidQuantity, voidReason, arRemark, … FROM tbl_sales_lines WHERE sales_id IN (…)`, only for bills whose `version` changed, plus bills that just left the open list | `sales_id` | 0.5 ms |
+| 7 | Activity log | `SELECT id, date, description, salesId, employee_id, location, type FROM tbl_activity_logs WHERE id > ? ORDER BY id LIMIT 1000` | PK range | 15.7 ms (1,000 rows) |
+| 8 | Configuration (slow cycle) | `tbl_printers` (15 rows), `tbl_items` routing columns, never `image` (3,420 rows), and `tbl_stations` printer columns. A snapshot is written only when the hash changes. | full read of small tables | 0.4 ms / 21.9 ms |
+
+**The first run** sets each watermark to `MAX(id)` (a PK lookup) and does not backfill. An optional one-time backfill of recent kitchen orders is allowed only after check P3 has counted them, and only **outside 08:30–18:00 WIB**.
+
+**The recheck set is bounded.** Lines first seen in the last 24 h are rechecked every fast cycle. Older open lines are rechecked every 15 minutes, and lines older than 14 days once a day. This matters because Quinos never deletes unbumped orders (346 open locally), so the open set only grows if nobody bumps on the Quinos screens.
+
+### 2.3 Deduplication and history
+
+- Snapshots are upserts keyed on the Quinos id, in the **app** database, with a `row_hash`. An unchanged row only updates `last_seen_at`, and a change writes a history row.
+- Work items have the unique key (`source_line_id`, `station_id`), so a repeated read cannot create duplicates.
+- Watermarks advance only after the batch has been committed locally. A crash re-reads the batch, which the upserts make harmless.
+- Nothing local is deleted when Quinos deletes.
+
+### 2.4 Adaptive polling and backoff
+
+| Condition | Fast-cycle interval |
+|---|---|
+| Activity in the last cycle, within trading hours | 5 s |
+| No activity for 2 minutes, within trading hours | 15 s |
+| Outside trading hours (configurable, default 23:00–07:00) | 60 s |
+| After a failure | 5 → 10 → 20 → 40 → … up to 300 s. Reset on the first success. |
+| 5 consecutive failures | Circuit open: one probe (`SELECT 1`) per 60 s until success |
+
+The slow cycle (configuration, older rechecks) runs every 5 minutes on success. Each fast cycle sends **at most 7 queries** to Quinos, all through the primary key or an existing index.
+
+### 2.5 Connection failure detection
+
+- Errors are classified (`connect_timeout`, `refused`, `auth`, `query_error`, `lock_wait`) and stored in `kitchen_collector_state` / `kitchen_collector_runs` without stack traces.
+- Connect timeout: 3 s (`PDO::ATTR_TIMEOUT`). MySQL 5.0 has no `max_execution_time`, so query cost is controlled by the PK-only design and the `LIMIT` sizes.
+- **Lag** = now − the last successful cycle. If the lag exceeds 30 s, screens show a banner: "Quinos link delayed. Last update 12:41:05." Screens keep working from local data, and staff actions still save.
+- **While the lag exceeds the integrity grace period, the transaction check pauses**, so an outage never produces "not observed" exceptions. It resumes and catches up afterwards.
+- A separate kitchen health page follows the pattern of the Report Cache health page; the Report Cache itself is not changed. There is also an optional email alert through the existing mail transport after 10 minutes of failure. The alert is off by default.
+
+### 2.6 Screens
+
+- Each screen polls `GET /kitchen/stations/{code}/feed?since=<version>` every 3 s. It is a small JSON response from local tables, with an `ETag` / version counter, and a `304`-style empty response when nothing changed.
+- Each screen sends a heartbeat. "Delivered to screen" (Pending Acknowledgement) is set by the first feed response that contains the item.
+- There are no websockets and no Quinos UDP. A push channel can be considered later, but it is not needed for 3 s latency.
+
+---
+
+### 2.7 Investigation searches and live lookups
+
+- **Historical searches run on application-database snapshots**, using the local indexes in [database-design.md](database-design.md), section 2.7. Broad searches need a date range and are paginated. No search is translated into a Quinos query.
+- The **bounded live lookup** ([exception-management.md](exception-management.md), section 9.2) is for one bill outside coverage only. It reads the bill by PK, its lines by `sales_id` (index), its activity entries by a PK range around the bill's time (found through the snapshots), and kitchen orders only inside a bounded id range. There is never a full scan, because `tbl_kitchen_orders.salesId` and `tbl_activity_logs.salesId` are not indexed.
+- Live lookups are rate-limited (10 per user per hour), audited in `kitchen_live_lookups`, labelled in the results, and **do not** extend coverage. They are off by flag (`KITCHEN_LIVE_LOOKUP_ENABLED=false`) until check P7 has measured them on production.
+- Each slow collector cycle also records `SELECT NOW()` against the portal clock (`db_clock_offset_seconds`). It costs one trivial query and supports the clock handling in [exception-management.md](exception-management.md), section 5.3.
+
+## 3. Quiet-hours rule
+
+The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The collector's per-cycle queries are light by design and are measured in check P7 before Phase 1 polling is enabled. Every backfill, historical reconciliation or bulk integrity rerun against Quinos runs **outside 08:30–18:00 WIB**, and those jobs work from local snapshots wherever possible.
+
+---
+
+## 4. Phase 0 status
+
+- No command, scheduler entry, route, migration or table exists.
+- No query has been run against production. All timings above are from the local copy.
+- Polling stays off until Phase 1's exit criteria are met ([roadmap.md](roadmap.md)). Even then it starts in **shadow mode** (collect and compare, no screens), with a feature flag (`KITCHEN_COLLECTOR_ENABLED=false` by default).
+
+---
+
+## 5. Character set notes
+
+- On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.
+- Printer names are matched as **exact byte strings**, so trailing spaces matter (`cake printer `). The comparison is not case-folded, to stay consistent with Quinos' case-sensitive `contains`.
