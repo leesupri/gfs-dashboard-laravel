@@ -50,6 +50,14 @@ final class ExceptionWorkflow
             if ($reason === null && in_array($resolutionCode, ExceptionCatalogue::NOTE_REQUIRED_REASONS, true)) {
                 throw ValidationException::withMessages(['reason' => 'A note is required for this resolution reason.']);
             }
+            // phase5-implementation.md 8: "recovered" needs a linked attempt with a real (never simulated) handoff, a staff
+            // receipt statement and a supervisor's recorded confirmation of operational recovery. Never an assumption.
+            if ($resolutionCode === 'recovered' && ! (\App\Services\Kitchen\Recovery\RecoveryService::tablesReady()
+                && \App\Models\Kitchen\RecoveryAttempt::query()->where('exception_id', $id)->whereNotNull('receipt_reported_at')
+                    ->whereIn('handoff_channel', \App\Services\Kitchen\Recovery\RecoveryService::REAL_CHANNELS)
+                    ->whereIn('id', \App\Models\Kitchen\RecoveryEvent::query()->where('event', 'operational_recovery_confirmed')->select('attempt_id'))->exists())) {
+                throw ValidationException::withMessages(['resolution_code' => 'Resolve as recovered from the Recovery Centre: it needs a real handoff, a staff receipt statement and your confirmation of operational recovery.']);
+            }
         } elseif ($reasonRequired && $reason === null) {
             throw ValidationException::withMessages(['reason' => $to === 'open' ? 'Reopening needs a reason.' : 'A reason is required.']);
         }

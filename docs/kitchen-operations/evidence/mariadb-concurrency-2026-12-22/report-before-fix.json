@@ -1,0 +1,421 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable",
+ "started_at": "2026-12-22 23:45:20",
+ "rounds": [
+  {
+   "round": "p4-r1-duplicates-and-stale",
+   "calls": 24,
+   "results": {
+    "stale": 18,
+    "acknowledged_started": 6
+   },
+   "max_ms": 80.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r2-overlapping-selections",
+   "calls": 9,
+   "results": {
+    "acknowledged_started": 9,
+    "stale": 9
+   },
+   "max_ms": 53.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r3-partial-same-version",
+   "calls": 6,
+   "results": {
+    "partially_ready": 3,
+    "stale": 3
+   },
+   "max_ms": 36,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r4-partial-unversioned",
+   "calls": 11,
+   "results": {
+    "already_ready": 3,
+    "partially_ready": 5,
+    "ready": 3
+   },
+   "max_ms": 67.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-f1-lock-timeout",
+   "calls": 2,
+   "results": {
+    "error:lock_timeout": 2
+   },
+   "max_ms": 3036.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 2,
+   "db_errors": 2
+  },
+  {
+   "round": "p4-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "acknowledged_started": 1
+   }
+  },
+  {
+   "round": "p5-r1-duplicate-and-overlapping-requests",
+   "calls": 24,
+   "results": {
+    "error:deadlock": 23,
+    "requested": 1
+   },
+   "max_ms": 158.2,
+   "late_starters": 0,
+   "deadlocks": 23,
+   "lock_timeouts": 0,
+   "db_errors": 23
+  },
+  {
+   "round": "p5-r2-concurrent-authorisations",
+   "calls": 3,
+   "results": {
+    "authorised": 1,
+    "refused:stale": 2
+   },
+   "max_ms": 44.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r3-stale-decisions",
+   "calls": 2,
+   "results": {
+    "refused:stale": 2
+   },
+   "max_ms": 8.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r4-simultaneous-handoffs",
+   "calls": 3,
+   "results": {
+    "refused:stale": 2,
+    "handed_off": 1
+   },
+   "max_ms": 43.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r5-simultaneous-receipts",
+   "calls": 2,
+   "results": {
+    "receipt_reported": 1,
+    "refused:stale": 1
+   },
+   "max_ms": 18.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-f3-lock-timeout",
+   "calls": 1,
+   "results": {
+    "error:lock_timeout": 1
+   },
+   "max_ms": 3018.6,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "db_errors": 1
+  },
+  {
+   "round": "p5-f4-f5-injected-failures",
+   "calls": 4,
+   "results": {
+    "error:injected": 2,
+    "requested": 1,
+    "authorised": 1
+   }
+  }
+ ],
+ "expectations": [
+  {
+   "check": "P4 R1: each item acknowledged and started exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P4 R1: every other call refused as duplicate or stale",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P4 R2: each item in overlapping selections applied exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P4 R3: one partial update per item, the other stale",
+   "ok": true,
+   "detail": "{\"142\": [\"partially_ready\", \"stale\"], \"141\": [\"stale\", \"partially_ready\"], \"140\": [\"stale\", \"partially_ready\"]}"
+  },
+  {
+   "check": "P4 R4: unversioned partial updates all counted (no lost update)",
+   "ok": true,
+   "detail": "{\"134\": {\"id\": 134, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"events\": 4}, \"136\": {\"id\": 136, \"status\": \"ready\", \"version\": 4, \"started\": 2, \"ready\": 2, \"events\": 3}, \"137\": {\"id\": 137, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"events\": 4}}"
+  },
+  {
+   "check": "P4 F1: both calls hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-1\", \"result\": \"error:lock_timeout\", \"ms\": 3036.4, \"lag_ms\": 2.7}, {\"user\": \"sim_hot2\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-2\", \"result\": \"error:lock_timeout\", \"ms\": 3036.5, \"lag_ms\": 2.7}]"
+  },
+  {
+   "check": "P4 F1: the item is unchanged after the timeouts",
+   "ok": true,
+   "detail": "{\"id\": 128, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"events\": 0}"
+  },
+  {
+   "check": "P4 F1: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F1-retry\", \"id\": 128, \"result\": \"acknowledged_started\", \"ms\": 26.4, \"lag_ms\": 1797954359049.2}"
+  },
+  {
+   "check": "P4 F2: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-inj4\", \"result\": \"error:injected\", \"ms\": 23.2, \"lag_ms\": 1797954359708.7}"
+  },
+  {
+   "check": "P4 F2: the item update was rolled back with it",
+   "ok": true,
+   "detail": "{\"id\": 127, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"events\": 0}"
+  },
+  {
+   "check": "P4 F2: the next attempt succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F2-retry\", \"id\": 127, \"result\": \"acknowledged_started\", \"ms\": 26.5, \"lag_ms\": 1797954360358.9}"
+  },
+  {
+   "check": "P5 R1: a repeated request returns the same attempt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R1: at most two attempts per send (only non-overlapping selections)",
+   "ok": true,
+   "detail": "1 attempts for 6 sends"
+  },
+  {
+   "check": "P5 R2: exactly one decision applied per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"authorised\", \"refused:stale\", \"refused:stale\"]}"
+  },
+  {
+   "check": "P5 R3: every stale decision refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R3: no attempt changed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R4: exactly one handoff per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"refused:stale\", \"refused:stale\", \"handed_off\"]}"
+  },
+  {
+   "check": "P5 R5: exactly one receipt statement per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"receipt_reported\", \"refused:stale\"]}"
+  },
+  {
+   "check": "P5 F3: the decision hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 11, \"rid\": \"kc-fail-lt5\", \"result\": \"error:lock_timeout\", \"ms\": 3018.6, \"lag_ms\": 7.9}]"
+  },
+  {
+   "check": "P5 F3: the attempt is unchanged after the timeout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F3: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 11, \"rid\": \"kc5-F3-retry\", \"result\": \"authorised\", \"ms\": 40, \"lag_ms\": 1797954406599.6}"
+  },
+  {
+   "check": "P5 F4: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc-fail-inj5r\", \"order\": 62, \"items\": \"120\", \"result\": \"error:injected\", \"ms\": 55.6, \"lag_ms\": 1797954407653.1}"
+  },
+  {
+   "check": "P5 F4: nothing left behind for that send",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F4: the next request succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc5-F4-62\", \"order\": 62, \"items\": \"120\", \"result\": \"requested\", \"attempt\": 13, \"ms\": 59.1, \"lag_ms\": 1797954408342.7}"
+  },
+  {
+   "check": "P5 F5: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 13, \"rid\": \"kc-fail-inj5a\", \"result\": \"error:injected\", \"ms\": 36.2, \"lag_ms\": 1797954409067.1}"
+  },
+  {
+   "check": "P5 F5: the attempt is unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F5: the next decision succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 13, \"rid\": \"kc5-F5-retry\", \"result\": \"authorised\", \"ms\": 40, \"lag_ms\": 1797954409749.8}"
+  },
+  {
+   "check": "audit: recovery_cases_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_request_ids_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_active_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_delivered_attempts_without_repeat = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: recovery_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: case_attempt_count_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempts_without_lines = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: cases_without_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_item_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_injected_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_lock_timeout_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: no lost work-item updates",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": ".env unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "application and Quinos databases unchanged",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "resumed": "rounds on a database prepared earlier; baseline fingerprint from before preparation",
+ "audit": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "work_items_checked": 17,
+  "work_item_lost_updates": [],
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0
+ },
+ "server_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 6566,
+  "Innodb_row_lock_waits": 40
+ },
+ "existing_data": {
+  "env_unchanged": true,
+  "schemas": {
+   "db_gfs_dashboard": 70,
+   "db_gundaling": 133,
+   "test": 0
+  },
+  "tables_changed": []
+ },
+ "drop_check": {
+  "database": "gfs_kitchen_conc_disposable",
+  "tables": 69,
+  "note": "kept: drop it by hand after review"
+ },
+ "totals": {
+  "calls": 93,
+  "deadlocks": 23,
+  "lock_timeouts": 3,
+  "db_errors": 26
+ },
+ "expectations_failed": [],
+ "finished_at": "2026-12-22 23:46:54"
+}

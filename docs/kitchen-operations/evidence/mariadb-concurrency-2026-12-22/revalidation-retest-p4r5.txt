@@ -1,0 +1,147 @@
+PASS p4-r5-mode-switch-during-preparation-retest1: round present in the report
+PASS p4-r5-mode-switch-during-preparation-retest2: round present in the report
+PASS p4-r5-mode-switch-during-preparation-retest3: round present in the report
+PASS p4-r5-mode-switch-during-preparation-retest4: round present in the report
+PASS p4-r5-mode-switch-during-preparation-retest5: round present in the report
+PASS p4-r5-mode-switch-during-preparation-retest1: the round ran
+PASS p4-r5-mode-switch-during-preparation-retest1: no worker failures
+PASS p4-r5-mode-switch-during-preparation-retest1: no deadlocks
+PASS p4-r5-mode-switch-during-preparation-retest1: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation-retest1: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation-retest1: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation-retest1: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS p4-r5-mode-switch-during-preparation-retest2: the round ran
+PASS p4-r5-mode-switch-during-preparation-retest2: no worker failures
+PASS p4-r5-mode-switch-during-preparation-retest2: no deadlocks
+PASS p4-r5-mode-switch-during-preparation-retest2: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation-retest2: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation-retest2: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation-retest2: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS p4-r5-mode-switch-during-preparation-retest3: the round ran
+PASS p4-r5-mode-switch-during-preparation-retest3: no worker failures
+PASS p4-r5-mode-switch-during-preparation-retest3: no deadlocks
+PASS p4-r5-mode-switch-during-preparation-retest3: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation-retest3: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation-retest3: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation-retest3: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS p4-r5-mode-switch-during-preparation-retest4: the round ran
+PASS p4-r5-mode-switch-during-preparation-retest4: no worker failures
+PASS p4-r5-mode-switch-during-preparation-retest4: no deadlocks
+PASS p4-r5-mode-switch-during-preparation-retest4: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation-retest4: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation-retest4: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation-retest4: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS p4-r5-mode-switch-during-preparation-retest5: the round ran
+PASS p4-r5-mode-switch-during-preparation-retest5: no worker failures
+PASS p4-r5-mode-switch-during-preparation-retest5: no deadlocks
+PASS p4-r5-mode-switch-during-preparation-retest5: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation-retest5: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation-retest5: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation-retest5: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS audit: recovery_cases_duplicated = 0
+PASS audit: attempt_request_ids_duplicated = 0
+PASS audit: work_items_in_two_active_attempts = 0
+PASS audit: work_items_in_two_delivered_attempts_without_repeat = 0
+PASS audit: recovery_events_duplicated = 0
+PASS audit: attempt_version_mismatch = 0
+PASS audit: case_attempt_count_mismatch = 0
+PASS audit: attempts_without_lines = 0
+PASS audit: cases_without_attempts = 0
+PASS audit: work_item_events_duplicated = 0
+PASS audit: rows_left_by_injected_failures = 0
+PASS audit: rows_left_by_lock_timeout_failures = 0
+PASS audit: self_authorised_attempts = 0
+PASS audit: override_events_duplicated = 0
+PASS audit: override_events_without_audit = 0
+PASS audit: override_audit_without_event = 0
+PASS audit: copies_inside_cooldown_without_override = 0
+PASS audit: picked_items_mode_changed = 0
+PASS audit: no lost work-item updates
+PASS harness expectation: P4 R5 retest 1: precondition: no HOT station row (both switches meet a missing row)
+PASS harness expectation: P4 R5 retest 1: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5 retest 1: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest1: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest1: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest1: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R5 retest 1: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5 retest 1: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5 retest 1: the setting changed once (one change record)
+PASS harness expectation: P4 R5 retest 1: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5 retest 1: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5 retest 1: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5 retest 1: HOT reset to the default for the next iteration
+PASS harness expectation: P4 R5 retest 2: precondition: no HOT station row (both switches meet a missing row)
+PASS harness expectation: P4 R5 retest 2: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5 retest 2: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest2: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest2: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest2: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R5 retest 2: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5 retest 2: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5 retest 2: the setting changed once (one change record)
+PASS harness expectation: P4 R5 retest 2: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5 retest 2: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5 retest 2: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5 retest 2: HOT reset to the default for the next iteration
+PASS harness expectation: P4 R5 retest 3: precondition: no HOT station row (both switches meet a missing row)
+PASS harness expectation: P4 R5 retest 3: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5 retest 3: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest3: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest3: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest3: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R5 retest 3: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5 retest 3: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5 retest 3: the setting changed once (one change record)
+PASS harness expectation: P4 R5 retest 3: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5 retest 3: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5 retest 3: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5 retest 3: HOT reset to the default for the next iteration
+PASS harness expectation: P4 R5 retest 4: precondition: no HOT station row (both switches meet a missing row)
+PASS harness expectation: P4 R5 retest 4: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5 retest 4: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest4: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest4: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest4: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R5 retest 4: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5 retest 4: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5 retest 4: the setting changed once (one change record)
+PASS harness expectation: P4 R5 retest 4: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5 retest 4: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5 retest 4: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5 retest 4: HOT reset to the default for the next iteration
+PASS harness expectation: P4 R5 retest 5: precondition: no HOT station row (both switches meet a missing row)
+PASS harness expectation: P4 R5 retest 5: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5 retest 5: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest5: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest5: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation-retest5: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R5 retest 5: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5 retest 5: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5 retest 5: the setting changed once (one change record)
+PASS harness expectation: P4 R5 retest 5: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5 retest 5: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5 retest 5: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5 retest 5: HOT reset to the default for the next iteration
+PASS harness expectation: audit: work_item_events_duplicated = 0
+PASS harness expectation: audit: picked_items_mode_changed = 0
+PASS harness expectation: audit: rows_left_by_injected_failures = 0
+PASS harness expectation: audit: rows_left_by_lock_timeout_failures = 0
+PASS harness expectation: audit: recovery_cases_duplicated = 0
+PASS harness expectation: audit: attempt_request_ids_duplicated = 0
+PASS harness expectation: audit: attempt_version_mismatch = 0
+PASS harness expectation: audit: no lost work-item updates
+PASS harness expectation: .env unchanged
+PASS existing data: .env unchanged
+PASS existing data: application and Quinos databases unchanged
+
+retest-p4r5: 145 rule(s), 0 failed

@@ -5,6 +5,10 @@ namespace App\Services\Kitchen\Simulation;
 use App\Models\Kitchen\CoveragePeriod;
 use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\ExceptionFinding;
+use App\Models\Kitchen\ActivityEvent;
+use App\Models\Kitchen\RecoveryAttempt;
+use App\Models\Kitchen\RecoveryEvent;
+use App\Models\Kitchen\SourceOrder;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\Station;
 use App\Models\Kitchen\StationStaff;
@@ -13,13 +17,22 @@ use App\Models\Kitchen\WorkItemEvent;
 use App\Models\SecurityPermission;
 use App\Models\StaffUser;
 use App\Services\Kitchen\Collector\CollectorRunner;
+use App\Services\Kitchen\Expo\CoordinationChecker;
+use App\Services\Kitchen\Expo\ExpoAccess;
+use App\Services\Kitchen\Expo\ExpoFeed;
 use App\Services\Kitchen\Exceptions\ExceptionWorkflow;
 use App\Services\Kitchen\Exceptions\IntegrityChecker;
 use App\Services\Kitchen\Investigation\OrderInvestigation;
 use App\Services\Kitchen\Monitor\Acknowledgement;
 use App\Services\Kitchen\Monitor\AcknowledgementChecker;
+use App\Services\Kitchen\Monitor\KitchenSettings;
 use App\Services\Kitchen\Monitor\MonitorFeed;
+use App\Services\Kitchen\Monitor\Preparation;
 use App\Services\Kitchen\Monitor\StationAccess;
+use App\Services\Kitchen\Monitor\WorkflowChecker;
+use App\Services\Kitchen\Recovery\RecoveryEvidence;
+use App\Services\Kitchen\Recovery\RecoveryRefused;
+use App\Services\Kitchen\Recovery\RecoveryService;
 use App\Services\Kitchen\Routing\StationService;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
@@ -30,7 +43,9 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Development simulation of the Live Kitchen Monitor (phase3-implementation.md, 9). Writes synthetic
+ * Development simulation of the Live Kitchen Monitor (phase3-implementation.md, 9; Phase 4 preparation
+ * workflow scenarios S11-S22, phase4-implementation.md, 11; Phase 5 recovery scenarios S23-S30,
+ * phase5-implementation.md, 10; Phase 6A Expo coordination S31-S44, phase6a-implementation.md, 10). Writes synthetic
  * Quinos rows into the simulation's own SQLite "Quinos" and runs the real collector, work-item
  * builder, feed, acknowledgement and checks against the simulation's own application database.
  * Every public entry point calls SimulationMode::assertIsolated() first.
@@ -41,7 +56,8 @@ use RuntimeException;
 final class KitchenSimulator
 {
     /** id => [name, Kitchen Display] */
-    public const PRINTERS = [1 => ['HOT-KDS', true], 2 => ['BAR-KDS', true], 3 => ['PASTRY-KDS', true], 4 => ['CASHIER', false]];
+    public const PRINTERS = [1 => ['HOT-KDS', true], 2 => ['BAR-KDS', true], 3 => ['PASTRY-KDS', true], 4 => ['CASHIER', false],
+        5 => ['GRILL-KDS', true]];   // a Kitchen Display printer no station is mapped to: unassigned, ambiguous routing
 
     /** id => [name, item Printer 1..n, modifier, prepTime minutes] */
     public const ITEMS = [
@@ -52,6 +68,7 @@ final class KitchenSimulator
         105 => ['Air Mineral', [4], false, 0],          // paper printer only
         106 => ['Sop Buntut', [1], false, 0],
         107 => ['Jus Alpukat', [2], false, 0],
+        108 => ['Sate Ayam', [5], false, 0],            // unmapped printer: never recoverable to a guessed station
         201 => ['Extra Telur', [1], true, 0],           // paid modifier with its own kitchen line
         202 => ['Tanpa Bawang', [1], true, 0],          // free modifier: modifiers text only
     ];
@@ -59,18 +76,31 @@ final class KitchenSimulator
     /** code => [name, printer] */
     public const STATIONS = ['HOT' => ['Hot kitchen', 1], 'BAR' => ['Bar', 2], 'PASTRY' => ['Pastry', 3]];
 
-    public const MONITOR_ALL = ['kitchen.monitor.station', 'kitchen.monitor.all', 'kitchen.monitor.acknowledge', 'kitchen.monitor.configure'];
+    public const MONITOR_ALL = ['kitchen.monitor.station', 'kitchen.monitor.all', 'kitchen.monitor.acknowledge', 'kitchen.monitor.configure', 'kitchen.monitor.correct'];
+
+    /** A station cook in Phase 4: acknowledge, prepare, complete, confirm cancellations. */
+    public const COOK = ['kitchen.monitor.station', 'kitchen.monitor.acknowledge', 'kitchen.monitor.prepare', 'kitchen.monitor.complete', 'kitchen.monitor.cancel_ack'];
 
     public const KITCHEN_SUPERVISOR = ['kitchen.exceptions.view', 'kitchen.exceptions.work', 'kitchen.exceptions.decide', 'kitchen.exceptions.rules',
         'kitchen.investigation.view', 'kitchen.investigation.raw', 'kitchen.incidents.create', 'kitchen.health.view', 'kitchen.stations.view', 'kitchen.stations.manage'];
 
-    /** username => [name, permissions, stations] */
+    /** Phase 5: a station cook may view and request recovery for their station and report a received copy. */
+    public const RECOVERY_COOK = ['kitchen.recovery.view', 'kitchen.recovery.request', 'kitchen.recovery.confirm'];
+
+    /** Phase 5: a supervisor reviews, authorises, hands off and confirms (requests come from the station). */
+    public const RECOVERY_SUPERVISOR = ['kitchen.recovery.view', 'kitchen.recovery.review', 'kitchen.recovery.authorise', 'kitchen.recovery.handoff', 'kitchen.recovery.confirm'];
+
+    /** username => [name, permissions, stations] (simulation accounts only: real permissions are assigned by hand) */
     public const STAFF = [
-        'sim_supervisor' => ['Sim Supervisor', [...self::MONITOR_ALL, ...self::KITCHEN_SUPERVISOR], []],
-        'sim_hot' => ['Sim Hot Cook', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['HOT']],
-        'sim_bar' => ['Sim Barista', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['BAR']],
-        'sim_pastry' => ['Sim Pastry Cook', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['PASTRY']],
-        'sim_viewer' => ['Sim Viewer', ['kitchen.monitor.station'], ['HOT']],
+        'sim_supervisor' => ['Sim Supervisor', [...self::MONITOR_ALL, ...self::KITCHEN_SUPERVISOR, ...self::RECOVERY_SUPERVISOR, 'kitchen.expo.supervise'], []],
+        'sim_manager' => ['Sim Duty Manager', [...self::RECOVERY_SUPERVISOR, 'kitchen.exceptions.view', 'kitchen.investigation.view'], []],   // a second supervisor
+        'sim_hot' => ['Sim Hot Cook', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],
+        'sim_hot2' => ['Sim Hot Cook 2', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],               // a second cook on the same orders
+        'sim_bar' => ['Sim Barista', [...self::COOK, ...self::RECOVERY_COOK], ['BAR']],
+        'sim_pastry' => ['Sim Pastry Cook', self::COOK, ['PASTRY']],
+        'sim_restricted' => ['Sim Ack Only', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['HOT']],
+        'sim_viewer' => ['Sim Viewer', ['kitchen.monitor.station', 'kitchen.recovery.view'], ['HOT']],   // display only; may read recovery pages
+        'sim_expo_bar' => ['Sim Bar Runner', ['kitchen.expo.view'], ['BAR']],   // Phase 6A: Expo limited to the bar (partial view)
     ];
 
     /** @var list<array{scenario: string, check: string, pass: bool, detail: string}> */
@@ -83,6 +113,11 @@ final class KitchenSimulator
     private array $stations = [];
 
     private int $requests = 0;
+
+    /** Queries on any connection other than the application database while a recovery call runs (must stay 0). */
+    private int $recoveryForeign = 0;
+
+    private bool $inRecovery = false;
 
     public function __construct()
     {
@@ -133,6 +168,10 @@ final class KitchenSimulator
             $q->table('tbl_items')->updateOrInsert(['id' => $id], $row);
         }
         $q->table('tbl_stations')->updateOrInsert(['id' => 1], ['name' => 'POS-1', 'printer1_id' => 4]);
+        if (Schema::connection('reports_mysql')->hasTable('tbl_categories')) {
+            $q->table('tbl_categories')->updateOrInsert(['id' => 1], ['code' => 'FOOD', 'name' => 'Makanan & Minuman']);
+            $q->table('tbl_categories')->updateOrInsert(['id' => 9], ['code' => 'MOD', 'name' => 'Modifier']);
+        }
 
         $this->collect();   // first cycle: configuration snapshots, coverage starts
 
@@ -200,14 +239,15 @@ final class KitchenSimulator
         return ['bill' => $bill, 'kitchen_order' => $order, 'table' => $table, 'lines' => $lines, 'collector' => $run->status];
     }
 
-    /** One collector cycle and the acknowledgement check at the real time. */
+    /** One collector cycle, the acknowledgement check and the workflow check at the real time. */
     public function liveCollect(): array
     {
         SimulationMode::assertIsolated();
         $run = $this->collect(0);
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
-        return ['collector' => $run->status, 'monitor' => app(AcknowledgementChecker::class)->run($now)];
+        return ['collector' => $run->status, 'monitor' => app(AcknowledgementChecker::class)->run($now), 'workflow' => app(WorkflowChecker::class)->run($now),
+            'expo' => app(\App\Services\Kitchen\Expo\CoordinationChecker::class)->run($now)];
     }
 
     // ── Scripted scenarios (frozen clock) ────────────────────────────────────────────
@@ -218,8 +258,7 @@ final class KitchenSimulator
         SimulationMode::assertIsolated();
         // A collector lock left by an interrupted live run would block every cycle (and never expire on the frozen clock).
         \Illuminate\Support\Facades\Cache::store(config('kitchen.collector.lock_store') ?: null)->lock(CollectorRunner::LOCK)->forceRelease();
-        // Five past the previous hour: the scripted sends (about 25 minutes) then stay inside one clock hour,
-        // which MONITOR_CAUSE groups by, whatever time the check is run.
+        // Five past the previous hour: the scripted run (about 55 minutes of frozen time) then ends before the real time.
         $start ??= Carbon::now()->subHour()->startOfHour()->addMinutes(5);
         Carbon::setTestNow($start);
         app()->instance(\App\Services\Kitchen\Collector\Sleeper::class, new class implements \App\Services\Kitchen\Collector\Sleeper {
@@ -242,6 +281,37 @@ final class KitchenSimulator
             $this->collectorOutage();            // S7 (and stale screens, S8)
             $this->cancellations();              // S9
             $this->overdueAndInvestigation();    // S10
+            // Phase 4: preparation workflow.
+            $this->preparationCompletion();      // S11
+            $this->partialPortions();            // S12
+            $this->sharedPreparation();          // S13
+            $this->additionalSendAfterReady();   // S14
+            $this->cancellationStages();         // S15
+            $this->partialVoidEvidence();        // S16
+            $this->billMovements();              // S17
+            $this->concurrentStaff();            // S18
+            $this->outageDuringPreparation();    // S19
+            $this->screenReconnect();            // S20
+            $this->rollingCause();               // S21
+            $this->accountMatrix();              // S22
+            // Phase 5: recovery.
+            $this->recoveryWatch();
+            $this->recoverMissingTicket();       // S23
+            $this->recoverPerStation();          // S24
+            $this->recoverPartialAndCancelled(); // S25
+            $this->recoverStaleAndUncertain();   // S26
+            $this->recoverSourceChanges();       // S27
+            $this->recoverDuplicates();          // S28 (and S29)
+            $this->recoverRestricted();          // S30
+            // Phase 6A: Expo coordination.
+            $this->expoSingleAndShared();        // S31
+            $this->expoIndependentAndScheduled(); // S32, S33
+            $this->expoQuantitiesAndModes();     // S34, S35
+            $this->expoCancellations();          // S36
+            $this->expoMovementsAndMissing();    // S37, S38
+            $this->expoOutage();                 // S39
+            $this->expoRestrictedAndConcurrent(); // S40
+            $this->expoRefinements();            // S41-S44 (Phase 6A refinements)
         } finally {
             Carbon::setTestNow();
         }
@@ -502,11 +572,1202 @@ final class KitchenSimulator
         app(AcknowledgementChecker::class)->run($this->now());
         $e2 = ExceptionCase::query()->where('code', AcknowledgementChecker::CODE)->get()->first(fn ($e) => (int) $e->details['kitchen_order'] === 7002);
         $this->check($s, 'acknowledging clears the exception', $e2?->condition_cleared_at !== null, 'status ' . ($e2?->status ?? '—') . ($e2?->condition_cleared_at ? ', condition cleared' : ''));
-        $grouped = ExceptionCase::query()->where('code', 'MONITOR_CAUSE')->count();
-        $this->check($s, 'overdue orders at one station in one hour are grouped (MONITOR_CAUSE)', $grouped >= 1, "{$grouped} MONITOR_CAUSE group(s)");
+        // Phase 4: grouped by a rolling window (default 15 minutes), not by the clock hour.
+        $window = app(KitchenSettings::class)->get('monitor.cause_window_minutes') * 60;
+        $hot = ExceptionCase::query()->where('code', AcknowledgementChecker::CODE)->get()->filter(fn ($e) => (int) $e->details['station_id'] === $this->stations['HOT']->id);
+        $times = $hot->map(fn ($e) => Carbon::parse($e->details['cluster_at'])->getTimestamp());
+        $gap = $hot->count() >= 2 ? $times->max() - $times->min() : null;
+        $sameKey = $hot->pluck('details.cause_key')->unique()->count() === 1;
+        $this->check($s, 'HOT overdue orders share a station cause only when within the rolling window', $gap === null || ($sameKey === ($gap <= $window)),
+            $gap === null ? 'fewer than two' : sprintf('%d s apart, window %d s, %s', $gap, $window, $sameKey ? 'same cause' : 'separate causes'));
+    }
+
+    // ── Phase 4: preparation workflow ────────────────────────────────────────────────
+
+    private function preparationCompletion(): void
+    {
+        $s = 'S11 normal preparation completion';
+        $this->advance(30);
+        $this->bill(9010, 'T10');
+        $this->salesLine(50100, 9010, 106, 'Sop Buntut', 2);
+        $this->kitchenOrder(7100, 9010, 'HOT-KDS', 'T10');
+        $this->kitchenLine(80100, 7100, 'Sop Buntut', 2, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80100)->sole();
+        $this->ack('sim_hot', [$w->id], 'order');
+        $this->advance(20);
+        $r1 = $this->act('sim_hot', 'start', [$w]);
+        $this->advance(90);
+        $r2 = $this->act('sim_hot', 'ready', [$w]);
+        $w->refresh();
+        $events = WorkItemEvent::query()->where('work_item_id', $w->id)->orderBy('id')->pluck('event')->all();
+        $this->check($s, 'acknowledged → preparing → ready, each step its own event', $this->res($r1) === 'started' && $this->res($r2) === 'ready' && $w->status === 'ready'
+            && $events === ['acknowledged', 'preparation_started', 'ready'], implode(' → ', $events));
+        $card = $this->card('HOT', 7100);
+        $this->check($s, 'station-order readiness derived from its items; the ready card stays visible', ($card['readiness']['all_ready'] ?? false) && ($card['state'] ?? null) === 'ready',
+            json_encode($card['readiness'] ?? null) . ', card ' . ($card['state'] ?? 'missing'));
+        $this->check($s, 'preparation timing recorded separately', $w->prep_started_at !== null && (int) $w->prep_started_at->diffInSeconds($w->ready_at) >= 90
+            && $w->acknowledged_at < $w->prep_started_at, 'ack ' . $w->acknowledged_at?->format('H:i:s') . ', start ' . $w->prep_started_at?->format('H:i:s') . ', ready ' . $w->ready_at?->format('H:i:s'));
+    }
+
+    private function partialPortions(): void
+    {
+        $s = 'S12 partial completion, free and paid modifiers';
+        $this->advance(20);
+        $this->bill(9011, 'T11');
+        $this->salesLine(50110, 9011, 101, 'Nasi Goreng Kampung', 5);
+        $this->salesLine(50111, 9011, 201, 'Extra Telur', 5, ['parent_id' => 50110]);
+        $this->salesLine(50112, 9011, 202, 'Tanpa Bawang', 1, ['parent_id' => 50110]);
+        $this->kitchenOrder(7110, 9011, 'HOT-KDS', 'T11');
+        $this->kitchenLine(80110, 7110, 'Nasi Goreng Kampung', 5, 'HOT-KDS', 0, ['modifiers' => 'Tanpa Bawang']);
+        $this->kitchenLine(80111, 7110, 'Extra Telur', 5, 'HOT-KDS', 0, ['parent_id' => 80110]);
+        $this->collect(10);
+        $w = $this->work(80110)->sole();
+        $child = $this->work(80111)->sole();
+        $r = $this->act('sim_hot', 'ack_start', [$w]);
+        $this->advance(60);
+        $this->act('sim_hot', 'ready', [$w], 2);
+        $w->refresh();
+        $item = $this->card('HOT', 7110)['items'][0] ?? null;
+        $this->check($s, 'five portions: two ready, three preparing', $this->res($r) === 'acknowledged_started' && (float) $w->qty_ready === 2.0 && (float) $w->qty_started === 5.0
+            && $w->status === 'preparing' && (float) ($item['progress']['preparing'] ?? 0) === 3.0, sprintf('%s: %s ready of %s started', $w->status, $w->qty_ready, $w->qty_started));
+        $this->check($s, 'paid modifier line follows its item, free modifier shown as text', $child->refresh()->status === 'preparing' && count($item['children'] ?? []) === 1
+            && in_array('Tanpa Bawang', $item['modifiers'] ?? [], true) && ! ($item['children'][0]['actions']['ready'] ?? true), 'child ' . $child->status);
+        $feed = $this->feed('HOT');
+        $counts = collect($feed['stations'])->firstWhere('id', $this->stations['HOT']->id)['counts'] ?? [];
+        $this->check($s, 'modifiers are not counted as portions or items', ($counts['preparing'] ?? 0) >= 1
+            && ! collect($feed['cards'])->flatMap(fn ($c) => $c['items'])->contains('work_item_id', $child->id), json_encode(array_intersect_key($counts, array_flip(['preparing', 'ready']))));
+        $this->act('sim_hot', 'ready', [$w]);
+        $this->check($s, 'the remaining three complete the item and its modifier line', $w->refresh()->status === 'ready' && $child->refresh()->status === 'ready',
+            "{$w->status} / child {$child->status}");
+    }
+
+    private function sharedPreparation(): void
+    {
+        $s = 'S13 shared item at two stations';
+        $this->advance(20);
+        $this->bill(9012, 'T12');
+        $this->salesLine(50120, 9012, 103, 'Mixed Platter', 1);
+        $this->kitchenOrder(7120, 9012, 'HOT-KDSBAR-KDS', 'T12');
+        $this->kitchenLine(80120, 7120, 'Mixed Platter', 1, 'HOT-KDSBAR-KDS');
+        $this->collect(10);
+        $hot = $this->work(80120)->firstWhere('station_key', $this->stations['HOT']->id);
+        $bar = $this->work(80120)->firstWhere('station_key', $this->stations['BAR']->id);
+        $this->act('sim_hot', 'ack_start', [$hot]);
+        $this->act('sim_hot', 'ready', [$hot]);
+        $this->check($s, 'ready at HOT, still waiting at BAR', $hot->refresh()->status === 'ready' && $bar->refresh()->status === 'pending', "HOT {$hot->status}, BAR {$bar->status}");
+        $cross = $this->act('sim_hot', 'ack_start', [$bar]);
+        $this->check($s, 'HOT cook cannot progress the BAR item', $this->res($cross) === 'not_permitted', $this->res($cross));
+        $this->act('sim_bar', 'ack_start', [$bar]);
+        $this->act('sim_bar', 'ready', [$bar]);
+        $this->check($s, 'each station completes its own work', $bar->refresh()->status === 'ready' && (int) $bar->ready_by === $this->staff['sim_bar']->id
+            && (int) $hot->ready_by === $this->staff['sim_hot']->id, "BAR ready by #{$bar->ready_by}, HOT by #{$hot->ready_by}");
+    }
+
+    private function additionalSendAfterReady(): void
+    {
+        $s = 'S14 additional send to a bill with completed work';
+        $this->advance(20);
+        $this->salesLine(50130, 9010, 102, 'Es Teh Manis', 2);
+        $this->salesLine(50131, 9010, 106, 'Sop Buntut', 1);
+        $this->updateBill(9010, []);
+        $this->kitchenOrder(7130, 9010, 'HOT-KDS', 'T10');
+        $this->kitchenLine(80131, 7130, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->kitchenOrder(7131, 9010, 'BAR-KDS', 'T10');
+        $this->kitchenLine(80130, 7131, 'Es Teh Manis', 2, 'BAR-KDS');
+        $this->collect(10);
+        $this->collect(10);
+        $old = $this->work(80100)->sole();
+        $new = $this->work(80131)->sole();
+        $card = $this->card('HOT', 7130);
+        $this->check($s, 'new items are new work; completed items stay completed', $old->status === 'ready' && $new->status === 'pending', "first send {$old->status}, new send {$new->status}");
+        $this->check($s, 'send sequence and related bill shown', ($card['order']['send_seq'] ?? null) === 2 && ($card['order']['send_count'] ?? null) === 3 && (int) ($card['order']['bill'] ?? 0) === 9010,
+            sprintf('send %s of %s on bill %s', $card['order']['send_seq'] ?? '?', $card['order']['send_count'] ?? '?', $card['order']['bill'] ?? '?'));
+    }
+
+    private function cancellationStages(): void
+    {
+        $s = 'S15 cancellation at every workflow stage';
+        $this->advance(20);
+        $this->bill(9015, 'T15');
+        $lines = ['pending' => [50150, 80150, 'Sop Buntut'], 'acknowledged' => [50151, 80151, 'Nasi Goreng Kampung'], 'preparing' => [50152, 80152, 'Sop Buntut'], 'ready' => [50153, 80153, 'Nasi Goreng Kampung']];
+        $this->kitchenOrder(7150, 9015, 'HOT-KDS', 'T15');
+        foreach ($lines as [$sl, $kl, $name]) {
+            $this->salesLine($sl, 9015, $name === 'Sop Buntut' ? 106 : 101, $name, 1);
+            $this->kitchenLine($kl, 7150, $name, 1, 'HOT-KDS');
+        }
+        $this->collect(10);
+        $w = array_map(fn ($l) => $this->work($l[1])->sole(), $lines);
+        $this->ack('sim_hot', [$w['acknowledged']->id, $w['preparing']->id, $w['ready']->id], 'item');
+        $this->act('sim_hot', 'start', [$w['preparing']]);
+        $this->act('sim_hot', 'ready', [$w['ready']]);
+        $this->advance(20);
+        foreach ($lines as [$sl]) {
+            $this->q()->table('tbl_sales_lines')->where('id', $sl)->update(['voidQuantity' => 1, 'voidReason' => 'Customer left', 'voidTime' => $this->now()]);
+        }
+        $this->updateBill(9015, []);
+        $this->collect(10);
+        $stages = [];
+        $notices = [];
+        foreach ($w as $k => $item) {
+            $item->refresh();
+            $stages[$k] = WorkItemEvent::query()->where('work_item_id', $item->id)->where('event', 'source_cancelled')->first()?->details['stage'] ?? null;
+            $notices[$k] = $item->cancel_notice;
+        }
+        $this->check($s, 'stage recorded for each cancellation', $stages === ['pending' => 'before_ack', 'acknowledged' => 'after_ack', 'preparing' => 'during_prep', 'ready' => 'after_ready'], json_encode($stages));
+        $this->check($s, 'confirmation required once work began, never assumed from Quinos', $notices === ['pending' => 'automatic', 'acknowledged' => 'required', 'preparing' => 'required', 'ready' => 'required'],
+            json_encode($notices));
+        $this->check($s, 'preparation history and completed work kept', $w['preparing']->status === 'preparing' && (float) $w['preparing']->qty_started === 1.0
+            && $w['ready']->status === 'ready' && (float) $w['ready']->qty_ready === 1.0, "preparing {$w['preparing']->qty_started} started, ready {$w['ready']->qty_ready} ready");
+        $card = $this->card('HOT', 7150);
+        $this->check($s, 'cancellation notices shown first on the station card', ($card['state'] ?? null) === 'cancel_notice' && count($card['action_ids']['cancel_ack'] ?? []) === 3,
+            'card ' . ($card['state'] ?? 'missing') . ', confirmable ' . count($card['action_ids']['cancel_ack'] ?? []));
+        $this->act('sim_hot', 'cancel_ack', [$w['acknowledged'], $w['preparing']]);
+        $this->advance(150, 30);
+        $wf = app(WorkflowChecker::class)->run($this->now());
+        $late = ExceptionCase::query()->where('code', 'WF_VOID_AFTER_PREP_START')->get()->pluck('details.work_item_id')->sort()->values()->all();
+        $unack = ExceptionCase::query()->where('code', 'WF_CANCEL_NOTICE_UNACKNOWLEDGED')->whereNull('condition_cleared_at')->get()->pluck('details.work_item_id')->all();
+        $this->check($s, 'workflow findings: cancelled after preparation started, notice not confirmed', $late === collect([$w['preparing']->id, $w['ready']->id])->sort()->values()->all()
+            && $unack === [$w['ready']->id] && ExceptionCase::query()->where('code', 'TXN_VOID_AFTER_SEND')->count() >= 4,
+            'WF_VOID_AFTER_PREP_START ' . json_encode($late) . ', unconfirmed ' . json_encode($unack) . ', ' . json_encode($wf['by_code'] ?? []));
+        $waste = ExceptionFinding::query()->whereIn('exception_id', ExceptionCase::query()->where('code', 'WF_VOID_AFTER_PREP_START')->pluck('id'))->where('finding_code', 'WASTE_NOT_CLASSIFIED')->count();
+        $this->check($s, 'no waste or financial loss inferred from progress', $waste === 2, "{$waste} WASTE_NOT_CLASSIFIED finding(s)");
+        $this->act('sim_hot', 'cancel_ack', [$w['ready']]);
+    }
+
+    private function partialVoidEvidence(): void
+    {
+        $s = 'S16 partial void and duplicate cancellation evidence';
+        $this->bill(9016, 'T16');
+        $this->salesLine(50160, 9016, 101, 'Nasi Goreng Kampung', 4);
+        $this->salesLine(50161, 9016, 107, 'Jus Alpukat', 1);
+        $this->kitchenOrder(7160, 9016, 'HOT-KDS', 'T16');
+        $this->kitchenLine(80160, 7160, 'Nasi Goreng Kampung', 4, 'HOT-KDS');
+        $this->kitchenOrder(7161, 9016, 'BAR-KDS', 'T16');
+        $this->kitchenLine(80161, 7161, 'Jus Alpukat', 1, 'BAR-KDS');
+        $this->collect(10);
+        $w = $this->work(80160)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        $this->act('sim_hot', 'ready', [$w], 1);
+        $this->advance(20);
+        // One void of 2, described three times by Quinos.
+        $this->q()->table('tbl_sales_lines')->where('id', 50160)->update(['voidQuantity' => 2, 'voidReason' => 'Changed order', 'voidTime' => $this->now()]);
+        $this->salesLine(50162, 9016, 101, 'Nasi Goreng Kampung', -2, ['voidReason' => 'Changed order']);
+        $this->updateBill(9016, []);
+        $this->kitchenOrder(7162, 9016, 'HOT-KDS', 'T16');
+        $this->kitchenLine(80162, 7162, 'Nasi Goreng Kampung', -2, 'HOT-KDS');
+        // A void send with no voidQuantity anywhere: cannot be attributed.
+        $this->kitchenOrder(7163, 9016, 'BAR-KDS', 'T16');
+        $this->kitchenLine(80163, 7163, 'Jus Alpukat', -1, 'BAR-KDS');
+        $this->collect(10);
+        $this->collect(10);
+        $item = $this->card('HOT', 7160)['items'][0] ?? null;
+        $cancelled = WorkItemEvent::query()->where('work_item_id', $w->id)->where('event', 'source_cancelled')->get();
+        $this->check($s, 'the cancelled quantity is deducted once (4 − 2 = 2, not 0)', (float) ($item['progress']['active'] ?? -1) === 2.0 && $cancelled->count() === 1
+            && (float) $cancelled->first()->quantity === 2.0, 'active ' . ($item['progress']['active'] ?? '?') . ', cancelled events ' . $cancelled->count());
+        $this->act('sim_hot', 'cancel_ack', [$w]);
+        $exceeds = $this->act('sim_hot', 'ready', [$w], 2);
+        $this->act('sim_hot', 'ready', [$w]);
+        $this->check($s, 'completion cannot exceed the effective active quantity', $this->res($exceeds) === 'quantity_exceeds' && $w->refresh()->status === 'ready' && (float) $w->qty_ready === 2.0,
+            $this->res($exceeds) . ", then {$w->status} {$w->qty_ready}");
+        $this->advance(330, 30);
+        app(WorkflowChecker::class)->run($this->now());
+        $un = ExceptionCase::query()->where('code', 'WF_VOID_UNATTRIBUTED')->get();
+        $this->check($s, 'a void send no voidQuantity explains is surfaced, not applied', $un->count() === 1 && str_contains((string) $un->first()->details['description'], 'Jus')
+            && $this->work(80161)->sole()->cancel_notice === null, $un->pluck('title')->implode('; ') ?: 'none');
+    }
+
+    private function billMovements(): void
+    {
+        $s = 'S17 bill transfers and uncertain bill movements';
+        $this->bill(9017, 'T17');
+        $this->salesLine(50170, 9017, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50171, 9017, 106, 'Sop Buntut', 2);
+        $this->kitchenOrder(7170, 9017, 'HOT-KDS', 'T17');
+        $this->kitchenLine(80170, 7170, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80171, 7170, 'Sop Buntut', 2, 'HOT-KDS');
+        $this->collect(10);
+        $full = $this->work(80170)->sole();
+        $part = $this->work(80171)->sole();
+        $this->act('sim_hot', 'ack_start', [$full, $part]);
+        $this->act('sim_hot', 'ready', [$part]);
+        $this->advance(20);
+        $this->bill(9018, 'T18');
+        $this->q()->table('tbl_sales_lines')->where('id', 50170)->update(['sales_id' => 9018]);                // full transfer: same line, new bill
+        $this->q()->table('tbl_sales_lines')->where('id', 50171)->update(['quantity' => 1]);                   // partial transfer: quantity falls...
+        $this->salesLine(50172, 9018, 106, 'Sop Buntut', 1);                                                    // ...and a new line appears elsewhere
+        $this->updateBill(9017, []);
+        $this->collect(10);
+        $this->collect(10);
+        $full->refresh();
+        $part->refresh();
+        $moved = collect($this->card('HOT', 7170)['items'] ?? [])->firstWhere('work_item_id', $full->id)['moved'] ?? null;
+        $this->check($s, 'reliable transfer keeps progress, shown as moved', $full->status === 'preparing' && ! $full->needs_review && ($moved['state'] ?? null) === 'reliable'
+            && (int) ($moved['bill'] ?? 0) === 9018, 'moved ' . json_encode($moved));
+        $this->check($s, 'uncertain movement: progress not moved, supervisor review raised', $part->needs_review && $part->status === 'ready' && (float) $part->qty_ready === 2.0,
+            'needs_review ' . json_encode($part->needs_review) . ", {$part->status} {$part->qty_ready}");
+        app(WorkflowChecker::class)->run($this->now());
+        $ex = ExceptionCase::query()->where('code', 'WF_SOURCE_IDENTITY_UNCERTAIN')->get()->first(fn ($e) => (int) ($e->details['work_item_id'] ?? 0) === $part->id);
+        $this->check($s, 'uncertain identity surfaced in the Exception Centre', $ex !== null, $ex?->title ?? 'none');
+        $r = $this->correct('sim_supervisor', $part, ['status' => 'ready', 'qty_started' => 1, 'qty_ready' => 1, 'resolve_review' => true], 'One soup moved to T18 with the guest');
+        app(WorkflowChecker::class)->run($this->now());
+        $this->check($s, 'a supervisor resolves the review with a reason; the exception clears and stays linked', ($r['result'] ?? null) === 'corrected' && ! $part->refresh()->needs_review
+            && $ex?->refresh()->condition_cleared_at !== null, ($r['result'] ?? '?') . ' ' . ($r['message'] ?? '') . ', exception ' . ($ex?->status ?? '—'));
+    }
+
+    private function concurrentStaff(): void
+    {
+        $s = 'S18 two staff on one order, repeated and stale submissions';
+        $this->advance(20);
+        $this->bill(9019, 'T19');
+        $this->salesLine(50190, 9019, 101, 'Nasi Goreng Kampung', 3);
+        $this->kitchenOrder(7190, 9019, 'HOT-KDS', 'T19');
+        $this->kitchenLine(80190, 7190, 'Nasi Goreng Kampung', 3, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80190)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        $v = (int) $w->refresh()->version;
+        $a = $this->act('sim_hot', 'ready', [$w], 1, 'sim-tap-a', $v);
+        $b = $this->act('sim_hot2', 'ready', [$w], 1, 'sim-tap-b', $v);
+        $again = $this->act('sim_hot', 'ready', [$w], 1, 'sim-tap-a', $v);
+        $w->refresh();
+        $this->check($s, 'second staff member on an older screen is refused as stale and told who changed it', $this->res($a) === 'partially_ready' && $this->res($b) === 'stale'
+            && ($b['results'][0]['by'] ?? null) === 'Sim Hot Cook', $this->res($a) . ' / ' . $this->res($b) . ' by ' . ($b['results'][0]['by'] ?? '—'));
+        $this->check($s, 'a repeated submission is saved once', $this->res($again) === 'duplicate' && (float) $w->qty_ready === 1.0
+            && WorkItemEvent::query()->where('work_item_id', $w->id)->where('event', 'partially_ready')->count() === 1, $this->res($again) . ", ready {$w->qty_ready}");
+        $b2 = $this->act('sim_hot2', 'ready', [$w], 2, 'sim-tap-b2', (int) $w->version);
+        $stale = $this->correct('sim_supervisor', $w, ['status' => 'preparing', 'qty_started' => 3, 'qty_ready' => 1], 'Recount at the pass', $v);
+        $this->check($s, 'after refreshing the second cook completes; a stale correction is refused', $this->res($b2) === 'ready' && ($stale['result'] ?? null) === 'stale',
+            $this->res($b2) . ', correction ' . ($stale['result'] ?? '?'));
+    }
+
+    private function outageDuringPreparation(): void
+    {
+        $s = 'S19 collector outage during preparation';
+        $this->advance(20);
+        $this->bill(9020, 'T20');
+        $this->salesLine(50200, 9020, 106, 'Sop Buntut', 2);
+        $this->kitchenOrder(7200, 9020, 'HOT-KDS', 'T20');
+        $this->kitchenLine(80200, 7200, 'Sop Buntut', 2, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80200)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        // The collector stops; Quinos voids one portion meanwhile.
+        $this->tick(60);
+        $this->q()->table('tbl_sales_lines')->where('id', 50200)->update(['voidQuantity' => 1, 'voidReason' => 'Changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9020, []);
+        $this->tick(360);
+        $feed = $this->feed('HOT');
+        $during = $this->act('sim_hot', 'ready', [$w], 1);
+        $this->check($s, 'during the outage the screen says data is not current; the void is not invented; portal actions still record',
+            $feed['health']['collector']['state'] === 'stale' && $w->refresh()->cancel_notice === null && $this->res($during) === 'partially_ready',
+            'collector ' . $feed['health']['collector']['state'] . ', notice ' . json_encode($w->cancel_notice) . ', ready ' . $this->res($during));
+        $this->collect(0);   // recovery
+        $this->collect(10);
+        $w->refresh();
+        $this->check($s, 'after recovery the cancellation is observed and needs confirmation; progress kept', $w->cancel_notice === 'required' && (float) $w->qty_ready === 1.0,
+            'notice ' . json_encode($w->cancel_notice) . ', ready ' . $w->qty_ready);
+        $this->act('sim_hot', 'cancel_ack', [$w]);
+    }
+
+    private function screenReconnect(): void
+    {
+        $s = 'S20 screen reconnect and browser refresh';
+        $this->advance(20);
+        $this->bill(9021, 'T21');
+        $this->salesLine(50210, 9021, 101, 'Nasi Goreng Kampung', 1);
+        $this->kitchenOrder(7210, 9021, 'HOT-KDS', 'T21');
+        $this->kitchenLine(80210, 7210, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80210)->sole();
+        $u = $this->staff['sim_hot'];
+        $prep = app(Preparation::class);
+        $events = WorkItemEvent::query()->count();
+        $first = $prep->receipts($u, new StationAccess($u), [$w->id], $this->now());
+        $v = (int) $w->refresh()->version;
+        $this->advance(30);
+        $reload = $prep->receipts($u, new StationAccess($u), [$w->id], $this->now());   // the page was reloaded: its receipts are sent again
+        $this->check($s, 'a receipt is stored once per item, not per poll or reload, and is not an acknowledgement', $first === 1 && $reload === 0 && $w->refresh()->status === 'pending'
+            && WorkItemEvent::query()->count() === $events && (int) $w->version === $v, "first {$first}, after reload {$reload}, status {$w->status}");
+        // A tap sent just before the connection dropped is retried after reconnecting with the same request id.
+        $r1 = $this->act('sim_hot', 'ack_start', [$w], null, 'sim-reconnect-1', $v);
+        $r2 = $this->act('sim_hot', 'ack_start', [$w], null, 'sim-reconnect-1', $v);
+        $this->check($s, 'a retried tap after reconnecting is saved once', $this->res($r1) === 'acknowledged_started' && $this->res($r2) === 'duplicate', $this->res($r1) . ' / ' . $this->res($r2));
+    }
+
+    private function rollingCause(): void
+    {
+        $s = 'S21 rolling station-cause window';
+        $this->advance(20);
+        $this->bill(9022, 'T22');
+        $this->salesLine(50220, 9022, 102, 'Es Teh Manis', 1);
+        $this->kitchenOrder(7220, 9022, 'BAR-KDS', 'T22');
+        $this->kitchenLine(80220, 7220, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $this->advance(180, 30);
+        $this->salesLine(50221, 9022, 107, 'Jus Alpukat', 1);
+        $this->kitchenOrder(7221, 9022, 'BAR-KDS', 'T22');
+        $this->kitchenLine(80221, 7221, 'Jus Alpukat', 1, 'BAR-KDS');
+        $this->collect(10);
+        $this->advance(330, 30);
+        app(AcknowledgementChecker::class)->run($this->now());
+        $ex = ExceptionCase::query()->where('code', AcknowledgementChecker::CODE)->get()->filter(fn ($e) => in_array((int) $e->details['kitchen_order'], [7220, 7221], true));
+        $parent = $ex->pluck('parent_exception_id')->filter()->unique();
+        $this->check($s, 'two unacknowledged sends three minutes apart are one station cause', $ex->count() === 2 && $parent->count() === 1
+            && ExceptionCase::query()->find($parent->first())?->code === 'MONITOR_CAUSE', $ex->count() . ' exception(s), ' . $parent->count() . ' parent(s)');
+        $this->act('sim_bar', 'ack_start', $this->work(80220)->merge($this->work(80221))->all());
+    }
+
+    private function accountMatrix(): void
+    {
+        $s = 'S22 restricted, display-only and supervisor accounts';
+        $this->bill(9023, 'T23');
+        $this->salesLine(50230, 9023, 101, 'Nasi Goreng Kampung', 1);
+        $this->kitchenOrder(7230, 9023, 'HOT-KDS', 'T23');
+        $this->kitchenLine(80230, 7230, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80230)->sole();
+        $actions = fn (string $u) => (new StationAccess($this->staff[$u]))->actionsAt($this->stations['HOT']->id);
+        $viewer = $this->act('sim_viewer', 'ack_start', [$w]);
+        $restricted = $this->act('sim_restricted', 'ack_start', [$w]);
+        $this->check($s, 'display-only account cannot change anything', ! in_array(true, $actions('sim_viewer'), true) && $this->res($viewer) === 'not_permitted', json_encode($actions('sim_viewer')));
+        $this->check($s, 'acknowledge-only account may acknowledge but not prepare', $actions('sim_restricted')['acknowledge'] && ! $actions('sim_restricted')['start']
+            && $this->res($restricted) === 'not_permitted' && $w->refresh()->status === 'pending', json_encode($actions('sim_restricted')));
+        $this->ack('sim_restricted', [$w->id], 'item');
+        $this->act('sim_hot', 'ready', [$w]);
+        $cookCorrect = $this->correct('sim_hot', $w, ['status' => 'preparing', 'qty_started' => 1, 'qty_ready' => 0], 'Not ready yet after all');
+        $supCorrect = $this->correct('sim_supervisor', $w, ['status' => 'preparing', 'qty_started' => 1, 'qty_ready' => 0], 'Plate returned to the pass');
+        $this->check($s, 'only a supervisor may reopen, with a reason, and the earlier record stays', ($cookCorrect['result'] ?? null) === 'not_permitted' && ($supCorrect['result'] ?? null) === 'reopened'
+            && WorkItemEvent::query()->where('work_item_id', $w->id)->where('event', 'ready')->exists(), ($cookCorrect['result'] ?? '?') . ' / ' . ($supCorrect['result'] ?? '?'));
+    }
+
+    // ── Phase 5: recovery (S23-S30) ──────────────────────────────────────────────────
+
+    private function recoveryWatch(): void
+    {
+        $app = (string) config('kitchen.app_connection');
+        DB::listen(function ($q) use ($app) {
+            if ($this->inRecovery && $q->connectionName !== $app) {
+                $this->recoveryForeign++;
+            }
+        });
+    }
+
+    private function recoverMissingTicket(): void
+    {
+        $s = 'S23 missing ticket with valid evidence, several items and modifiers';
+        $this->advance(20);
+        $this->bill(9030, 'T30');
+        $this->salesLine(50300, 9030, 101, 'Nasi Goreng Kampung', 2, ['remark' => 'Tidak pedas']);
+        $this->salesLine(50301, 9030, 201, 'Extra Telur', 2, ['parent_id' => 50300]);
+        $this->salesLine(50302, 9030, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7300, 9030, 'HOT-KDS', 'T30');
+        $this->kitchenLine(80300, 7300, 'Nasi Goreng Kampung', 2, 'HOT-KDS', 0, ['modifiers' => 'Tanpa Bawang']);
+        $this->kitchenLine(80301, 7300, 'Extra Telur', 2, 'HOT-KDS', 0, ['parent_id' => 80300]);
+        $this->kitchenLine(80302, 7300, 'Tidak pedas', 1, 'HOT-KDS');
+        $this->kitchenLine(80303, 7300, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $nasi = $this->work(80300)->sole();
+        $sop = $this->work(80303)->sole();
+        $before = $this->workState();
+
+        [$r, $x] = $this->ask('sim_hot', 7300, 'HOT', [$nasi, $sop]);
+        $roles = $x?->lines()->orderBy('id')->pluck('role')->all();
+        $this->check($s, 'the station requests one send, chosen lines; modifiers and the instruction travel with their item', $r === 'ok' && $x->status === 'requested'
+            && ! $x->requires_review && $roles === ['item', 'modifier', 'instruction', 'item'], "{$r}, " . json_encode($roles));
+        $cook = $this->step('sim_hot', $x, 'authorise');
+        $auth = $this->step('sim_supervisor', $x, 'authorise');
+        $this->check($s, 'a cook cannot authorise; a supervisor does', $cook === 'not_permitted' && $auth === 'authorised', "{$cook} / {$auth}");
+        $gen = $this->step('sim_supervisor', $x, 'generate', ['width' => 58]);
+        $hand = $this->step('sim_supervisor', $x, 'handoff');
+        $x->refresh();
+        $doc = $x->document;
+        $this->check($s, 'the frozen 58 mm copy carries both items, the modifiers and the instruction; the handoff is simulated', $gen === 'document_generated' && $hand === 'handed_off'
+            && $x->handoff_channel === 'simulated' && count($doc['items']) === 2 && count($doc['items'][0]['followers']) === 2 && in_array('Tanpa Bawang', $doc['items'][0]['modifiers'], true)
+            && (int) $x->paper_width === 58, "{$gen}/{$hand}, channel {$x->handoff_channel}, " . count($doc['items'] ?? []) . ' item(s)');
+        $rec = $this->step('sim_hot', $x, 'receipt', ['note' => 'Sim Hot Cook took the copy from the HOT pass.']);
+        $ev = RecoveryEvent::query()->where('attempt_id', $x->id)->where('event', 'receipt_reported')->first();
+        $this->check($s, 'the receipt names who, when and what they said (human reported)', $rec === 'receipt_reported' && $ev?->evidence_class === 'human_reported'
+            && (int) $ev->actor_id === $this->staff['sim_hot']->id && $ev->created_at !== null && str_contains((string) $ev->statement, 'HOT pass'), $rec);
+        $this->check($s, 'recovery changed no preparation, acknowledgement or quantity', $this->workState() === $before, 'work items compared before and after');
+    }
+
+    private function recoverPerStation(): void
+    {
+        $s = 'S24 one send at two stations';
+        $this->advance(20);
+        $this->bill(9031, 'T31');
+        $this->salesLine(50310, 9031, 103, 'Mixed Platter', 1);
+        $this->kitchenOrder(7310, 9031, 'HOT-KDSBAR-KDS', 'T31');
+        $this->kitchenLine(80310, 7310, 'Mixed Platter', 1, 'HOT-KDSBAR-KDS');
+        $this->collect(10);
+        $w = $this->work(80310);
+        $hot = $w->firstWhere('station_key', $this->stations['HOT']->id);
+        $bar = $w->firstWhere('station_key', $this->stations['BAR']->id);
+        [$cross] = $this->ask('sim_bar', 7310, 'HOT', [$hot]);
+        [$wrong] = $this->ask('sim_bar', 7310, 'BAR', [$hot]);
+        [$rb, $xb] = $this->ask('sim_bar', 7310, 'BAR', [$bar]);
+        [$rh, $xh] = $this->ask('sim_hot', 7310, 'HOT', [$hot]);
+        $this->check($s, 'each station recovers its own copy; another station\'s line or station is refused', $cross === 'out_of_scope' && $wrong === 'blocked' && $rb === 'ok' && $rh === 'ok'
+            && $xb->case_id !== $xh->case_id, "BAR at HOT {$cross}, HOT line under BAR {$wrong}, BAR {$rb}, HOT {$rh}");
+        $this->step('sim_supervisor', $xb, 'authorise');
+        $this->check($s, 'the authorised destination is the original station, never redirected', (int) $xb?->refresh()->destination_station_id === $this->stations['BAR']->id
+            && ($xb->document['station']['code'] ?? null) === 'BAR', 'destination ' . $xb?->destination_station_id);
+    }
+
+    private function recoverPartialAndCancelled(): void
+    {
+        $s = 'S25 partial preparation, cancelled and partially cancelled lines';
+        $this->advance(20);
+        $this->bill(9032, 'T32');
+        $this->salesLine(50320, 9032, 101, 'Nasi Goreng Kampung', 3);
+        $this->salesLine(50321, 9032, 106, 'Sop Buntut', 2);
+        $this->kitchenOrder(7320, 9032, 'HOT-KDS', 'T32');
+        $this->kitchenLine(80320, 7320, 'Nasi Goreng Kampung', 3, 'HOT-KDS');
+        $this->kitchenLine(80321, 7320, 'Sop Buntut', 2, 'HOT-KDS');
+        $this->collect(10);
+        $nasi = $this->work(80320)->sole();
+        $sop = $this->work(80321)->sole();
+        $this->act('sim_hot', 'ack_start', [$nasi]);
+        $this->act('sim_hot', 'ready', [$nasi], 1);
+        $this->q()->table('tbl_sales_lines')->where('id', 50321)->update(['voidQuantity' => 2, 'voidReason' => 'Out of stock', 'voidTime' => $this->now()]);
+        $this->updateBill(9032, []);
+        $this->collect(10);
+        [$both] = $this->ask('sim_hot', 7320, 'HOT', [$nasi, $sop->refresh()]);
+        [$r, $x] = $this->ask('sim_hot', 7320, 'HOT', [$nasi->refresh()]);
+        $this->check($s, 'a cancelled line is blocked; recorded preparation needs a supervisor review', $both === 'blocked' && $r === 'ok' && $x->requires_review
+            && isset($x->review_reasons['preparation_recorded']), "with Sop Buntut {$both}; Nasi Goreng {$r}, review " . json_encode(array_keys($x?->review_reasons ?? [])));
+        $early = $this->step('sim_manager', $x, 'authorise');
+        $this->step('sim_supervisor', $x, 'review', ['note' => 'HOT: one plate out, two still cooking.']);
+        $auth = $this->step('sim_manager', $x, 'authorise');
+        $it = $x?->refresh()->document['items'][0] ?? [];
+        $this->check($s, 'authorised only after the review; the copy keeps sent, active and recorded progress apart', $early === 'review_required' && $auth === 'authorised'
+            && [(float) ($it['quantity_sent'] ?? 0), (float) ($it['quantity_active'] ?? 0), (float) ($it['qty_started'] ?? 0), (float) ($it['qty_ready'] ?? 0)] === [3.0, 3.0, 3.0, 1.0],
+            "{$early} / {$auth}");
+
+        $this->bill(9033, 'T33');
+        $this->salesLine(50330, 9033, 101, 'Nasi Goreng Kampung', 2);
+        $this->kitchenOrder(7330, 9033, 'HOT-KDS', 'T33');
+        $this->kitchenLine(80330, 7330, 'Nasi Goreng Kampung', 2, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80330)->sole();
+        $this->ack('sim_hot', [$w->id], 'item');
+        $this->q()->table('tbl_sales_lines')->where('id', 50330)->update(['voidQuantity' => 1, 'voidReason' => 'Guest changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9033, []);
+        $this->collect(10);
+        [$unconfirmed] = $this->ask('sim_hot', 7330, 'HOT', [$w->refresh()]);
+        $this->act('sim_hot', 'cancel_ack', [$w]);
+        [$r2, $x2] = $this->ask('sim_hot', 7330, 'HOT', [$w->refresh()]);
+        $this->step('sim_supervisor', $x2, 'authorise');
+        $it2 = $x2?->refresh()->document['items'][0] ?? [];
+        $this->check($s, 'a partial cancellation waits for the station\'s confirmation; the copy shows 1 active of 2 sent', $unconfirmed === 'blocked' && $r2 === 'ok'
+            && (float) ($it2['quantity_active'] ?? 0) === 1.0 && (float) ($it2['quantity_sent'] ?? 0) === 2.0 && ! empty($it2['partially_cancelled']), "{$unconfirmed} then {$r2}");
+    }
+
+    private function recoverStaleAndUncertain(): void
+    {
+        $s = 'S26 stale collector data and uncertain routing';
+        $this->advance(20);
+        $this->bill(9034, 'T34');
+        $this->salesLine(50340, 9034, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7340, 9034, 'HOT-KDS', 'T34');
+        $this->kitchenLine(80340, 7340, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->bill(9035, 'T35');
+        $this->salesLine(50350, 9035, 108, 'Sate Ayam', 2);
+        $this->kitchenOrder(7350, 9035, 'GRILL-KDS', 'T35');
+        $this->kitchenLine(80350, 7350, 'Sate Ayam', 2, 'GRILL-KDS');
+        $this->collect(10);
+        $sop = $this->work(80340)->sole();
+        $later = Carbon::now()->addSeconds(400)->format('Y-m-d H:i:s');   // as if the collector had stopped 400 s ago
+        $o = SourceOrder::query()->where('quinos_kitchen_order_id', 7340)->firstOrFail();
+        $a = app(RecoveryEvidence::class)->assess($o, $this->stations['HOT']->id, [$sop->id], $later);
+        [$stale] = $this->ask('sim_hot', 7340, 'HOT', [$sop], [], null, $later);
+        $this->check($s, 'stale source evidence blocks the request', isset($a['send_blocks']['stale_source']) && $stale === 'blocked', $stale);
+        $sate = $this->work(80350)->first();
+        $g = SourceOrder::query()->where('quinos_kitchen_order_id', 7350)->firstOrFail();
+        $ga = app(RecoveryEvidence::class)->assess($g, WorkItem::UNASSIGNED, $sate ? [$sate->id] : [], $this->now());
+        $direct = $sate === null ? 'no work item' : $this->rec(fn () => $this->recovery()->request($this->staff['sim_hot'], $g, WorkItem::UNASSIGNED, [$sate->id],
+            ['method' => 'portal_ticket', 'reason_code' => 'lost', 'reason_text' => 'Never printed anywhere.', 'preview_hash' => $ga['hash']], $this->rid(), $this->now()));
+        $this->check($s, 'an unassigned line (ambiguous routing) is never recovered to a guessed station', $sate !== null && (int) $sate->station_key === WorkItem::UNASSIGNED
+            && isset($ga['send_blocks']['no_station'], $ga['items'][$sate->id]['blocks']['ambiguous_routing']) && ! $ga['can_request'] && $direct === 'out_of_scope',
+            'station ' . ($sate?->station_key ?? '—') . ', direct request ' . $direct);
+    }
+
+    private function recoverSourceChanges(): void
+    {
+        $s = 'S27 source change between preview, authorisation and handoff';
+        $this->advance(20);
+        $this->bill(9036, 'T36');
+        $this->salesLine(50360, 9036, 101, 'Nasi Goreng Kampung', 2);
+        $this->kitchenOrder(7360, 9036, 'HOT-KDS', 'T36');
+        $this->kitchenLine(80360, 7360, 'Nasi Goreng Kampung', 2, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80360)->sole();
+        $o = SourceOrder::query()->where('quinos_kitchen_order_id', 7360)->firstOrFail();
+        $preview = app(RecoveryEvidence::class)->assess($o, $this->stations['HOT']->id, [$w->id], $this->now())['hash'];
+        $this->ack('sim_hot', [$w->id], 'item');
+        [$old] = $this->ask('sim_hot', 7360, 'HOT', [$w->refresh()], ['preview_hash' => $preview]);
+        [$r, $x] = $this->ask('sim_hot', 7360, 'HOT', [$w]);
+        $this->check($s, 'a preview from before the acknowledgement is refused; a fresh one is accepted', $old === 'stale_preview' && $r === 'ok', "{$old} / {$r}");
+
+        $this->q()->table('tbl_sales_lines')->where('id', 50360)->update(['voidQuantity' => 1, 'voidReason' => 'Guest changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9036, []);
+        $this->collect(10);
+        $blocked = $this->step('sim_supervisor', $x, 'authorise');
+        $this->act('sim_hot', 'cancel_ack', [$w->refresh()]);
+        $changed = $this->step('sim_supervisor', $x, 'authorise');
+        $fresh = app(RecoveryEvidence::class)->assess($o, $this->stations['HOT']->id, [$w->id], $this->now())['hash'];
+        $refresh = $this->step('sim_hot', $x, 'refresh', ['hash' => $fresh]);
+        $auth = $this->step('sim_supervisor', $x, 'authorise');
+        $this->check($s, 'revalidated at authorisation: blocked while the notice waits, then "source changed" until the preview is refreshed',
+            $blocked === 'blocked' && $changed === 'source_changed' && $refresh === 'preview_refreshed' && $auth === 'authorised', "{$blocked} / {$changed} / {$refresh} / {$auth}");
+
+        $this->step('sim_supervisor', $x, 'generate', ['width' => 80]);
+        $frozen = $x?->refresh()->document;
+        $this->act('sim_hot', 'start', [$w->refresh()]);
+        $hand = $this->step('sim_supervisor', $x, 'handoff');
+        $x?->refresh();
+        $this->check($s, 'revalidated before handoff: superseded, nothing handed off, the authorised ticket unchanged', $hand === 'superseded' && $x?->status === 'superseded'
+            && $x->handed_off_at === null && $x->document === $frozen, "{$hand}, status " . $x?->status);
+    }
+
+    private function recoverDuplicates(): void
+    {
+        $s = 'S28 duplicate and overlapping requests, concurrent supervisors';
+        $this->advance(20);
+        $this->bill(9037, 'T37');
+        $this->salesLine(50370, 9037, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7370, 9037, 'HOT-KDS', 'T37');
+        $this->kitchenLine(80370, 7370, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80370)->sole();
+        [, $a] = $this->ask('sim_hot', 7370, 'HOT', [$w], [], 'sim-recovery-same');
+        [, $b] = $this->ask('sim_hot', 7370, 'HOT', [$w], [], 'sim-recovery-same');
+        [$overlap] = $this->ask('sim_hot2', 7370, 'HOT', [$w]);
+        $this->check($s, 'a repeated submission is one attempt; an overlapping request is refused', $a !== null && $b !== null && $a->id === $b->id && $overlap === 'overlapping'
+            && RecoveryAttempt::query()->where('case_id', $a->case_id)->count() === 1, $overlap);
+        $seen = (int) $a?->refresh()->version;
+        $first = $this->step('sim_supervisor', $a, 'authorise', [], $seen);
+        $second = $this->step('sim_manager', $a, 'reject', ['note' => 'Ticket found after all.'], $seen);
+        $this->check($s, 'two supervisors on one request: one decision applies, the other is refused as stale', $first === 'authorised' && $second === 'stale'
+            && RecoveryEvent::query()->where('attempt_id', $a?->id)->whereIn('event', ['authorised', 'rejected'])->count() === 1, "{$first} / {$second}");
+        $g1 = $this->step('sim_supervisor', $a, 'generate', ['width' => 80], null, 'sim-recovery-gen');
+        $g2 = $this->step('sim_supervisor', $a, 'generate', ['width' => 80], $seen + 1, 'sim-recovery-gen');
+        $h = $this->step('sim_supervisor', $a, 'handoff');
+        $h2 = $this->step('sim_supervisor', $a, 'handoff');
+        $this->check($s, 'a repeated action is saved once; a handoff is never retried', $g1 === 'document_generated' && $g2 === 'duplicate' && $h === 'handed_off' && $h2 === 'already_handed_off',
+            "{$g1} / {$g2} / {$h} / {$h2}");
+
+        $s = 'S29 unknown print outcome and a repeat with explicit approval';
+        $expired = $this->recovery()->expireHandoffs(Carbon::now()->addMinutes((int) config('kitchen.recovery.outcome_unknown_after_minutes', 10) + 1)->format('Y-m-d H:i:s'));
+        $ev = RecoveryEvent::query()->where('attempt_id', $a?->id)->where('event', 'outcome_unknown')->first();
+        $this->check($s, 'no receipt reported in time: outcome unknown, inferred by the system', $expired >= 1 && $a?->refresh()->status === 'outcome_unknown'
+            && $ev?->evidence_class === 'inferred' && $ev->actor_id === null, "expired {$expired}, status " . $a?->status);
+        // Phase 5A: an overlapping copy within the cooldown is refused outright, even with a confirmed reason (no override account here).
+        [$cool] = $this->ask('sim_hot', 7370, 'HOT', [$w], ['repeat' => true, 'reason_code' => 'not_received', 'reason_text' => 'Nobody at HOT found the first copy.']);
+        $this->check($s, 'an overlapping copy within the two-minute cooldown is refused', $cool === 'cooldown', $cool);
+        $this->advance((int) config('kitchen.recovery.cooldown_seconds', 120) + 1);
+        [$plain] = $this->ask('sim_hot', 7370, 'HOT', [$w]);
+        [$same] = $this->ask('sim_hot', 7370, 'HOT', [$w], ['repeat' => true]);
+        [$r, $x] = $this->ask('sim_hot', 7370, 'HOT', [$w], ['repeat' => true, 'reason_code' => 'not_received', 'reason_text' => 'Nobody at HOT found the first copy.']);
+        $this->check($s, 'a repeat needs explicit confirmation and a new reason, and is reviewed', $plain === 'repeat_requires_confirmation' && $same === 'repeat_reason' && $r === 'ok'
+            && $x->is_repeat && $x->requires_review && (int) $x->repeat_of_id === $a?->id, "{$plain} / {$same} / {$r}");
+        $this->step('sim_supervisor', $x, 'review', ['note' => 'HOT confirms no copy arrived.']);
+        $unconfirmed = $this->step('sim_manager', $x, 'authorise');
+        $confirmed = $this->step('sim_manager', $x, 'authorise', ['confirm' => true]);
+        $this->check($s, 'the repeat is authorised only explicitly and is marked copy 2 · REPEAT', $unconfirmed === 'repeat_requires_confirmation' && $confirmed === 'authorised'
+            && (int) ($x?->refresh()->document['copy_number'] ?? 0) === 2 && ! empty($x->document['is_repeat']), "{$unconfirmed} / {$confirmed}");
+    }
+
+    private function recoverRestricted(): void
+    {
+        $s = 'S30 restricted accounts, Quinos reprint record and no Quinos access';
+        $this->advance(20);
+        $this->bill(9038, 'T38');
+        $this->salesLine(50380, 9038, 101, 'Nasi Goreng Kampung', 1);
+        $this->kitchenOrder(7380, 9038, 'HOT-KDS', 'T38');
+        $this->kitchenLine(80380, 7380, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80380)->sole();
+        [$viewer] = $this->ask('sim_viewer', 7380, 'HOT', [$w]);
+        [$restricted] = $this->ask('sim_restricted', 7380, 'HOT', [$w]);
+        [$r, $x] = $this->ask('sim_hot', 7380, 'HOT', [$w], ['method' => 'quinos_reprint']);
+        $viewerAuth = $this->step('sim_viewer', $x, 'authorise');
+        $cookHand = $this->step('sim_hot', $x, 'handoff', ['note' => 'I will press it.']);
+        $this->check($s, 'view-only and acknowledge-only accounts cannot request; a cook cannot authorise or hand off', $viewer === 'not_permitted' && $restricted === 'not_permitted'
+            && $r === 'ok' && $viewerAuth === 'not_permitted' && $cookHand === 'not_permitted', "{$viewer} / {$restricted} / {$viewerAuth} / {$cookHand}");
+        $this->step('sim_supervisor', $x, 'authorise');
+        $noDoc = $this->step('sim_supervisor', $x, 'generate', ['width' => 80]);
+        $release = $this->step('sim_supervisor', $x, 'handoff', ['note' => 'Sim Supervisor presses Reprint at POS-1.']);
+        $barConfirm = $this->step('sim_bar', $x, 'receipt', ['note' => 'Seen a copy somewhere at the bar.']);
+        $this->check($s, 'a Quinos reprint is released to staff (reported, not invoked); BAR cannot confirm a HOT copy', $noDoc === 'invalid_status' && $release === 'released_for_quinos_reprint'
+            && $x?->refresh()->handoff_channel === 'quinos_pos' && $barConfirm === 'out_of_scope', "{$noDoc} / {$release} / {$barConfirm}");
+        $this->q()->table('tbl_activity_logs')->insert(['id' => $this->nextId('tbl_activity_logs', 60000), 'description' => 'Reprint order 1 Nasi Goreng Kampung', 'salesId' => 9038,
+            'location' => 'POS-1', 'date' => $this->now(), 'employee_id' => 7, 'type' => 1]);
+        $this->collect(10);
+        $ev = ActivityEvent::query()->where('event_type', 'reprint_order')->where('quinos_sales_id', 9038)->first();
+        $link = $ev ? $this->step('sim_supervisor', $x, 'link', ['activity' => $ev->id]) : 'no activity collected';
+        $this->check($s, 'the collected Quinos "Reprint order" entry is linked as system evidence, not as a receipt', $link === 'quinos_activity_linked'
+            && $x?->refresh()->status === 'handed_off' && (int) $x->quinos_activity_event_id === (int) $ev?->id, $link);
+        $this->check($s, 'no recovery call queried any connection other than the application database', $this->recoveryForeign === 0, $this->recoveryForeign . ' foreign quer(ies)');
+    }
+
+    // ── Phase 6A: Expo coordination (S31-S40) ────────────────────────────────────────
+
+    private function expo(string $username = 'sim_supervisor', array $opt = []): array
+    {
+        $a = new ExpoAccess($this->staff[$username]);
+
+        return app(ExpoFeed::class)->build($a->allStations() ? null : $a->stationIds(), $opt + ['links' => $a->links(), 'supervisor' => $a->canSupervise()], $this->now());
+    }
+
+    /** @return list<array<string, mixed>> Expo groups of one send */
+    private function expoGroups(int $kitchenOrder, string $username = 'sim_supervisor'): array
+    {
+        return array_values(array_filter($this->expo($username)['groups'], fn ($g) => $g['send']['quinos_kitchen_order_id'] === $kitchenOrder));
+    }
+
+    private function expoState(int $kitchenOrder, string $mode = 'together'): ?string
+    {
+        foreach ($this->expoGroups($kitchenOrder) as $g) {
+            if ($g['release']['mode'] === $mode) {
+                return $g['state'];
+            }
+        }
+
+        return null;
+    }
+
+    private function setting(string $key, ?int $value, ?string $station = null): void
+    {
+        app(KitchenSettings::class)->set($this->staff['sim_supervisor'], $key, $value, $station ? $this->stations[$station]->id : null, 'Simulation scenario setting', null);
+    }
+
+    private function expoSingleAndShared(): void
+    {
+        $s = 'S31 single-station and multi-station orders, one item at two stations';
+        $this->advance(20);
+        $this->bill(9040, 'T40');
+        $this->salesLine(50400, 9040, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7400, 9040, 'HOT-KDS', 'T40');
+        $this->kitchenLine(80400, 7400, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->bill(9041, 'T41');
+        $this->salesLine(50410, 9041, 103, 'Mixed Platter', 2);
+        $this->salesLine(50411, 9041, 101, 'Nasi Goreng Kampung', 1, ['remark' => 'Tanpa sambal']);
+        $this->kitchenOrder(7410, 9041, 'HOT-KDSBAR-KDS', 'T41');
+        $this->kitchenLine(80410, 7410, 'Mixed Platter', 2, 'HOT-KDSBAR-KDS');
+        $this->kitchenLine(80411, 7410, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80412, 7410, 'Tanpa sambal', 1, 'HOT-KDS');
+        $this->collect(10);
+        $soup = $this->work(80400)->sole();
+        $before = $this->expoState(7400);
+        $this->act('sim_hot', 'ack_start', [$soup]);
+        $this->act('sim_hot', 'ready', [$soup]);
+        $this->check($s, 'single station: Waiting until its portion is ready, then Ready for collection', $before === 'waiting' && $this->expoState(7400) === 'ready', "{$before} → " . $this->expoState(7400));
+
+        $g = $this->expoGroups(7410)[0] ?? null;
+        $platter = collect($g['items'] ?? [])->firstWhere('description', 'Mixed Platter');
+        $this->check($s, 'one logical item per kitchen line: the shared platter is one item with two station requirements, quantity once',
+            ($g['counts']['items'] ?? 0) === 2 && count($platter['requirements'] ?? []) === 2 && (float) ($platter['effective'] ?? 0) === 2.0,
+            sprintf('%d item(s); platter %d requirement(s), %s effective', $g['counts']['items'] ?? 0, count($platter['requirements'] ?? []), $platter['effective'] ?? '?'));
+        $hot = $this->work(80410)->firstWhere('station_key', $this->stations['HOT']->id);
+        $bar = $this->work(80410)->firstWhere('station_key', $this->stations['BAR']->id);
+        $nasi = $this->work(80411)->sole();
+        $this->act('sim_hot', 'ack_start', [$hot, $nasi]);
+        $this->act('sim_hot', 'ready', [$hot, $nasi]);
+        $this->act('sim_bar', 'ack_start', [$bar]);
+        $this->act('sim_bar', 'ready', [$bar], 1);
+        $platter = collect($this->expoGroups(7410)[0]['items'] ?? [])->firstWhere('description', 'Mixed Platter');
+        $mid = $this->expoState(7410);
+        $this->act('sim_bar', 'ready', [$bar]);
+        $this->check($s, 'the platter is 1 of 2 ready (HOT 2, BAR 1: the lower, never 3); Ready only when both stations are',
+            (float) ($platter['ready_qty'] ?? -1) === 1.0 && $mid === 'partial' && $this->expoState(7410) === 'ready', 'ready_qty ' . ($platter['ready_qty'] ?? '?') . ", {$mid} → " . $this->expoState(7410));
+    }
+
+    private function expoIndependentAndScheduled(): void
+    {
+        $s = 'S32 independent beverages and food';
+        $this->setting('expo.release_independently', 1, 'BAR');
+        $this->advance(20);
+        $this->bill(9042, 'T42');
+        $this->salesLine(50420, 9042, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50421, 9042, 107, 'Jus Alpukat', 2);
+        $this->kitchenOrder(7420, 9042, 'HOT-KDSBAR-KDS', 'T42');
+        $this->kitchenLine(80420, 7420, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80421, 7420, 'Jus Alpukat', 2, 'BAR-KDS');
+        $this->collect(10);
+        $this->setting('expo.release_independently', null, 'BAR');   // back to the default: applies to new work only
+        $juice = $this->work(80421)->sole();
+        $this->act('sim_bar', 'ack_start', [$juice]);
+        $this->act('sim_bar', 'ready', [$juice]);
+        $this->check($s, 'drinks released on their own while the food waits; the recorded policy survives the setting change',
+            $this->expoState(7420, 'independent') === 'ready' && $this->expoState(7420) === 'waiting' && $juice->refresh()->release_mode === 'independent',
+            'drinks ' . $this->expoState(7420, 'independent') . ', food ' . $this->expoState(7420) . ", policy {$juice->release_mode} ({$juice->coordination_basis})");
+
+        $s = 'S33 scheduled dessert and an additional send';
+        $this->advance(20);
+        $this->bill(9043, 'T43');
+        $this->salesLine(50430, 9043, 106, 'Sop Buntut', 1);
+        $this->salesLine(50431, 9043, 104, 'Butter Croissant', 1);
+        $this->kitchenOrder(7430, 9043, 'HOT-KDSPASTRY-KDS', 'T43');
+        $this->kitchenLine(80430, 7430, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->kitchenLine(80431, 7430, 'Butter Croissant', 1, 'PASTRY-KDS', self::ITEMS[104][3] * 60);
+        $this->collect(10);
+        $soup = $this->work(80430)->sole();
+        $this->act('sim_hot', 'ack_start', [$soup]);
+        $this->act('sim_hot', 'ready', [$soup]);
+        $sched = collect($this->expoGroups(7430))->firstWhere('release.mode', 'scheduled');
+        $this->check($s, 'the delayed croissant is its own scheduled group; the soup is Ready and not held by it',
+            $this->expoState(7430) === 'ready' && ($sched['state'] ?? null) === 'scheduled' && str_contains((string) ($sched['release']['label'] ?? ''), '10 min'),
+            'main ' . $this->expoState(7430) . ', dessert ' . ($sched['state'] ?? 'missing') . ' (' . ($sched['release']['label'] ?? '') . ')');
+        $attention = $this->expo('sim_supervisor', ['supervisor' => true])['attention'];
+        $waiting = collect($attention['longest_waiting'])->pluck('key')->all();
+        $this->check($s, 'the scheduled group is listed as delayed, never as waiting or overdue', ! in_array($sched['key'] ?? '', $waiting, true)
+            && collect($attention['delayed'])->contains('key', $sched['key'] ?? ''), count($waiting) . ' waiting group(s), ' . count($attention['delayed']) . ' delayed');
+        $this->salesLine(50432, 9043, 102, 'Es Teh Manis', 1);
+        $this->updateBill(9043, []);
+        $this->kitchenOrder(7431, 9043, 'BAR-KDS', 'T43');
+        $this->kitchenLine(80432, 7431, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $add = $this->expoGroups(7431)[0] ?? null;
+        $this->check($s, 'the additional send is new work tied to the bill; the earlier ready group keeps its readiness',
+            ($add['send']['additional'] ?? false) && ($add['send']['seq'] ?? 0) === 2 && ($add['state'] ?? null) === 'waiting' && $this->expoState(7430) === 'ready',
+            'send ' . ($add['send']['seq'] ?? '?') . ' of ' . ($add['send']['count'] ?? '?') . ' ' . ($add['state'] ?? 'missing') . '; first send ' . $this->expoState(7430));
+    }
+
+    private function expoQuantitiesAndModes(): void
+    {
+        $s = 'S34 partial quantities and incompatible units';
+        $this->advance(20);
+        $this->bill(9044, 'T44');
+        $this->salesLine(50440, 9044, 101, 'Nasi Goreng Kampung', 4);
+        $this->salesLine(50441, 9044, 106, 'Sop Buntut (liter)', 1.5);
+        $this->kitchenOrder(7440, 9044, 'HOT-KDS', 'T44');
+        $this->kitchenLine(80440, 7440, 'Nasi Goreng Kampung', 4, 'HOT-KDS');
+        $this->kitchenLine(80441, 7440, 'Sop Buntut (liter)', 1.5, 'HOT-KDS');
+        $this->collect(10);
+        $nasi = $this->work(80440)->sole();
+        $soup = $this->work(80441)->sole();
+        $this->act('sim_hot', 'ack_start', [$nasi, $soup]);
+        $this->act('sim_hot', 'ready', [$nasi], 3);
+        $this->act('sim_hot', 'ready', [$soup]);
+        $g = $this->expoGroups(7440)[0] ?? [];
+        $n = collect($g['items'] ?? [])->firstWhere('description', 'Nasi Goreng Kampung');
+        $this->check($s, 'ready vs effective per item (3 of 4 portions, 1.5 of 1.5 liter), counts are items, never a summed quantity',
+            (float) ($n['ready_qty'] ?? 0) === 3.0 && ($g['counts']['items'] ?? 0) === 2 && ($g['counts']['ready'] ?? 0) === 1 && ($g['state'] ?? null) === 'partial'
+            && ! array_key_exists('quantity', $g['counts'] ?? []), sprintf('%s; %d/%d items ready', $g['state'] ?? '?', $g['counts']['ready'] ?? 0, $g['counts']['items'] ?? 0));
+
+        $s = 'S35 acknowledgement-only station and mixed tracking modes';
+        $this->setting('monitor.track_preparation', 0, 'BAR');
+        $this->advance(20);
+        $this->bill(9045, 'T45');
+        $this->salesLine(50450, 9045, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50451, 9045, 102, 'Es Teh Manis', 1);
+        $this->kitchenOrder(7450, 9045, 'HOT-KDSBAR-KDS', 'T45');
+        $this->kitchenLine(80450, 7450, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80451, 7450, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $this->setting('expo.ack_completes_station', 1, 'BAR');
+        $this->bill(9046, 'T46');
+        $this->salesLine(50460, 9046, 102, 'Es Teh Manis', 1);
+        $this->kitchenOrder(7460, 9046, 'BAR-KDS', 'T46');
+        $this->kitchenLine(80460, 7460, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $this->setting('expo.ack_completes_station', null, 'BAR');
+        $this->setting('monitor.track_preparation', null, 'BAR');
+        $food = $this->work(80450)->sole();
+        $this->act('sim_hot', 'ack_start', [$food]);
+        $this->act('sim_hot', 'ready', [$food]);
+        $this->ack('sim_bar', [$this->work(80451)->sole()->id, $this->work(80460)->sole()->id], 'item');
+        $mixed = $this->expoGroups(7450)[0] ?? [];
+        $done = $this->expoGroups(7460)[0] ?? [];
+        $tea = collect($mixed['items'] ?? [])->firstWhere('description', 'Es Teh Manis')['requirements'][0] ?? [];
+        $this->check($s, 'acknowledgement alone is "check at the pass", never Ready, unless configured to complete the station',
+            ($mixed['state'] ?? null) === 'check_at_pass' && ($tea['state'] ?? null) === 'not_tracked' && ! str_contains((string) ($tea['label'] ?? ''), 'Ready')
+            && ($done['state'] ?? null) === 'ready' && (($done['items'][0]['requirements'][0]['state'] ?? null) === 'complete_ack'),
+            'mixed ' . ($mixed['state'] ?? '?') . ' (' . ($tea['label'] ?? '') . '); configured ' . ($done['state'] ?? '?'));
+    }
+
+    private function expoCancellations(): void
+    {
+        $s = 'S36 partial and complete cancellations, voids after readiness';
+        $this->advance(20);
+        $this->bill(9047, 'T47');
+        $this->salesLine(50470, 9047, 106, 'Sop Buntut', 3);
+        $this->kitchenOrder(7470, 9047, 'HOT-KDS', 'T47');
+        $this->kitchenLine(80470, 7470, 'Sop Buntut', 3, 'HOT-KDS');
+        $this->bill(9048, 'T48');
+        $this->salesLine(50480, 9048, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50481, 9048, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7480, 9048, 'HOT-KDS', 'T48');
+        $this->kitchenLine(80480, 7480, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80481, 7480, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $soup = $this->work(80470)->sole();
+        $this->act('sim_hot', 'ack_start', [$soup]);
+        $this->act('sim_hot', 'ready', [$soup]);
+        $this->advance(20);
+        $this->q()->table('tbl_sales_lines')->where('id', 50470)->update(['voidQuantity' => 1, 'voidReason' => 'Guest left one', 'voidTime' => $this->now()]);
+        $this->updateBill(9047, []);
+        $this->q()->table('tbl_sales_lines')->whereIn('id', [50480, 50481])->update(['voidQuantity' => 1, 'voidReason' => 'Order cancelled', 'voidTime' => $this->now()]);
+        $this->updateBill(9048, []);
+        $this->collect(10);
+        $pending = $this->expoState(7470);
+        $this->act('sim_hot', 'cancel_ack', [$soup]);
+        $g = $this->expoGroups(7470)[0] ?? [];
+        $all = $this->expoGroups(7480)[0] ?? [];
+        $this->check($s, 'a void after readiness holds the group until the station confirms it; then 2 of 2 remain ready',
+            $pending === 'cancellation_pending' && ($g['state'] ?? null) === 'ready' && (float) ($g['items'][0]['ready_qty'] ?? 0) === 2.0 && (float) ($g['items'][0]['effective'] ?? 0) === 2.0,
+            "{$pending} → " . ($g['state'] ?? '?') . ', ' . ($g['items'][0]['ready_qty'] ?? '?') . ' of ' . ($g['items'][0]['effective'] ?? '?'));
+        $this->check($s, 'everything cancelled: Nothing to collect, never Ready; the evidence stays on the items',
+            ($all['state'] ?? null) === 'all_excluded' && ($all['counts']['excluded'] ?? 0) === 2
+            && collect($all['items'] ?? [])->every(fn ($i) => ($i['requirements'][0]['cancel']['notice'] ?? null) === 'automatic'),
+            ($all['state'] ?? '?') . ', ' . ($all['counts']['excluded'] ?? 0) . ' excluded');
+    }
+
+    private function expoMovementsAndMissing(): void
+    {
+        $s = 'S37 transferred bills and ambiguous movements';
+        $this->advance(20);
+        $this->bill(9049, 'T49');
+        $this->salesLine(50490, 9049, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50491, 9049, 106, 'Sop Buntut', 2);
+        $this->kitchenOrder(7490, 9049, 'HOT-KDS', 'T49');
+        $this->kitchenLine(80490, 7490, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenOrder(7500, 9049, 'HOT-KDS', 'T49');
+        $this->kitchenLine(80500, 7500, 'Sop Buntut', 2, 'HOT-KDS');
+        $this->collect(10);
+        $nasi = $this->work(80490)->sole();
+        $soup = $this->work(80500)->sole();
+        $this->act('sim_hot', 'ack_start', [$nasi, $soup]);
+        $this->act('sim_hot', 'ready', [$nasi, $soup]);
+        $this->bill(9051, 'Garden G1');
+        $this->q()->table('tbl_sales_lines')->where('id', 50490)->update(['sales_id' => 9051]);   // full transfer of the first send's line
+        $this->q()->table('tbl_sales_lines')->where('id', 50491)->update(['quantity' => 1]);      // the soup's quantity falls without a void: uncertain
+        $this->updateBill(9049, []);
+        $this->collect(10);
+        $this->collect(10);
+        $moved = $this->expoGroups(7490)[0] ?? [];
+        $unsure = $this->expoGroups(7500)[0] ?? [];
+        $this->check($s, 'a confirmed transfer shows the current table once, with its progress; an uncertain one stays for review, progress not moved',
+            ($moved['bill']['moved'] ?? null) === 'reliable' && ($moved['table']['now'] ?? null) === 'Garden G1' && ($moved['state'] ?? null) === 'ready'
+            && ($unsure['state'] ?? null) === 'needs_review' && (float) $soup->refresh()->qty_ready === 2.0
+            && count(array_filter($this->expo()['groups'], fn ($g) => in_array($g['send']['quinos_kitchen_order_id'], [7490, 7500], true))) === 2,
+            sprintf('transfer %s → %s (%s); uncertain %s, soup %s ready', $moved['table']['at_send'] ?? '?', $moved['table']['now'] ?? '?', $moved['state'] ?? '?', $unsure['state'] ?? '?', $soup->qty_ready));
+
+        $s = 'S38 missing kitchen records and unknown routing';
+        $this->bill(9052, 'T52');
+        $this->salesLine(50520, 9052, 101, 'Nasi Goreng Kampung', 1);
+        $this->salesLine(50521, 9052, 108, 'Sate Ayam', 1);
+        $this->kitchenOrder(7520, 9052, 'HOT-KDSGRILL-KDS', 'T52');
+        $this->kitchenLine(80520, 7520, 'Nasi Goreng Kampung', 1, 'HOT-KDS');
+        $this->kitchenLine(80521, 7520, 'Sate Ayam', 1, 'GRILL-KDS');
+        $this->collect(10);
+        $n = $this->work(80520)->sole();
+        $this->act('sim_hot', 'ack_start', [$n]);
+        $this->act('sim_hot', 'ready', [$n]);
+        $x = app(CoordinationChecker::class)->run($this->now());
+        $ex = ExceptionCase::query()->where('code', 'EXPO_PROGRESS_UNAVAILABLE')->where('quinos_sales_id', 9052)->first();
+        $this->check($s, 'a line with no determinable station keeps the order in review (never Ready) and raises EXPO_PROGRESS_UNAVAILABLE',
+            $this->expoState(7520) === 'needs_review' && $ex !== null && ($x['source_evidence'] ?? null) === 'current', $this->expoState(7520) . ', ' . ($ex?->title ?? 'no exception'));
+    }
+
+    private function expoOutage(): void
+    {
+        $s = 'S39 collector outage and recovery on the Expo';
+        $this->advance(20);
+        $this->bill(9053, 'T53');
+        $this->salesLine(50530, 9053, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7530, 9053, 'HOT-KDS', 'T53');
+        $this->kitchenLine(80530, 7530, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80530)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        $before = ExceptionCase::query()->whereIn('code', CoordinationChecker::CODES)->count();
+        $this->tick(420);   // no collection for 7 minutes
+        $this->act('sim_hot', 'ready', [$w]);
+        $feed = $this->expo();
+        $g = collect($feed['groups'])->firstWhere('send.quinos_kitchen_order_id', 7530);
+        $x = app(CoordinationChecker::class)->run($this->now());
+        $this->check($s, 'outage: the feed is provisional, station progress stays visible but never as fully Ready (not verified), no coordination exception is raised from stale evidence',
+            $feed['provisional'] && ($g['state'] ?? null) === 'ready_unverified' && ($x['source_evidence'] ?? null) === 'stale'
+            && ExceptionCase::query()->whereIn('code', CoordinationChecker::CODES)->count() === $before,
+            'provisional ' . json_encode($feed['provisional']) . ', group ' . ($g['state'] ?? '?') . ', check ' . ($x['source_evidence'] ?? '?'));
+        $this->collect(0);
+        $this->advance(30);
+        $after = $this->expo();
+        $this->check($s, 'after recovery the feed is current again and the group keeps the time it became ready (not presented as new)',
+            ! $after['provisional'] && (collect($after['groups'])->firstWhere('send.quinos_kitchen_order_id', 7530)['done_at'] ?? null) === $w->refresh()->ready_at?->toIso8601String(),
+            'ready at ' . $w->ready_at?->format('H:i:s'));
+    }
+
+    private function expoRestrictedAndConcurrent(): void
+    {
+        $s = 'S40 restricted staff, concurrent station updates while Expo refreshes, no Quinos queries';
+        $this->advance(20);
+        $this->bill(9054, 'T54');
+        $this->salesLine(50540, 9054, 101, 'Nasi Goreng Kampung', 2);
+        $this->salesLine(50541, 9054, 107, 'Jus Alpukat', 1);
+        $this->kitchenOrder(7540, 9054, 'HOT-KDSBAR-KDS', 'T54');
+        $this->kitchenLine(80540, 7540, 'Nasi Goreng Kampung', 2, 'HOT-KDS');
+        $this->kitchenLine(80541, 7540, 'Jus Alpukat', 1, 'BAR-KDS');
+        $this->collect(10);
+        $juice = $this->work(80541)->sole();
+        $this->act('sim_bar', 'ack_start', [$juice]);
+        $this->act('sim_bar', 'ready', [$juice]);
+        $runner = $this->expo('sim_expo_bar');
+        $json = json_encode($runner);
+        $g = collect($runner['groups'])->firstWhere('send.quinos_kitchen_order_id', 7540);
+        $this->check($s, 'a bar-only Expo account sees only bar lines: partial view, never a whole-order Ready, no hot-kitchen detail',
+            ($g['state'] ?? null) === 'restricted' && ! str_contains($json, 'Nasi Goreng Kampung') && ! str_contains($json, 'Hot kitchen') && ($g['counts']['hidden'] ?? 0) === 1,
+            ($g['state'] ?? 'missing') . ', ' . ($g['counts']['hidden'] ?? 0) . ' item(s) hidden');
+
+        $nasi = $this->work(80540)->sole();
+        $connections = [];
+        DB::listen(function ($q) use (&$connections) {
+            $connections[$q->connectionName] = ($connections[$q->connectionName] ?? 0) + 1;
+        });
+        $states = [];
+        $item = fn () => collect($this->expoGroups(7540)[0]['items'] ?? [])->firstWhere('description', 'Nasi Goreng Kampung')['state'] ?? null;
+        $v1 = $this->expo()['version'];
+        $this->act('sim_hot', 'ack_start', [$nasi]);
+        $states[] = $item();
+        $seen = (int) $nasi->refresh()->version;
+        $this->act('sim_hot', 'ready', [$nasi], 1);
+        $stale = $this->act('sim_hot2', 'ready', [$nasi], 1, null, $seen);   // a second cook on an older screen: refused as stale
+        $states[] = $item();
+        $this->act('sim_hot2', 'ready', [$nasi], 1);
+        $states[] = $item();
+        $a = $this->expo();
+        $b = $this->expo();
+        $quinos = array_sum(array_diff_key($connections, ['mysql' => 0]));
+        $dupes = collect($a['groups'])->flatMap(fn ($g) => array_map(fn ($i) => $i['source_line_id'], $g['items']))->duplicates()->count();
+        $this->check($s, 'readiness follows each station update deterministically; a stale tap changes nothing; no line counted twice; only the application database',
+            $states === ['preparing', 'partial', 'ready'] && $this->expoState(7540) === 'ready' && $this->res($stale) === 'stale' && $a['version'] === $b['version'] && $a['version'] !== $v1 && $dupes === 0 && $quinos === 0,
+            implode(' → ', $states) . ', second cook ' . $this->res($stale) . ", {$dupes} duplicate line(s), {$quinos} non-application quer(ies)");
+    }
+
+    /** Phase 6A refinements (phase6a-implementation.md, section 16): S41-S44. */
+    private function expoRefinements(): void
+    {
+        $s = 'S41 confirm after a reduction: station and Expo read the same readiness';
+        $this->advance(20);
+        $this->bill(9060, 'T60');
+        $this->salesLine(50600, 9060, 106, 'Sop Buntut', 3);
+        $this->kitchenOrder(7600, 9060, 'HOT-KDS', 'T60');
+        $this->kitchenLine(80600, 7600, 'Sop Buntut', 3, 'HOT-KDS');
+        $this->collect(10);
+        $w = $this->work(80600)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        $this->act('sim_hot', 'ready', [$w], 2);
+        $this->q()->table('tbl_sales_lines')->where('id', 50600)->update(['voidQuantity' => 2, 'voidReason' => 'Guest changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9060, []);
+        $this->collect(10);
+        if ($w->refresh()->cancel_notice === 'required') {
+            $this->act('sim_hot', 'cancel_ack', [$w]);
+        }
+        $item = collect($this->card('HOT', 7600)['items'] ?? [])->firstWhere('work_item_id', $w->id);
+        $g = $this->expoGroups(7600)[0] ?? [];
+        $req = $g['items'][0]['requirements'][0] ?? [];
+        $this->check($s, 'required quantity reached after a reduction: both screens say "station to confirm", the order is not released, the excess is shown',
+            ($item['progress']['readiness']['phase'] ?? null) === 'quantity_reached' && ($req['readiness']['phase'] ?? null) === 'quantity_reached'
+            && ($g['state'] ?? null) === 'awaiting_confirmation' && (float) ($req['readiness']['excess'] ?? 0) === 1.0 && ($item['actions']['confirm_ready'] ?? false) && $w->refresh()->status === 'preparing',
+            ($item['progress']['readiness']['phase'] ?? '?') . ' / ' . ($req['readiness']['phase'] ?? '?') . ', group ' . ($g['state'] ?? '?') . ', excess ' . ($req['readiness']['excess'] ?? '?'));
+        $evidence = [(float) $w->qty_started, (float) $w->qty_ready, $w->cancel_notice, (string) $w->cancel_observed_at];
+        $confirm = $this->act('sim_hot', 'ready', [$w]);
+        $w->refresh();
+        $this->check($s, 'Confirm ready is a recorded staff action: Ready for release afterwards; started, ready and cancellation evidence unchanged',
+            $this->res($confirm) === 'ready' && $w->status === 'ready' && $this->expoState(7600) === 'ready'
+            && $evidence === [(float) $w->qty_started, (float) $w->qty_ready, $w->cancel_notice, (string) $w->cancel_observed_at]
+            && (bool) (WorkItemEvent::query()->where('work_item_id', $w->id)->orderByDesc('id')->value('details')['confirmed_after_reduction'] ?? false),
+            $this->res($confirm) . ', ' . $this->expoState(7600) . ', ready qty ' . $w->qty_ready);
+
+        $s = 'S42 ready orders past ten minutes and past the display boundary; imported records';
+        $this->setting('expo.display_boundary_minutes', 15);
+        $this->bill(9061, 'T61');
+        $this->salesLine(50610, 9061, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7610, 9061, 'HOT-KDS', 'T61');
+        $this->kitchenLine(80610, 7610, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $r = $this->work(80610)->sole();
+        $this->act('sim_hot', 'ack_start', [$r]);
+        $this->act('sim_hot', 'ready', [$r]);
+        $this->advance(720, 120);
+        $at12 = $this->expoGroups(7610)[0] ?? [];
+        $exBefore = ExceptionCase::query()->count();
+        app(CoordinationChecker::class)->run($this->now());
+        $this->check($s, 'after 12 minutes the uncollected order is still on the board, shown "Collection overdue" (proposed, visual only), no exception',
+            ($at12['state'] ?? null) === 'ready' && ($at12['collection']['level'] ?? null) === 'overdue' && ($at12['collection']['proposed'] ?? false) && ExceptionCase::query()->count() === $exBefore,
+            ($at12['state'] ?? 'gone') . ', ' . ($at12['collection']['label'] ?? '?'));
+        $this->advance(480, 120);
+        $board = $this->expoGroups(7610);
+        $out = array_values(array_filter($this->expo('sim_supervisor', ['scope' => 'outstanding'])['groups'], fn ($g) => $g['send']['quinos_kitchen_order_id'] === 7610));
+        $this->check($s, 'past the display boundary it leaves the main board for the Outstanding view; it is never dropped and never counted as collected',
+            $board === [] && count($out) === 1 && ($out[0]['state'] ?? null) === 'ready' && $r->refresh()->status === 'ready',
+            count($board) . ' on the board, ' . count($out) . ' outstanding');
+        $this->bill(9062, 'T62');
+        $this->salesLine(50620, 9062, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7620, 9062, 'HOT-KDS', 'T62');
+        $this->kitchenLine(80620, 7620, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $h = $this->work(80620)->sole();
+        $h->forceFill(['timing_basis' => 'outside_coverage'])->save();   // as imported when collection started, three hours after the send
+        $order = SourceOrder::query()->find($h->source_order_id);
+        $order->forceFill(['source_created_at' => $order->first_seen_at->copy()->subHours(3)])->save();
+        $sup = $this->expo();
+        $hist = array_values(array_filter($this->expo('sim_supervisor', ['scope' => 'outstanding'])['groups'], fn ($g) => $g['send']['quinos_kitchen_order_id'] === 7620));
+        $this->check($s, 'a record imported outside coverage is not live, overdue work: only under Outstanding, marked imported, no waiting time',
+            $this->expoGroups(7620) === [] && count($hist) === 1 && $hist[0]['historical'] && $hist[0]['collection'] === null
+            && collect($sup['attention']['longest_waiting'] ?? [])->where('key', $hist[0]['key'])->isEmpty(),
+            count($hist) . ' imported group(s) outstanding');
+        $this->setting('expo.display_boundary_minutes', null);
+
+        $s = 'S43 closed bill with open kitchen work: informational, after the grace period';
+        $this->setting('expo.closed_bill_check', 1);
+        $this->bill(9063, 'T63');
+        $this->salesLine(50630, 9063, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7630, 9063, 'HOT-KDS', 'T63');
+        $this->kitchenLine(80630, 7630, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $c = $this->work(80630)->sole();
+        $this->updateBill(9063, ['closed' => 1]);
+        $this->collect(10);
+        app(CoordinationChecker::class)->run($this->now());
+        $early = ExceptionCase::query()->where('code', 'EXPO_COORDINATION_INCOMPLETE')->where('quinos_sales_id', 9063)->count();
+        $this->advance(960, 120);
+        app(CoordinationChecker::class)->run($this->now());
+        $ex = ExceptionCase::query()->where('code', 'EXPO_COORDINATION_INCOMPLETE')->where('quinos_sales_id', 9063)->first();
+        $c->refresh();
+        $this->check($s, 'nothing inside the grace period; afterwards one informational finding; payment marks nothing ready, collected or served',
+            $early === 0 && $ex !== null && $ex->severity === 'info' && $c->status === 'pending' && $c->ready_at === null && $this->expoState(7630) === 'waiting',
+            "{$early} early, " . ($ex?->severity ?? 'none') . ' after grace, item ' . $c->status . ', group ' . $this->expoState(7630));
+        $this->setting('expo.closed_bill_check', null);
+
+        $s = 'S44 no full Ready while a kitchen record is missing or collection is stale';
+        $this->bill(9064, 'T64');
+        $this->salesLine(50640, 9064, 106, 'Sop Buntut', 1);
+        $this->salesLine(50641, 9064, 101, 'Nasi Goreng Kampung', 1);   // never sent to the kitchen
+        $this->kitchenOrder(7640, 9064, 'HOT-KDS', 'T64');
+        $this->kitchenLine(80640, 7640, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $m = $this->work(80640)->sole();
+        $this->act('sim_hot', 'ack_start', [$m]);
+        $this->act('sim_hot', 'ready', [$m]);
+        $this->advance(400, 60);   // past the missing-record grace period
+        app(IntegrityChecker::class)->run($this->now());
+        $missing = ExceptionCase::query()->where('code', 'TXN_EXPECTED_NOT_OBSERVED')->where('quinos_sales_id', 9064)->whereNull('condition_cleared_at')->exists();
+        $g = $this->expoGroups(7640)[0] ?? [];
+        $this->check($s, 'a sales line with no kitchen record keeps the order in review, never Ready',
+            $missing && ($g['state'] ?? null) === 'needs_review' && ($g['flags']['missing_record'] ?? 0) > 0,
+            ($missing ? 'missing-record exception open' : 'no exception') . ', group ' . ($g['state'] ?? '?'));
+        $this->tick(420);
+        $stale = $this->expo();
+        $readyNow = collect($stale['groups'])->where('state', 'ready')->count();
+        $this->check($s, 'collection stale: no group is shown as fully Ready (Ready at stations, not verified)',
+            $stale['provisional'] && $readyNow === 0 && collect($stale['groups'])->where('state', 'ready_unverified')->isNotEmpty(),
+            "{$readyNow} fully ready, " . collect($stale['groups'])->where('state', 'ready_unverified')->count() . ' not verified');
+        $this->collect(0);
+        $this->advance(30);
+    }
+
+    private function recovery(): RecoveryService
+    {
+        return app(RecoveryService::class);
+    }
+
+    private function rid(): string
+    {
+        return 'sim-r' . (++$this->requests) . '-' . Str::random(8);
+    }
+
+    /** Run a recovery call: 'ok' or the refusal reason. */
+    private function rec(callable $fn, mixed &$out = null): string
+    {
+        $this->inRecovery = true;
+        try {
+            $out = $fn();
+
+            return 'ok';
+        } catch (RecoveryRefused $e) {
+            return $e->reason;
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            return $e->getStatusCode() === 403 ? 'not_permitted' : 'http_' . $e->getStatusCode();
+        } finally {
+            $this->inRecovery = false;
+        }
+    }
+
+    /** @param list<WorkItem> $items @return array{0: string, 1: ?RecoveryAttempt} */
+    private function ask(string $username, int $kitchenOrder, string $station, array $items, array $in = [], ?string $requestId = null, ?string $now = null): array
+    {
+        $o = SourceOrder::query()->where('quinos_kitchen_order_id', $kitchenOrder)->firstOrFail();
+        $key = $this->stations[$station]->id;
+        $now ??= $this->now();
+        $ids = array_map(fn (WorkItem $w) => $w->id, $items);
+        $in += ['method' => 'portal_ticket', 'reason_code' => 'lost', 'reason_text' => 'The ticket did not reach the pass.'];
+        $in['preview_hash'] ??= app(RecoveryEvidence::class)->assess($o, $key, $ids, $now)['hash'];
+        $x = null;
+        $r = $this->rec(fn () => $this->recovery()->request($this->staff[$username], $o, $key, $ids, $in, $requestId ?? $this->rid(), $now), $x);
+
+        return [$r, $x];
+    }
+
+    /** One recovery action: its event name ('duplicate' when repeated) or the refusal reason. */
+    private function step(string $username, ?RecoveryAttempt $x, string $action, array $args = [], ?int $version = null, ?string $requestId = null): string
+    {
+        if ($x === null) {
+            return 'no attempt';
+        }
+        $u = $this->staff[$username];
+        $v = $version ?? (int) RecoveryAttempt::query()->whereKey($x->id)->value('version');
+        $rid = $requestId ?? $this->rid();
+        $now = $this->now();
+        $svc = $this->recovery();
+        $res = null;
+        $r = $this->rec(fn () => match ($action) {
+            'review' => $svc->review($u, $x->id, $v, $args['note'] ?? 'Checked with the station.', $rid, $now),
+            'reject' => $svc->reject($u, $x->id, $v, $args['note'] ?? 'Not needed.', $rid, $now),
+            'refresh' => $svc->refresh($u, $x->id, $v, $args['hash'] ?? '', $rid, $now),
+            'authorise' => $svc->authorise($u, $x->id, $v, (bool) ($args['confirm'] ?? false), $rid, $now),
+            'generate' => $svc->generate($u, $x->id, $v, (int) ($args['width'] ?? 80), $rid, $now),
+            'handoff' => $svc->handoff($u, $x->id, $v, $args['note'] ?? null, $rid, $now),
+            'receipt' => $svc->reportReceipt($u, $x->id, $v, $args['note'] ?? '', $rid, $now),
+            'link' => $svc->linkActivity($u, $x->id, $v, (int) ($args['activity'] ?? 0), $rid, $now),
+        }, $res);
+
+        return $r === 'ok' ? (string) $res['result'] : $r;
+    }
+
+    /** @return list<array<string, mixed>> every work item's workflow state */
+    private function workState(): array
+    {
+        return WorkItem::query()->orderBy('id')->get(['id', 'status', 'version', 'qty_started', 'qty_ready', 'cancel_notice', 'needs_review'])->toArray();
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────────────
+
+    /** @param list<WorkItem> $items */
+    private function act(string $username, string $action, array $items, ?float $qty = null, ?string $requestId = null, ?int $version = null): array
+    {
+        $u = $this->staff[$username];
+
+        return app(Preparation::class)->act($u, new StationAccess($u), $action,
+            array_map(fn (WorkItem $w) => ['id' => $w->id, 'version' => $version ?? (int) WorkItem::query()->whereKey($w->id)->value('version')], $items),
+            $qty, $requestId ?? ('sim-' . (++$this->requests) . '-' . Str::random(8)), 'item', $this->now());
+    }
+
+    private function correct(string $username, WorkItem $w, array $target, string $reason, ?int $version = null): array
+    {
+        $u = $this->staff[$username];
+
+        return app(Preparation::class)->correct($u, new StationAccess($u), $w->id, $version ?? (int) WorkItem::query()->whereKey($w->id)->value('version'),
+            $target, $reason, 'sim-c' . (++$this->requests) . '-' . Str::random(8), $this->now());
+    }
+
+    private function res(array $r): string
+    {
+        return (string) ($r['results'][0]['result'] ?? 'none');
+    }
 
     private function loadActors(): void
     {
@@ -578,7 +1839,9 @@ final class KitchenSimulator
         $sup = $this->staff['sim_supervisor'];
         $id = $this->stations[$station]->id;
 
-        return app(MonitorFeed::class)->build([$id], ['viewer_id' => $sup->id, 'ack_station_ids' => [$id], 'links' => ['investigation' => true, 'exceptions' => true]], $this->now());
+        // Every action shown, so cards expose their action lists; permission is checked when acting.
+        return app(MonitorFeed::class)->build([$id], ['viewer_id' => $sup->id, 'ack_station_ids' => [$id], 'links' => ['investigation' => true, 'exceptions' => true],
+            'actions' => [$id => array_fill_keys(array_keys(StationAccess::ACTION_PERMISSIONS), true)]], $this->now());
     }
 
     private function card(string $station, int $kitchenOrder): ?array

@@ -1,0 +1,189 @@
+[
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-11",
+  "order": 77,
+  "items": "165",
+  "result": "refused:overlapping",
+  "ms": 132.2,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-11",
+  "order": 77,
+  "items": "165",
+  "result": "refused:overlapping",
+  "ms": 110.8,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov2-11",
+  "order": 77,
+  "items": "165",
+  "result": "requested",
+  "attempt": 24,
+  "ms": 89.9,
+  "lag_ms": 13.6
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov3-11",
+  "order": 77,
+  "items": "165",
+  "result": "refused:override_reason",
+  "ms": 37.4,
+  "lag_ms": 13.5
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-12",
+  "order": 79,
+  "items": "171",
+  "result": "refused:overlapping",
+  "ms": 104,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-12",
+  "order": 79,
+  "items": "171",
+  "result": "refused:overlapping",
+  "ms": 128.2,
+  "lag_ms": 13.6
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov2-12",
+  "order": 79,
+  "items": "171",
+  "result": "requested",
+  "attempt": 22,
+  "ms": 62.7,
+  "lag_ms": 13.6
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov3-12",
+  "order": 79,
+  "items": "171",
+  "result": "refused:overlapping",
+  "ms": 83.1,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-13",
+  "order": 81,
+  "items": "177",
+  "result": "requested",
+  "attempt": 23,
+  "ms": 172.8,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-13",
+  "order": 81,
+  "items": "177",
+  "result": "requested",
+  "attempt": 23,
+  "ms": 88.6,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov2-13",
+  "order": 81,
+  "items": "177",
+  "result": "refused:overlapping",
+  "ms": 191.5,
+  "lag_ms": 13.5
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov3-13",
+  "order": 81,
+  "items": "177",
+  "result": "refused:override_reason",
+  "ms": 37.1,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-15",
+  "order": 78,
+  "items": "168,169",
+  "result": "requested",
+  "attempt": 21,
+  "ms": 60.9,
+  "lag_ms": 13.6
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-15",
+  "order": 78,
+  "items": "168,169",
+  "result": "requested",
+  "attempt": 21,
+  "ms": 61.5,
+  "lag_ms": 13.5
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov2-15",
+  "order": 78,
+  "items": "168,169",
+  "result": "refused:overlapping",
+  "ms": 84.4,
+  "lag_ms": 13.5
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov3-15",
+  "order": 78,
+  "items": "168,169",
+  "result": "refused:overlapping",
+  "ms": 106.2,
+  "lag_ms": 13.5
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-17",
+  "order": 81,
+  "items": "178",
+  "result": "refused:overlapping",
+  "ms": 170.5,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead1",
+  "rid": "kc5-ov1-17",
+  "order": 81,
+  "items": "178",
+  "result": "refused:overlapping",
+  "ms": 210.5,
+  "lag_ms": 13.7
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov2-17",
+  "order": 81,
+  "items": "178",
+  "result": "requested",
+  "attempt": 25,
+  "ms": 135.7,
+  "lag_ms": 13.6
+ },
+ {
+  "user": "sim_lead2",
+  "rid": "kc5-ov3-17",
+  "order": 81,
+  "items": "178",
+  "result": "refused:overlapping",
+  "ms": 152.8,
+  "lag_ms": 13.7
+ }
+]

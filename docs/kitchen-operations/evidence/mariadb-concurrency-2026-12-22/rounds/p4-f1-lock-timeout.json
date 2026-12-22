@@ -1,0 +1,18 @@
+[
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc-fail-lt4-1",
+  "result": "error:lock_timeout",
+  "ms": 3040,
+  "lag_ms": 1
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc-fail-lt4-2",
+  "result": "error:lock_timeout",
+  "ms": 3039.9,
+  "lag_ms": 1
+ }
+]

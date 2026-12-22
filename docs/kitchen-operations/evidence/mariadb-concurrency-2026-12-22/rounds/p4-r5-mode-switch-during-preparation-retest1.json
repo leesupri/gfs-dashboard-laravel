@@ -1,0 +1,56 @@
+[
+ {
+  "user": "sim_hot2",
+  "action": "ready",
+  "rid": "kc4-M-356",
+  "id": 356,
+  "result": "partially_ready",
+  "ms": 34.6,
+  "lag_ms": 3.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ready",
+  "rid": "kc4-M-355",
+  "id": 355,
+  "result": "partially_ready",
+  "ms": 35.7,
+  "lag_ms": 3.6
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ready",
+  "rid": "kc4-M-354",
+  "id": 354,
+  "result": "ready",
+  "ms": 35.7,
+  "lag_ms": 3.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ready",
+  "rid": "kc4-M-353",
+  "id": 353,
+  "result": "partially_ready",
+  "ms": 36.8,
+  "lag_ms": 3.5
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "track_preparation",
+  "rid": "kc4-M-set1",
+  "value": 0,
+  "result": "changed",
+  "ms": 22.3,
+  "lag_ms": 3.5
+ },
+ {
+  "user": "sim_lead1",
+  "action": "track_preparation",
+  "rid": "kc4-M-set2",
+  "value": 0,
+  "result": "refused:stale",
+  "ms": 26,
+  "lag_ms": 3.5
+ }
+]

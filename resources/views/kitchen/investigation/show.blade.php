@@ -12,7 +12,7 @@
   $th = 'px-3 py-2 text-left text-[11px] font-medium';
   $td = 'px-3 py-2 align-top';
   $sections = ['identity' => 'Bill identity', 'items' => 'Sales items', 'routing' => 'Station routing', 'kitchen' => 'Kitchen records', 'prints' => 'Print activity',
-    'movements' => 'Bill movements', 'cancellations' => 'Cancellations', 'timeline' => 'Timeline', 'findings' => 'Findings', 'incidents' => 'Exceptions & incidents'];
+    'recovery' => 'Recovery', 'movements' => 'Bill movements', 'cancellations' => 'Cancellations', 'timeline' => 'Timeline', 'findings' => 'Findings', 'incidents' => 'Exceptions & incidents'];
   $covStyle = ['covered' => 'bg-green-50 text-green-700 ring-green-200', 'partial' => 'bg-amber-50 text-amber-700 ring-amber-200', 'outside' => 'bg-gray-100 text-gray-700 ring-gray-300'];
 @endphp
 
@@ -221,9 +221,13 @@
                       {{ $w->station ? $w->station->code . ' · ' . $w->station->name : ($w->assignment === 'ignored' ? 'ignored printer role' : 'not assigned to a station') }}
                       · display eligible {{ $t($w->eligible_at) }} ({{ str_replace('_', ' ', $w->timing_basis) }}{{ $w->prep_delay_seconds ? ', +' . $w->prep_delay_seconds . ' s preparation time' : '' }})
                       @if ($w->routing_note) · <span class="text-amber-700">{{ $w->routing_note }}</span>@endif
-                      · @if ($w->status === 'acknowledged')<span class="font-medium text-green-700">acknowledged {{ $t($w->acknowledged_at) }} by {{ $w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by }}</span>@else <span>not acknowledged</span>@endif
+                      · @if ($w->status !== 'pending')<span class="font-medium text-green-700">acknowledged {{ $t($w->acknowledged_at) }} by {{ $w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by }}</span>@else <span>not acknowledged</span>@endif
+                      @if (in_array($w->status, ['preparing', 'ready'], true)) · <span class="font-medium" style="color:var(--text-primary)">{{ $w->status }}: {{ \App\Services\Kitchen\Monitor\Quantity::show($w->qty_ready) }} ready of {{ \App\Services\Kitchen\Monitor\Quantity::show($w->qty_started) }} started</span>
+                        · started {{ $t($w->prep_started_at) }}@if ($w->ready_at) · ready {{ $t($w->ready_at) }}@endif @endif
+                      @if ($w->cancel_notice) · <span class="text-red-700">cancellation {{ $w->cancel_notice === 'acknowledged' ? 'confirmed ' . $t($w->cancel_ack_at) : ($w->cancel_notice === 'required' ? 'NOT confirmed' : 'before work began') }}</span>@endif
+                      @if ($w->needs_review) · <span class="text-amber-700">pending supervisor review: {{ $w->review_reason }}</span>@endif
                       @foreach ($mw['events'] as $we)
-                        <div class="pl-3" style="color:var(--text-muted)">{{ $t($we->created_at) }} · {{ str_replace('_', ' ', $we->event) }} · request {{ \Illuminate\Support\Str::limit((string) $we->request_id, 14, '…') }}{{ ($we->details['via'] ?? null) ? ' · via ' . $we->details['via'] : '' }}</div>
+                        <div class="pl-3" style="color:var(--text-muted)">{{ $t($we->created_at) }} · {{ str_replace('_', ' ', $we->event) }}{{ $we->quantity !== null ? ' ' . \App\Services\Kitchen\Monitor\Quantity::show($we->quantity) : '' }}{{ ($we->from_status ?? null) && ($we->to_status ?? null) && $we->from_status !== $we->to_status ? ' · ' . $we->from_status . ' → ' . $we->to_status : '' }} · {{ ($we->actor_type ?? 'staff') === 'system' ? 'observed from Quinos' : ($we->actor?->name ?? 'staff #' . $we->actor_id) }}{{ $we->reason ? ' · reason: ' . $we->reason : '' }} · request {{ \Illuminate\Support\Str::limit((string) $we->request_id, 14, '…') }}{{ ($we->details['via'] ?? null) ? ' · via ' . $we->details['via'] : '' }}</div>
                       @endforeach
                       <x-kitchen.evidence class="mt-0.5" :ev="$mw['evidence']" :raw="$raw" :compact="true" />
                     </div>
@@ -249,6 +253,32 @@
         <p class="text-sm" style="color:var(--text-muted)">No print or reprint requests recorded for these bills.</p>
       @endforelse
     </x-kitchen.section>
+
+    {{-- E2. Recovery (Phase 5): separate from acknowledgement, preparation, printing and incident resolution. --}}
+    @if ($recovery !== null)
+      <x-kitchen.section id="recovery" title="Recovery" :count="$recovery['attempts']->count()" hint="Recovery requests for these sends. A recovery status never says that paper came out, that food was made, or that an exception is resolved.">
+        @if ($can['recovery'])
+          <div class="mb-3 flex flex-wrap gap-1.5">
+            @foreach ($recovery['sends'] as $s)
+              <a href="{{ route('kitchen.recovery.show', [$s['order']->id, $s['station_key']]) }}" class="rounded-full border px-3 py-1 text-xs hover:bg-gray-50" style="border-color:var(--card-border)">
+                Recover: KO {{ $s['order']->quinos_kitchen_order_id }}{{ $s['order']->order_no ? ' #' . $s['order']->order_no : '' }} · {{ $s['station'] }}{{ $s['case'] ? ' · ' . $s['case']->reference : '' }}</a>
+            @endforeach
+          </div>
+        @endif
+        @forelse ($recovery['attempts'] as $x)
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b py-2 first:pt-0 last:border-b-0 text-sm" style="border-color:var(--card-border)">
+            <div>
+              @if ($can['recovery'])<a class="font-mono underline" href="{{ route('kitchen.recovery.attempt', $x->id) }}">{{ $x->reference }}</a>@else<span class="font-mono">{{ $x->reference }}</span>@endif
+              <span class="text-xs" style="color:var(--text-muted)">{{ \App\Services\Kitchen\Recovery\RecoveryService::METHODS[$x->method] ?? $x->method }}{{ $x->is_repeat ? ' · repeat' : '' }}</span>
+              <div class="text-xs" style="color:var(--text-muted)">KO {{ $recovery['cases'][$x->case_id]?->quinos_kitchen_order_id }} · requested by {{ $x->requester?->name }} {{ $t($x->requested_at) }}{{ $x->authoriser ? ' · authorised by ' . $x->authoriser->name : '' }}{{ $x->receipt_reported_at ? ' · physical receipt reported (staff statement)' : '' }}</div>
+            </div>
+            @include('kitchen.recovery._status', ['status' => $x->status])
+          </div>
+        @empty
+          <p class="text-sm" style="color:var(--text-muted)">No recovery requested for these bills.</p>
+        @endforelse
+      </x-kitchen.section>
+    @endif
 
     {{-- F. Bill movements --}}
     <x-kitchen.section id="movements" title="Bill movements" :count="count($d['movements'])" hint="Transfers, merges, splits and table changes. Movements Quinos did not record are marked Uncertain.">

@@ -192,6 +192,29 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 > - `kitchen_station_staff`: station ↔ staff assignments for the station view (`active`, `assigned_by`, `removed_by`, `removed_at`); never deleted.
 > - Migration `2026_12_25_000001` adds `kitchen_no_preparation_rules.effect` (`exclude` / `include` item override).
 > - Both `down()` methods refuse while supervisor data exists (acknowledgements, settings, staff assignments, category rules or overrides).
+>
+> **As implemented in Phase 4** ([phase4-implementation.md](phase4-implementation.md), section 11), migrations `2026_12_26_000001` and `2026_12_26_000002`:
+>
+> - `kitchen_category_snapshots` (new): `quinos_category_id`, `code`, `name`, `config_hash`, `observed_from`, `observed_to`. Versioned like the other configuration snapshots, so exclusion rules can show category names.
+> - `kitchen_work_items` gains `qty_started`, `qty_ready` (decimal 12,3, default 0), `qty_active_seen`, `src_quantity_seen`, `src_void_seen` (the source quantities at the last reconciliation), `screen_seen_at` / `screen_seen_by` (first screen receipt), `prep_started_at` / `prep_started_by`, `first_ready_at`, `ready_at` / `ready_by`, `cancel_notice` (`automatic` / `required` / `acknowledged`), `cancel_observed_at`, `cancel_notice_qty`, `cancel_ack_at` / `cancel_ack_by`, `needs_review`, `review_reason`, `source_note`. `status` adds `preparing` and `ready`. New indexes (`station_key`, `ready_at`) and (`eligible_at`).
+> - `kitchen_work_item_events` gains `actor_type` (`staff` / `system` / `screen`), `from_status`, `to_status`, `quantity`, `source_version`, `reason`, `corrects_event_id`, and unique (`work_item_id`, `request_id`) as `kitchen_work_item_events_item_request_unique`. Still append-only; corrections add rows.
+> - Every new column is nullable or defaults to 0, so existing acknowledgements are unchanged. `up()` refuses if existing events repeat a request id. `down()` refuses while any progress, cancellation notice, review, screen receipt or Phase 4 event exists. The longest new identifier is 44 characters.
+
+> **As implemented in Phase 5** ([phase5-implementation.md](phase5-implementation.md), section 9), migration `2026_12_27_000001`:
+>
+> - `kitchen_recovery_cases`: one per send × station (unique `source_order_id`, `station_key`), reference `RCV-000001`, attempt count, version.
+> - `kitchen_recovery_attempts`: reference `RCV-000001-01`, unique `request_id`, method (`portal_ticket` / `quinos_reprint`), status, reason, repeat link, review reasons, evidence hash and summary, authorised hash, frozen `document` (JSON), paper width, destination station, optional exception and Quinos activity links, every actor and time, `version`.
+> - `kitchen_recovery_attempt_lines`: the lines as requested (role, sent, active, started, ready, status at request).
+> - `kitchen_recovery_events`: append-only history with `evidence_class` (`system_observed`, `inferred`, `human_reported`, `decision`), unique (`attempt_id`, `request_id`).
+> - The longest identifier is 46 characters. `down()` refuses while any recovery row exists.
+
+> **As implemented in Phase 5A** ([phase5a-integration-acceptance.md](phase5a-integration-acceptance.md), section 13.1), migration `2026_12_28_000001`: `kitchen_work_items` gains `workflow_mode` (`preparation` / `acknowledgement`) and `workflow_mode_basis`, recorded when the work item is created.
+
+> **As implemented in Phase 6A** ([phase6a-implementation.md](phase6a-implementation.md), section 9), migration `2026_12_29_000001`:
+>
+> - `kitchen_work_items` gains the Expo coordination policy in force when the work was created: `coord_role` (`requirement` / `observer`), `release_mode` (`together` / `independent`), `ack_completes` (bool) and `coordination_basis` (`configured_at_creation`; null on older work). All nullable, no backfill, no index; the longest new identifier is 18 characters.
+> - **No Expo status is stored.** Readiness and coordination groups are derived at read time from the work items, so they cannot drift from station progress.
+> - `down()` refuses while recorded policies exist.
 
 ### 2.4 Exceptions and incidents
 

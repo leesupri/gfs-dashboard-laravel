@@ -170,6 +170,18 @@ GROUP BY location;
 
 Run outside 08:30–18:00 WIB while the terminals are on, right after a staff member has logged in on each terminal. A login writes a `LOGIN` activity entry stamped with that terminal's clock, so no test transaction is needed. Note the reference time of each login (a phone with network time). A terminal whose latest time is **ahead** of the reference is certainly fast. The rest give bounds only. The results seed `kitchen_terminal_clocks` ([exception-management.md](exception-management.md), section 5.3). Also record whether the terminals synchronise their clocks (NTP or domain time).
 
+### P10: category table (Phase 5 addition)
+
+The collector reads category names for readable no-preparation rules (`SELECT id, code, name FROM tbl_categories ORDER BY id`, slow configuration cycle). A missing table is reported, not fatal. Check on production:
+
+```sql
+SHOW CREATE TABLE tbl_categories;                         -- columns id, code, name exist; engine; DEFAULT CHARSET (latin1 expected)
+SELECT COUNT(*) AS n, MAX(CHAR_LENGTH(name)) AS longest_name, MAX(CHAR_LENGTH(code)) AS longest_code FROM tbl_categories;
+SELECT id, code, name FROM tbl_categories ORDER BY id LIMIT 5;   -- as gfs_read: confirms the SELECT grant
+```
+
+Record the row count (about 60 locally), the longest name and code (the snapshot columns hold 255 characters) and whether any name holds characters outside latin1. If the table or a column is missing, record it: category rules then fall back to category ids.
+
 ---
 
 ## Part B: operator test checklist

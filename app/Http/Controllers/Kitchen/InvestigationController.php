@@ -66,9 +66,37 @@ class InvestigationController extends KitchenController
         $data = $investigation->build($salesId, max(1, (int) $request->query('tl', 1)));
 
         return view('kitchen.investigation.show', ['salesId' => $salesId, 'd' => $data,
+            'recovery' => $data !== null ? $this->recovery($data['bill_ids'] ?? [$salesId]) : null,
             'can' => ['raw' => $staff->hasAccess(self::PERM_RAW), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
-                'report' => $staff->hasAccess(self::PERM_REPORT)],
+                'report' => $staff->hasAccess(self::PERM_REPORT), 'recovery' => $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)],
             'liveLookup' => (bool) config('kitchen.investigation.live_lookup_enabled')]);
+    }
+
+    /**
+     * Phase 5: recovery for these bills, kept separate from acknowledgement, preparation and printing:
+     * every send and station (with a link to start a recovery), and every attempt with its status.
+     *
+     * @param list<int> $billIds
+     * @return array{sends: list<array<string, mixed>>, attempts: \Illuminate\Support\Collection}|null
+     */
+    private function recovery(array $billIds): ?array
+    {
+        if (! \App\Services\Kitchen\Recovery\RecoveryService::tablesReady()) {
+            return null;
+        }
+        $orders = SourceOrder::query()->whereIn('quinos_sales_id_at_send', $billIds)->orderBy('source_created_at')->orderBy('id')->get();
+        $pairs = \App\Models\Kitchen\WorkItem::query()->whereIn('source_order_id', $orders->pluck('id'))->select('source_order_id', 'station_key')->distinct()->get();
+        $stations = \App\Models\Kitchen\Station::query()->pluck('code', 'id');
+        $cases = \App\Models\Kitchen\RecoveryCase::query()->whereIn('source_order_id', $orders->pluck('id'))->get();
+        $attempts = \App\Models\Kitchen\RecoveryAttempt::query()->whereIn('case_id', $cases->pluck('id'))->with('requester', 'authoriser')->orderBy('id')->get();
+        $sends = [];
+        foreach ($pairs as $p) {
+            $o = $orders->firstWhere('id', $p->source_order_id);
+            $sends[] = ['order' => $o, 'station_key' => (int) $p->station_key, 'station' => $p->station_key ? ($stations[$p->station_key] ?? '#' . $p->station_key) : 'Unassigned',
+                'case' => $cases->first(fn ($c) => (int) $c->source_order_id === (int) $p->source_order_id && (int) $c->station_key === (int) $p->station_key)];
+        }
+
+        return ['sends' => $sends, 'attempts' => $attempts, 'cases' => $cases->keyBy('id')];
     }
 
     /** Raw snapshot evidence: protected by its own permission and audited. */

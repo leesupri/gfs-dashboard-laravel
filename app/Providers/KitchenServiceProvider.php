@@ -24,6 +24,7 @@ use App\Services\Kitchen\Investigation\OrderInvestigation;
 use App\Services\Kitchen\Investigation\OrderSearch;
 use App\Services\Kitchen\Matching\KitchenLineMatcher;
 use App\Services\Kitchen\Monitor\AcknowledgementChecker;
+use App\Services\Kitchen\Monitor\WorkflowChecker;
 use App\Services\Kitchen\Monitor\KitchenSettings;
 use App\Services\Kitchen\Monitor\MonitorFeed;
 use App\Services\Kitchen\Monitor\WorkItemBuilder;
@@ -80,7 +81,16 @@ class KitchenServiceProvider extends ServiceProvider
         $this->app->scoped(KitchenSettings::class);
         $this->app->bind(AcknowledgementChecker::class, fn (Application $app) => new AcknowledgementChecker(
             $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), self::kitchenConfig($app)));
+        // Phase 4: preparation-workflow findings (cancellations, notices, preparation, source identity).
+        $this->app->bind(WorkflowChecker::class, fn (Application $app) => new WorkflowChecker(
+            $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), self::kitchenConfig($app)));
         $this->app->bind(MonitorFeed::class, fn (Application $app) => new MonitorFeed($app->make(KitchenSettings::class)));
+        // Phase 6A: Expo coordination, derived from the station work items (application database only).
+        $this->app->bind(\App\Services\Kitchen\Expo\Coordination::class, fn (Application $app) => new \App\Services\Kitchen\Expo\Coordination($app->make(KitchenSettings::class)));
+        $this->app->bind(\App\Services\Kitchen\Expo\ExpoFeed::class, fn (Application $app) => new \App\Services\Kitchen\Expo\ExpoFeed(
+            $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), $app->make(MonitorFeed::class)));
+        $this->app->bind(\App\Services\Kitchen\Expo\CoordinationChecker::class, fn (Application $app) => new \App\Services\Kitchen\Expo\CoordinationChecker(
+            $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), self::kitchenConfig($app)));
         $this->app->bind(OrderSearch::class, fn () => new OrderSearch((array) config('kitchen.investigation')));
         $this->app->bind(OrderInvestigation::class, fn (Application $app) => new OrderInvestigation(self::kitchenConfig($app)));
 
@@ -138,8 +148,18 @@ class KitchenServiceProvider extends ServiceProvider
         // by client IP here (the portal session is not Laravel auth), so every screen behind one address
         // would share it, and polling would use up the acknowledgement allowance.
         $staffKey = fn (string $prefix) => fn (Request $r) => $prefix . ':' . ($r->session()->get('staff_user_id') ?? 'ip:' . $r->ip());
-        RateLimiter::for('kitchen-monitor-feed', fn (Request $r) => Limit::perMinute(240)->by($staffKey('kmf')($r)));      // ~20 screens on one login at 5 s
-        RateLimiter::for('kitchen-monitor-ack', fn (Request $r) => Limit::perMinute(120)->by($staffKey('kma')($r)));
+        // Several screens signed in with one account share each counter (feed ~20 screens at 5 s by default).
+        $feedLimit = fn () => max(30, (int) config('kitchen.monitor.feed_per_minute', 240));
+        $actionLimit = fn () => max(30, (int) config('kitchen.monitor.action_per_minute', 120));
+        RateLimiter::for('kitchen-monitor-feed', fn (Request $r) => Limit::perMinute($feedLimit())->by($staffKey('kmf')($r)));
+        RateLimiter::for('kitchen-monitor-ack', fn (Request $r) => Limit::perMinute($actionLimit())->by($staffKey('kma')($r)));
+        // Phase 4: preparation actions and corrections share one counter; screen receipts have their own (one per new item batch).
+        RateLimiter::for('kitchen-monitor-action', fn (Request $r) => Limit::perMinute($actionLimit())->by($staffKey('kmp')($r)));
+        RateLimiter::for('kitchen-monitor-receipts', fn (Request $r) => Limit::perMinute($feedLimit())->by($staffKey('kmr')($r)));
+        // Phase 5: recovery requests and lifecycle actions, per staff member (deliberate, low-volume actions).
+        // Phase 6A: Expo feed, its own counter (an Expo screen and a station screen on one login do not share one).
+        RateLimiter::for('kitchen-expo-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.expo.feed_per_minute', 240)))->by($staffKey('kxf')($r)));
+        RateLimiter::for('kitchen-recovery', fn (Request $r) => Limit::perMinute(30)->by($staffKey('krc')($r)));
 
         // Never let a migrate command touch Quinos (it would create Laravel's migrations table there).
         Event::listen(CommandStarting::class, function (CommandStarting $e) {

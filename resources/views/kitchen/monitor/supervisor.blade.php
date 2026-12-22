@@ -2,6 +2,7 @@
 
 @php
   $cfg = ['mode' => 'supervisor', 'station' => 'all', 'canAck' => false, 'refresh' => $refresh, 'feedUrl' => $feedUrl, 'ackUrl' => $ackUrl,
+    'phase4' => $phase4, 'progressUrl' => $progressUrl, 'correctUrl' => $correctUrl, 'receiptsUrl' => $receiptsUrl, 'historyUrl' => $historyUrl,
     'csrf' => csrf_token(), 'requestPrefix' => $requestPrefix, 'tz' => config('app.timezone')];
   $tab = 'inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-sm font-medium transition';
 @endphp
@@ -20,9 +21,6 @@
       <button type="submit" class="rounded-xl bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700">Search</button>
       <button type="button" x-show="q !== ''" @click="q = ''; search()" class="rounded-xl border px-3 py-2 text-sm" style="border-color:var(--card-border); color:var(--text-muted)">Clear</button>
     </form>
-    <label class="inline-flex items-center gap-2 text-sm" style="color:var(--text-muted)">
-      <input type="checkbox" x-model="showDone" class="rounded border-gray-300 text-green-600 focus:ring-green-500"> Show acknowledged and voided
-    </label>
     @if ($canConfigure)
       <a href="{{ route('kitchen.monitor.settings') }}" class="ml-auto text-sm underline" style="color:var(--text-muted)">Monitor settings</a>
     @endif

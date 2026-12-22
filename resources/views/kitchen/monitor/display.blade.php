@@ -14,6 +14,7 @@
 </head>
 @php
   $cfg = ['mode' => 'display', 'station' => $station->id, 'canAck' => $canAck, 'refresh' => $refresh, 'feedUrl' => $feedUrl, 'ackUrl' => $ackUrl,
+    'phase4' => $phase4, 'progressUrl' => $progressUrl, 'correctUrl' => $correctUrl, 'receiptsUrl' => $receiptsUrl, 'historyUrl' => $historyUrl,
     'csrf' => csrf_token(), 'requestPrefix' => $requestPrefix, 'tz' => config('app.timezone')];
 @endphp
 {{-- Full-screen station display for kitchen tablets and wall monitors: no sidebar or header, large type. --}}
@@ -25,13 +26,10 @@
   <header class="flex flex-wrap items-center gap-3">
     <div class="min-w-0">
       <h1 class="text-2xl font-semibold sm:text-3xl" style="color:var(--text-primary)">{{ $station->code }} · {{ $station->name }}</h1>
-      <p class="text-sm" style="color:var(--text-muted)">Live Kitchen Monitor · {{ $canAck ? 'acknowledging as' : 'viewing as' }} {{ app('currentStaffUser')->name }}</p>
+      <p class="text-sm" style="color:var(--text-muted)">Live Kitchen Monitor · {{ in_array(true, $actions, true) ? 'signed in as' : 'display only ·' }} {{ app('currentStaffUser')->name }}</p>
     </div>
     <div class="ml-auto flex flex-wrap items-center gap-2">
       <span class="text-3xl font-semibold tabular-nums" style="color:var(--text-primary)" x-text="fmtTime(new Date(serverNow()).toISOString()).slice(0, 5)" aria-label="Time"></span>
-      <label class="inline-flex min-h-12 items-center gap-2 rounded-xl border bg-white px-3 text-base" style="border-color:var(--card-border); color:var(--text-primary)">
-        <input type="checkbox" x-model="showDone" class="h-5 w-5 rounded border-gray-300 text-green-600 focus:ring-green-500"> Acknowledged
-      </label>
       <button type="button" class="min-h-12 rounded-xl border bg-white px-4 text-base font-medium" style="border-color:var(--card-border); color:var(--text-primary)"
         onclick="var d = document.documentElement.classList.toggle('dark'); try { localStorage.setItem('gfs-theme', d ? 'dark' : 'light'); } catch (e) {}">Light / dark</button>
       <button type="button" class="min-h-12 rounded-xl bg-green-600 px-4 text-base font-semibold text-white" @click="fullscreen()">Full screen</button>

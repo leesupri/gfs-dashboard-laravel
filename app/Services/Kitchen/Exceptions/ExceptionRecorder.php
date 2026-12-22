@@ -235,6 +235,7 @@ final class ExceptionRecorder
             str_starts_with($cause, 'printers:') => 'printers ' . substr($cause, 9),
             str_starts_with($cause, 'station:') => 'portal station #' . $num('station:') . ' mapping',
             str_starts_with($cause, 'ack_station:') => 'orders waiting for acknowledgement at station #' . (int) explode(':', $cause)[1] . ' (is its screen watched?)',
+            str_starts_with($cause, 'station_cause:') => 'orders needing attention at station #' . (int) explode(':', $cause)[1] . ' within minutes of each other (is its screen watched?)',
             $cause === 'rule:no_printer' => 'active items with no printer and no no-preparation rule',
             str_starts_with($cause, 'name:') => 'one printer name',
             default => $cause,

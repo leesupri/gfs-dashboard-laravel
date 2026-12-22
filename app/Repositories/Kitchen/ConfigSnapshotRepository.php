@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Kitchen;
 
+use App\Models\Kitchen\CategorySnapshot;
 use App\Models\Kitchen\ItemRoutingSnapshot;
 use App\Models\Kitchen\KitchenModel;
 use App\Models\Kitchen\PrinterSnapshot;
@@ -59,6 +60,21 @@ class ConfigSnapshotRepository
         }
 
         return $this->sync(ItemRoutingSnapshot::class, 'quinos_item_id', 'routing_hash', $mapped, $now);
+    }
+
+    /** Phase 4: category names (history like the other configuration; closed, never deleted). */
+    public function syncCategories(array $rows, string $now): int
+    {
+        $mapped = [];
+        foreach ($rows as $r) {
+            $mapped[(int) $r['id']] = [
+                'quinos_category_id' => (int) $r['id'],
+                'code' => SourceValue::str($r['code'] ?? null),
+                'name' => SourceValue::str($r['name'] ?? null),
+            ];
+        }
+
+        return $this->sync(CategorySnapshot::class, 'quinos_category_id', 'config_hash', $mapped, $now);
     }
 
     public function syncTerminals(array $rows, string $now): int

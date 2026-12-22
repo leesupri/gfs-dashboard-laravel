@@ -109,7 +109,8 @@ class KitchenSimulate extends Command
     {
         $this->ensureReady();
         $r = (new KitchenSimulator())->liveCollect();
-        $this->info('Collection ' . $r['collector'] . '; acknowledgement check: ' . json_encode(array_diff_key($r['monitor'], ['skipped' => 1])));
+        $this->info('Collection ' . $r['collector'] . '; acknowledgement check: ' . json_encode(array_diff_key($r['monitor'], ['skipped' => 1]))
+            . '; workflow check: ' . json_encode($r['workflow']['by_code'] ?? $r['workflow']));
 
         return self::SUCCESS;
     }

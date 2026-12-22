@@ -1,0 +1,88 @@
+check: {"selftest": true, "note": "no server, account or privilege checks in a self-test"}
+prepare: {"prepared": "selftest", "snapshot_sha256": "ecdf6375bddec004b9115832c6ca126f6fed8c245cc69849dcdf2814dbf36707"}
+Phase 4: preparation
+  p4-r1-duplicates-and-stale: 12 calls {'duplicate': 2, 'acknowledged_started': 3, 'stale': 7} | max 893.4 ms | late 0
+    [ok] p4-r1-duplicates-and-stale: the round ran
+    [ok] p4-r1-duplicates-and-stale: every worker completed
+    [ok] p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R1: each item acknowledged and started exactly once
+    [ok] P4 R1: every other call refused as duplicate or stale
+  p4-r2-overlapping-selections: 6 calls {'acknowledged_started': 6, 'stale': 6} | max 268.9 ms | late 0
+    [ok] p4-r2-overlapping-selections: the round ran
+    [ok] p4-r2-overlapping-selections: every worker completed
+    [ok] p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R2: each item in overlapping selections applied exactly once
+  p4-r3-partial-same-version: 2 calls {'partially_ready': 1, 'stale': 1} | max 113.3 ms | late 0
+    [ok] p4-r3-partial-same-version: the round ran
+    [ok] p4-r3-partial-same-version: every worker completed
+    [ok] p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R3: one partial update per item, the other stale
+  p4-r4-partial-unversioned: 8 calls {'partially_ready': 4, 'already_ready': 2, 'ready': 2} | max 434.8 ms | late 0
+    [ok] p4-r4-partial-unversioned: the round ran
+    [ok] p4-r4-partial-unversioned: every worker completed
+    [ok] p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R4: unversioned partial updates all counted (no lost update)
+  p4-f1-lock-timeout: 2 calls {'acknowledged_started': 1, 'stale': 1} | max 112.8 ms | late 0
+    [ok] p4-f1-lock-timeout: the round ran
+    [ok] p4-f1-lock-timeout: every worker completed
+    [ok] p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 F1 (selftest): one call applied
+    [ok] P4 F2: injected failure reported
+    [ok] P4 F2: the item update was rolled back with it
+    [ok] P4 F2: the next attempt succeeds
+Phase 5: recovery
+  p5-r1-duplicate-and-overlapping-requests: 12 calls {'requested': 9, 'refused:overlapping': 3} | max 1657.4 ms | late 0
+    [ok] p5-r1-duplicate-and-overlapping-requests: the round ran
+    [ok] p5-r1-duplicate-and-overlapping-requests: every worker completed
+    [ok] p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 R1: a repeated request returns the same attempt
+    [ok] P5 R1: at most two attempts per send (only non-overlapping selections)
+  p5-r2-concurrent-authorisations: 18 calls {'refused:stale': 12, 'rejected': 1, 'authorised': 5} | max 1525 ms | late 0
+    [ok] p5-r2-concurrent-authorisations: the round ran
+    [ok] p5-r2-concurrent-authorisations: every worker completed
+    [ok] p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 R2: exactly one decision applied per attempt
+  p5-r3-stale-decisions: 12 calls {'refused:stale': 12} | max 328.6 ms | late 0
+    [ok] p5-r3-stale-decisions: the round ran
+    [ok] p5-r3-stale-decisions: every worker completed
+    [ok] p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 R3: every stale decision refused
+    [ok] P5 R3: no attempt changed
+  p5-r4-simultaneous-handoffs: 15 calls {'refused:stale': 6, 'handed_off': 5, 'duplicate': 4} | max 1195.9 ms | late 0
+    [ok] p5-r4-simultaneous-handoffs: the round ran
+    [ok] p5-r4-simultaneous-handoffs: every worker completed
+    [ok] p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 R4: exactly one handoff per attempt
+  p5-r5-simultaneous-receipts: 10 calls {'receipt_reported': 5, 'refused:stale': 5} | max 560.7 ms | late 0
+    [ok] p5-r5-simultaneous-receipts: the round ran
+    [ok] p5-r5-simultaneous-receipts: every worker completed
+    [ok] p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 R5: exactly one receipt statement per attempt
+  p5-f3-lock-timeout: 1 calls {'authorised': 1} | max 356.9 ms | late 0
+    [ok] p5-f3-lock-timeout: the round ran
+    [ok] p5-f3-lock-timeout: every worker completed
+    [ok] p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] P5 F3 (selftest): the decision applied
+    [ok] P5 F4: injected failure reported
+    [ok] P5 F4: nothing left behind for that send
+    [ok] P5 F4: the next request succeeds
+    [ok] P5 F5: injected failure reported
+    [ok] P5 F5: the attempt is unchanged
+    [ok] P5 F5: the next decision succeeds
+    [ok] audit: recovery_cases_duplicated = 0
+    [ok] audit: attempt_request_ids_duplicated = 0
+    [ok] audit: work_items_in_two_active_attempts = 0
+    [ok] audit: work_items_in_two_delivered_attempts_without_repeat = 0
+    [ok] audit: recovery_events_duplicated = 0
+    [ok] audit: attempt_version_mismatch = 0
+    [ok] audit: case_attempt_count_mismatch = 0
+    [ok] audit: attempts_without_lines = 0
+    [ok] audit: cases_without_attempts = 0
+    [ok] audit: work_item_events_duplicated = 0
+    [ok] audit: rows_left_by_injected_failures = 0
+    [ok] audit: no lost work-item updates
+    [ok] .env unchanged
+    [ok] application and Quinos databases unchanged
+totals: {"calls": 104, "deadlocks": 0, "lock_timeouts": 0, "db_errors": 0, "worker_failures": 0} | server status delta: {"Innodb_deadlocks": null}
+expectations failed: none
+RESULT: PASS

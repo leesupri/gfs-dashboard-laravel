@@ -1,0 +1,64 @@
+check: {"server": {"hostname_is_dev": true, "port": 3306, "version": "10.5.6-MariaDB", "isolation": "REPEATABLE-READ", "lock_wait_timeout": 50, "same_as_dev_app_server": true}, "database": "gfs_kitchen_conc_disposable", "account": {"separate_from_app_and_quinos": true, "grant_lines": 2, "global_usage_only": true, "grant_on_disposable_db": true, "grants_elsewhere": 0, "grant_option": false, "missing_privileges": [], "other_databases_visible": 0, "default_test_schema_visible": true, "unescaped_pattern_grant": false}, "objects": {"tables_and_views": 69, "routines": 0, "triggers": 0, "events": 0}, "prepared": true, "ready": true}
+Named settings lock
+  nl-r1-first-changes-at-different-stations: 7 calls {'changed': 7} | max 123.2 ms | late 0
+    [ok] nl-r1-first-changes-at-different-stations: the round ran
+    [ok] nl-r1-first-changes-at-different-stations: every worker completed
+    [ok] nl-r1-first-changes-at-different-stations: no unexpected database errors (deadlocks, other errors)
+    [ok] NL R1: precondition: no station row existed for these keys
+    [ok] NL R1: every first-time change applied (no deadlock, no stale, no busy)
+    [ok] NL R1: one change record and the new value per station and key
+    [ok] NL R1: no session still holds the lock after its change, and each kept its session
+    [ok] NL R1: contention acceptable (slowest of 7 serialised changes under 2 s)
+  nl-r2-lock-held-elsewhere: 3 calls {'refused:busy': 3} | max 2018.5 ms | late 0
+    [ok] nl-r2-lock-held-elsewhere: the round ran
+    [ok] nl-r2-lock-held-elsewhere: every worker completed
+    [ok] nl-r2-lock-held-elsewhere: no unexpected database errors (deadlocks, other errors)
+    [ok] NL R2: the holder used the application lock name for this database
+    [ok] NL R2: every change refused as busy after the bounded wait (about 2 s)
+    [ok] NL R2: nothing written while the lock was held elsewhere
+    [ok] NL R2: a refused session holds no lock afterwards
+    [ok] NL R2: after the holder released it, each change succeeds
+  nl-r3-other-namespace-does-not-block: 3 calls {'changed': 3} | max 42.4 ms | late 0
+    [ok] nl-r3-other-namespace-does-not-block: the round ran
+    [ok] nl-r3-other-namespace-does-not-block: every worker completed
+    [ok] nl-r3-other-namespace-does-not-block: no unexpected database errors (deadlocks, other errors)
+    [ok] NL R3: the holder used a different lock name
+    [ok] NL R3: every change applied without waiting for it (under 1 s)
+  nl-s1-every-path-one-connection: 11 steps {'changed': 5, 'refused:stale': 1, 'refused:invalid': 1, 'error:injected': 1, 'refused:inside_transaction': 1, 'refused:busy': 1, 'acquired': 1}
+    [ok] NL S1 success: changed, 1 change record(s)
+    [ok] NL S1 success: no lock left, same session, no open transaction
+    [ok] NL S1 success: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 success: the lock was held by this session while writing
+    [ok] NL S1 early return: same value: changed, 0 change record(s)
+    [ok] NL S1 early return: same value: no lock left, same session, no open transaction
+    [ok] NL S1 early return: same value: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 early return: reset without a row: changed, 0 change record(s)
+    [ok] NL S1 early return: reset without a row: no lock left, same session, no open transaction
+    [ok] NL S1 early return: reset without a row: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 stale refusal: refused:stale, 0 change record(s)
+    [ok] NL S1 stale refusal: no lock left, same session, no open transaction
+    [ok] NL S1 stale refusal: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 validation rollback: refused:invalid, 0 change record(s)
+    [ok] NL S1 validation rollback: no lock left, same session, no open transaction
+    [ok] NL S1 validation rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 exception rollback: error:injected, 0 change record(s)
+    [ok] NL S1 exception rollback: no lock left, same session, no open transaction
+    [ok] NL S1 exception rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 called inside a transaction: refused:inside_transaction, 0 change record(s)
+    [ok] NL S1 called inside a transaction: no lock left, same session, no open transaction
+    [ok] NL S1 lock held by another session: refused:busy, 0 change record(s)
+    [ok] NL S1 lock held by another session: no lock left, same session, no open transaction
+    [ok] NL S1 lock held by another session: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 connection reused after contention: changed, 1 change record(s)
+    [ok] NL S1 connection reused after contention: no lock left, same session, no open transaction
+    [ok] NL S1 connection reused after contention: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 connection reused after contention: the lock was held by this session while writing
+    [ok] NL S1 restore the default: changed, 1 change record(s)
+    [ok] NL S1 restore the default: no lock left, same session, no open transaction
+    [ok] NL S1 restore the default: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 restore the default: the lock was held by this session while writing
+    [ok] NL S1: a refused-as-busy change released nothing it did not hold
+    [ok] NL S1: the busy refusal waited the bounded 1 s
+    [ok] NL S1: rollbacks left the values unchanged
+    [ok] NL S1: the lock is free for another session at the end, and its name is scoped to this database
+dry run expectations failed: none

@@ -1,6 +1,6 @@
 # Reprint and recovery tickets
 
-Status: **Phase 0, options only. No printing of any kind is enabled, and none is automatic in any phase.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+Status: **Phase 0 options; Phase 5 built locally (awaiting review), see [phase5-implementation.md](phase5-implementation.md). No physical printing is enabled, and none is automatic in any phase.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
 
 A recovery ticket is a **duplicate** paper ticket that a staff member deliberately prints when the original is lost, unreadable or went to the wrong place. It never replaces the normal Quinos paper flow, and it is never printed by the collector or the integrity engine.
 
@@ -40,6 +40,10 @@ The layout is the printer name, then `Inv#` / `Ord#`, the table, pax and employe
 
 ---
 
+**As implemented (Phase 5).** Method A, the Quinos reprint, is recorded, not invoked. After a supervisor authorises it, a staff member releases it with a statement saying who presses Reprint at which terminal (`released_for_quinos_reprint`, human reported). A collected `reprint_order` activity entry on the bill can then be linked as system evidence. Neither proves paper came out ([phase5-implementation.md](phase5-implementation.md), section 3.1).
+
+---
+
 ## 2. Portal recovery-ticket options [Design]
 
 | Option | How | Reaches the kitchen printer? | Assessment |
@@ -49,6 +53,10 @@ The layout is the printer name, then `Inv#` / `Ord#`, the table, pax and employe
 | C. Raw ESC/POS from the server | The existing `PrintController::sendCut` pattern: `fsockopen(ip, 9100)` to a `printer_stations` entry | Only if the kitchen printer is network-attached and reachable from the Docker host | **Not recommended initially.** Locally the Quinos printer paths are **Windows queue names** (`EPSON TM-T82 Kitchen`, `ppizza`, `Pcake`), not IP addresses **[Local]**. Reachability from the server is **[Prod?]**. It also sends output straight from the server without a person at the printer. |
 
 Option C would only be considered after a separate approval, a network check, and a test on a non-production printer. **No option prints automatically.**
+
+---
+
+**As implemented (Phase 5).** Option B is built as a standalone 58 mm / 80 mm HTML thermal document, frozen at authorisation. With `KITCHEN_RECOVERY_PHYSICAL_PRINTING` off (default) the handoff is simulated. When it is on (after a supervised acceptance), a person opens the browser print dialog after the handoff is recorded. Option C (server ESC/POS) is not built ([phase5-implementation.md](phase5-implementation.md), sections 3.2 and 7).
 
 ---
 
@@ -67,6 +75,16 @@ Option C would only be considered after a separate approval, a network check, an
 | Audit | A `kitchen_reprint_requests` row (requester, reason, preview snapshot, channel, printer, copy number, status) plus a `staff_audit_logs` entry. The work item's timeline and the Order Investigation timeline show it. |
 | Result wording | Status `sent` means the portal handed the ticket to the browser print dialog or the printer socket. It is **never** shown as "printed". Physical output is confirmed only by a staff statement ("copy received at the station"), recorded as such. |
 | No Quinos write | Nothing is recorded in Quinos. A portal recovery copy is invisible to Quinos reports. |
+
+**As implemented (Phase 5)**, with the changes in [phase5-implementation.md](phase5-implementation.md), section 12:
+
+- six permissions (`kitchen.recovery.view`, `.request`, `.review`, `.authorise`, `.handoff`, `.confirm`), never assigned in code;
+- the header `REPRINT / DUPLICATE · NOT A NEW ORDER` on every page with the attempt reference;
+- cancelled lines, unconfirmed cancellation notices and review flags **block** a request;
+- overlap refusal and explicit repeat authorisation instead of a time-based limit. *Phase 5A refinement:* the **two-minute limit is restored** on top of them. Within 120 s of the last copy of any selected line, a request is refused (`cooldown`). A supervisor with `kitchen.recovery.override` may override it with a reason; the override is audited and reviewed, and is never self-authorised ([phase5a-integration-acceptance.md](phase5a-integration-acceptance.md), section 13.5);
+- case, attempt, line and event tables instead of `kitchen_reprint_requests`;
+- statuses that never call a handoff "printed". A physical receipt is a named staff statement;
+- *Phase 5A refinement:* the request can also be started from a Live Monitor card and is shown in the station history, for holders of `kitchen.recovery.view`. These are links to the Recovery Centre, never a print shortcut (section 13.2 of the acceptance report).
 
 ### 3.1 Recovery ticket template [Design]
 

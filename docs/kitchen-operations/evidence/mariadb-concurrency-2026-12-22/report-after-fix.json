@@ -1,0 +1,483 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable",
+ "started_at": "2026-12-22 23:48:28",
+ "rounds": [
+  {
+   "round": "p4-r1-duplicates-and-stale",
+   "calls": 24,
+   "results": {
+    "stale": 16,
+    "acknowledged_started": 6,
+    "duplicate": 2
+   },
+   "max_ms": 88.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r2-overlapping-selections",
+   "calls": 9,
+   "results": {
+    "acknowledged_started": 9,
+    "stale": 9
+   },
+   "max_ms": 53.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r3-partial-same-version",
+   "calls": 6,
+   "results": {
+    "partially_ready": 3,
+    "stale": 3
+   },
+   "max_ms": 35,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r4-partial-unversioned",
+   "calls": 12,
+   "results": {
+    "ready": 3,
+    "partially_ready": 6,
+    "already_ready": 3
+   },
+   "max_ms": 62.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-f1-lock-timeout",
+   "calls": 2,
+   "results": {
+    "error:lock_timeout": 2
+   },
+   "max_ms": 3040,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 2,
+   "db_errors": 2
+  },
+  {
+   "round": "p4-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "acknowledged_started": 1
+   }
+  },
+  {
+   "round": "p5-r1-duplicate-and-overlapping-requests",
+   "calls": 24,
+   "results": {
+    "refused:overlapping": 12,
+    "requested": 12
+   },
+   "max_ms": 256.8,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r2-concurrent-authorisations",
+   "calls": 27,
+   "results": {
+    "authorised": 7,
+    "refused:stale": 18,
+    "rejected": 2
+   },
+   "max_ms": 79.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r3-stale-decisions",
+   "calls": 18,
+   "results": {
+    "refused:stale": 18
+   },
+   "max_ms": 23.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r4-simultaneous-handoffs",
+   "calls": 21,
+   "results": {
+    "refused:stale": 14,
+    "handed_off": 7
+   },
+   "max_ms": 75.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r5-simultaneous-receipts",
+   "calls": 14,
+   "results": {
+    "receipt_reported": 7,
+    "refused:stale": 7
+   },
+   "max_ms": 28.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-f3-lock-timeout",
+   "calls": 1,
+   "results": {
+    "error:lock_timeout": 1
+   },
+   "max_ms": 3038.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "db_errors": 1
+  },
+  {
+   "round": "p5-f4-f5-injected-failures",
+   "calls": 4,
+   "results": {
+    "error:injected": 2,
+    "requested": 1,
+    "authorised": 1
+   }
+  }
+ ],
+ "expectations": [
+  {
+   "check": "p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 16, \"acknowledged_started\": 6, \"duplicate\": 2}"
+  },
+  {
+   "check": "P4 R1: each item acknowledged and started exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P4 R1: every other call refused as duplicate or stale",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"acknowledged_started\": 9, \"stale\": 9}"
+  },
+  {
+   "check": "P4 R2: each item in overlapping selections applied exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_ready\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "P4 R3: one partial update per item, the other stale",
+   "ok": true,
+   "detail": "{\"126\": [\"partially_ready\", \"stale\"], \"125\": [\"partially_ready\", \"stale\"], \"124\": [\"stale\", \"partially_ready\"]}"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"ready\": 3, \"partially_ready\": 6, \"already_ready\": 3}"
+  },
+  {
+   "check": "P4 R4: unversioned partial updates all counted (no lost update)",
+   "ok": true,
+   "detail": "{\"121\": {\"id\": 121, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"events\": 4}, \"122\": {\"id\": 122, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"events\": 4}, \"123\": {\"id\": 123, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"events\": 4}}"
+  },
+  {
+   "check": "p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 2}"
+  },
+  {
+   "check": "P4 F1: both calls hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-1\", \"result\": \"error:lock_timeout\", \"ms\": 3040, \"lag_ms\": 1}, {\"user\": \"sim_hot2\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-2\", \"result\": \"error:lock_timeout\", \"ms\": 3039.9, \"lag_ms\": 1}]"
+  },
+  {
+   "check": "P4 F1: the item is unchanged after the timeouts",
+   "ok": true,
+   "detail": "{\"id\": 111, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"events\": 0}"
+  },
+  {
+   "check": "P4 F1: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F1-retry\", \"id\": 111, \"result\": \"acknowledged_started\", \"ms\": 27.5, \"lag_ms\": 1797954547535.3}"
+  },
+  {
+   "check": "P4 F2: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-inj4\", \"result\": \"error:injected\", \"ms\": 21.6, \"lag_ms\": 1797954548209.2}"
+  },
+  {
+   "check": "P4 F2: the item update was rolled back with it",
+   "ok": true,
+   "detail": "{\"id\": 110, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"events\": 0}"
+  },
+  {
+   "check": "P4 F2: the next attempt succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F2-retry\", \"id\": 110, \"result\": \"acknowledged_started\", \"ms\": 28, \"lag_ms\": 1797954548857.6}"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:overlapping\": 12, \"requested\": 12}"
+  },
+  {
+   "check": "P5 R1: a repeated request returns the same attempt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R1: at most two attempts per send (only non-overlapping selections)",
+   "ok": true,
+   "detail": "9 attempts for 6 sends"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"authorised\": 7, \"refused:stale\": 18, \"rejected\": 2}"
+  },
+  {
+   "check": "P5 R2: exactly one decision applied per attempt",
+   "ok": true,
+   "detail": "{\"14\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"15\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"16\": [\"refused:stale\", \"authorised\", \"refused:stale\"], \"17\": [\"refused:stale\", \"authorised\", \"refused:stale\"], \"18\": [\"refused:stale\", \"refused:stale\", \"rejected\"], \"19\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"20\": [\"refused:stale\", \"authorised\", \"refused:stale\"], \"21\": [\"refused:stale\", \"refused:stale\", \"rejected\"], \"22\": [\"authorised\", \"refused:stale\", \"refused:stale\"]}"
+  },
+  {
+   "check": "p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:stale\": 18}"
+  },
+  {
+   "check": "P5 R3: every stale decision refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R3: no attempt changed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:stale\": 14, \"handed_off\": 7}"
+  },
+  {
+   "check": "P5 R4: exactly one handoff per attempt",
+   "ok": true,
+   "detail": "{\"14\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"15\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"16\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"17\": [\"handed_off\", \"refused:stale\", \"refused:stale\"], \"19\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"20\": [\"refused:stale\", \"refused:stale\", \"handed_off\"], \"22\": [\"refused:stale\", \"refused:stale\", \"handed_off\"]}"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"receipt_reported\": 7, \"refused:stale\": 7}"
+  },
+  {
+   "check": "P5 R5: exactly one receipt statement per attempt",
+   "ok": true,
+   "detail": "{\"14\": [\"receipt_reported\", \"refused:stale\"], \"15\": [\"refused:stale\", \"receipt_reported\"], \"16\": [\"refused:stale\", \"receipt_reported\"], \"17\": [\"receipt_reported\", \"refused:stale\"], \"19\": [\"receipt_reported\", \"refused:stale\"], \"20\": [\"refused:stale\", \"receipt_reported\"], \"22\": [\"refused:stale\", \"receipt_reported\"]}"
+  },
+  {
+   "check": "p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 1}"
+  },
+  {
+   "check": "P5 F3: the decision hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 23, \"rid\": \"kc-fail-lt5\", \"result\": \"error:lock_timeout\", \"ms\": 3038.3, \"lag_ms\": 2}]"
+  },
+  {
+   "check": "P5 F3: the attempt is unchanged after the timeout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F3: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 23, \"rid\": \"kc5-F3-retry\", \"result\": \"authorised\", \"ms\": 40.5, \"lag_ms\": 1797954605754.1}"
+  },
+  {
+   "check": "P5 F4: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc-fail-inj5r\", \"order\": 51, \"items\": \"87\", \"result\": \"error:injected\", \"ms\": 59, \"lag_ms\": 1797954606805.3}"
+  },
+  {
+   "check": "P5 F4: nothing left behind for that send",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F4: the next request succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc5-F4-51\", \"order\": 51, \"items\": \"87\", \"result\": \"requested\", \"attempt\": 25, \"ms\": 57.4, \"lag_ms\": 1797954607495.7}"
+  },
+  {
+   "check": "P5 F5: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 25, \"rid\": \"kc-fail-inj5a\", \"result\": \"error:injected\", \"ms\": 36.7, \"lag_ms\": 1797954608185.3}"
+  },
+  {
+   "check": "P5 F5: the attempt is unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F5: the next decision succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 25, \"rid\": \"kc5-F5-retry\", \"result\": \"authorised\", \"ms\": 40.1, \"lag_ms\": 1797954608861.9}"
+  },
+  {
+   "check": "audit: recovery_cases_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_request_ids_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_active_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_delivered_attempts_without_repeat = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: recovery_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: case_attempt_count_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempts_without_lines = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: cases_without_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_item_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_injected_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_lock_timeout_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: no lost work-item updates",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": ".env unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "application and Quinos databases unchanged",
+   "ok": false,
+   "detail": "db_gfs_dashboard.security_permissions, db_gfs_dashboard.user_page_logs"
+  }
+ ],
+ "resumed": "rounds on a database prepared earlier; baseline fingerprint from before preparation",
+ "audit": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "work_items_checked": 34,
+  "work_item_lost_updates": [],
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0
+ },
+ "server_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 13318,
+  "Innodb_row_lock_waits": 92
+ },
+ "existing_data": {
+  "env_unchanged": true,
+  "schemas": {
+   "db_gfs_dashboard": 70,
+   "db_gundaling": 133,
+   "test": 0
+  },
+  "tables_changed": [
+   "db_gfs_dashboard.security_permissions",
+   "db_gfs_dashboard.user_page_logs"
+  ]
+ },
+ "drop_check": {
+  "database": "gfs_kitchen_conc_disposable",
+  "tables": 69,
+  "note": "kept: drop it by hand after review"
+ },
+ "totals": {
+  "calls": 164,
+  "deadlocks": 0,
+  "lock_timeouts": 3,
+  "db_errors": 3
+ },
+ "expectations_failed": [
+  "application and Quinos databases unchanged"
+ ],
+ "finished_at": "2026-12-22 23:50:13"
+}

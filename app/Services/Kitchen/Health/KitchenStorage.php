@@ -26,6 +26,10 @@ final class KitchenStorage
         'kitchen_incident_suggestions' => 'created_at', 'kitchen_no_preparation_rules' => 'created_at',
         // Phase 3: Live Kitchen Monitor
         'kitchen_work_items' => 'created_at', 'kitchen_work_item_events' => 'created_at', 'kitchen_setting_changes' => 'created_at',
+        // Phases 2, 4 and 5 (added in Phase 5A): station history, category snapshots and the Recovery Centre
+        'kitchen_station_events' => 'created_at', 'kitchen_category_snapshots' => 'observed_from',
+        'kitchen_recovery_cases' => 'created_at', 'kitchen_recovery_attempts' => 'created_at',
+        'kitchen_recovery_attempt_lines' => 'created_at', 'kitchen_recovery_events' => 'created_at',
     ];
 
     /**

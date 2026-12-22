@@ -1,0 +1,164 @@
+[
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-120",
+  "id": 120,
+  "result": "acknowledged_started",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-120",
+  "id": 119,
+  "result": "stale",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-119",
+  "id": 119,
+  "result": "acknowledged_started",
+  "ms": 52,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-119",
+  "id": 118,
+  "result": "stale",
+  "ms": 52.1,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-118",
+  "id": 118,
+  "result": "acknowledged_started",
+  "ms": 45,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-118",
+  "id": 120,
+  "result": "stale",
+  "ms": 45.1,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-117",
+  "id": 117,
+  "result": "acknowledged_started",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-117",
+  "id": 116,
+  "result": "stale",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-116",
+  "id": 116,
+  "result": "acknowledged_started",
+  "ms": 53.3,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-116",
+  "id": 115,
+  "result": "stale",
+  "ms": 53.4,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-115",
+  "id": 115,
+  "result": "acknowledged_started",
+  "ms": 53.3,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-115",
+  "id": 117,
+  "result": "stale",
+  "ms": 53.3,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-114",
+  "id": 114,
+  "result": "acknowledged_started",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-X-114",
+  "id": 113,
+  "result": "stale",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-113",
+  "id": 113,
+  "result": "acknowledged_started",
+  "ms": 47.6,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ack_start",
+  "rid": "kc4-Y-113",
+  "id": 112,
+  "result": "stale",
+  "ms": 47.6,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-112",
+  "id": 112,
+  "result": "acknowledged_started",
+  "ms": 53.4,
+  "lag_ms": 0.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "ack_start",
+  "rid": "kc4-Z-112",
+  "id": 114,
+  "result": "stale",
+  "ms": 53.5,
+  "lag_ms": 0.5
+ }
+]

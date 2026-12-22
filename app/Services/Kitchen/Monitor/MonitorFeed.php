@@ -27,13 +27,22 @@ use Illuminate\Support\Facades\Cache;
  * Cards are one Quinos kitchen order (one send) at one station: a bill sent three times gives
  * three cards, each showing which send it is, so additional orders stay tied to their bill.
  *
- * Item states at `now`: cancelled (Quinos voidQuantity or a voided bill, confirmed), acknowledged,
- * scheduled (display eligibility in the future), untimed (timing outside coverage or unknown: no
- * threshold applies), normal, warning, overdue (time since display eligibility).
+ * Item states at `now`: cancelled (Quinos voidQuantity or a voided bill, confirmed), cancel_notice
+ * (a cancellation reached the station after work began and is not confirmed yet), ready, preparing,
+ * acknowledged, and for items awaiting acknowledgement: scheduled (display eligibility in the
+ * future), untimed (timing outside coverage or unknown: no threshold applies), normal, warning,
+ * overdue (time since display eligibility). Phase 4: progress quantities, the actions the viewer may
+ * take, bill movements and supervisor reviews are part of each item (phase4-implementation.md, 8).
  */
 final class MonitorFeed
 {
-    public const STATE_ORDER = ['overdue' => 6, 'warning' => 5, 'normal' => 4, 'untimed' => 3, 'scheduled' => 2, 'acknowledged' => 1, 'cancelled' => 0];
+    public const STATE_ORDER = ['cancel_notice' => 10, 'overdue' => 9, 'warning' => 8, 'normal' => 7, 'untimed' => 6, 'acknowledged' => 5, 'preparing' => 4,
+        'scheduled' => 3, 'ready' => 1, 'cancelled' => 0];
+
+    /** States in which an item still needs work at the station (cards with one sort first). */
+    public const ACTIVE_STATES = ['cancel_notice', 'overdue', 'warning', 'normal', 'untimed', 'acknowledged', 'preparing'];
+
+    public const COUNT_KEYS = ['waiting', 'normal', 'warning', 'overdue', 'untimed', 'scheduled', 'acknowledged', 'preparing', 'ready', 'cancelled', 'cancel_notice'];
 
     public function __construct(private readonly KitchenSettings $settings)
     {
@@ -41,7 +50,8 @@ final class MonitorFeed
 
     /**
      * @param list<int> $stationIds stations the viewer may see (already checked server-side)
-     * @param array{q?: ?string, station?: ?int, unassigned?: bool, ack_station_ids?: list<int>, viewer_id?: int, links?: array<string, bool>} $opt
+     * @param array{q?: ?string, station?: ?int, unassigned?: bool, ack_station_ids?: list<int>, viewer_id?: int, links?: array<string, bool>,
+     *     actions?: array<int, array<string, bool>>} $opt actions: station id => what the viewer may do there (StationAccess::actionsAt)
      * @return array<string, mixed>
      */
     public function build(array $stationIds, array $opt, string $now): array
@@ -49,6 +59,8 @@ final class MonitorFeed
         $nowC = Carbon::parse($now);
         $windowStart = $nowC->copy()->subHours($this->settings->get('monitor.window_hours'))->format('Y-m-d H:i:s');
         $ackStart = $nowC->copy()->subMinutes($this->settings->get('monitor.acknowledged_visible_minutes'))->format('Y-m-d H:i:s');
+        $readyStart = $nowC->copy()->subMinutes($this->settings->get('monitor.ready_visible_minutes'))->format('Y-m-d H:i:s');
+        $phase4 = Acknowledgement::phase4();
         $keys = $stationIds;
         if ($opt['unassigned'] ?? false) {
             $keys[] = WorkItem::UNASSIGNED;
@@ -59,12 +71,30 @@ final class MonitorFeed
             $thresholds[$sid] = $this->settings->thresholds($sid);
         }
         $thresholds[0] = $this->settings->thresholds(null);
+        $prep = $tracking = [];
+        foreach ([...$stationIds, 0] as $sid) {
+            $prep[$sid] = $this->settings->prepThresholds($sid ?: null);
+            $tracking[$sid] = $sid > 0 && $phase4 && $this->settings->tracksPreparation($sid);
+        }
 
+        // Work in progress stays while it is in the monitor window; done work (ready, or acknowledged at a
+        // station that records acknowledgement only) for its visible period; a cancellation notice until confirmed.
         $items = $keys === [] ? collect() : WorkItem::query()->whereIn('station_key', $keys)
-            ->where(fn ($q) => $q->where(fn ($q) => $q->where('status', 'pending')->where('eligible_at', '>=', $windowStart))
-                ->orWhere(fn ($q) => $q->where('status', 'acknowledged')->where('acknowledged_at', '>=', $ackStart)))
+            ->where(fn ($q) => $q->where(fn ($q) => $q->whereIn('status', $phase4 ? ['pending', 'acknowledged', 'preparing'] : ['pending'])->where('eligible_at', '>=', $windowStart))
+                ->orWhere(fn ($q) => $q->where('status', 'acknowledged')->where('acknowledged_at', '>=', $ackStart))
+                ->when($phase4, fn ($q) => $q->orWhere(fn ($q) => $q->where('status', 'ready')->where('ready_at', '>=', $readyStart))
+                    ->orWhere(fn ($q) => $q->where('cancel_notice', 'required')->where('eligible_at', '>=', $windowStart))))
             ->where(fn ($q) => $q->where('assignment', '!=', 'ignored'))
             ->orderBy('eligible_at')->orderBy('id')->get();
+        // Acknowledged work that does not track preparation is done: it leaves after its visible period. The mode is the
+        // item's own (recorded when it was created, Phase 5A); an item without a recorded mode follows the station's setting.
+        $stationTracks = fn (int $sid): bool => $tracking[$sid] ?? false;
+        $modeOf = [];
+        foreach ($items as $w) {
+            $modeOf[$w->id] = $phase4 ? $w->resolveMode($stationTracks) : ['mode' => WorkItem::MODE_ACKNOWLEDGEMENT, 'recorded' => false, 'basis' => null];
+        }
+        $items = $items->filter(fn (WorkItem $w) => ! ($w->status === 'acknowledged' && $modeOf[$w->id]['mode'] !== WorkItem::MODE_PREPARATION
+            && $w->cancel_notice !== 'required' && ($w->acknowledged_at === null || $w->acknowledged_at->format('Y-m-d H:i:s') < $ackStart)));
 
         $lines = SourceLine::query()->whereIn('id', $items->pluck('source_line_id')->unique())->get()->keyBy('id');
         // A line sent before the window (an old send first observed late, e.g. a development backfill) is not current work.
@@ -77,8 +107,9 @@ final class MonitorFeed
         $links = LineLink::query()->whereIn('source_line_id', $lines->keys())->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'remark'])
             ->get(['source_line_id', 'sales_line_snapshot_id', 'link_kind', 'confidence']);
         $sales = SalesLineSnapshot::query()->whereIn('id', $links->pluck('sales_line_snapshot_id')->unique())
-            ->get(['id', 'quinos_sales_line_id', 'quinos_sales_id', 'quinos_item_id', 'quantity', 'void_quantity', 'void_reason', 'source_void_at', 'presence'])->keyBy('id');
-        $billIds = $orders->pluck('quinos_sales_id_at_send')->merge($sales->pluck('quinos_sales_id'))->filter()->unique();
+            ->get(['id', 'quinos_sales_line_id', 'quinos_sales_id', 'quinos_sales_id_first_seen', 'quinos_item_id', 'quantity', 'void_quantity', 'void_reason',
+                'source_void_at', 'presence'])->keyBy('id');
+        $billIds = $orders->pluck('quinos_sales_id_at_send')->merge($sales->pluck('quinos_sales_id'))->merge($sales->pluck('quinos_sales_id_first_seen'))->filter()->unique();
         $bills = BillSnapshot::query()->whereIn('quinos_sales_id', $billIds)->get(['quinos_sales_id', 'table_name', 'void_check', 'void_reason', 'closed'])->keyBy('quinos_sales_id');
         $sends = SourceOrder::query()->whereIn('quinos_sales_id_at_send', $orders->pluck('quinos_sales_id_at_send')->unique())
             ->orderBy('source_created_at')->orderBy('id')->get(['id', 'quinos_kitchen_order_id', 'quinos_sales_id_at_send', 'order_no', 'source_created_at'])
@@ -86,8 +117,13 @@ final class MonitorFeed
         $orderBill = $sends->flatten()->mapWithKeys(fn ($o) => [(int) $o->id => (int) $o->quinos_sales_id_at_send]);
         $voidSends = SourceLine::query()->whereIn('source_order_id', $orderBill->keys())->where('quantity_sent', '<', 0)
             ->get(['source_order_id', 'description', 'quantity_sent'])->groupBy(fn ($l) => $orderBill[(int) $l->source_order_id] ?? 0);
-        $staff = StaffUser::query()->whereIn('id', $items->pluck('acknowledged_by')->filter()->unique())->pluck('name', 'id');
+        $staff = StaffUser::query()->whereIn('id', $items->pluck('acknowledged_by')->merge($items->pluck('prep_started_by'))->merge($items->pluck('ready_by'))
+            ->merge($items->pluck('cancel_ack_by'))->filter()->unique())->pluck('name', 'id');
+        $name = fn ($id) => $id ? ($staff[$id] ?? ('staff #' . $id)) : null;
         $linkBy = $links->groupBy('source_line_id');
+
+        // Phase 5A: recovery state per work item, only for viewers who may open the Recovery Centre (read-only here).
+        $recovery = ($opt['links']['recovery'] ?? false) ? \App\Services\Kitchen\Recovery\RecoverySummary::forWorkItems($items->pluck('id')->all()) : [];
 
         // ── Item views ───────────────────────────────────────────────────────────────
         $ackable = array_flip($opt['ack_station_ids'] ?? []);
@@ -97,8 +133,19 @@ final class MonitorFeed
             $itemLink = $linkBy->get($l->id)?->firstWhere('link_kind', 'item');
             $remarkLink = $linkBy->get($l->id)?->firstWhere('link_kind', 'remark');
             $s = $itemLink ? $sales->get($itemLink->sales_line_snapshot_id) : null;
-            $void = self::voidState($l, $s, $s ? $bills->get($s->quinos_sales_id) : ($l->source_order_id ? $bills->get($orders->get($l->source_order_id)?->quinos_sales_id_at_send) : null), $itemLink !== null);
+            $ev = SourceEvidence::one($l, $s, $itemLink?->confidence, $bills, (int) ($orders->get($l->source_order_id)?->quinos_sales_id_at_send ?? 0));
+            $void = $ev['void'];
             $state = $this->state($w, $void, $nowC, $thresholds[$w->station_key] ?? $thresholds[0]);
+            $acts = ($opt['actions'] ?? [])[$w->station_key] ?? [];
+            $mode = $modeOf[$w->id];
+            $track = $phase4 && $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_PREPARATION;
+            $notice = $phase4 && $w->cancel_notice === 'required';
+            $alive = Quantity::milli($ev['active']) > 0 && ! $notice && $w->station_key !== WorkItem::UNASSIGNED;
+            $started = (float) ($w->qty_started ?? 0);
+            $readyQ = (float) ($w->qty_ready ?? 0);
+            // The same calculation as the Expo (Readiness): a station and the Expo never disagree about an item.
+            $readiness = $phase4 ? Readiness::of($w, (float) $ev['active'], (float) $ev['sent'], Readiness::tracked($w, $mode['mode']), $ev['moved']['state'] === 'uncertain') : null;
+            $confirm = $readiness !== null && $readiness['confirmation_outstanding'];
             $views[$w->id] = [
                 'id' => $w->id, 'line' => $l, 'w' => $w, 'sales_line' => $remarkLink?->sales_line_snapshot_id ?? $itemLink?->sales_line_snapshot_id,
                 'kind' => $remarkLink !== null ? 'instruction' : 'item',
@@ -110,11 +157,38 @@ final class MonitorFeed
                     'sent_at' => $l->source_created_at?->toIso8601String(), 'state' => $state,
                     'routing' => ['status' => $w->routing_status, 'class' => $w->routing_class, 'note' => $w->routing_note,
                         'uncertain' => $w->assignment !== 'mapped' || $w->routing_class !== 'inferred' || $w->routing_note !== null],
-                    'ack' => $w->status === 'acknowledged' ? ['by' => $staff[$w->acknowledged_by] ?? ('staff #' . $w->acknowledged_by),
+                    'ack' => $w->acknowledged_at !== null && $w->status !== 'pending' ? ['by' => $staff[$w->acknowledged_by] ?? ('staff #' . $w->acknowledged_by),
                         'at' => $w->acknowledged_at?->toIso8601String(), 'mine' => (int) $w->acknowledged_by === (int) ($opt['viewer_id'] ?? 0)] : null,
                     'quinos_completed_at' => $l->source_completed_at?->toIso8601String(),
                     'ackable' => $w->status === 'pending' && $void['state'] !== 'full' && $void['state'] !== 'bill_void'
                         && $w->station_key !== WorkItem::UNASSIGNED && isset($ackable[$w->station_key]),
+                    'status' => $w->status, 'version' => (int) $w->version,
+                    'progress' => $phase4 ? [
+                        'active' => $ev['active'], 'started' => $started, 'ready' => $readyQ, 'preparing' => Quantity::sub($started, $readyQ),
+                        'prep_started_at' => $w->prep_started_at?->toIso8601String(), 'prep_started_by' => $name($w->prep_started_by),
+                        'first_ready_at' => $w->first_ready_at?->toIso8601String(), 'ready_at' => $w->ready_at?->toIso8601String(), 'ready_by' => $name($w->ready_by),
+                        'tracking' => $track, 'screen_seen_at' => $w->screen_seen_at?->toIso8601String(),
+                        'workflow' => $mode + ['station_now' => $w->station_key > 0 ? (($tracking[$w->station_key] ?? false) ? WorkItem::MODE_PREPARATION : WorkItem::MODE_ACKNOWLEDGEMENT) : null],
+                        'readiness' => $readiness === null ? null : array_intersect_key($readiness, array_flip(['phase', 'label', 'required', 'ready', 'excess',
+                            'quantity_reached', 'confirmation_outstanding', 'cancel_ack_outstanding', 'under_review', 'ready_for_release'])),
+                    ] : null,
+                    'cancel' => $phase4 && $w->cancel_notice !== null ? [
+                        'notice' => $w->cancel_notice, 'observed_at' => $w->cancel_observed_at?->toIso8601String(), 'quantity' => $w->cancel_notice_qty,
+                        'ack_at' => $w->cancel_ack_at?->toIso8601String(), 'ack_by' => $name($w->cancel_ack_by),
+                    ] : null,
+                    'review' => $phase4 && $w->needs_review ? ['reason' => $w->review_reason] : null,
+                    'moved' => in_array($ev['moved']['state'], ['reliable', 'uncertain'], true) ? $ev['moved'] : null,
+                    'weak_link' => $ev['moved']['state'] === 'weak',
+                    'actions' => [
+                        'ack_start' => $w->status === 'pending' && $track && $alive && ($acts['acknowledge'] ?? false) && ($acts['start'] ?? false),
+                        'start' => in_array($w->status, ['acknowledged', 'preparing'], true) && $track && $alive && ($acts['start'] ?? false)
+                            && Quantity::cmp($started, $ev['active']) < 0,
+                        'ready' => in_array($w->status, ['acknowledged', 'preparing'], true) && $track && $alive && ($acts['ready'] ?? false)
+                            && ((Quantity::cmp($readyQ, $ev['active']) < 0 && (Quantity::cmp($started, $readyQ) > 0 || ($acts['start'] ?? false))) || $confirm),
+                        'confirm_ready' => $confirm && $track && $alive && ($acts['ready'] ?? false),
+                        'cancel_ack' => $notice && ($acts['cancel_ack'] ?? false),
+                        'correct' => $phase4 && $w->status !== 'pending' && ($acts['correct'] ?? false),
+                    ],
                     'children' => [], 'instructions' => [],
                 ],
             ];
@@ -127,6 +201,7 @@ final class MonitorFeed
             $cards[$key]['ids'][] = $id;
         }
         $out = [];
+        $followerIds = [];
         foreach ($cards as $key => $c) {
             $members = array_map(fn ($id) => $views[$id], $c['ids']);
             $byQuinosLine = [];
@@ -158,7 +233,10 @@ final class MonitorFeed
             foreach ($members as $m) {
                 if (isset($nested[$m['id']]) && isset($top[$nested[$m['id']]])) {
                     $child = $m['view'];
-                    $child['ackable'] = false;   // acknowledged with its item
+                    $child['ackable'] = false;   // acknowledged, started and made ready with its item
+                    $child['actions'] = array_map(static fn () => false, $child['actions']);
+                    $child['actions']['cancel_ack'] = $m['view']['actions']['cancel_ack'];   // a voided modifier is confirmed on its own
+                    $followerIds[$m['id']] = true;
                     $top[$nested[$m['id']]][$m['kind'] === 'instruction' ? 'instructions' : 'children'][] = $child;
                 } elseif (isset($nested[$m['id']])) {
                     $top[$m['id']] = $m['view'];   // parent outside this card (deeper nesting): stays on its own
@@ -166,22 +244,23 @@ final class MonitorFeed
             }
             $first = $members[0]['w'];
             $order = $first->source_order_id ? $orders->get($first->source_order_id) : null;
-            $card = $this->card($key, $first->station_key, $stations->get($first->station_key), $order, array_values($top), $sends, $bills, $voidSends, $opt['links'] ?? []);
+            $card = $this->card($key, $first->station_key, $stations->get($first->station_key), $order, array_values($top), $sends, $bills, $voidSends, $opt['links'] ?? [], $recovery);
             $out[] = $card;
         }
 
         $out = $this->filter($out, $opt);
-        usort($out, static fn ($a, $b) => [self::STATE_ORDER[$b['state']] >= 3 ? 1 : 0, $a['eligible_at'] ?? ''] <=> [self::STATE_ORDER[$a['state']] >= 3 ? 1 : 0, $b['eligible_at'] ?? '']);
+        $live = static fn ($c) => in_array($c['state'], self::ACTIVE_STATES, true) ? 1 : 0;
+        usort($out, static fn ($a, $b) => [$live($b), $a['eligible_at'] ?? ''] <=> [$live($a), $b['eligible_at'] ?? '']);
         $max = (int) config('kitchen.monitor.max_cards', 200);
 
         $counts = [];
         foreach ([...$stationIds, ...(($opt['unassigned'] ?? false) ? [0] : [])] as $sid) {
-            $counts[$sid] = array_fill_keys(['waiting', 'normal', 'warning', 'overdue', 'untimed', 'scheduled', 'acknowledged', 'cancelled'], 0);
+            $counts[$sid] = array_fill_keys(self::COUNT_KEYS, 0);
         }
         foreach ($views as $v) {
             $sk = $v['w']->station_key;
-            if (! isset($counts[$sk])) {
-                continue;
+            if (! isset($counts[$sk]) || isset($followerIds[$v['id']])) {
+                continue;   // modifiers and instructions are not portions of their own
             }
             $st = $v['view']['state'];
             $counts[$sk][$st]++;
@@ -191,6 +270,7 @@ final class MonitorFeed
         $content = [
             'stations' => array_values(array_map(fn ($sid) => [
                 'id' => $sid, 'code' => $stations->get($sid)?->code, 'name' => $stations->get($sid)?->name, 'thresholds' => $thresholds[$sid],
+                'prep_thresholds' => $prep[$sid], 'tracks_preparation' => $tracking[$sid],
                 'counts' => $counts[$sid] ?? [], 'screen_seen_at' => self::screenSeen($sid),
             ], $stationIds)),
             'unassigned' => ($opt['unassigned'] ?? false) ? ['counts' => $counts[0]] : null,
@@ -204,7 +284,8 @@ final class MonitorFeed
             'server_time' => $nowC->toIso8601String(),
             'health' => $this->health($nowC),
             'settings' => ['refresh_seconds' => $this->settings->get('monitor.refresh_seconds'),
-                'hidden_refresh_seconds' => $this->settings->get('monitor.hidden_refresh_seconds'), 'default_thresholds' => $thresholds[0]],
+                'hidden_refresh_seconds' => $this->settings->get('monitor.hidden_refresh_seconds'), 'default_thresholds' => $thresholds[0],
+                'default_prep_thresholds' => $prep[0], 'screen_receipts' => $phase4 && $this->settings->get('monitor.screen_receipts') === 1],
         ];
     }
 
@@ -275,11 +356,14 @@ final class MonitorFeed
 
     private function state(WorkItem $w, array $void, Carbon $now, array $t): string
     {
+        if ($w->cancel_notice === 'required') {
+            return 'cancel_notice';
+        }
         if (in_array($void['state'], ['full', 'bill_void'], true)) {
             return 'cancelled';
         }
-        if ($w->status === 'acknowledged') {
-            return 'acknowledged';
+        if (in_array($w->status, ['acknowledged', 'preparing', 'ready'], true)) {
+            return $w->status;
         }
         if ($w->eligible_at === null || in_array($w->timing_basis, ['outside_coverage', 'unavailable'], true)) {
             return $w->eligible_at !== null && $w->eligible_at->gt($now) ? 'scheduled' : 'untimed';
@@ -296,7 +380,7 @@ final class MonitorFeed
         };
     }
 
-    private function card(string $key, int $stationKey, ?Station $station, ?SourceOrder $order, array $items, Collection $sends, Collection $bills, Collection $voidSends, array $links): array
+    private function card(string $key, int $stationKey, ?Station $station, ?SourceOrder $order, array $items, Collection $sends, Collection $bills, Collection $voidSends, array $links, array $recovery = []): array
     {
         $bill = $order?->quinos_sales_id_at_send;
         $siblings = $bill ? ($sends->get($bill) ?? collect()) : collect();
@@ -310,15 +394,20 @@ final class MonitorFeed
             }
         }
         $states = array_map(static fn ($i) => $i['state'], $flat);
-        $pending = array_filter($states, static fn ($s) => ! in_array($s, ['acknowledged', 'cancelled'], true));
+        $pending = array_filter($states, static fn ($s) => ! in_array($s, ['acknowledged', 'preparing', 'ready', 'cancelled'], true));
         $worst = 'cancelled';
-        foreach ($pending === [] ? $states : $pending as $s) {
+        foreach ($states as $s) {
             if (self::STATE_ORDER[$s] > self::STATE_ORDER[$worst]) {
                 $worst = $s;
             }
         }
+        // Station-order readiness is derived from its required (top-level, not cancelled) items.
+        $required = array_values(array_filter($items, static fn ($i) => ! in_array($i['state'], ['cancelled'], true)));
+        $readyItems = array_filter($required, static fn ($i) => $i['state'] === 'ready');
+        $ids = static fn (string $a) => array_values(array_map(static fn ($i) => $i['work_item_id'], array_filter($items, static fn ($i) => $i['actions'][$a] ?? false)));
         $eligible = array_filter(array_map(static fn ($i) => $i['eligible_at'], $flat));
         sort($eligible);
+        $canRecover = ($links['recovery'] ?? false) && $order !== null && $stationKey > 0;
 
         return [
             'key' => $key,
@@ -338,10 +427,16 @@ final class MonitorFeed
             'pending' => count($pending),
             'items' => $items,
             'ackable_ids' => array_values(array_map(static fn ($i) => $i['work_item_id'], array_filter($items, static fn ($i) => $i['ackable']))),
+            'readiness' => ['required' => count($required), 'ready' => count($readyItems), 'all_ready' => $required !== [] && count($readyItems) === count($required)],
+            'action_ids' => ['ack_start' => $ids('ack_start'), 'start' => $ids('start'), 'ready' => $ids('ready'),
+                'cancel_ack' => array_values(array_map(static fn ($i) => $i['work_item_id'], array_filter($flat, static fn ($i) => $i['actions']['cancel_ack'] ?? false)))],
             'links' => [
                 'investigation' => ($links['investigation'] ?? false) && $bill ? route('kitchen.investigation.show', $bill) : null,
                 'exceptions' => ($links['exceptions'] ?? false) && $bill ? route('kitchen.exceptions', ['q' => $bill, 'queue' => 'all']) : null,
+                // The Recovery Centre page of this send at this station: a request there goes through RecoveryService (no shortcut).
+                'recovery' => $canRecover ? route('kitchen.recovery.show', [$order->id, $stationKey]) : null,
             ],
+            'recovery' => $canRecover ? \App\Services\Kitchen\Recovery\RecoverySummary::aggregate(array_merge(...array_map(static fn ($i) => $recovery[$i['work_item_id']] ?? [], $flat))) : null,
         ];
     }
 

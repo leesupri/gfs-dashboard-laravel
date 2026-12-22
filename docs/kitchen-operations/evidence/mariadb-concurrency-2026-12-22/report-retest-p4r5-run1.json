@@ -1,0 +1,623 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable - targeted retest of P4 R5 after the settings fix (no reset)",
+ "started_at": "2026-12-23 01:53:42",
+ "rounds": [
+  {
+   "round": "p4-r5-mode-switch-during-preparation-retest1",
+   "calls": 6,
+   "results": {
+    "ready": 1,
+    "partially_ready": 3,
+    "refused:stale": 1,
+    "changed": 1
+   },
+   "max_ms": 35.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation-retest2",
+   "calls": 6,
+   "results": {
+    "partially_ready": 3,
+    "ready": 1,
+    "refused:stale": 1,
+    "changed": 1
+   },
+   "max_ms": 35.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation-retest3",
+   "calls": 6,
+   "results": {
+    "partially_ready": 4,
+    "changed": 1,
+    "refused:stale": 1
+   },
+   "max_ms": 34.1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation-retest4",
+   "calls": 6,
+   "results": {
+    "ready": 1,
+    "partially_ready": 3,
+    "refused:stale": 1,
+    "changed": 1
+   },
+   "max_ms": 34.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation-retest5",
+   "calls": 6,
+   "results": {
+    "partially_ready": 4,
+    "changed": 1,
+    "refused:stale": 1
+   },
+   "max_ms": 33.8,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  }
+ ],
+ "expectations": [
+  {
+   "check": "P4 R5 retest 1: precondition: no HOT station row (both switches meet a missing row)",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 3, \"station_row\": false}"
+  },
+  {
+   "check": "P4 R5 retest 1: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"373\": {\"id\": 373, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"374\": {\"id\": 374, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"375\": {\"id\": 375, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"376\": {\"id\": 376, \"status\": \"preparing\", \"version\": 2, \"started\": 1, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5 retest 1: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 3, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest1: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest1: every worker completed",
+   "ok": true,
+   "detail": "{\"ready\": 1, \"partially_ready\": 3, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest1: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"ready\": 1, \"partially_ready\": 3, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "P4 R5 retest 1: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-376\", \"id\": 376, \"result\": \"ready\", \"ms\": 30.7, \"lag_ms\": 9.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-375\", \"id\": 375, \"result\": \"partially_ready\", \"ms\": 30.7, \"lag_ms\": 9.2}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-374\", \"id\": 374, \"result\": \"partially_ready\", \"ms\": 35.5, \"lag_ms\": 9.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-373\", \"id\": 373, \"result\": \"partially_ready\", \"ms\": 31.8, \"lag_ms\": 9.1}]"
+  },
+  {
+   "check": "P4 R5 retest 1: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 23.8, \"lag_ms\": 9.1}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"changed\", \"ms\": 20.7, \"lag_ms\": 9.1}]"
+  },
+  {
+   "check": "P4 R5 retest 1: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 3, \"station_row\": false}, {\"value\": 0, \"changes\": 4, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5 retest 1: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"373\": {\"id\": 373, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"374\": {\"id\": 374, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"375\": {\"id\": 375, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"376\": {\"id\": 376, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 1: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"373\": {\"id\": 373, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"374\": {\"id\": 374, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"375\": {\"id\": 375, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"376\": {\"id\": 376, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 1: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-373\", \"id\": 373, \"result\": \"ready\", \"ms\": 26.6, \"lag_ms\": 1797962032967.8}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-374\", \"id\": 374, \"result\": \"ready\", \"ms\": 27, \"lag_ms\": 1797962033316.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-375\", \"id\": 375, \"result\": \"ready\", \"ms\": 26.8, \"lag_ms\": 1797962033663.4}]"
+  },
+  {
+   "check": "P4 R5 retest 1: HOT reset to the default for the next iteration",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-reset-p4-r5-mode-switch-during-preparation-retest1\", \"value\": null, \"result\": \"changed\", \"ms\": 13.9, \"lag_ms\": 1797962034009.7}, {\"value\": 1, \"changes\": 5, \"station_row\": false}]"
+  },
+  {
+   "check": "P4 R5 retest 2: precondition: no HOT station row (both switches meet a missing row)",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 5, \"station_row\": false}"
+  },
+  {
+   "check": "P4 R5 retest 2: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"369\": {\"id\": 369, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"370\": {\"id\": 370, \"status\": \"preparing\", \"version\": 2, \"started\": 1, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"371\": {\"id\": 371, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"372\": {\"id\": 372, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5 retest 2: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 5, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest2: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest2: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_ready\": 3, \"ready\": 1, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest2: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_ready\": 3, \"ready\": 1, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "P4 R5 retest 2: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-372\", \"id\": 372, \"result\": \"partially_ready\", \"ms\": 32.1, \"lag_ms\": 12.6}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-371\", \"id\": 371, \"result\": \"partially_ready\", \"ms\": 34.3, \"lag_ms\": 12.6}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-370\", \"id\": 370, \"result\": \"ready\", \"ms\": 35.4, \"lag_ms\": 12.6}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-369\", \"id\": 369, \"result\": \"partially_ready\", \"ms\": 34.2, \"lag_ms\": 12.6}]"
+  },
+  {
+   "check": "P4 R5 retest 2: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 26.1, \"lag_ms\": 12.7}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"changed\", \"ms\": 23, \"lag_ms\": 12.7}]"
+  },
+  {
+   "check": "P4 R5 retest 2: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 5, \"station_row\": false}, {\"value\": 0, \"changes\": 6, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5 retest 2: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"369\": {\"id\": 369, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"370\": {\"id\": 370, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"371\": {\"id\": 371, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"372\": {\"id\": 372, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 2: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"369\": {\"id\": 369, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"370\": {\"id\": 370, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"371\": {\"id\": 371, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"372\": {\"id\": 372, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 2: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-369\", \"id\": 369, \"result\": \"ready\", \"ms\": 26.6, \"lag_ms\": 1797962043105}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-371\", \"id\": 371, \"result\": \"ready\", \"ms\": 27.7, \"lag_ms\": 1797962043462.2}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-372\", \"id\": 372, \"result\": \"ready\", \"ms\": 28, \"lag_ms\": 1797962043807.4}]"
+  },
+  {
+   "check": "P4 R5 retest 2: HOT reset to the default for the next iteration",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-reset-p4-r5-mode-switch-during-preparation-retest2\", \"value\": null, \"result\": \"changed\", \"ms\": 13.6, \"lag_ms\": 1797962044151.5}, {\"value\": 1, \"changes\": 7, \"station_row\": false}]"
+  },
+  {
+   "check": "P4 R5 retest 3: precondition: no HOT station row (both switches meet a missing row)",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 7, \"station_row\": false}"
+  },
+  {
+   "check": "P4 R5 retest 3: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"365\": {\"id\": 365, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"366\": {\"id\": 366, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"367\": {\"id\": 367, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"368\": {\"id\": 368, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5 retest 3: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 7, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest3: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest3: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest3: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "P4 R5 retest 3: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-368\", \"id\": 368, \"result\": \"partially_ready\", \"ms\": 34.1, \"lag_ms\": 5.8}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-367\", \"id\": 367, \"result\": \"partially_ready\", \"ms\": 32.9, \"lag_ms\": 5.8}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-366\", \"id\": 366, \"result\": \"partially_ready\", \"ms\": 34.1, \"lag_ms\": 5.8}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-365\", \"id\": 365, \"result\": \"partially_ready\", \"ms\": 31.9, \"lag_ms\": 5.8}]"
+  },
+  {
+   "check": "P4 R5 retest 3: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"changed\", \"ms\": 24.1, \"lag_ms\": 5.8}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 27.2, \"lag_ms\": 5.8}]"
+  },
+  {
+   "check": "P4 R5 retest 3: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 7, \"station_row\": false}, {\"value\": 0, \"changes\": 8, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5 retest 3: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"365\": {\"id\": 365, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"366\": {\"id\": 366, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"367\": {\"id\": 367, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"368\": {\"id\": 368, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 3: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"365\": {\"id\": 365, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"366\": {\"id\": 366, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"367\": {\"id\": 367, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"368\": {\"id\": 368, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 3: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-365\", \"id\": 365, \"result\": \"ready\", \"ms\": 26.3, \"lag_ms\": 1797962053195.2}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-366\", \"id\": 366, \"result\": \"ready\", \"ms\": 27.6, \"lag_ms\": 1797962053553.7}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-367\", \"id\": 367, \"result\": \"ready\", \"ms\": 26.8, \"lag_ms\": 1797962053901.3}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-368\", \"id\": 368, \"result\": \"ready\", \"ms\": 27.4, \"lag_ms\": 1797962054247.9}]"
+  },
+  {
+   "check": "P4 R5 retest 3: HOT reset to the default for the next iteration",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-reset-p4-r5-mode-switch-during-preparation-retest3\", \"value\": null, \"result\": \"changed\", \"ms\": 13.8, \"lag_ms\": 1797962054594.7}, {\"value\": 1, \"changes\": 9, \"station_row\": false}]"
+  },
+  {
+   "check": "P4 R5 retest 4: precondition: no HOT station row (both switches meet a missing row)",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 9, \"station_row\": false}"
+  },
+  {
+   "check": "P4 R5 retest 4: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"361\": {\"id\": 361, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"362\": {\"id\": 362, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"363\": {\"id\": 363, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"364\": {\"id\": 364, \"status\": \"preparing\", \"version\": 2, \"started\": 1, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5 retest 4: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 9, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest4: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest4: every worker completed",
+   "ok": true,
+   "detail": "{\"ready\": 1, \"partially_ready\": 3, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest4: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"ready\": 1, \"partially_ready\": 3, \"refused:stale\": 1, \"changed\": 1}"
+  },
+  {
+   "check": "P4 R5 retest 4: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-364\", \"id\": 364, \"result\": \"ready\", \"ms\": 33.2, \"lag_ms\": 1.9}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-363\", \"id\": 363, \"result\": \"partially_ready\", \"ms\": 31.9, \"lag_ms\": 1.9}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-362\", \"id\": 362, \"result\": \"partially_ready\", \"ms\": 33.2, \"lag_ms\": 1.9}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-361\", \"id\": 361, \"result\": \"partially_ready\", \"ms\": 34.2, \"lag_ms\": 1.9}]"
+  },
+  {
+   "check": "P4 R5 retest 4: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 20.9, \"lag_ms\": 1.9}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"changed\", \"ms\": 17.9, \"lag_ms\": 1.9}]"
+  },
+  {
+   "check": "P4 R5 retest 4: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 9, \"station_row\": false}, {\"value\": 0, \"changes\": 10, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5 retest 4: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"361\": {\"id\": 361, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"362\": {\"id\": 362, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"363\": {\"id\": 363, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"364\": {\"id\": 364, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 4: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"361\": {\"id\": 361, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"362\": {\"id\": 362, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"363\": {\"id\": 363, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"364\": {\"id\": 364, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 4: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-361\", \"id\": 361, \"result\": \"ready\", \"ms\": 25.8, \"lag_ms\": 1797962063737}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-362\", \"id\": 362, \"result\": \"ready\", \"ms\": 26.8, \"lag_ms\": 1797962064081.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-363\", \"id\": 363, \"result\": \"ready\", \"ms\": 26.8, \"lag_ms\": 1797962064424.8}]"
+  },
+  {
+   "check": "P4 R5 retest 4: HOT reset to the default for the next iteration",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-reset-p4-r5-mode-switch-during-preparation-retest4\", \"value\": null, \"result\": \"changed\", \"ms\": 13.7, \"lag_ms\": 1797962064769.3}, {\"value\": 1, \"changes\": 11, \"station_row\": false}]"
+  },
+  {
+   "check": "P4 R5 retest 5: precondition: no HOT station row (both switches meet a missing row)",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 11, \"station_row\": false}"
+  },
+  {
+   "check": "P4 R5 retest 5: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"357\": {\"id\": 357, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"358\": {\"id\": 358, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"359\": {\"id\": 359, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"360\": {\"id\": 360, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5 retest 5: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 11, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest5: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest5: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation-retest5: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "P4 R5 retest 5: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-360\", \"id\": 360, \"result\": \"partially_ready\", \"ms\": 33.8, \"lag_ms\": 12.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-359\", \"id\": 359, \"result\": \"partially_ready\", \"ms\": 31.6, \"lag_ms\": 12.2}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-358\", \"id\": 358, \"result\": \"partially_ready\", \"ms\": 32.8, \"lag_ms\": 12.2}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-357\", \"id\": 357, \"result\": \"partially_ready\", \"ms\": 32.8, \"lag_ms\": 12.2}]"
+  },
+  {
+   "check": "P4 R5 retest 5: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"changed\", \"ms\": 20.9, \"lag_ms\": 12.2}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 24.1, \"lag_ms\": 12.1}]"
+  },
+  {
+   "check": "P4 R5 retest 5: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 11, \"station_row\": false}, {\"value\": 0, \"changes\": 12, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5 retest 5: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"357\": {\"id\": 357, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"358\": {\"id\": 358, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"359\": {\"id\": 359, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"360\": {\"id\": 360, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 5: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"357\": {\"id\": 357, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"358\": {\"id\": 358, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"359\": {\"id\": 359, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"360\": {\"id\": 360, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5 retest 5: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-357\", \"id\": 357, \"result\": \"ready\", \"ms\": 37.7, \"lag_ms\": 1797962073974.9}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-358\", \"id\": 358, \"result\": \"ready\", \"ms\": 27, \"lag_ms\": 1797962074352.5}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-359\", \"id\": 359, \"result\": \"ready\", \"ms\": 26.9, \"lag_ms\": 1797962074697.1}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-360\", \"id\": 360, \"result\": \"ready\", \"ms\": 27.5, \"lag_ms\": 1797962075046.8}]"
+  },
+  {
+   "check": "P4 R5 retest 5: HOT reset to the default for the next iteration",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-reset-p4-r5-mode-switch-during-preparation-retest5\", \"value\": null, \"result\": \"changed\", \"ms\": 14.4, \"lag_ms\": 1797962075392.1}, {\"value\": 1, \"changes\": 13, \"station_row\": false}]"
+  },
+  {
+   "check": "audit: work_item_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: picked_items_mode_changed = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_injected_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_lock_timeout_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: recovery_cases_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_request_ids_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: no lost work-item updates",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": ".env unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "application and Quinos databases unchanged",
+   "ok": false,
+   "detail": "db_gfs_dashboard.user_page_logs"
+  }
+ ],
+ "setting_history_before": [
+  {
+   "id": 1,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set2",
+   "at": "2026-12-23 00:43:10"
+  },
+  {
+   "id": 2,
+   "old": "0",
+   "new": "1",
+   "test": "kc4-M-restore",
+   "at": "2026-12-23 00:43:12"
+  }
+ ],
+ "setting_history_after": [
+  {
+   "id": 1,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set2",
+   "at": "2026-12-23 00:43:10"
+  },
+  {
+   "id": 2,
+   "old": "0",
+   "new": "1",
+   "test": "kc4-M-restore",
+   "at": "2026-12-23 00:43:12"
+  },
+  {
+   "id": 3,
+   "old": "1",
+   "new": null,
+   "test": "kc4-M-reset-pre1",
+   "at": "2026-12-23 00:53:44"
+  },
+  {
+   "id": 4,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set2",
+   "at": "2026-12-23 00:53:51"
+  },
+  {
+   "id": 5,
+   "old": "0",
+   "new": null,
+   "test": "kc4-M-reset-p4-r5-mode-switch-during-preparation-retest1",
+   "at": "2026-12-23 00:53:54"
+  },
+  {
+   "id": 6,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set2",
+   "at": "2026-12-23 00:54:02"
+  },
+  {
+   "id": 7,
+   "old": "0",
+   "new": null,
+   "test": "kc4-M-reset-p4-r5-mode-switch-during-preparation-retest2",
+   "at": "2026-12-23 00:54:04"
+  },
+  {
+   "id": 8,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set1",
+   "at": "2026-12-23 00:54:12"
+  },
+  {
+   "id": 9,
+   "old": "0",
+   "new": null,
+   "test": "kc4-M-reset-p4-r5-mode-switch-during-preparation-retest3",
+   "at": "2026-12-23 00:54:14"
+  },
+  {
+   "id": 10,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set2",
+   "at": "2026-12-23 00:54:22"
+  },
+  {
+   "id": 11,
+   "old": "0",
+   "new": null,
+   "test": "kc4-M-reset-p4-r5-mode-switch-during-preparation-retest4",
+   "at": "2026-12-23 00:54:24"
+  },
+  {
+   "id": 12,
+   "old": null,
+   "new": "0",
+   "test": "kc4-M-set1",
+   "at": "2026-12-23 00:54:32"
+  },
+  {
+   "id": 13,
+   "old": "0",
+   "new": null,
+   "test": "kc4-M-reset-p4-r5-mode-switch-during-preparation-retest5",
+   "at": "2026-12-23 00:54:35"
+  }
+ ],
+ "audit": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "work_items_checked": 43,
+  "work_item_lost_updates": [],
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0,
+  "self_authorised_attempts": 0,
+  "override_events_duplicated": 0,
+  "override_events_without_audit": 0,
+  "override_audit_without_event": 0,
+  "copies_inside_cooldown_without_override": 0,
+  "picked_items_mode_changed": 0
+ },
+ "server_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 0,
+  "Innodb_row_lock_waits": 0
+ },
+ "existing_data": {
+  "env_unchanged": true,
+  "schemas": {
+   "db_gfs_dashboard": 70,
+   "db_gundaling": 133,
+   "test": 0
+  },
+  "tables_changed": [
+   "db_gfs_dashboard.user_page_logs"
+  ]
+ },
+ "completed": true,
+ "stopped": null,
+ "totals": {
+  "calls": 30,
+  "deadlocks": 0,
+  "lock_timeouts": 0,
+  "db_errors": 0,
+  "worker_failures": 0
+ },
+ "expectations_failed": [
+  "application and Quinos databases unchanged"
+ ],
+ "result": "FAIL",
+ "finished_at": "2026-12-23 01:54:40"
+}

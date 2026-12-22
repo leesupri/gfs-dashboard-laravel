@@ -1,0 +1,182 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 13,
+  "rid": "kc5-st1-13",
+  "result": "refused:stale",
+  "ms": 8.4,
+  "lag_ms": 7.5
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 13,
+  "rid": "kc5-st2-13",
+  "result": "refused:stale",
+  "ms": 23.5,
+  "lag_ms": 7.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 14,
+  "rid": "kc5-st1-14",
+  "result": "refused:stale",
+  "ms": 8.8,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 14,
+  "rid": "kc5-st2-14",
+  "result": "refused:stale",
+  "ms": 23.2,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 15,
+  "rid": "kc5-st1-15",
+  "result": "refused:stale",
+  "ms": 17.9,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 15,
+  "rid": "kc5-st2-15",
+  "result": "refused:stale",
+  "ms": 9.2,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 16,
+  "rid": "kc5-st1-16",
+  "result": "refused:stale",
+  "ms": 16.2,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 16,
+  "rid": "kc5-st2-16",
+  "result": "refused:stale",
+  "ms": 8.7,
+  "lag_ms": 7.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 17,
+  "rid": "kc5-st1-17",
+  "result": "refused:stale",
+  "ms": 28.3,
+  "lag_ms": 7.7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 17,
+  "rid": "kc5-st2-17",
+  "result": "refused:stale",
+  "ms": 8.3,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 18,
+  "rid": "kc5-st1-18",
+  "result": "refused:stale",
+  "ms": 8.2,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 18,
+  "rid": "kc5-st2-18",
+  "result": "refused:stale",
+  "ms": 14.9,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 19,
+  "rid": "kc5-st1-19",
+  "result": "refused:stale",
+  "ms": 7.6,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 19,
+  "rid": "kc5-st2-19",
+  "result": "refused:stale",
+  "ms": 15.8,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 20,
+  "rid": "kc5-st1-20",
+  "result": "refused:stale",
+  "ms": 7.4,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 20,
+  "rid": "kc5-st2-20",
+  "result": "refused:stale",
+  "ms": 13.3,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 21,
+  "rid": "kc5-st1-21",
+  "result": "refused:stale",
+  "ms": 7.8,
+  "lag_ms": 7.1
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 21,
+  "rid": "kc5-st2-21",
+  "result": "refused:stale",
+  "ms": 12.4,
+  "lag_ms": 7.4
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "reject",
+  "attempt": 22,
+  "rid": "kc5-st1-22",
+  "result": "refused:stale",
+  "ms": 25.8,
+  "lag_ms": 7.7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 22,
+  "rid": "kc5-st2-22",
+  "result": "refused:stale",
+  "ms": 22.7,
+  "lag_ms": 7.1
+ }
+]

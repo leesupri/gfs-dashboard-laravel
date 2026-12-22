@@ -43,7 +43,7 @@ Items matching an active `kitchen_no_preparation_rules` row are skipped. Rules c
 
 An exclusion is a **decision**. It is stored with who made it and why, and listed on the supervisor screen.
 
-**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), section 1.1):** item, category and description-prefix rules, plus **item overrides** (`effect = include`) that keep one item expected inside an excluded category. Precedence: override, item rule, category rule (using the item's category in force at the time), description prefix. A category rule is applied only from a preview of every affected item, bound to that list by a hash; it needs a reason and the `kitchen.exceptions.rules` permission, and is written to `staff_audit_logs` with the preview counts. No rule is created automatically for unrouted items. Category names are not collected yet, so rules show category ids.
+**As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), section 1.1):** item, category and description-prefix rules, plus **item overrides** (`effect = include`) that keep one item expected inside an excluded category. Precedence: override, item rule, category rule (using the item's category in force at the time), description prefix. A category rule is applied only from a preview of every affected item, bound to that list by a hash; it needs a reason and the `kitchen.exceptions.rules` permission, and is written to `staff_audit_logs` with the preview counts. No rule is created automatically for unrouted items. Category names are not collected yet, so rules show category ids. *Phase 4: category names are collected into `kitchen_category_snapshots` and shown with the id.*
 
 ### 2.3 Checks
 
@@ -121,6 +121,18 @@ Every save creates its own kitchen order **[Code]**, so matching is **per line**
 | `TXN_SOURCE_REMOVED_UNEXPECTEDLY` | warning | Section 3.5 |
 | `TXN_ROUTING_UNCERTAIN` | info | Section 3.2, rule 2 |
 | `TXN_BEFORE_DONE_CONTEXT` | info | Not an exception: "Void before done" events near a bill are shown as context only |
+
+**As implemented (Phase 4, [phase4-implementation.md](phase4-implementation.md), section 5):** `TXN_VOID_AFTER_SEND` is raised per kitchen line whose active quantity fell below the sent quantity, counting `voidQuantity` once whatever other void evidence exists. `TXN_BILL_VOIDED_OPEN_WORK` is folded into it (a bill void sets the active quantity to 0). Station-level consequences are the workflow codes in [exception-management.md](exception-management.md). ~~`TXN_VOID_NOT_OBSERVED` and `TXN_SOURCE_REMOVED_UNEXPECTEDLY` are still not built.~~ `TXN_SOURCE_REMOVED_UNEXPECTEDLY` was built in Phase 1A.
+
+**As implemented (Phase 5A refinements, [phase5a-integration-acceptance.md](phase5a-integration-acceptance.md), section 13.4):**
+
+- `TXN_VOID_NOT_OBSERVED` (info) is raised per bill and item when all of these hold:
+  - a negative sales line was recorded for an item that had been sent to the kitchen display;
+  - fewer negative kitchen lines than voided portions were collected within the grace period;
+  - kitchen-line monitoring covered the whole grace period.
+- Its finding `NO_VOID_SEND_COLLECTED` (unavailable) states that this does **not** show the station was not told, since a paper void slip, the screen or a spoken message cannot be observed.
+- The cancellation itself is still taken from `voidQuantity` only, once.
+- It is not raised in a coverage gap or while collection is stale. It clears when the void send is collected.
 
 ---
 

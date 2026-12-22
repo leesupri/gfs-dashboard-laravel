@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use App\Services\Kitchen\Exceptions\ConfigIntegrityChecker;
 use App\Services\Kitchen\Exceptions\IntegrityChecker;
 use App\Services\Kitchen\Monitor\AcknowledgementChecker;
+use App\Services\Kitchen\Monitor\WorkflowChecker;
+use App\Services\Kitchen\Recovery\RecoveryService;
 use App\Services\Kitchen\Routing\StationMap;
 use App\Services\Kitchen\Health\KitchenOverview;
 use Illuminate\Console\Command;
@@ -22,7 +24,8 @@ class KitchenCheck extends Command
 
     protected $description = 'Kitchen integrity checks over local snapshots: create, group, recur and auto-clear exceptions';
 
-    public function handle(IntegrityChecker $checker, ConfigIntegrityChecker $config, AcknowledgementChecker $ack): int
+    public function handle(IntegrityChecker $checker, ConfigIntegrityChecker $config, AcknowledgementChecker $ack, WorkflowChecker $workflow, RecoveryService $recovery,
+        \App\Services\Kitchen\Expo\CoordinationChecker $expo): int
     {
         if ($this->option('scheduled') && ! config('kitchen.exceptions.detection_enabled')) {
             $this->line('Exception detection is disabled (KITCHEN_EXCEPTION_DETECTION_ENABLED=false).');
@@ -41,8 +44,14 @@ class KitchenCheck extends Command
         $c = StationMap::tablesReady() ? $config->run($now) : ['skipped' => 'Station tables not migrated (2026_12_24_*).'];
         // Station acknowledgement (Phase 3): work items are brought up to date first; paused while the collector is stale.
         $m = $ack->run($now);
+        // Preparation workflow (Phase 4): after the work items were reconciled with the source above.
+        $w = $workflow->run($now);
+        // Recovery (Phase 5): handed-off attempts with no reported outcome become "outcome unknown" (inferred).
+        $w['recovery_outcome_unknown'] = $recovery->expireHandoffs($now);
+        // Expo coordination (Phase 6A): after the workflow check, on the same reconciled work items.
+        $x = $expo->run($now);
         if ($this->option('json')) {
-            $this->line(json_encode(['transactions' => $r, 'configuration' => $c, 'monitor' => $m], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->line(json_encode(['transactions' => $r, 'configuration' => $c, 'monitor' => $m, 'workflow' => $w, 'expo' => $x], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
@@ -50,6 +59,8 @@ class KitchenCheck extends Command
         $this->table(['Not raised', 'Lines'], collect($r['skipped'])->map(fn ($v, $k) => [$k, $v])->values()->all());
         $this->table(['Configuration', 'Value'], collect($c)->except(['run'])->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
         $this->table(['Acknowledgement', 'Value'], collect($m)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
+        $this->table(['Preparation workflow', 'Value'], collect($w)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
+        $this->table(['Expo coordination', 'Value'], collect($x)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
 
         return self::SUCCESS;
     }

@@ -21,8 +21,12 @@ class LogPageVisit
 
     // Background polling endpoints: a kitchen screen polls every few seconds, which would add
     // thousands of identical rows a day per screen. Refusals and errors are still logged.
+    // Screen receipts (Phase 5A) are routine background posts too: the receipt itself is stored on the work
+    // item (screen_seen_at / screen_seen_by), so the page log adds nothing but volume.
     private const SKIP_WHEN_OK = [
         'kitchen.monitor.feed',
+        'kitchen.monitor.receipts',
+        'kitchen.expo.feed',   // Phase 6A: Expo screens poll like station screens
     ];
 
     public function handle(Request $request, Closure $next): Response

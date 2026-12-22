@@ -144,7 +144,30 @@ class ExceptionController extends KitchenController
                 'investigate' => $staff->hasAccess(self::PERM_INVESTIGATE), 'raw' => $staff->hasAccess(self::PERM_RAW),
                 'stations' => $staff->hasAccess(self::PERM_STATIONS) || $staff->hasAccess(self::PERM_STATIONS_MANAGE)],
             'steps' => ExceptionCatalogue::steps((string) $ex->code),
+            'recovery' => $this->recovery($ex, $subjects, $staff),
         ]);
+    }
+
+    /**
+     * Phase 5: recovery attempts linked to this exception or incident, and the sends it concerns (to start a
+     * recovery with the exception pre-linked). A recovery never resolves the exception by itself.
+     */
+    private function recovery(ExceptionCase $ex, $subjects, StaffUser $staff): ?array
+    {
+        if (! \App\Services\Kitchen\Recovery\RecoveryService::tablesReady() || ! $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)) {
+            return null;
+        }
+        $lineIds = $subjects->where('subject_type', 'source_line')->pluck('subject_id');
+        $orderIds = \App\Models\Kitchen\SourceLine::query()->whereIn('id', $lineIds)->pluck('source_order_id')
+            ->merge($ex->quinos_sales_id ? \App\Models\Kitchen\SourceOrder::query()->where('quinos_sales_id_at_send', $ex->quinos_sales_id)->pluck('id') : [])
+            ->filter()->unique()->take(20);
+        $orders = \App\Models\Kitchen\SourceOrder::query()->whereIn('id', $orderIds)->get()->keyBy('id');
+        $stations = \App\Models\Kitchen\Station::query()->pluck('code', 'id');
+        $sends = \App\Models\Kitchen\WorkItem::query()->whereIn('source_order_id', $orderIds)->where('station_key', '>', 0)->select('source_order_id', 'station_key')->distinct()->get()
+            ->map(fn ($w) => ['order' => $orders->get($w->source_order_id), 'station_key' => (int) $w->station_key, 'station' => $stations[$w->station_key] ?? '#' . $w->station_key])
+            ->filter(fn ($s) => $s['order'] !== null)->values();
+
+        return ['attempts' => \App\Models\Kitchen\RecoveryAttempt::query()->where('exception_id', $ex->id)->with('recoveryCase.station')->orderBy('id')->get(), 'sends' => $sends];
     }
 
     public function status(Request $request, int $exception, ExceptionWorkflow $workflow)

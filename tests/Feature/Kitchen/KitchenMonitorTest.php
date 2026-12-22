@@ -288,6 +288,28 @@ class KitchenMonitorTest extends TestCase
         $this->assertSame(1, $logged('kitchen.monitor.station'), 'opening the monitor page is logged as before');
     }
 
+    public function test_successful_screen_receipts_are_not_page_logged_and_the_receipt_history_stays_exact(): void
+    {
+        $this->orders();
+        $logged = fn () => \App\Models\UserPageLog::query()->where('route_name', 'kitchen.monitor.receipts')->count();
+        $w = $this->work(401)->sole();
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 12:00:05'));
+        $this->actingAsStaff($this->cook)->postJson(route('kitchen.monitor.receipts'), ['ids' => [$w->id]])->assertOk()->assertJsonPath('recorded', 1);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-23 12:00:35'));
+        $this->actingAsStaff($this->cook)->postJson(route('kitchen.monitor.receipts'), ['ids' => [$w->id]])->assertOk()->assertJsonPath('recorded', 0);
+        $this->assertSame(0, $logged(), 'routine receipts are not page-logged');
+        $w->refresh();
+        $this->assertSame(['2026-12-23 12:00:05', $this->cook->id], [$w->screen_seen_at?->format('Y-m-d H:i:s'), (int) $w->screen_seen_by],
+            'the first receipt stays the record: time and account');
+        $this->assertSame(['pending', null], [$w->status, $w->acknowledged_at], 'a receipt is not an acknowledgement');
+        $this->assertSame(0, \App\Models\Kitchen\WorkItemEvent::query()->where('work_item_id', $w->id)->count(), 'a receipt adds no workflow event');
+
+        $outsider = $this->kitchenStaff(['kitchen.incidents.create'], 'Outsider');
+        $this->actingAsStaff($outsider)->postJson(route('kitchen.monitor.receipts'), ['ids' => [$w->id]])->assertForbidden();
+        $this->actingAsStaff($this->cook)->postJson(route('kitchen.monitor.receipts'), ['ids' => []])->assertStatus(422);
+        $this->assertSame(2, $logged(), 'refused and invalid receipts are still logged');
+    }
+
     // ── WF_ACK_OVERDUE ───────────────────────────────────────────────────────────────
 
     public function test_overdue_is_one_exception_per_send_and_station_and_clears_when_acknowledged(): void
@@ -383,6 +405,23 @@ class KitchenMonitorTest extends TestCase
         $this->assertSame(3, KitchenSettingChange::query()->count(), 'history is kept');
     }
 
+    public function test_a_setting_change_is_judged_against_the_stored_value_not_one_read_earlier(): void
+    {
+        // MariaDB concurrency test 2026-12-23: two first-time station changes raced. The loser must be refused as
+        // stale, also when this instance read the setting before the other change was saved.
+        $settings = app(KitchenSettings::class);
+        $this->assertSame(1, $settings->get('monitor.track_preparation', $this->hot->id));
+        \App\Models\Kitchen\KitchenSetting::query()->create(['scope' => 'station', 'scope_id' => $this->hot->id, 'key' => 'monitor.track_preparation',
+            'value' => '0', 'updated_by' => $this->supervisor->id]);   // saved by someone else meanwhile
+        try {
+            $settings->set($this->supervisor, 'monitor.track_preparation', 1, $this->hot->id, 'Switch back on', 1);
+            $this->fail('a change judged against an earlier read must be refused');
+        } catch (StaleSetting) {
+        }
+        $this->assertSame(0, app(KitchenSettings::class)->get('monitor.track_preparation', $this->hot->id));
+        $this->assertSame(0, KitchenSettingChange::query()->count());
+    }
+
     // ── Pages, menu, migration ───────────────────────────────────────────────────────
 
     public function test_monitor_pages_render_and_the_menu_follows_the_permissions(): void
@@ -405,7 +444,7 @@ class KitchenMonitorTest extends TestCase
         $this->orders();
         $this->ack($this->cook, [$this->work(401)->sole()->id], 'order')->assertOk();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 1, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 5, '--force' => true]);
             $this->fail('rollback must be refused while acknowledgements exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

@@ -33,7 +33,7 @@
   <div class="-mt-2 space-y-2">
     <p class="text-base font-medium" style="color:var(--text-primary)">{{ $ex->title }}</p>
     <div class="flex flex-wrap items-center gap-1.5">
-      <x-kitchen.severity :severity="$ex->severity" /><x-kitchen.status :status="$ex->status" />
+      <x-kitchen.severity :severity="$ex->severity" /><x-kitchen.status :status="$ex->status" /><x-kitchen.provisional :code="$ex->code" :status="$ex->status" />
       <span class="rounded-full bg-gray-100 px-2 py-0.5 font-mono text-[11px] text-gray-600">{{ $ex->code }}</span>
       <span class="text-[11px]" style="color:var(--text-muted)">{{ Cat::ORIGINS[$ex->origin] ?? $ex->origin }}</span>
     </div>
@@ -91,6 +91,24 @@
         @endforelse
         @if ($superseded)<p class="mt-2 text-[11px]" style="color:var(--text-muted)">{{ $superseded }} earlier finding(s) superseded by newer observations are kept in the record.</p>@endif
       </x-kitchen.section>
+
+      @if ($recovery !== null && ($recovery['attempts']->isNotEmpty() || $recovery['sends']->isNotEmpty()))
+        <x-kitchen.section title="Recovery" :count="$recovery['attempts']->count()" hint="Recovery status is separate from this exception. Authorising or printing a recovery never resolves it; a supervisor resolves it with a reason.">
+          @foreach ($recovery['attempts'] as $x)
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-sm last:border-b-0" style="border-color:var(--card-border)">
+              <span><a class="font-mono underline" href="{{ route('kitchen.recovery.attempt', $x->id) }}">{{ $x->reference }}</a> <span class="text-xs" style="color:var(--text-muted)">{{ $x->recoveryCase?->station?->code }} · {{ \App\Services\Kitchen\Recovery\RecoveryService::METHODS[$x->method] ?? $x->method }}</span></span>
+              @include('kitchen.recovery._status', ['status' => $x->status])
+            </div>
+          @endforeach
+          @if ($recovery['sends']->isNotEmpty())
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              @foreach ($recovery['sends'] as $s)
+                <a class="rounded-full border px-3 py-1 text-xs hover:bg-gray-50" style="border-color:var(--card-border)" href="{{ route('kitchen.recovery.show', [$s['order']->id, $s['station_key'], 'exception' => $ex->id]) }}">Start a recovery: KO {{ $s['order']->quinos_kitchen_order_id }} · {{ $s['station'] }}</a>
+              @endforeach
+            </div>
+          @endif
+        </x-kitchen.section>
+      @endif
 
       @if ($steps)
         <x-kitchen.section title="Suggested investigation steps" hint="Suggestions only; nothing is done automatically.">

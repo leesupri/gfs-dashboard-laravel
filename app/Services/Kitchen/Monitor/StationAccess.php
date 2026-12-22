@@ -16,6 +16,12 @@ use Illuminate\Support\Facades\Schema;
  *                                 unassigned queue;
  *  - kitchen.monitor.acknowledge  acknowledge, only at a station the member may view;
  *  - kitchen.monitor.configure    thresholds, refresh, settings and station staff.
+ * Phase 4 (phase4-implementation.md, 10), each only at a station the member may view:
+ *  - kitchen.monitor.prepare      start preparation (with acknowledge: the audited "acknowledge and start");
+ *  - kitchen.monitor.complete     mark portions or items ready;
+ *  - kitchen.monitor.cancel_ack   confirm cancellation notices at the station;
+ *  - kitchen.monitor.correct      supervisor corrections: reopen or correct progress, resolve reviews.
+ * A display-only account (view permission alone) can never change progress.
  */
 final class StationAccess
 {
@@ -23,6 +29,16 @@ final class StationAccess
     public const PERM_ALL = 'kitchen.monitor.all';
     public const PERM_ACK = 'kitchen.monitor.acknowledge';
     public const PERM_CONFIGURE = 'kitchen.monitor.configure';
+    public const PERM_PREPARE = 'kitchen.monitor.prepare';
+    public const PERM_COMPLETE = 'kitchen.monitor.complete';
+    public const PERM_CANCEL_ACK = 'kitchen.monitor.cancel_ack';
+    public const PERM_CORRECT = 'kitchen.monitor.correct';
+
+    /** action => permission */
+    public const ACTION_PERMISSIONS = [
+        'acknowledge' => self::PERM_ACK, 'start' => self::PERM_PREPARE, 'ready' => self::PERM_COMPLETE,
+        'cancel_ack' => self::PERM_CANCEL_ACK, 'correct' => self::PERM_CORRECT,
+    ];
 
     /** @var array<int, true>|null */
     private ?array $assigned = null;
@@ -86,6 +102,25 @@ final class StationAccess
     public function canAcknowledgeAt(int $stationId): bool
     {
         return $this->canAcknowledge() && $this->canView($stationId);
+    }
+
+    /** May this member perform $action (acknowledge, start, ready, cancel_ack, correct) at the station? */
+    public function canAt(string $action, int $stationId): bool
+    {
+        $perm = self::ACTION_PERMISSIONS[$action] ?? null;
+
+        return $perm !== null && $stationId > 0 && $this->staff->hasAccess($perm) && $this->canView($stationId);
+    }
+
+    /** @return array<string, bool> the actions this member may perform at the station (sent to the screen) */
+    public function actionsAt(int $stationId): array
+    {
+        $out = [];
+        foreach (array_keys(self::ACTION_PERMISSIONS) as $a) {
+            $out[$a] = $this->canAt($a, $stationId);
+        }
+
+        return $out;
     }
 
     /** @return array<int, true> */

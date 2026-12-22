@@ -9,6 +9,9 @@
   $src = ['default' => ['Default (config)', 'bg-gray-100 text-gray-600 ring-gray-300'], 'system' => ['System setting', 'bg-green-50 text-green-700 ring-green-200'],
     'station' => ['Station override', 'bg-sky-50 text-sky-700 ring-sky-200']];
   $stationKeys = collect($definitions)->filter(fn ($d) => $d[4])->keys();
+  // Switches (unit 0/1) are chosen by name, not typed as numbers.
+  $switchLabels = ['monitor.track_preparation' => [1 => 'Track preparation (Preparing, Ready)', 0 => 'Acknowledgement only'],
+    'monitor.screen_receipts' => [1 => 'Record screen receipts', 0 => 'Off']];
 @endphp
 
 @section('content')
@@ -35,10 +38,16 @@
             <span class="{{ $chip }} {{ $src[$d['source']][1] }}">{{ $src[$d['source']][0] }}</span>
           </div>
           <div class="flex flex-wrap items-end gap-2">
-            <label class="w-32"><span class="sr-only">{{ $label }} ({{ $unit }})</span>
+            <label class="{{ $unit === '0/1' ? 'w-56' : 'w-32' }}"><span class="sr-only">{{ $label }} ({{ $unit }})</span>
               <div class="flex items-center gap-1.5">
-                <input name="value" type="number" min="{{ $min }}" max="{{ $max }}" required value="{{ $d['value'] }}" class="{{ $field }} tabular-nums" style="{{ $fieldStyle }}">
-                <span class="text-xs" style="color:var(--text-muted)">{{ $unit }}</span>
+                @if ($unit === '0/1')
+                  <select name="value" required class="{{ $field }}" style="{{ $fieldStyle }}">
+                    @foreach (($switchLabels[$key] ?? [0 => 'Off', 1 => 'On']) as $v => $t)<option value="{{ $v }}" @selected((int) $d['value'] === $v)>{{ $t }}</option>@endforeach
+                  </select>
+                @else
+                  <input name="value" type="number" min="{{ $min }}" max="{{ $max }}" required value="{{ $d['value'] }}" class="{{ $field }} tabular-nums" style="{{ $fieldStyle }}">
+                  <span class="text-xs" style="color:var(--text-muted)">{{ $unit }}</span>
+                @endif
               </div>
             </label>
             <label class="min-w-48 flex-1"><span class="sr-only">Reason</span>
@@ -55,7 +64,7 @@
     </div>
   </x-kitchen.section>
 
-  <x-kitchen.section title="Station thresholds" :count="$stations->count()" hint="Optional per-station overrides. Warning must stay below overdue. Thresholds count from display eligibility, not order creation.">
+  <x-kitchen.section title="Station thresholds" :count="$stations->count()" hint="Optional per-station overrides, including acknowledgement-only stations. Warning must stay below overdue. Acknowledgement thresholds count from display eligibility; preparation thresholds from preparation start and stay unset (0) until a standard is approved.">
     <div class="overflow-x-auto {{ $card }}" style="{{ $cardStyle }}">
       <table class="min-w-full text-sm">
         <thead class="text-left text-xs" style="color:var(--text-muted)">
@@ -77,8 +86,14 @@
                     <input type="hidden" name="key" value="{{ $k }}"><input type="hidden" name="station_id" value="{{ $s->id }}">
                     <input type="hidden" name="expected" value="{{ $v['value'] }}">
                     <div class="flex items-center gap-1.5">
-                      <input name="value" type="number" min="{{ $definitions[$k][2] }}" max="{{ $definitions[$k][3] }}" required value="{{ $v['value'] }}"
-                        class="{{ $field }} w-24 tabular-nums" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
+                      @if ($definitions[$k][5] === '0/1')
+                        <select name="value" required class="{{ $field }} w-44" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
+                          @foreach (($switchLabels[$k] ?? [0 => 'Off', 1 => 'On']) as $sv => $st)<option value="{{ $sv }}" @selected((int) $v['value'] === $sv)>{{ $st }}</option>@endforeach
+                        </select>
+                      @else
+                        <input name="value" type="number" min="{{ $definitions[$k][2] }}" max="{{ $definitions[$k][3] }}" required value="{{ $v['value'] }}"
+                          class="{{ $field }} w-24 tabular-nums" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
+                      @endif
                       <span class="{{ $chip }} {{ $src[$v['source']][1] }}">{{ $v['source'] === 'station' ? 'override' : 'inherited' }}</span>
                     </div>
                     <input name="reason" required minlength="5" maxlength="255" placeholder="Reason" class="{{ $field }}" style="{{ $fieldStyle }}" aria-label="Reason">

@@ -39,6 +39,10 @@ use Illuminate\Support\Facades\Schema;
  *  - unavailable       no send time recorded.
  *
  * Negative kitchen lines (Quinos' void send) are evidence, never work (workflow-and-statuses.md, 4.2).
+ *
+ * Workflow mode (Phase 5A): an item placed at a station records the station's setting at creation
+ * (preparation or acknowledgement only). A later change of the setting applies to new work only.
+ * Unassigned items record none: no station's workflow applies to them.
  */
 final class WorkItemBuilder
 {
@@ -84,6 +88,12 @@ final class WorkItemBuilder
         $this->resolver = new StationResolver($this->timeline, new StationMap());
         $this->periods = null;
         $expected = $this->expectedKds($lines->pluck('id')->all());
+        $modes = WorkItem::modeReady() && Acknowledgement::phase4();
+        $coordination = $modes && WorkItem::coordinationReady();
+        $settings = $modes ? app(KitchenSettings::class) : null;
+        $policy = [];
+        $kinds = $coordination ? \App\Models\Kitchen\Station::query()->pluck('kind', 'id')->all() : [];
+        $tracks = [];
         $rows = [];
         $unassigned = 0;
         foreach ($lines as $line) {
@@ -91,6 +101,16 @@ final class WorkItemBuilder
             $base = ['source_line_id' => $line->id, 'source_order_id' => $line->source_order_id, 'eligible_at' => $eligible,
                 'timing_basis' => $basis, 'prep_delay_seconds' => $delay, 'status' => 'pending', 'version' => 1, 'created_at' => $now, 'updated_at' => $now];
             foreach ($this->place($line, $expected[$line->id] ?? null) as $p) {
+                if ($modes) {
+                    $sid = (int) $p['station_key'];
+                    $mode = $sid > 0 ? (($tracks[$sid] ??= $settings->tracksPreparation($sid)) ? WorkItem::MODE_PREPARATION : WorkItem::MODE_ACKNOWLEDGEMENT) : null;
+                    $p += ['workflow_mode' => $mode, 'workflow_mode_basis' => $mode === null ? null : 'configured_at_creation'];
+                }
+                if ($coordination) {
+                    $sid = (int) $p['station_key'];
+                    $p += $sid > 0 ? ($policy[$sid] ??= self::coordinationAtCreation($settings, $sid, $kinds[$sid] ?? null))
+                        : ['coord_role' => null, 'release_mode' => null, 'ack_completes' => null, 'coordination_basis' => null];
+                }
                 $rows[] = $base + $p;
                 $unassigned += (int) ($p['station_key'] === WorkItem::UNASSIGNED);
             }
@@ -102,6 +122,20 @@ final class WorkItemBuilder
         }
 
         return ['lines' => $lines->count(), 'created' => $created, 'unassigned' => $unassigned];
+    }
+
+    /**
+     * Phase 6A: the Expo coordination policy in force for a station now (recorded on new work).
+     * Expo and pass stations observe lines, they do not prepare them: their items never hold an order back.
+     *
+     * @return array{coord_role: string, release_mode: string, ack_completes: bool, coordination_basis: string}
+     */
+    public static function coordinationAtCreation(KitchenSettings $settings, int $stationId, ?string $kind): array
+    {
+        return ['coord_role' => in_array($kind, ['expo', 'pass'], true) ? WorkItem::ROLE_OBSERVER : WorkItem::ROLE_REQUIREMENT,
+            'release_mode' => $settings->get('expo.release_independently', $stationId) === 1 ? WorkItem::RELEASE_INDEPENDENT : WorkItem::RELEASE_TOGETHER,
+            'ack_completes' => $settings->get('expo.ack_completes_station', $stationId) === 1,
+            'coordination_basis' => 'configured_at_creation'];
     }
 
     /** @return list<array<string, mixed>> one entry per station (or one unassigned entry) */

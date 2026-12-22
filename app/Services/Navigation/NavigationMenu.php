@@ -113,11 +113,17 @@ final class NavigationMenu
             ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view'],
             // Phase 3: Live Kitchen Monitor (application database only).
             ['label' => 'Live Kitchen Monitor', 'route' => 'kitchen.monitor',      'icon' => 'grid', 'short' => 'Monitor',
-                'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station']],
+                'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station', 'kitchen.monitor.history']],
+            // Phase 6A: Expo Display (derived from station progress; application database only).
+            ['label' => 'Expo Display',        'route' => 'kitchen.expo',          'icon' => 'bag', 'short' => 'Expo',
+                'permission' => ['kitchen.expo.view', 'kitchen.expo.supervise'], 'also' => ['kitchen.expo.coordination']],
             ['label' => 'Exception Centre',    'route' => 'kitchen.exceptions',    'icon' => 'alert', 'short' => 'Exception', 'permission' => 'kitchen.exceptions.view',
                 'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview']],
             ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',
                 'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw']],
+            // Phase 5: Recovery Management Centre (application database only; no printing from the server).
+            ['label' => 'Recovery Centre',     'route' => 'kitchen.recovery',      'icon' => 'printer', 'short' => 'Recovery', 'permission' => 'kitchen.recovery.view',
+                'also' => ['kitchen.recovery.show', 'kitchen.recovery.attempt', 'kitchen.recovery.preview', 'kitchen.recovery.document']],
             ['label' => 'Incident Reports',    'route' => 'kitchen.incidents',     'icon' => 'clipboard', 'short' => 'Incidents',
                 'permission' => ['kitchen.incidents.create', 'kitchen.exceptions.view'], 'also' => ['kitchen.incidents.create']],
             ['label' => 'System Health',       'route' => 'kitchen.health',        'icon' => 'activity', 'short' => 'Health', 'permission' => 'kitchen.health.view'],

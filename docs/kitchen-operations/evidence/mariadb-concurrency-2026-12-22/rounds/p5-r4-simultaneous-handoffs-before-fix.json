@@ -1,0 +1,29 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 10,
+  "rid": "kc5-h1-10",
+  "result": "refused:stale",
+  "ms": 41.2,
+  "lag_ms": 1.7
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 10,
+  "rid": "kc5-h2-10",
+  "result": "refused:stale",
+  "ms": 43.7,
+  "lag_ms": 1.7
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 10,
+  "rid": "kc5-h1-10",
+  "result": "handed_off",
+  "ms": 40.4,
+  "lag_ms": 1.7
+ }
+]

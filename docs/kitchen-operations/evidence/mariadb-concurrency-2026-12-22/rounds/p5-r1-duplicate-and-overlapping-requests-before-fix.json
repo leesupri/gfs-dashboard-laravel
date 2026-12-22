@@ -1,0 +1,219 @@
+[
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-63",
+  "order": 63,
+  "items": "123",
+  "result": "error:deadlock",
+  "ms": 131.4,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-63",
+  "order": 63,
+  "items": "123",
+  "result": "error:deadlock",
+  "ms": 133.1,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-63",
+  "order": 63,
+  "items": "124",
+  "result": "error:deadlock",
+  "ms": 111.9,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-63",
+  "order": 63,
+  "items": "123,124",
+  "result": "error:deadlock",
+  "ms": 102.6,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-62",
+  "order": 62,
+  "items": "120",
+  "result": "error:deadlock",
+  "ms": 102.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-62",
+  "order": 62,
+  "items": "120",
+  "result": "error:deadlock",
+  "ms": 124.8,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-62",
+  "order": 62,
+  "items": "121",
+  "result": "error:deadlock",
+  "ms": 126.4,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-62",
+  "order": 62,
+  "items": "120,121",
+  "result": "error:deadlock",
+  "ms": 100.9,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-61",
+  "order": 61,
+  "items": "117",
+  "result": "error:deadlock",
+  "ms": 104.9,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-61",
+  "order": 61,
+  "items": "117",
+  "result": "error:deadlock",
+  "ms": 132.9,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-61",
+  "order": 61,
+  "items": "118",
+  "result": "requested",
+  "attempt": 10,
+  "ms": 158.2,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-61",
+  "order": 61,
+  "items": "117,118",
+  "result": "error:deadlock",
+  "ms": 126.4,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-60",
+  "order": 60,
+  "items": "114",
+  "result": "error:deadlock",
+  "ms": 126.4,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-60",
+  "order": 60,
+  "items": "114",
+  "result": "error:deadlock",
+  "ms": 87.3,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-60",
+  "order": 60,
+  "items": "115",
+  "result": "error:deadlock",
+  "ms": 124.9,
+  "lag_ms": 4.3
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-60",
+  "order": 60,
+  "items": "114,115",
+  "result": "error:deadlock",
+  "ms": 133,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-59",
+  "order": 59,
+  "items": "111",
+  "result": "error:deadlock",
+  "ms": 134.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-59",
+  "order": 59,
+  "items": "111",
+  "result": "error:deadlock",
+  "ms": 80.7,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-59",
+  "order": 59,
+  "items": "112",
+  "result": "error:deadlock",
+  "ms": 126.3,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-59",
+  "order": 59,
+  "items": "111,112",
+  "result": "error:deadlock",
+  "ms": 103.6,
+  "lag_ms": 4.4
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-58",
+  "order": 58,
+  "items": "108",
+  "result": "error:deadlock",
+  "ms": 126.3,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-A-58",
+  "order": 58,
+  "items": "108",
+  "result": "error:deadlock",
+  "ms": 107.2,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-B-58",
+  "order": 58,
+  "items": "109",
+  "result": "error:deadlock",
+  "ms": 107.4,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-C-58",
+  "order": 58,
+  "items": "108,109",
+  "result": "error:deadlock",
+  "ms": 102.4,
+  "lag_ms": 4.5
+ }
+]

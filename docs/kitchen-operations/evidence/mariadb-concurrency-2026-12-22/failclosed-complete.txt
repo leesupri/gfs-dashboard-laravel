@@ -1,0 +1,51 @@
+check: {"selftest": true, "note": "no server, account or privilege checks in a self-test"}
+prepare: {"prepared": "selftest", "snapshot_sha256": "f3d290f7628ec1db44fff20c961c9eb4cfaa26f2f5debef2f5a6b0769ed0fcd9"}
+  fc-silent-exit: 2 calls {'acknowledged_started': 1, 'error:worker_no_result': 1} | max 579.3 ms | late 0
+    [ok] fc-silent-exit: the round ran
+    [FAIL] fc-silent-exit: every worker completed - {"acknowledged_started": 1, "error:worker_no_result": 1}
+    [ok] fc-silent-exit: no unexpected database errors (deadlocks, other errors)
+  fc-crash: 1 calls {'error:worker_no_result': 1} | max 0 ms | late 0
+    [ok] fc-crash: the round ran
+    [FAIL] fc-crash: every worker completed - {"error:worker_no_result": 1}
+    [ok] fc-crash: no unexpected database errors (deadlocks, other errors)
+  fc-partial-result: 1 calls {'acknowledged_started': 1, 'error:worker_incomplete': 1} | max 413.4 ms | late 0
+    [ok] fc-partial-result: the round ran
+    [FAIL] fc-partial-result: every worker completed - {"acknowledged_started": 1, "error:worker_incomplete": 1}
+    [ok] fc-partial-result: no unexpected database errors (deadlocks, other errors)
+  fc-hang: 1 calls {'error:worker_timeout': 1} | max 0 ms | late 0
+    [ok] fc-hang: the round ran
+    [FAIL] fc-hang: every worker completed - {"error:worker_timeout": 1}
+    [ok] fc-hang: no unexpected database errors (deadlocks, other errors)
+  fc-empty-round: 0 calls {} | max 0 ms | late 0
+    [FAIL] fc-empty-round: the round ran - no calls: nothing to test in this round
+    [ok] fc-empty-round: every worker completed
+    [ok] fc-empty-round: no unexpected database errors (deadlocks, other errors)
+    [FAIL] required round p4-r1-duplicates-and-stale completed - missing
+    [FAIL] required round p4-r2-overlapping-selections completed - missing
+    [FAIL] required round p4-r3-partial-same-version completed - missing
+    [FAIL] required round p4-r4-partial-unversioned completed - missing
+    [FAIL] required round p4-f1-lock-timeout completed - missing
+    [FAIL] required round p4-f2-injected-failure completed - missing
+    [FAIL] required round p5-r1-duplicate-and-overlapping-requests completed - missing
+    [FAIL] required round p5-r2-concurrent-authorisations completed - missing
+    [FAIL] required round p5-r3-stale-decisions completed - missing
+    [FAIL] required round p5-r4-simultaneous-handoffs completed - missing
+    [FAIL] required round p5-r5-simultaneous-receipts completed - missing
+    [FAIL] required round p5-f3-lock-timeout completed - missing
+    [FAIL] required round p5-f4-f5-injected-failures completed - missing
+    [FAIL] required round p4-r5-mode-switch-during-preparation completed - missing
+    [FAIL] required round p5-r6-cooldown-enforced completed - missing
+    [FAIL] required round p5-r7-concurrent-cooldown-overrides completed - missing
+    [FAIL] required round p5-r8-self-authorisation-race completed - missing
+    [FAIL] required round p5-c1-cooldown-expiry completed - missing
+    [FAIL] required round nl-r1-first-changes-at-different-stations completed - missing
+totals: {"calls": 5, "deadlocks": 0, "lock_timeouts": 0, "db_errors": 0, "worker_failures": 4} | server status delta: null
+expectations failed: ['fc-silent-exit: every worker completed', 'fc-crash: every worker completed', 'fc-partial-result: every worker completed', 'fc-hang: every worker completed', 'fc-empty-round: the round ran', 'required round p4-r1-duplicates-and-stale completed', 'required round p4-r2-overlapping-selections completed', 'required round p4-r3-partial-same-version completed', 'required round p4-r4-partial-unversioned completed', 'required round p4-f1-lock-timeout completed', 'required round p4-f2-injected-failure completed', 'required round p5-r1-duplicate-and-overlapping-requests completed', 'required round p5-r2-concurrent-authorisations completed', 'required round p5-r3-stale-decisions completed', 'required round p5-r4-simultaneous-handoffs completed', 'required round p5-r5-simultaneous-receipts completed', 'required round p5-f3-lock-timeout completed', 'required round p5-f4-f5-injected-failures completed', 'required round p4-r5-mode-switch-during-preparation completed', 'required round p5-r6-cooldown-enforced completed', 'required round p5-r7-concurrent-cooldown-overrides completed', 'required round p5-r8-self-authorisation-race completed', 'required round p5-c1-cooldown-expiry completed', 'required round nl-r1-first-changes-at-different-stations completed']
+RESULT: FAIL
+fail-closed checks detected: 6/6; overall exit code 1 (must be 1)
+   detected  fc-silent-exit: every worker completed
+   detected  fc-crash: every worker completed
+   detected  fc-partial-result: every worker completed
+   detected  fc-hang: every worker completed
+   detected  fc-empty-round: the round ran
+   detected  required round p4-r1-duplicates-and-stale completed

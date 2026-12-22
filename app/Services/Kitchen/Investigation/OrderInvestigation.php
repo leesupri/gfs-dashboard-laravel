@@ -89,11 +89,11 @@ final class OrderInvestigation
         $work = WorkItemBuilder::tablesReady()
             ? WorkItem::query()->with(['station:id,code,name', 'acknowledger:id,name'])->whereIn('source_line_id', $kitchenLines->pluck('id'))->orderBy('id')->get()
             : collect();
-        $workEvents = $work->isEmpty() ? collect() : WorkItemEvent::query()->whereIn('work_item_id', $work->pluck('id'))->orderBy('id')->get()->groupBy('work_item_id');
+        $workEvents = $work->isEmpty() ? collect() : WorkItemEvent::query()->with('actor:id,name')->whereIn('work_item_id', $work->pluck('id'))->orderBy('id')->get()->groupBy('work_item_id');
         $span = $this->span($bills, $lines, $orders);
 
         $items = $this->items($lines, $links, $kitchenLines);
-        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span, $work);
+        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span, $work, $workEvents);
         $perPage = (int) $this->cfg['investigation']['timeline_per_page'];
 
         return [
@@ -367,7 +367,7 @@ final class OrderInvestigation
                     $k->presence === 'removed' ? 'Removed from Quinos; local copy kept.' : null, ['source_line', $k->id]),
                 'monitor' => ($workByLine[$k->id] ?? collect())->map(fn (WorkItem $w) => ['work' => $w,
                     'events' => ($workEvents[$w->id] ?? collect())->values()->all(),
-                    'evidence' => $w->status === 'acknowledged'
+                    'evidence' => $w->status !== 'pending'
                         ? self::ev('confirmed', 'kitchen_work_items #' . $w->id, null, $w->acknowledged_at,
                             'Acknowledged in the portal by ' . ($w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by) . '. A portal record: Quinos is unchanged and it does not prove a paper ticket printed.')
                         : self::ev('unavailable', 'kitchen_work_items #' . $w->id, null, null, 'No acknowledgement recorded in the portal.'),
@@ -493,7 +493,7 @@ final class OrderInvestigation
     // ── H. Evidence timeline ─────────────────────────────────────────────────────────
 
     private function timeline(Collection $bills, Collection $billHistory, Collection $lines, Collection $lineHistory, Collection $orders,
-        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span, ?Collection $work = null): array
+        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span, ?Collection $work = null, ?Collection $workEvents = null): array
     {
         $offsets = $this->offsets();
         $ev = [];
@@ -560,11 +560,18 @@ final class OrderInvestigation
             }
         }
         $kLines = $kitchenLines->keyBy('id');
-        foreach (($work ?? collect())->where('status', 'acknowledged') as $w) {
-            $k = $kLines->get($w->source_line_id);
-            $add($w->acknowledged_at, 'portal', sprintf('Kitchen line %d acknowledged at %s by %s', $k?->quinos_kitchen_order_line_id, $w->station?->code ?? 'station #' . $w->station_id,
-                $w->acknowledger?->name ?? 'staff #' . $w->acknowledged_by),
-                self::ev('confirmed', 'kitchen_work_items #' . $w->id, null, $w->acknowledged_at, 'Portal acknowledgement (portal clock). Not proof of printing.'), null, false);
+        // Portal workflow (Phases 3-4): every staff action, correction and observed source change, in the portal clock.
+        $workById = ($work ?? collect())->keyBy('id');
+        foreach (($workEvents ?? collect())->flatten(1) as $we) {
+            $w = $workById->get($we->work_item_id);
+            $k = $w ? $kLines->get($w->source_line_id) : null;
+            $system = ($we->actor_type ?? 'staff') === 'system';
+            $label = sprintf('Kitchen line %d at %s: %s%s%s%s', $k?->quinos_kitchen_order_line_id, $w?->station?->code ?? 'station #' . $w?->station_id,
+                str_replace('_', ' ', $we->event), $we->quantity !== null ? ' (' . self::qty($we->quantity) . ')' : '',
+                $system ? ' — observed from Quinos' : ' by ' . ($we->actor?->name ?? 'staff #' . $we->actor_id), $we->reason ? ' — reason: ' . $we->reason : '');
+            $add(Carbon::parse($we->created_at), 'portal', $label,
+                self::ev($system ? 'inferred' : 'confirmed', 'kitchen_work_item_events #' . $we->id, null, Carbon::parse($we->created_at),
+                    $system ? 'Portal observation of a source change. The work item was not changed by staff.' : 'Portal record (portal clock). Quinos unchanged; not proof of printing.'), null, false);
         }
         foreach ($activity as $a) {
             $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));

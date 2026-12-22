@@ -159,6 +159,58 @@ return [
         'screen_seen_seconds' => 60,
         // Cards per feed response before the screen asks to filter.
         'max_cards' => 200,
+        // Phase 5A: seconds a settings change waits for another to finish (MySQL / MariaDB named lock), then it is
+        // refused and writes nothing. Fixed here, clamped to 1-30 s (SettingsWriteLock).
+        'settings_lock_seconds' => 10,
+
+        // ── Phase 4: preparation workflow (phase4-implementation.md) ──
+        // Stations track Acknowledged → Preparing → Ready (1) or acknowledgement only, as in Phase 3 (0).
+        'track_preparation' => 1,
+        // Preparation thresholds from preparation start. 0 = no threshold: none is invented without an approved standard.
+        'prep' => [
+            'warning_seconds' => (int) env('KITCHEN_MONITOR_PREP_WARNING_SECONDS', 0),
+            'overdue_seconds' => (int) env('KITCHEN_MONITOR_PREP_OVERDUE_SECONDS', 0),
+        ],
+        // A cancellation notice that needs a station's confirmation and has none after this many seconds raises an exception.
+        'cancel_ack_overdue_seconds' => (int) env('KITCHEN_MONITOR_CANCEL_ACK_OVERDUE_SECONDS', 120),
+        // Ready orders stay on the station view this long; afterwards they are in the station history.
+        'ready_visible_minutes' => 15,
+        // Station screens confirm which items they received (one stored receipt per item, not per poll).
+        'screen_receipts' => 1,
+        // Overdue orders at one station group under MONITOR_CAUSE when within this many minutes of each other (rolling).
+        'cause_window_minutes' => 15,
+        // Rate limits per staff member and endpoint (several screens on one login share them).
+        'feed_per_minute' => (int) env('KITCHEN_MONITOR_FEED_PER_MINUTE', 240),
+        'action_per_minute' => (int) env('KITCHEN_MONITOR_ACTION_PER_MINUTE', 120),
+    ],
+
+    // ── Phase 6A: Expo coordination (phase6a-implementation.md) ──
+    // Derived from station work items at read time: no second preparation workflow. Per-station values can be
+    // overridden in Monitor settings; each work item records the values in force when it was created.
+    'expo' => [
+        // 1: a station's items are released on their own (for example beverages). 0: together with the rest of the send.
+        'release_independently' => 0,
+        // Acknowledgement-only stations: 1 = acknowledgement completes the station's responsibility (never shown as food
+        // readiness); 0 = the line is listed as "check at the pass" and the send is not declared ready for collection.
+        'ack_completes_station' => 0,
+        // Historical display boundary: a group whose last change (ready, acknowledged) is older than this leaves the main
+        // board and is listed under Outstanding until the monitor window ends. Never collection or service confirmation:
+        // collection is not recorded before Phase 6B, so ageing alone never removes outstanding ready work.
+        'display_boundary_minutes' => 120,
+        // Fully cancelled or excluded groups stay on the board this long after the cancellation was seen.
+        'cancelled_visible_minutes' => 10,
+        // Visual collection thresholds (PROPOSED, not approved): Ready 0-5 min, Waiting for collection 5-10 min,
+        // Collection overdue beyond 10 min. Display only: no exception is raised until collection tracking exists.
+        'collection_waiting_minutes' => 5,
+        'collection_overdue_minutes' => 10,
+        // EXPO_COORDINATION_INCOMPLETE (informational; bill closed in Quinos with kitchen work still open). OFF: where
+        // guests pay before the food is ready (take-away, counter service) every order would raise it. A business
+        // decision (section 13). Reported only after the bill has been seen closed for the grace period.
+        'closed_bill_check' => 0,
+        'closed_bill_grace_minutes' => 15,
+        // Groups per feed response before the screen asks to filter.
+        'max_groups' => 200,
+        'feed_per_minute' => (int) env('KITCHEN_EXPO_FEED_PER_MINUTE', 240),
     ],
 
     'investigation' => [
@@ -183,6 +235,28 @@ return [
     'clocks' => [
         // An offset counts as known when its certain lower bound exceeds this.
         'known_threshold_seconds' => 5,
+    ],
+
+    // ── Phase 5: Recovery Management Centre (phase5-implementation.md) ──
+    'recovery' => [
+        // Physical printing of portal recovery tickets. OFF: the document is rendered and the handoff is
+        // simulated (recorded, never sent anywhere). ON only after a supervised acceptance test; even then
+        // the browser print dialog is opened by a person, never automatically, and no printer command,
+        // raw ESC/POS or spooler call is ever made by the server.
+        'physical_printing' => (bool) env('KITCHEN_RECOVERY_PHYSICAL_PRINTING', false),
+        // The person who requested a recovery may not authorise it (supervisor authorisation).
+        'allow_self_authorise' => false,   // fixed: not an environment setting
+        // Phase 5A: a new copy of lines whose last copy was authorised or handed off less than this long ago is refused.
+        // Only kitchen.recovery.override may request one sooner, explicitly and with a reason (audited). Fixed: not an
+        // environment setting. There is never an automatic retry.
+        'cooldown_seconds' => 120,
+        // A handed-off attempt with no physical receipt statement after this long becomes "outcome unknown".
+        'outcome_unknown_after_minutes' => max(1, (int) env('KITCHEN_RECOVERY_OUTCOME_UNKNOWN_MINUTES', 10)),
+        // Item blocks per printed page; every page repeats the duplicate warning and the reference.
+        'items_per_page' => 8,
+        'per_page' => 25,
+        // Searches by table or station are bounded to this many days.
+        'search_days' => 14,
     ],
 
     'migrations' => [

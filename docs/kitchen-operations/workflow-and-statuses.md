@@ -1,6 +1,6 @@
 # Workflow and statuses
 
-Status: **Phase 0, design.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+Status: **Phase 0, design; Phase 3, Phase 4, Phase 5 and Phase 6A implementation notes added.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
 
 Workflow is tracked **per station work item**: one source kitchen line at one station (see [station-routing.md](station-routing.md), section 4). An item routed to two stations has two independent workflows.
 
@@ -16,6 +16,19 @@ All workflow data is stored in `db_gfs_dashboard` (`kitchen_work_items`, `kitche
 | **Source status** (`source_status`) | Quinos, as observed | Section 3 | The collector sees a Quinos change |
 
 Source changes **never move the local status forward**. A bump on a Quinos screen does not make a portal item Ready. Source changes can only reduce work: a cancellation or a quantity reduction, under the rules in section 4. Both axes are shown on the screen.
+
+**Phase 5: recovery is a third, separate axis.** A recovery attempt has its own lifecycle (Requested, Under review, Rejected, Authorised, Document generated, Handed off, Outcome unknown, Physical receipt reported, Superseded, Closed). It never changes a work item's local status, quantities, acknowledgement or cancellation notice, and it never resolves an exception by itself ([phase5-implementation.md](phase5-implementation.md), section 4). A station can be set to **acknowledgement only** (`monitor.track_preparation` = 0 for that station). Its items then stop at Acknowledged.
+
+**Phase 6A: Expo coordination is derived, not a fourth axis.** The Expo Display has no status of its own and writes nothing to a work item. Each send's readiness (Waiting, Scheduled, In preparation, Partly ready, Ready at tracked stations, Ready for collection, Needs review, Cancellation to confirm, Partial view, Nothing to collect) is recomputed from the station statuses and quantities above on every read ([phase6a-implementation.md](phase6a-implementation.md), section 3):
+
+- A send is Ready for collection only when every counted item is Ready at its stations. Items in review, with unconfirmed cancellations or at stations outside the viewer's scope hold it.
+- Acknowledged is never food readiness. Acknowledgement-only work counts only where explicitly configured, and is labelled as such.
+- A send whose items are all cancelled or excluded is "Nothing to collect", never Ready.
+- **One readiness calculation** (Phase 6A refinements, [phase6a-implementation.md](phase6a-implementation.md), section 16.1). The station screen, the station actions and the Expo all use `Readiness::of()`, so they cannot disagree. It separates: required quantity reached; station confirmation outstanding; cancellation acknowledgement outstanding; ready for release; under supervisor review.
+  - An item still Preparing whose remaining portions are all ready after a **reduction** is "Required quantity reached: station confirmation outstanding" on both screens; the Expo shows **Station to confirm Ready** and does not release it. The station's **Confirm ready** (a normal ready action without a quantity, event `confirmed_after_reduction`) completes it. Nothing closes station work automatically; quantities and cancellation evidence are kept.
+  - The same record without a reduction is a supervisor review.
+- While collection is stale, no send is shown as fully Ready ("Ready at stations: not verified"). An open missing-kitchen-record exception on the bill holds its sends in review.
+- **Collected** and **Served** (statuses 7 and 8 below) are still not built (out of scope for Phase 6A). Ageing, bill closure or leaving the Expo board is never treated as collection: completed work past the display boundary moves to the Outstanding view (section 16.2 of the Phase 6A document).
 
 ---
 
@@ -75,6 +88,15 @@ Rules:
 - Timing is measured on the portal clock from display eligibility = first observed + (Quinos `display` − `created`). Items first seen outside monitoring coverage, or with no send time, get no threshold.
 - Overdue acknowledgement raises `WF_ACK_OVERDUE` in the Exception Centre (one per send and station).
 
+**As implemented (Phase 4, [phase4-implementation.md](phase4-implementation.md), sections 2–6):**
+
+- A work item stores `pending`, `acknowledged`, `preparing` or `ready`, with decimal quantities `qty_started` and `qty_ready` (ready is included in started). **Collected** and **Served** are not staff actions; they are reserved for the Expo phase.
+- **Cancelled** is still derived, never stored as a status: active quantity 0. A cancellation that reaches a station after work began sets a *cancellation notice* (`cancel_notice = required`) that station staff confirm; before acknowledgement it is `automatic`. The recorded status and progress are kept unchanged either way.
+- Ordinary preparation needs an acknowledgement first. The only exception is the combined action **Ack + start**, which writes one audited `acknowledged_and_started` event. Marking ready without a start records an implicit start, and needs the preparation permission.
+- Skips are not configurable per station. A station either tracks preparation (`monitor.track_preparation = 1`, default) or acknowledgement only (Phase 3 behaviour).
+- There is no self-service undo. Reopening or correcting progress is a **supervisor correction** with a mandatory reason. It adds a `reopened` or `corrected` event that refers to the event it corrects; original events are never changed. Acknowledgement is never undone.
+- Every transition is one append-only `kitchen_work_item_events` row: actor (or `system` for source changes), station, from and to status, quantity, source version (kitchen line row hash), reason and request id. Updates use the optimistic lock (`version`); a repeated request id is unique per work item and returns the stored result.
+
 ---
 
 ## 3. Source status
@@ -105,6 +127,8 @@ Without a reliable link, the quantity stays as sent and the item is marked `unve
 
 ### 4.2 Matrix
 
+*Phase 4 implements this matrix with the changes listed after the table.*
+
 | Event | Before acknowledgement (Detected / Awaiting / Pending) | After Acknowledged or Preparing | After Ready / Collected / Served |
 |---|---|---|---|
 | **Full item void** (effective quantity 0) | Automatically **Cancelled** by the system. The screen shows it struck through with "VOID" for 60 s. | Stays in its status with a red **"VOID: STOP"** alert. Becomes **Cancelled** only when station staff confirm the alert (the confirmation is recorded). | No status change. Marked `voided_after_ready` and raises `WF_VOID_AFTER_COMPLETION` for a supervisor (waste or comp review). |
@@ -115,6 +139,16 @@ Without a reliable link, the quantity stays as sent and the item is marked `unve
 | **Supervisor cancel** (for example the guest left) | Allowed, with a reason, at any status before Served | Same | Not allowed; a correction note is used instead |
 
 A void on a line routed to several stations applies to **each** station's work item, independently, under the column for that item's status.
+
+**As implemented (Phase 4):**
+
+- Active quantity = min(sent, sales `quantity` − `voidQuantity`), 0 for a voided bill, or the sent quantity without a reliable link. Only `voidQuantity` is used: the negative void line and the negative kitchen line are evidence, so the same cancellation is never deducted twice.
+- Full void before acknowledgement: notice `automatic`, no confirmation required. After acknowledgement, during preparation or after ready: notice `required`, a red **Cancelled in Quinos — stop** banner, and confirmation by station staff (`cancel_acknowledged`). The status does not change, and started and ready quantities stay on record.
+- Partial void: the card shows "3 → 2". If recorded progress exceeds the new active quantity, the item is flagged for supervisor review (`needs_review`) instead of having its progress reduced.
+- `WF_VOID_AFTER_COMPLETION` is folded into `WF_VOID_AFTER_PREP_START` (stage `after_ready`), and `TXN_BILL_VOIDED_OPEN_WORK` into `TXN_VOID_AFTER_SEND`. A supervisor cancel action is not built; source evidence is the only cancellation path.
+- Modifier voids are not detected separately. Modifier and instruction lines follow their parent item and are never counted as portions. *Phase 5A refinement:* a voided modifier that cannot be placed is now raised: `WF_MODIFIER_AMBIGUOUS` (listed more than once) or `WF_MODIFIER_TRUNCATED` (beyond the 255-character cut). The card is not changed.
+- *Phase 5A refinement:* `WF_QUANTITY_INCREASED` is raised when Quinos shows more than all linked sends sent, after the send. The event `source_quantity_exceeds_sent` records it. Preparation quantities are never increased.
+- *Phase 5A refinement:* each work item records the workflow mode it was created with (`workflow_mode`). A station switch applies to new work only; work without a recorded mode follows the current setting and is labelled. See [phase5a-integration-acceptance.md](phase5a-integration-acceptance.md), sections 13.1 and 13.4.
 
 ### 4.3 When the relationship is not exact
 

@@ -36,7 +36,8 @@ use Illuminate\Support\Facades\DB;
  *  - collection is current. While the collector is stale nothing is raised or cleared:
  *    COL_COLLECTOR_STALE is the one finding, not hundreds of item alerts.
  * It clears (AutoCleared while Open) when every item is acknowledged or voided, with the delay.
- * Overdue orders at one station in one hour are grouped under MONITOR_CAUSE.
+ * Overdue orders at one station within a rolling window (default 15 minutes) are grouped under
+ * MONITOR_CAUSE (StationCause), with the preparation and cancellation alerts of that station.
  */
 final class AcknowledgementChecker
 {
@@ -53,6 +54,8 @@ final class AcknowledgementChecker
             return ['skipped' => 'monitor tables not migrated'];
         }
         $built = (new WorkItemBuilder((int) ($this->cfg['monitor']['timing_tolerance_seconds'] ?? 120)))->sync($now);
+        // Phase 4: record source changes (cancellations, quantity changes, bill movements) against each work item.
+        $built['reconciled'] = (new WorkItemReconciler((int) ($this->cfg['monitor']['window_hours'] ?? 12)))->run($now);
         $global = CollectorState::query()->find(CollectorStateRepository::GLOBAL);
         $last = $global?->last_success_at;
         $maxLag = (int) $this->cfg['collector']['coverage_max_lag_seconds'];
@@ -71,7 +74,7 @@ final class AcknowledgementChecker
             }
             $cleared = $this->clear(array_keys($detections), $since, $now);
             $bursts = $this->recorder->groupBursts([self::CODE], $now, $runId);
-            $grouped = $this->recorder->groupByCause([self::CODE], $since, $now, $runId, 'MONITOR_CAUSE');
+            $grouped = $this->recorder->groupByCause(StationCause::CODES, $since, $now, $runId, 'MONITOR_CAUSE');
 
             return ['work_items' => $built, 'detections' => count($detections)] + $results
                 + ['cleared' => $cleared, 'grouped_in_bursts' => $bursts, 'grouped_by_cause' => $grouped, 'skipped' => $stats];
@@ -125,6 +128,7 @@ final class AcknowledgementChecker
             $d = $this->detection($station, $order, $items, $lines, $void, $period, $lastSuccess, $now);
             $out[$d['fingerprint']] = $d;
         }
+        StationCause::assign($out, $this->settings->get('monitor.cause_window_minutes'), $since);
 
         return [$out, $stats];
     }
@@ -160,7 +164,7 @@ final class AcknowledgementChecker
             'details' => ['station_id' => $station->id, 'kitchen_order' => $kitchenOrder, 'bill' => $bill ?: null, 'order_no' => $order?->order_no,
                 'work_items' => array_map(static fn ($w) => (int) $w->id, $items), 'items' => array_values(array_filter($names)),
                 'eligible_at' => $eligible, 'overdue_seconds' => $t['overdue'], 'warning_seconds' => $t['warning'],
-                'cause_key' => 'ack_station:' . $station->id . ':' . substr($eligible, 0, 13)],
+                'cluster_at' => $eligible],
             'findings' => [
                 ['finding_code' => 'KITCHEN_RECORD_OBSERVED', 'evidence_class' => 'confirmed', 'source_kind' => 'quinos_snapshot',
                     'summary' => sprintf('%d kitchen line(s) of kitchen order %d%s were observed: %s. The kitchen record exists; this is not a missing-record exception.',

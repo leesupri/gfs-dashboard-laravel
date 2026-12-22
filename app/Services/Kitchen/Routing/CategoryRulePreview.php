@@ -58,6 +58,7 @@ final class CategoryRulePreview
 
         return [
             'category_id' => $categoryId,
+            'category_name' => \App\Models\Kitchen\CategorySnapshot::currentNames()[$categoryId] ?? null,
             'existing_rule' => $policy->categoryRule($categoryId)?->only(['id', 'reason', 'created_at']),
             'items' => $rows,
             'counts' => $counts + ['total' => count($rows)],

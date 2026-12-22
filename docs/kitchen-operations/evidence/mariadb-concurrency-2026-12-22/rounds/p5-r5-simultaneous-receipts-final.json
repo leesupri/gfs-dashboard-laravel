@@ -1,0 +1,128 @@
+[
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 13,
+  "rid": "kc5-rc1-13",
+  "result": "refused:stale",
+  "ms": 32,
+  "lag_ms": 8.6
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 13,
+  "rid": "kc5-rc2-13",
+  "result": "receipt_reported",
+  "ms": 31.1,
+  "lag_ms": 8.5
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 14,
+  "rid": "kc5-rc1-14",
+  "result": "receipt_reported",
+  "ms": 29.7,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 14,
+  "rid": "kc5-rc2-14",
+  "result": "refused:stale",
+  "ms": 29.5,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 15,
+  "rid": "kc5-rc1-15",
+  "result": "refused:stale",
+  "ms": 29.9,
+  "lag_ms": 8.3
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 15,
+  "rid": "kc5-rc2-15",
+  "result": "receipt_reported",
+  "ms": 28.7,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 17,
+  "rid": "kc5-rc1-17",
+  "result": "receipt_reported",
+  "ms": 28.6,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 17,
+  "rid": "kc5-rc2-17",
+  "result": "refused:stale",
+  "ms": 30.2,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 18,
+  "rid": "kc5-rc1-18",
+  "result": "refused:stale",
+  "ms": 29.6,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 18,
+  "rid": "kc5-rc2-18",
+  "result": "receipt_reported",
+  "ms": 29.9,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 19,
+  "rid": "kc5-rc1-19",
+  "result": "refused:stale",
+  "ms": 32.4,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 19,
+  "rid": "kc5-rc2-19",
+  "result": "receipt_reported",
+  "ms": 31.3,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "receipt",
+  "attempt": 20,
+  "rid": "kc5-rc1-20",
+  "result": "receipt_reported",
+  "ms": 29.7,
+  "lag_ms": 8.4
+ },
+ {
+  "user": "sim_hot2",
+  "action": "receipt",
+  "attempt": 20,
+  "rid": "kc5-rc2-20",
+  "result": "refused:stale",
+  "ms": 29.8,
+  "lag_ms": 8.4
+ }
+]

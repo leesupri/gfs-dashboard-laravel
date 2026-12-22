@@ -1,0 +1,191 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 14,
+  "rid": "kc5-h1-14",
+  "result": "refused:stale",
+  "ms": 70.6,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 14,
+  "rid": "kc5-h2-14",
+  "result": "handed_off",
+  "ms": 59.4,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 14,
+  "rid": "kc5-h1-14",
+  "result": "refused:stale",
+  "ms": 60.3,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 15,
+  "rid": "kc5-h1-15",
+  "result": "refused:stale",
+  "ms": 73.9,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 15,
+  "rid": "kc5-h2-15",
+  "result": "handed_off",
+  "ms": 59.7,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 15,
+  "rid": "kc5-h1-15",
+  "result": "refused:stale",
+  "ms": 73.6,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 16,
+  "rid": "kc5-h1-16",
+  "result": "refused:stale",
+  "ms": 59.1,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 16,
+  "rid": "kc5-h2-16",
+  "result": "handed_off",
+  "ms": 59.8,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 16,
+  "rid": "kc5-h1-16",
+  "result": "refused:stale",
+  "ms": 67,
+  "lag_ms": 14.7
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 17,
+  "rid": "kc5-h1-17",
+  "result": "handed_off",
+  "ms": 58,
+  "lag_ms": 14
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 17,
+  "rid": "kc5-h2-17",
+  "result": "refused:stale",
+  "ms": 73.3,
+  "lag_ms": 14.7
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 17,
+  "rid": "kc5-h1-17",
+  "result": "refused:stale",
+  "ms": 59.8,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 19,
+  "rid": "kc5-h1-19",
+  "result": "refused:stale",
+  "ms": 67.8,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 19,
+  "rid": "kc5-h2-19",
+  "result": "handed_off",
+  "ms": 59.1,
+  "lag_ms": 14.5
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 19,
+  "rid": "kc5-h1-19",
+  "result": "refused:stale",
+  "ms": 74.1,
+  "lag_ms": 14.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 20,
+  "rid": "kc5-h1-20",
+  "result": "refused:stale",
+  "ms": 69,
+  "lag_ms": 14.4
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 20,
+  "rid": "kc5-h2-20",
+  "result": "refused:stale",
+  "ms": 59.1,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 20,
+  "rid": "kc5-h1-20",
+  "result": "handed_off",
+  "ms": 59.5,
+  "lag_ms": 13.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 22,
+  "rid": "kc5-h1-22",
+  "result": "refused:stale",
+  "ms": 59.7,
+  "lag_ms": 14.4
+ },
+ {
+  "user": "sim_manager",
+  "action": "handoff",
+  "attempt": 22,
+  "rid": "kc5-h2-22",
+  "result": "refused:stale",
+  "ms": 75.3,
+  "lag_ms": 14.1
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "handoff",
+  "attempt": 22,
+  "rid": "kc5-h1-22",
+  "result": "handed_off",
+  "ms": 59.4,
+  "lag_ms": 14
+ }
+]

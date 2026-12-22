@@ -1,0 +1,74 @@
+[
+ {
+  "user": "sim_hot2",
+  "action": "ready",
+  "rid": "kc4-M-384",
+  "id": 384,
+  "result": "ready",
+  "ms": 40.8,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "ready",
+  "rid": "kc4-M-383",
+  "id": 383,
+  "result": "partially_ready",
+  "ms": 40.8,
+  "lag_ms": 9.5
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ready",
+  "rid": "kc4-M-382",
+  "id": 382,
+  "result": "ready",
+  "ms": 41.9,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "ready",
+  "rid": "kc4-M-381",
+  "id": 381,
+  "result": "partially_ready",
+  "ms": 38.7,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_hot2",
+  "action": "ready",
+  "rid": "kc4-M-380",
+  "id": 380,
+  "result": "ready",
+  "ms": 41.8,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_hot",
+  "action": "ready",
+  "rid": "kc4-M-379",
+  "id": 379,
+  "result": "partially_ready",
+  "ms": 41.9,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "track_preparation",
+  "rid": "kc4-M-set1",
+  "value": 0,
+  "result": "error:deadlock",
+  "ms": 14.1,
+  "lag_ms": 9.4
+ },
+ {
+  "user": "sim_lead1",
+  "action": "track_preparation",
+  "rid": "kc4-M-set2",
+  "value": 0,
+  "result": "changed",
+  "ms": 22,
+  "lag_ms": 9.4
+ }
+]

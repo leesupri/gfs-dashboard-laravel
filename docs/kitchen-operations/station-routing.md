@@ -103,6 +103,8 @@ Mapping changes are versioned (`valid_from` / `valid_to`). Work items already cr
 
 **As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md), section 2.1):** `WorkItemBuilder` creates one work item per kitchen line per station whose `prepare` or `expo` assignment was in force at send time, so a shared line has one work item per station, each acknowledged separately. Ambiguous or unknown station text, printers with no station in force and mappings applied only later go to the unassigned queue (station 0) on the supervisor view; nothing is guessed. A work item never moves when the mapping changes. The re-route action is still not built.
 
+**Phase 4:** each station's work item for a shared line has its own preparation progress, timings and cancellation notice ([phase4-implementation.md](phase4-implementation.md), section 3). Readiness at one station never marks the other station ready.
+
 ---
 
 ## 5. Ambiguity and configuration reports

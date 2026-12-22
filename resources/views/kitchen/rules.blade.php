@@ -20,7 +20,7 @@
             <div>
               @php $include = ($r->effect ?? 'exclude') === 'include'; @endphp
               <div class="flex flex-wrap items-center gap-1.5 text-sm" style="color:var(--text-primary)">
-                <span class="font-mono text-xs" style="color:var(--text-muted)">{{ ['item_id' => 'item id', 'category_id' => 'category id', 'description_prefix' => 'description starts with'][$r->match_type] ?? $r->match_type }}</span> {{ $r->match_value }}
+                <span class="font-mono text-xs" style="color:var(--text-muted)">{{ ['item_id' => 'item id', 'category_id' => 'category id', 'description_prefix' => 'description starts with'][$r->match_type] ?? $r->match_type }}</span> {{ $r->match_type === 'category_id' ? \App\Models\Kitchen\CategorySnapshot::label((int) $r->match_value, $categoryNames) : $r->match_value }}
                 @if ($include)<span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-inset ring-sky-200">override: kept expected</span>
                 @elseif ($r->match_type === 'category_id')<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">whole category excluded</span>@endif
               </div>
@@ -64,8 +64,16 @@
               <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Exclude a whole category</h2>
               <p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">You review every affected item before the rule is applied. Items added to the category later are excluded too.</p>
             </div>
-            <div><label for="kc-cat" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Quinos category id</label>
-              <input id="kc-cat" name="category_id" required inputmode="numeric" pattern="\d+" class="{{ $field }} font-mono" style="{{ $fieldStyle }}"></div>
+            <div><label for="kc-cat" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Quinos category</label>
+              @if ($categoryNames)
+                <select id="kc-cat" name="category_id" required class="{{ $field }}" style="{{ $fieldStyle }}">
+                  <option value="">Choose a category…</option>
+                  @foreach ($categoryNames as $cid => $cname)<option value="{{ $cid }}">{{ \App\Models\Kitchen\CategorySnapshot::label($cid, $categoryNames) }}</option>@endforeach
+                </select>
+              @else
+                <input id="kc-cat" name="category_id" required inputmode="numeric" pattern="\d+" class="{{ $field }} font-mono" style="{{ $fieldStyle }}" placeholder="Category id (names not collected yet)">
+              @endif
+            </div>
             <div><label for="kc-reason" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Reason</label>
               <input id="kc-reason" name="reason" required minlength="5" maxlength="255" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
             <div class="flex justify-end"><button class="rounded-xl border bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-primary)">Preview affected items</button></div>

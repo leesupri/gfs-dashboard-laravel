@@ -244,8 +244,8 @@ class StationManagementTest extends TestCase
     {
         $this->newStation();
         try {
-            // Steps 1-2 are the (empty) Phase 3 migrations; 3-4 the Phase 2 station migrations.
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 4, '--force' => true]);
+            // Step 1 is Phase 6A; then the (empty) Phase 4 migrations, Phase 3, and the Phase 2 station migrations.
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 8, '--force' => true]);
             $this->fail('rollback must be refused while station configuration exists');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

@@ -143,6 +143,16 @@ final class KitchenCollector
         // coverage update, so a line's timing knows whether it was seen while monitored).
         if ($this->workItems !== null) {
             $c->count('work_items', $this->workItems->sync($c->now)['created']);
+            // Phase 4: record cancellations, quantity changes and bill movements against the work items,
+            // when this cycle saw bill or sales-line changes (and every 20th cycle as a safety net).
+            $changed = 0;
+            foreach (['bills_changed', 'bills_removed', 'sales_lines_changed', 'sales_lines_removed', 'sales_lines_moved', 'work_items'] as $k) {
+                $changed += (int) ($c->counts[$k] ?? 0);
+            }
+            if ($changed > 0 || $cycleNo % 20 === 0) {
+                $r = (new \App\Services\Kitchen\Monitor\WorkItemReconciler((int) config('kitchen.monitor.window_hours', 12)))->run($c->now);
+                $c->count('work_items_reconciled', $r['cancelled'] + $r['reduced'] + $r['increased'] + $r['moved'] + $r['uncertain']);
+            }
         }
         if ($configRan) {
             $this->state->succeeded(ConfigSync::STREAM, $c->now);

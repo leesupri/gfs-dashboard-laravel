@@ -38,6 +38,37 @@ final class KitchenSettings
             'Acknowledged items stay on the station view this long, then leave the monitor (the record stays in Order Investigation).'],
         'monitor.window_hours' => ['Monitor window', 'kitchen.monitor.window_hours', 1, 48, false, 'h',
             'Kitchen lines first observed within this many hours are shown on the monitor.'],
+        'monitor.track_preparation' => ['Track preparation (Preparing, Ready)', 'kitchen.monitor.track_preparation', 0, 1, true, '0/1',
+            '1: staff start preparation and mark items ready. 0: acknowledgement only (Phase 3 behaviour). A change applies to new work only: each item keeps the mode it was created with.'],
+        'monitor.prep_warning_seconds' => ['Preparation warning after', 'kitchen.monitor.prep.warning_seconds', 0, 14400, true, 's',
+            'Time since preparation start after which an item is shown as taking long. 0 = no threshold (none is assumed without an approved standard).'],
+        'monitor.prep_overdue_seconds' => ['Preparation overdue after', 'kitchen.monitor.prep.overdue_seconds', 0, 14400, true, 's',
+            'Time since preparation start after which an item is overdue and can raise WF_PREP_OVERDUE. 0 = no threshold.'],
+        'monitor.cancel_ack_overdue_seconds' => ['Cancellation notice unconfirmed after', 'kitchen.monitor.cancel_ack_overdue_seconds', 30, 3600, true, 's',
+            'A cancellation that reached a station after work began must be confirmed there; unconfirmed after this long raises WF_CANCEL_NOTICE_UNACKNOWLEDGED.'],
+        'monitor.ready_visible_minutes' => ['Keep ready orders visible for', 'kitchen.monitor.ready_visible_minutes', 1, 240, false, 'min',
+            'Ready orders stay on the station view this long, then move to the station history (nothing is deleted).'],
+        'monitor.screen_receipts' => ['Screen receipts', 'kitchen.monitor.screen_receipts', 0, 1, false, '0/1',
+            '1: station screens record the first time they received each item (one stored receipt per item). Not staff acknowledgement, not proof of printing.'],
+        'monitor.cause_window_minutes' => ['Group station alerts within', 'kitchen.monitor.cause_window_minutes', 1, 240, false, 'min',
+            'Overdue orders at one station within this many minutes of each other (rolling) are grouped under MONITOR_CAUSE.'],
+        // Phase 6A: Expo coordination. Recorded on each work item at creation: a change applies to new work only.
+        'expo.release_independently' => ['Expo: release this station\'s items independently', 'kitchen.expo.release_independently', 0, 1, true, '0/1',
+            '1: items prepared only at this station are released on their own (for example beverages). 0: released together with the rest of the send. Applies to new work only.'],
+        'expo.ack_completes_station' => ['Expo: acknowledgement completes this station', 'kitchen.expo.ack_completes_station', 0, 1, true, '0/1',
+            'Acknowledgement-only stations: 1 = acknowledgement completes the station\'s responsibility (never shown as food readiness). 0 = Expo lists the line as "check at the pass". Applies to new work only.'],
+        'expo.display_boundary_minutes' => ['Expo: historical display boundary', 'kitchen.expo.display_boundary_minutes', 15, 1440, false, 'min',
+            'Groups last changed (ready, acknowledged) before this boundary leave the main Expo board and are listed under Outstanding, never hidden. Leaving the board is not collection or service.'],
+        'expo.cancelled_visible_minutes' => ['Expo: keep fully cancelled groups visible for', 'kitchen.expo.cancelled_visible_minutes', 1, 240, false, 'min',
+            'Groups whose every line was cancelled or excluded stay on the board this long after the cancellation was seen (nothing is deleted).'],
+        'expo.collection_waiting_minutes' => ['Expo: "Waiting for collection" after (proposed)', 'kitchen.expo.collection_waiting_minutes', 1, 240, false, 'min',
+            'Visual only: a ready group is shown as waiting for collection after this long. Proposed value; collection itself is not recorded before Phase 6B and no exception is raised.'],
+        'expo.collection_overdue_minutes' => ['Expo: "Collection overdue" after (proposed)', 'kitchen.expo.collection_overdue_minutes', 1, 480, false, 'min',
+            'Visual only: a ready group is shown as collection overdue after this long. Proposed value; no exception is raised until collection tracking and thresholds are approved.'],
+        'expo.closed_bill_check' => ['Expo: report closed bills with open kitchen work', 'kitchen.expo.closed_bill_check', 0, 1, false, '0/1',
+            '1: record an informational EXPO_COORDINATION_INCOMPLETE finding when Quinos shows a bill closed (beyond the grace period) while kitchen work of a send is still open. 0 (default): off, because guests who pay before the food is ready would raise it on every order. Never marks anything ready, collected or served.'],
+        'expo.closed_bill_grace_minutes' => ['Expo: closed-bill grace period', 'kitchen.expo.closed_bill_grace_minutes', 0, 240, false, 'min',
+            'A closed bill with open kitchen work is only reported after it has been seen closed this long (only used when the closed-bill check is on).'],
         'routing.stale_after_seconds' => ['Configuration evidence stale after', 'kitchen.routing.stale_after_seconds', 300, 86400, false, 's',
             'Printer, item and terminal snapshots older than this are reported as stale (CFG_SNAPSHOT_STALE).'],
         'routing.change_window_seconds' => ['Configuration change window', 'kitchen.routing.change_window_seconds', 0, 1800, false, 's',
@@ -46,6 +77,13 @@ final class KitchenSettings
 
     /** @var array<string, int>|null scope|id|key => value */
     private ?array $rows = null;
+
+    private ?SettingsWriteLock $lock = null;
+
+    private function lock(): SettingsWriteLock
+    {
+        return $this->lock ??= app(SettingsWriteLock::class);
+    }
 
     public static function tablesReady(): bool
     {
@@ -91,6 +129,17 @@ final class KitchenSettings
         return ['warning' => $this->get('monitor.ack_warning_seconds', $stationId), 'overdue' => $this->get('monitor.ack_overdue_seconds', $stationId)];
     }
 
+    /** @return array{warning: int, overdue: int} preparation thresholds from preparation start; 0 = none */
+    public function prepThresholds(?int $stationId): array
+    {
+        return ['warning' => $this->get('monitor.prep_warning_seconds', $stationId), 'overdue' => $this->get('monitor.prep_overdue_seconds', $stationId)];
+    }
+
+    public function tracksPreparation(?int $stationId): bool
+    {
+        return $this->get('monitor.track_preparation', $stationId) === 1;
+    }
+
     /** config('kitchen') with the system settings applied, for the services that take the whole array. */
     public function effectiveConfig(): array
     {
@@ -120,17 +169,28 @@ final class KitchenSettings
         $scopeId = $stationId ?? 0;
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
+        // One change at a time (SettingsWriteLock): taken before the transaction, released on the same connection after it.
+        $db = DB::connection((string) config('kitchen.app_connection'));
+        if (! $this->lock()->acquire($db)) {
+            throw new SettingBusy("Another change to {$def[0]} is being saved. Review it and try again.");
+        }
         try {
             $this->write($actor, $key, $value, $scope, $scopeId, $reason, $expectedValue, $now, $def, $stationId);
         } finally {
             $this->rows = null;   // a refused change must not leave its value in memory
+            $this->lock()->release($db);
         }
     }
 
     private function write(StaffUser $actor, string $key, ?int $value, string $scope, int $scopeId, string $reason, ?int $expectedValue, string $now, array $def, ?int $stationId): void
     {
-        DB::connection((string) config('kitchen.app_connection'))->transaction(function () use ($actor, $key, $value, $scope, $scopeId, $reason, $expectedValue, $now, $def, $stationId) {
+        $db = DB::connection((string) config('kitchen.app_connection'));
+        $db->transaction(function () use ($db, $actor, $key, $value, $scope, $scopeId, $reason, $expectedValue, $now, $def, $stationId) {
+            if (! $this->lock()->holds($db)) {   // e.g. the connection was re-opened after the lock was taken
+                throw new SettingBusy("Another change to {$def[0]} is being saved. Review it and try again.");
+            }
             $row = KitchenSetting::query()->where(['scope' => $scope, 'scope_id' => $scopeId, 'key' => $key])->lockForUpdate()->first();
+            $this->rows = null;   // judge the change against the stored values, never a copy read before the lock
             $current = $this->describe($key, $stationId)['value'];
             if ($expectedValue !== null && $current !== $expectedValue) {
                 throw new StaleSetting("{$def[0]} was changed by someone else (now {$current} {$def[5]}). Review it and try again.");
@@ -167,6 +227,11 @@ final class KitchenSettings
             $t = $this->thresholds($sid);
             if ($t['warning'] >= $t['overdue']) {
                 throw new InvalidArgumentException("The warning threshold ({$t['warning']} s) must be below the overdue threshold ({$t['overdue']} s)"
+                    . ($sid === null ? '.' : " for station #{$sid}."));
+            }
+            $p = $this->prepThresholds($sid);
+            if ($p['warning'] > 0 && $p['overdue'] > 0 && $p['warning'] >= $p['overdue']) {
+                throw new InvalidArgumentException("The preparation warning ({$p['warning']} s) must be below the preparation overdue threshold ({$p['overdue']} s)"
                     . ($sid === null ? '.' : " for station #{$sid}."));
             }
         }

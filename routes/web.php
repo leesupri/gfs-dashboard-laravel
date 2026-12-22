@@ -335,10 +335,39 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/monitor', [$mo, 'index'])->middleware($mv)->name('monitor');
     Route::get('/monitor/feed', [$mo, 'feed'])->middleware([$mv, 'throttle:kitchen-monitor-feed'])->name('monitor.feed');
     Route::post('/monitor/acknowledge', [$mo, 'acknowledge'])->middleware(['kitchen.permission:kitchen.monitor.acknowledge', 'throttle:kitchen-monitor-ack'])->name('monitor.acknowledge');
+    // Phase 4: preparation progress, supervisor corrections, screen receipts and history (permissions checked per station in the controller).
+    Route::post('/monitor/progress', [$mo, 'progress'])->middleware([$mv, 'throttle:kitchen-monitor-action'])->name('monitor.progress');
+    Route::post('/monitor/correct', [$mo, 'correct'])->middleware(['kitchen.permission:kitchen.monitor.correct', 'throttle:kitchen-monitor-action'])->name('monitor.correct');
+    Route::post('/monitor/receipts', [$mo, 'receipts'])->middleware([$mv, 'throttle:kitchen-monitor-receipts'])->name('monitor.receipts');
+    Route::get('/monitor/history', [$mo, 'history'])->middleware($mv)->name('monitor.history');
     Route::get('/monitor/stations/{station}', [$mo, 'station'])->whereNumber('station')->middleware($mv)->name('monitor.station');
     Route::get('/monitor/settings', [$mo, 'settings'])->middleware($mc)->name('monitor.settings');
     Route::post('/monitor/settings', [$mo, 'updateSetting'])->middleware($mc)->name('monitor.settings.update');
     Route::post('/monitor/stations/{station}/staff', [$mo, 'assignStaff'])->whereNumber('station')->middleware($mc)->name('monitor.staff.store');
     Route::post('/monitor/stations/{station}/staff/{assignment}/remove', [$mo, 'removeStaff'])->whereNumber(['station', 'assignment'])
         ->middleware($mc)->name('monitor.staff.remove');
+
+    // Phase 6A (docs/kitchen-operations/phase6a-implementation.md): Expo Display and multi-station coordination.
+    // Derived from station progress in the application database: no Quinos query, nothing written. Station scope is
+    // applied again in ExpoFeed for every page and feed (ExpoAccess).
+    $xv = 'kitchen.permission:kitchen.expo.view,kitchen.expo.supervise';
+    $xc = App\Http\Controllers\Kitchen\ExpoController::class;
+    Route::get('/expo', [$xc, 'index'])->middleware($xv)->name('expo');
+    Route::get('/expo/coordination', [$xc, 'coordination'])->middleware('kitchen.permission:kitchen.expo.supervise')->name('expo.coordination');
+    Route::get('/expo/feed', [$xc, 'feed'])->middleware([$xv, 'throttle:kitchen-expo-feed'])->name('expo.feed');
+
+    // Phase 5 (docs/kitchen-operations/phase5-implementation.md): Recovery Management Centre. Application database
+    // only: no route invokes Quinos or sends anything to a printer. Each action checks its own permission and
+    // station scope again (RecoveryService); kitchen.recovery.view opens the pages.
+    $rv = 'kitchen.permission:kitchen.recovery.view';
+    $rc = App\Http\Controllers\Kitchen\RecoveryController::class;
+    Route::get('/recovery', [$rc, 'index'])->middleware($rv)->name('recovery');
+    Route::get('/recovery/orders/{order}/stations/{station}', [$rc, 'show'])->whereNumber(['order', 'station'])->middleware($rv)->name('recovery.show');
+    Route::get('/recovery/orders/{order}/stations/{station}/preview', [$rc, 'preview'])->whereNumber(['order', 'station'])->middleware($rv)->name('recovery.preview');
+    Route::post('/recovery/orders/{order}/stations/{station}', [$rc, 'store'])->whereNumber(['order', 'station'])
+        ->middleware(['kitchen.permission:kitchen.recovery.request', 'throttle:kitchen-recovery'])->name('recovery.store');
+    Route::get('/recovery/attempts/{attempt}', [$rc, 'attempt'])->whereNumber('attempt')->middleware($rv)->name('recovery.attempt');
+    Route::get('/recovery/attempts/{attempt}/document', [$rc, 'document'])->whereNumber('attempt')->middleware($rv)->name('recovery.document');
+    Route::post('/recovery/attempts/{attempt}/{action}', [$rc, 'act'])->whereNumber('attempt')->where('action', '[a-z_]+')
+        ->middleware([$rv, 'throttle:kitchen-recovery'])->name('recovery.act');
 });

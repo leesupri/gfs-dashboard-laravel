@@ -1,0 +1,29 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "authorise",
+  "attempt": 10,
+  "rid": "kc5-au1-10",
+  "result": "authorised",
+  "ms": 41.4,
+  "lag_ms": 11.4
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise",
+  "attempt": 10,
+  "rid": "kc5-au2-10",
+  "result": "refused:stale",
+  "ms": 42.1,
+  "lag_ms": 11.4
+ },
+ {
+  "user": "sim_manager",
+  "action": "reject",
+  "attempt": 10,
+  "rid": "kc5-rj-10",
+  "result": "refused:stale",
+  "ms": 44.5,
+  "lag_ms": 11.4
+ }
+]

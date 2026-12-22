@@ -1,0 +1,86 @@
+check: {"server": {"hostname_is_dev": true, "port": 3306, "version": "10.5.6-MariaDB", "isolation": "REPEATABLE-READ", "lock_wait_timeout": 50, "same_as_dev_app_server": true}, "database": "gfs_kitchen_conc_disposable", "account": {"separate_from_app_and_quinos": true, "grant_lines": 2, "global_usage_only": true, "grant_on_disposable_db": true, "grants_elsewhere": 0, "grant_option": false, "missing_privileges": [], "other_databases_visible": 0, "default_test_schema_visible": true, "unescaped_pattern_grant": false}, "objects": {"tables_and_views": 69, "routines": 0, "triggers": 0, "events": 0}, "prepared": true, "ready": true}
+available pending HOT items: {"available": 320}
+    [ok] P4 R5 retest 1: precondition: no HOT station row (both switches meet a missing row)
+    [ok] P4 R5 retest 1: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5 retest 1: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation-retest1: 6 calls {'partially_ready': 3, 'ready': 1, 'changed': 1, 'refused:stale': 1} | max 36.8 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation-retest1: the round ran
+    [ok] p4-r5-mode-switch-during-preparation-retest1: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation-retest1: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R5 retest 1: every Ready applied (none refused as not tracking)
+    [ok] P4 R5 retest 1: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5 retest 1: the setting changed once (one change record)
+    [ok] P4 R5 retest 1: every item kept its recorded mode and basis
+    [ok] P4 R5 retest 1: one Ready portion counted per item (no lost update)
+    [ok] P4 R5 retest 1: items created under preparation are still finished after the switch
+    [ok] P4 R5 retest 1: HOT reset to the default for the next iteration
+    [ok] P4 R5 retest 2: precondition: no HOT station row (both switches meet a missing row)
+    [ok] P4 R5 retest 2: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5 retest 2: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation-retest2: 6 calls {'partially_ready': 4, 'refused:stale': 1, 'changed': 1} | max 38 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation-retest2: the round ran
+    [ok] p4-r5-mode-switch-during-preparation-retest2: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation-retest2: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R5 retest 2: every Ready applied (none refused as not tracking)
+    [ok] P4 R5 retest 2: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5 retest 2: the setting changed once (one change record)
+    [ok] P4 R5 retest 2: every item kept its recorded mode and basis
+    [ok] P4 R5 retest 2: one Ready portion counted per item (no lost update)
+    [ok] P4 R5 retest 2: items created under preparation are still finished after the switch
+    [ok] P4 R5 retest 2: HOT reset to the default for the next iteration
+    [ok] P4 R5 retest 3: precondition: no HOT station row (both switches meet a missing row)
+    [ok] P4 R5 retest 3: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5 retest 3: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation-retest3: 6 calls {'partially_ready': 2, 'ready': 2, 'refused:stale': 1, 'changed': 1} | max 34.8 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation-retest3: the round ran
+    [ok] p4-r5-mode-switch-during-preparation-retest3: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation-retest3: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R5 retest 3: every Ready applied (none refused as not tracking)
+    [ok] P4 R5 retest 3: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5 retest 3: the setting changed once (one change record)
+    [ok] P4 R5 retest 3: every item kept its recorded mode and basis
+    [ok] P4 R5 retest 3: one Ready portion counted per item (no lost update)
+    [ok] P4 R5 retest 3: items created under preparation are still finished after the switch
+    [ok] P4 R5 retest 3: HOT reset to the default for the next iteration
+    [ok] P4 R5 retest 4: precondition: no HOT station row (both switches meet a missing row)
+    [ok] P4 R5 retest 4: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5 retest 4: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation-retest4: 6 calls {'ready': 2, 'partially_ready': 2, 'refused:stale': 1, 'changed': 1} | max 33.7 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation-retest4: the round ran
+    [ok] p4-r5-mode-switch-during-preparation-retest4: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation-retest4: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R5 retest 4: every Ready applied (none refused as not tracking)
+    [ok] P4 R5 retest 4: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5 retest 4: the setting changed once (one change record)
+    [ok] P4 R5 retest 4: every item kept its recorded mode and basis
+    [ok] P4 R5 retest 4: one Ready portion counted per item (no lost update)
+    [ok] P4 R5 retest 4: items created under preparation are still finished after the switch
+    [ok] P4 R5 retest 4: HOT reset to the default for the next iteration
+    [ok] P4 R5 retest 5: precondition: no HOT station row (both switches meet a missing row)
+    [ok] P4 R5 retest 5: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5 retest 5: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation-retest5: 6 calls {'partially_ready': 3, 'ready': 1, 'changed': 1, 'refused:stale': 1} | max 36.7 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation-retest5: the round ran
+    [ok] p4-r5-mode-switch-during-preparation-retest5: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation-retest5: no unexpected database errors (deadlocks, other errors)
+    [ok] P4 R5 retest 5: every Ready applied (none refused as not tracking)
+    [ok] P4 R5 retest 5: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5 retest 5: the setting changed once (one change record)
+    [ok] P4 R5 retest 5: every item kept its recorded mode and basis
+    [ok] P4 R5 retest 5: one Ready portion counted per item (no lost update)
+    [ok] P4 R5 retest 5: items created under preparation are still finished after the switch
+    [ok] P4 R5 retest 5: HOT reset to the default for the next iteration
+    [ok] audit: work_item_events_duplicated = 0
+    [ok] audit: picked_items_mode_changed = 0
+    [ok] audit: rows_left_by_injected_failures = 0
+    [ok] audit: rows_left_by_lock_timeout_failures = 0
+    [ok] audit: recovery_cases_duplicated = 0
+    [ok] audit: attempt_request_ids_duplicated = 0
+    [ok] audit: attempt_version_mismatch = 0
+    [ok] audit: no lost work-item updates
+server status delta (informational): {"Innodb_deadlocks": 0, "Innodb_row_lock_current_waits": 0, "Innodb_row_lock_time": 0, "Innodb_row_lock_waits": 0}
+    [ok] .env unchanged
+    [ok] application and Quinos databases unchanged
+totals: {"calls": 30, "deadlocks": 0, "lock_timeouts": 0, "db_errors": 0, "worker_failures": 0} | server status delta: {"Innodb_deadlocks": 0, "Innodb_row_lock_current_waits": 0, "Innodb_row_lock_time": 0, "Innodb_row_lock_waits": 0}
+expectations failed: none
+RESULT: PASS

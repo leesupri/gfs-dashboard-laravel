@@ -1,6 +1,6 @@
 // resources/js/pages/kitchen-monitor.js
 //
-// Live Kitchen Monitor (docs/kitchen-operations/phase3-implementation.md).
+// Live Kitchen Monitor (docs/kitchen-operations/phase3-implementation.md, phase4-implementation.md).
 // Polls the portal's own feed (application database only; never Quinos):
 //  - one request at a time: a poll never starts while another is in flight;
 //  - the next poll is scheduled only after the previous one finished;
@@ -10,9 +10,16 @@
 //  - an unchanged feed version gets a tiny reply (health and counts only).
 // Elapsed times tick every second from the server clock (offset corrected), never the
 // device clock alone.
+// Phase 4: preparation actions (start, acknowledge-and-start, partial or full ready, cancellation
+// confirmation) and supervisor corrections. Every action sends the versions the screen showed and a
+// request id: a retried tap repeats the same request (saved once); a change made meanwhile by someone
+// else, or by Quinos, is refused as stale and the card refreshes. Screen receipts are sent once per
+// item per page load and are not acknowledgement, and neither is proof that a ticket printed.
 
-const STATE_RANK = { overdue: 6, warning: 5, normal: 4, untimed: 3, scheduled: 2, acknowledged: 1, cancelled: 0 };
+const STATE_RANK = { cancel_notice: 10, overdue: 9, warning: 8, normal: 7, untimed: 6, acknowledged: 5, preparing: 4, scheduled: 3, saving: 2, ready: 1, cancelled: 0 };
 const WAITING = ['normal', 'warning', 'overdue', 'untimed'];
+const SETTLED = ['ready', 'cancelled'];
+const OK_RESULTS = ['acknowledged', 'started', 'acknowledged_started', 'partially_ready', 'ready', 'cancel_confirmed', 'corrected', 'reopened'];
 
 function fmtDuration(s) {
     if (s === null || s === undefined || !Number.isFinite(s)) return '—';
@@ -47,6 +54,8 @@ export default function registerKitchenMonitor(Alpine) {
         mode: cfg.mode,                 // supervisor | station | display
         station: String(cfg.station),   // station id, or "all"
         canAck: !!cfg.canAck,
+        phase4: !!cfg.phase4,
+        cfgHistory: cfg.historyUrl || null,
         refresh: cfg.refresh || 5,
         tz: cfg.tz || null,
         hiddenRefresh: 60,
@@ -55,6 +64,8 @@ export default function registerKitchenMonitor(Alpine) {
         unassigned: null,
         health: null,
         defaults: { warning: 120, overdue: 300 },
+        prepDefaults: { warning: 0, overdue: 0 },
+        receiptsOn: false,
         version: null,
         truncated: false,
         cardTotal: 0,
@@ -67,10 +78,12 @@ export default function registerKitchenMonitor(Alpine) {
         tick: Date.now(),
         q: '',
         filter: cfg.mode === 'supervisor' ? 'all' : String(cfg.station),
-        showDone: cfg.mode === 'supervisor',
-        pending: {},            // work item id -> true while an acknowledgement is being sent
+        status: cfg.mode === 'supervisor' ? 'all' : 'active',   // active | waiting | preparing | ready | cancel_notice | all
+        pending: {},            // work item id -> true while an action for it is being sent
         actions: {},            // action key -> request id (a retried tap reuses its id)
         notices: [],
+        correction: null,       // supervisor correction form
+        receiptSent: new Set(), // receipts already sent from this page load
         timer: null,
         controller: null,
 
@@ -117,12 +130,15 @@ export default function registerKitchenMonitor(Alpine) {
                     this.refresh = data.settings.refresh_seconds || this.refresh;
                     this.hiddenRefresh = data.settings.hidden_refresh_seconds || this.hiddenRefresh;
                     this.defaults = data.settings.default_thresholds || this.defaults;
+                    this.prepDefaults = data.settings.default_prep_thresholds || this.prepDefaults;
+                    this.receiptsOn = !!data.settings.screen_receipts;
                 }
                 if (!data.unchanged) {
                     this.cards = data.cards || [];
                     this.unassigned = data.unassigned;
                     this.truncated = !!data.truncated;
                     this.cardTotal = data.card_total || 0;
+                    this.sendReceipts();
                 }
                 this.version = data.version;
                 this.lastOk = received;
@@ -160,17 +176,35 @@ export default function registerKitchenMonitor(Alpine) {
         collectorState() { return this.health?.collector?.state || 'unavailable'; },
         notCurrent() { return this.isStale() || ['stale', 'unavailable'].includes(this.collectorState()); },
 
-        thresholds(card) {
-            const s = this.stations.find((x) => card.station && x.id === card.station.id);
-            return s?.thresholds || this.defaults;
+        stationOf(card) { return this.stations.find((x) => card.station && x.id === card.station.id) || null; },
+        thresholds(card) { return this.stationOf(card)?.thresholds || this.defaults; },
+        prepThresholds(card) { return this.stationOf(card)?.prep_thresholds || this.prepDefaults; },
+        // Phase 5A: each item keeps the workflow mode it was created with; the station setting applies to new work.
+        tracks(card) {
+            if (!this.phase4) return false;
+            const items = (card.items || []).filter((i) => i.progress);
+            if (items.length) return items.some((i) => i.progress.tracking);
+            const s = this.stationOf(card); return s ? s.tracks_preparation !== false : true;
+        },
+        recoveryText(r) {
+            const names = { pending: 'requested', authorised: 'authorised', handed_off: 'handed off', outcome_unknown: 'outcome unknown',
+                receipt_reported: 'copy reported received', confirmed: 'recovery confirmed', closed: 'closed' };
+            return Object.entries(r.counts || {}).map(([k, n]) => n + ' ' + (names[k] || k)).join(' · ');
+        },
+        workflowNote(card) {
+            const w = ((card.items || [])[0] || {}).progress?.workflow;
+            if (!this.phase4 || !w || card.unassigned) return null;
+            if (!w.recorded) return 'Mode not recorded: follows the current station setting';
+            if (w.station_now && w.station_now !== w.mode) return w.mode === 'preparation' ? 'Kept: preparation tracking (as created)' : 'Kept: acknowledgement only (as created)';
+            return null;
         },
         elapsed(item) {
             if (!item.eligible_at) return null;
             return (this.serverNow() - Date.parse(item.eligible_at)) / 1000;
         },
         liveState(item, card) {
-            if (this.pending[item.work_item_id] && item.state !== 'acknowledged') return 'acknowledging';
-            if (['cancelled', 'acknowledged', 'untimed'].includes(item.state)) return item.state;
+            if (this.pending[item.work_item_id]) return 'saving';
+            if (['cancel_notice', 'cancelled', 'acknowledged', 'preparing', 'ready', 'untimed'].includes(item.state)) return item.state;
             const e = this.elapsed(item);
             if (e === null) return 'untimed';
             if (e < 0) return 'scheduled';
@@ -180,25 +214,53 @@ export default function registerKitchenMonitor(Alpine) {
             if (e >= t.warning) return 'warning';
             return 'normal';
         },
+        // Preparation time against an approved threshold only (none configured: no warning is invented).
+        prepElapsed(item) {
+            const at = item.progress?.prep_started_at;
+            return at ? (this.serverNow() - Date.parse(at)) / 1000 : null;
+        },
+        prepLate(item, card) {
+            if (this.liveState(item, card) !== 'preparing') return null;
+            const t = this.prepThresholds(card);
+            const e = this.prepElapsed(item);
+            if (e === null) return null;
+            if (t.overdue > 0 && e >= t.overdue) return 'prep_overdue';
+            if (t.warning > 0 && e >= t.warning) return 'prep_warning';
+            return null;
+        },
         cardState(card) {
-            let worst = 'cancelled';
-            let anyPending = false;
+            let worst = null;
             for (const i of this.flat(card)) {
                 const s = this.liveState(i, card);
-                if (!['acknowledged', 'cancelled'].includes(s)) anyPending = true;
-                if (s === 'acknowledging') continue;
-                if ((STATE_RANK[s] ?? 0) > (STATE_RANK[worst] ?? 0)) worst = s;
+                if (s === 'saving') continue;
+                if (worst === null || (STATE_RANK[s] ?? 0) > (STATE_RANK[worst] ?? 0)) worst = s;
             }
-            if (!anyPending) return this.flat(card).some((i) => i.state === 'acknowledged' || this.pending[i.work_item_id]) ? 'acknowledged' : 'cancelled';
-            return worst;
+            return worst ?? 'saving';
         },
+        // A card needs nothing more from the station: everything ready or voided, or acknowledged where preparation is not tracked.
+        isDone(card) {
+            const s = this.cardState(card);
+            return SETTLED.includes(s) || (s === 'acknowledged' && !this.tracks(card));
+        },
+        matches(card) {
+            const states = this.flat(card).map((i) => this.liveState(i, card));
+            switch (this.status) {
+                case 'active': return !this.isDone(card);
+                case 'waiting': return states.some((s) => WAITING.includes(s) || s === 'scheduled');
+                case 'preparing': return states.some((s) => s === 'acknowledged' || s === 'preparing');
+                case 'ready': return card.items.some((i) => (i.progress?.ready || 0) > 0) || this.cardState(card) === 'ready';
+                case 'cancel_notice': return states.includes('cancel_notice') || this.flat(card).some((i) => i.cancel);
+                default: return true;
+            }
+        },
+        setStatus(s) { this.status = s; },
         flat(card) {
             const out = [];
             for (const i of card.items) { out.push(i); for (const c of [...i.children, ...i.instructions]) out.push(c); }
             return out;
         },
         cardElapsed(card) {
-            const times = this.flat(card).filter((i) => i.eligible_at && !['acknowledged', 'cancelled'].includes(i.state)).map((i) => this.elapsed(i));
+            const times = this.flat(card).filter((i) => i.eligible_at && WAITING.includes(i.state)).map((i) => this.elapsed(i));
             return times.length ? Math.max(...times) : null;
         },
 
@@ -207,25 +269,28 @@ export default function registerKitchenMonitor(Alpine) {
             if (this.mode === 'supervisor' && this.filter !== 'all' && this.filter !== 'unassigned') {
                 list = list.filter((c) => c.station && String(c.station.id) === this.filter);
             }
-            if (!this.showDone) list = list.filter((c) => !['acknowledged', 'cancelled'].includes(this.cardState(c)));
+            list = list.filter((c) => this.matches(c));
+            const rank = (c) => (this.isDone(c) ? 0 : (this.cardState(c) === 'cancel_notice' ? 3 : (WAITING.includes(this.cardState(c)) ? 2 : 1)));
             return [...list].sort((a, b) => {
-                const wa = WAITING.includes(this.cardState(a)) ? 1 : 0;
-                const wb = WAITING.includes(this.cardState(b)) ? 1 : 0;
-                if (wa !== wb) return wb - wa;
+                const ra = rank(a);
+                const rb = rank(b);
+                if (ra !== rb) return rb - ra;
                 return String(a.eligible_at || '').localeCompare(String(b.eligible_at || ''));
             });
         },
         scheduledCards() { return this.visibleCards().filter((c) => this.cardState(c) === 'scheduled'); },
 
+        // Items, not modifiers or instructions (those follow their item and are not portions of their own).
         counts() {
-            const c = { waiting: 0, warning: 0, overdue: 0, scheduled: 0, untimed: 0, acknowledged: 0 };
+            const c = { waiting: 0, warning: 0, overdue: 0, scheduled: 0, untimed: 0, acknowledged: 0, preparing: 0, ready: 0, cancel_notice: 0, cancelled: 0 };
             for (const card of this.cards) {
                 if (this.mode === 'supervisor' && this.filter !== 'all' && this.filter !== 'unassigned' && !(card.station && String(card.station.id) === this.filter)) continue;
-                for (const i of this.flat(card)) {
+                for (const i of card.items) {
                     const s = this.liveState(i, card);
                     if (WAITING.includes(s)) c.waiting += 1;
                     if (s in c) c[s] += 1;
                 }
+                for (const i of this.flat(card)) if (i !== undefined && !card.items.includes(i) && this.liveState(i, card) === 'cancel_notice') c.cancel_notice += 1;
             }
             return c;
         },
@@ -233,7 +298,7 @@ export default function registerKitchenMonitor(Alpine) {
             const c = { waiting: 0, warning: 0, overdue: 0 };
             for (const card of this.cards) {
                 if (!card.station || card.station.id !== st.id) continue;
-                for (const i of this.flat(card)) {
+                for (const i of card.items) {
                     const s = this.liveState(i, card);
                     if (WAITING.includes(s)) c.waiting += 1;
                     if (s === 'warning' || s === 'overdue') c[s] += 1;
@@ -265,6 +330,7 @@ export default function registerKitchenMonitor(Alpine) {
                     if (r.result === 'already_acknowledged') this.notice(`Already acknowledged by ${r.by || 'someone else'} at ${this.fmtTime(r.at)}.`, 'info');
                     if (r.result === 'cancelled') this.notice('An item was voided in Quinos: nothing to acknowledge.', 'info');
                     if (r.result === 'not_permitted') this.notice('You may not acknowledge at this station.', 'error');
+                    if (r.result === 'stale') this.notice(r.message || 'Changed since your screen refreshed. Check the card again.', 'error');
                 }
                 delete this.actions[key];
                 this.version = null;
@@ -276,6 +342,116 @@ export default function registerKitchenMonitor(Alpine) {
                 this.poll(true);
             }
         },
+        // ── Preparation (Phase 4) ───────────────────────────────────────────
+        byId(card, ids) {
+            const all = this.flat(card);
+            return ids.map((id) => all.find((i) => i.work_item_id === id)).filter(Boolean);
+        },
+        remaining(item, what) {
+            const p = item.progress;
+            if (!p) return 0;
+            return Math.max(0, Math.round(((p.active || 0) - (what === 'start' ? p.started : p.ready)) * 1000) / 1000);
+        },
+        async act(action, items, via, key, quantity = null) {
+            items = items.filter((i) => !this.pending[i.work_item_id]);
+            if (items.length === 0) return;
+            this.actions[key] ??= requestId(cfg.requestPrefix);
+            items.forEach((i) => { this.pending[i.work_item_id] = true; });
+            try {
+                const body = { action, via, request_id: this.actions[key], items: items.map((i) => ({ id: i.work_item_id, version: i.version })) };
+                if (quantity !== null) body.quantity = quantity;
+                const res = await fetch(cfg.progressUrl, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
+                    body: JSON.stringify(body),
+                });
+                if (res.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
+                if (res.status === 429) throw new Error('Too many actions from this account in one minute. Wait a moment, then tap again.');
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok && !data.results) throw new Error(res.status === 403 ? 'You may not do this at this station.' : (data.message || `Not saved (${res.status}).`));
+                const seen = new Set();
+                for (const r of data.results || []) {
+                    if (OK_RESULTS.includes(r.result)) continue;
+                    const text = r.result === 'duplicate' ? 'Already saved (repeated tap).' : (r.result === 'not_permitted' ? 'You may not do this at this station.' : (r.message || `Not saved: ${r.result}.`));
+                    if (seen.has(text)) continue;
+                    seen.add(text);
+                    this.notice(text, ['duplicate', 'already_ready', 'already_confirmed'].includes(r.result) ? 'info' : 'error');
+                }
+                delete this.actions[key];
+                this.version = null;
+            } catch (e) {
+                this.notice(e.message || 'Not saved: connection lost. Tap again to retry.', 'error');
+            } finally {
+                items.forEach((i) => { delete this.pending[i.work_item_id]; });
+                this.poll(true);
+            }
+        },
+        cardAct(card, action, key) {
+            const items = this.byId(card, card.action_ids?.[action] || []);
+            return this.act(action, items, 'order', key + card.key);
+        },
+
+        // Supervisor correction: the form shows the state it was opened from; a change made meanwhile is refused.
+        openCorrection(item, card) {
+            const p = item.progress || { started: 0, ready: 0, active: item.quantity_sent };
+            this.correction = { item, card, id: item.work_item_id, version: item.version, status: item.status === 'pending' ? 'acknowledged' : item.status,
+                qty_started: p.started, qty_ready: p.ready, active: p.active, reason: '', resolve_review: false, error: null, saving: false, key: 'x' + item.work_item_id + '-' + item.version };
+        },
+        async submitCorrection() {
+            const c = this.correction;
+            if (!c || c.saving) return;
+            if ((c.reason || '').trim().length < 5) { c.error = 'Give a reason (at least 5 characters).'; return; }
+            c.saving = true;
+            c.error = null;
+            this.actions[c.key] ??= requestId(cfg.requestPrefix);
+            try {
+                const res = await fetch(cfg.correctUrl, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
+                    body: JSON.stringify({ id: c.id, version: c.version, status: c.status, qty_started: Number(c.qty_started), qty_ready: Number(c.qty_ready),
+                        resolve_review: !!c.resolve_review, reason: c.reason.trim(), request_id: this.actions[c.key] }),
+                });
+                if (res.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
+                const data = await res.json().catch(() => ({}));
+                if (['corrected', 'reopened', 'duplicate'].includes(data.result)) {
+                    delete this.actions[c.key];
+                    this.notice(data.result === 'reopened' ? 'Reopened. The earlier ready record stays in the history.' : 'Correction saved. The earlier record stays in the history.', 'info');
+                    this.correction = null;
+                    this.version = null;
+                    this.poll(true);
+                    return;
+                }
+                if (data.result === 'stale') delete this.actions[c.key];
+                c.error = data.message || (res.status === 403 ? 'You may not correct progress at this station.' : `Not saved (${data.result || res.status}).`);
+            } catch (e) {
+                c.error = e.message || 'Not saved: connection lost. Try again.';
+            } finally {
+                c.saving = false;
+            }
+        },
+
+        // Screen receipts: which items this screen received (first time only; no row per poll).
+        async sendReceipts() {
+            if (!this.receiptsOn || this.mode === 'supervisor' || !cfg.receiptsUrl) return;
+            const ids = [];
+            for (const card of this.cards) for (const i of this.flat(card)) {
+                if (i.progress && !i.progress.screen_seen_at && !this.receiptSent.has(i.work_item_id)) ids.push(i.work_item_id);
+            }
+            if (ids.length === 0) return;
+            const batch = ids.slice(0, 300);
+            batch.forEach((id) => this.receiptSent.add(id));
+            try {
+                const res = await fetch(cfg.receiptsUrl, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
+                    body: JSON.stringify({ ids: batch }),
+                });
+                if (!res.ok) throw new Error(String(res.status));
+            } catch (e) {
+                batch.forEach((id) => this.receiptSent.delete(id));   // retried with a later refresh
+            }
+        },
+
         notice(text, type) {
             const id = Date.now() + Math.random();
             this.notices.push({ id, text, type });
@@ -291,7 +467,22 @@ export default function registerKitchenMonitor(Alpine) {
         },
         stateLabel(s) {
             return { overdue: 'Overdue', warning: 'Waiting long', normal: 'Waiting', untimed: 'Waiting · time unknown', scheduled: 'Scheduled',
-                acknowledged: 'Acknowledged', cancelled: 'Voided', acknowledging: 'Saving…' }[s] || s;
+                acknowledged: 'Acknowledged', preparing: 'Preparing', ready: 'Ready', cancel_notice: 'CANCELLED — confirm', cancelled: 'Voided',
+                saving: 'Saving…' }[s] || s;
+        },
+        progressText(item) {
+            const p = item.progress;
+            if (!p) return '';
+            const notStarted = Math.max(0, Math.round((p.active - p.started) * 1000) / 1000);
+            const parts = [];
+            if (p.ready > 0) parts.push(`${this.qty(p.ready)} ready`);
+            if (p.preparing > 0) parts.push(`${this.qty(p.preparing)} preparing`);
+            if (notStarted > 0 && (p.started > 0 || item.status !== 'pending')) parts.push(`${this.qty(notStarted)} not started`);
+            if (!parts.length) return '';
+            // Recorded progress is never reduced when Quinos lowers the quantity afterwards.
+            if (p.active <= 0) return `Cancelled after ${parts.join(' · ')} (kept on record)`;
+            if (p.started > p.active) return `${parts.join(' · ')} · only ${this.qty(p.active)} still required`;
+            return `${parts.join(' · ')} of ${this.qty(p.active)}`;
         },
         fullscreen() {
             const el = document.documentElement;

@@ -130,6 +130,46 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Collection is unchanged.** Work items are built after each collector cycle from local snapshots. Any number of screens leaves the collector's Quinos query budget as it was.
 - **Simulation is isolated.** `KITCHEN_SIMULATION=1` (local or testing only) moves every connection to SQLite files under `storage/app/kitchen-simulation`; nothing is written to Quinos or the portal database.
 
+## 4C. Phase 4 status
+
+- **Workflow actions add no Quinos load.** Feed, receipts, acknowledgement, preparation actions, corrections and the station history read and write the application database only. Tests and the measurement both found the Quinos connection never opened ([phase4-implementation.md](phase4-implementation.md), section 12).
+- **Measured on the local simulation** (SQLite, in process, 20 repeats): station feed median 44 ms (26 queries), supervisor feed 88 ms (24 queries), preparation actions 9–10 ms, correction 13 ms, station history 54 ms, workflow check 89 ms per collector cycle. Screen receipts write at most one value per item, once, and never a row per poll.
+- **Storage growth:** about 2.6 event rows per completed item (acknowledge, start, ready, plus partial steps). The work-item row is updated in place; no row is created per poll.
+- **Rate limits** per staff member and endpoint: feed 240/min, acknowledge 120/min, preparation and correction actions 120/min, receipts 240/min. Several screens on one login share them.
+
+## 4D. Phase 5 status
+
+- **Recovery adds no Quinos load.** Every recovery page and action reads and writes the application database only. Tests (`DB::listen`) and simulation S30 record 0 queries on any other connection. Quinos reprints are recorded, never invoked.
+- **No printing path.**
+  - The server sends nothing to any printer, spooler or driver.
+  - With `KITCHEN_RECOVERY_PHYSICAL_PRINTING` off (default), handoffs are simulated.
+  - With it on, a person opens the browser print dialog after the handoff is recorded. A completed dialog is not recorded as printed.
+- **Measured on the local simulation** (in process, median of 10):
+  - Recovery Centre 38 ms (23 queries); send page with preview 33 ms (40); attempt page 29 ms (18); frozen document 4 ms (6).
+  - Actions take 6–28 ms with 11–51 queries ([phase5-implementation.md](phase5-implementation.md), section 10.5).
+- **Concurrency.** Optimistic `version` checks, unique request ids and a unique (send, station) case index, plus `lockForUpdate` on MariaDB. On the isolated SQLite simulation, 54 simultaneous calls produced one attempt per send, one decision per attempt and one handoff per authorised attempt. The MariaDB run waits for a disposable database and approval.
+- **Outages.** Workflow findings that need current Quinos evidence are neither raised nor cleared while the collector is stale. Recovery requests are blocked while the source evidence is stale.
+- **Rate limit.** Recovery requests and actions: 30 a minute per staff member.
+
+## 4E. Phase 6A status
+
+- **The Expo adds no Quinos load.** Pages, feed and the coordination check read the application database only; tests, simulation S40 and every measurement recorded 0 queries on any other connection. Readiness is derived at read time, so nothing is written per poll.
+- **Measured on the local simulation** (in process, median of 20, 59 groups): feed 90 ms with 33 queries (117 KB full, 0.5 KB unchanged), pages 8–27 ms with 19 queries, coordination check 102 ms per `kitchen:check`. With 150 extra live orders (200 groups, the `expo.max_groups` limit) the feed took 289 ms, **still 33 queries**, 400 KB. Six concurrent display processes: median 125–129 ms, all 180 polls served ([phase6a-implementation.md](phase6a-implementation.md), section 11).
+- **Unchanged polls still compute the board** and then reply with 0.5 KB; a cached version was not built, so a reply can never be stale while a station acts.
+- **Rate limit** `kitchen-expo-feed`: 240 a minute per staff member, **unchanged**. Screens on one login share it. Realistic study at the configured limit (Phase 6A refinements, [phase6a-implementation.md](phase6a-implementation.md), section 16.5). Screens polled 5 s after each reply, all on **one** account, 5 minutes per round, with a station screen acting alongside:
+
+  | Screens | Polls a minute | 429 | Median / p95 |
+  |---|---|---|---|
+  | 1 | 11.7 | 0 | 121 / 309 ms |
+  | 6 | 69.3 | 0 | 133 / 246 ms |
+  | 10 | 114.4 | 0 | 148 / 296 ms |
+  | 16 | 182.9 | 0 | 152 / 248 ms |
+
+  Station acknowledgement and preparation actions were never refused. One account reaches the limit at about 20 screens; dedicated screens should still use their own display accounts. The earlier 429s came from a benchmark that polled back to back on one account. A browser check confirmed one request per refresh, at most one in flight, 60 s polling in a hidden tab and no reconnection burst. Each poll builds the whole board (35 queries, unchanged replies included): CPU grows about 0.03 core per screen on the simulation.
+- **Outages.** The feed is marked Provisional while the collector is stale; work stays on screen, no send is shown as fully Ready ("not verified") and nothing is presented as newly ready. `EXPO_COORDINATION_INCOMPLETE` (informational) is suspended (neither raised nor cleared).
+- **Outstanding view.** Completed work past the display boundary is counted with one extra query per poll; the groups are built only when the Outstanding view is open.
+- **Permissions.** `kitchen.expo.view` (assigned stations, or every station with `kitchen.monitor.all`) and `kitchen.expo.supervise` (every station and the coordination mode). Station scope is applied in the derivation itself, so a restricted viewer never receives another station's details. Nothing is granted automatically.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

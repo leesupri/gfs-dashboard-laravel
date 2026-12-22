@@ -37,7 +37,7 @@ final class Acknowledgement
     public function acknowledge(StaffUser $staff, StationAccess $access, array $ids, string $requestId, string $via, ?string $feedVersion, string $now): array
     {
         $requested = WorkItem::query()->whereIn('id', array_values(array_unique(array_map('intval', $ids))))->get()->keyBy('id');
-        $groups = $this->expand($requested);
+        $groups = WorkItemGroups::expand($requested);
         $results = [];
         $done = 0;
         foreach ($ids as $id) {
@@ -89,7 +89,8 @@ final class Acknowledgement
             }
             WorkItemEvent::query()->create([
                 'work_item_id' => $w->id, 'event' => 'acknowledged', 'station_id' => $w->station_id, 'actor_id' => $staff->id,
-                'request_id' => mb_substr($requestId, 0, 64), 'created_at' => $now,
+                'request_id' => mb_substr($requestId, 0, 64), 'created_at' => $now]
+                + (self::phase4() ? ['actor_type' => 'staff', 'from_status' => 'pending', 'to_status' => 'acknowledged', 'source_version' => $line?->row_hash] : []) + [
                 'source_snapshot' => $line === null ? null : [
                     'source_line_id' => $line->id, 'quinos_kitchen_order_line_id' => (int) $line->quinos_kitchen_order_line_id,
                     'description' => $line->description, 'modifiers_raw' => $line->modifiers_raw, 'quantity_sent' => (float) $line->quantity_sent,
@@ -107,44 +108,12 @@ final class Acknowledgement
         });
     }
 
-    /**
-     * Each requested item with the child lines and instruction lines acknowledged with it
-     * (same kitchen order, same station).
-     *
-     * @param \Illuminate\Support\Collection<int, WorkItem> $requested
-     * @return array<int, list<WorkItem>>
-     */
-    private function expand($requested): array
+    /** Are the Phase 4 event columns migrated? (checked once per process) */
+    public static function phase4(): bool
     {
-        if ($requested->isEmpty()) {
-            return [];
-        }
-        $siblings = WorkItem::query()->whereIn('source_order_id', $requested->pluck('source_order_id')->filter()->unique())
-            ->whereIn('station_key', $requested->pluck('station_key')->unique())->get();
-        $lines = SourceLine::query()->whereIn('id', $siblings->pluck('source_line_id')->merge($requested->pluck('source_line_id'))->unique())
-            ->get(['id', 'quinos_kitchen_order_line_id', 'quinos_parent_line_id'])->keyBy('id');
-        $links = LineLink::query()->whereIn('source_line_id', $lines->keys())->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'remark'])
-            ->get(['source_line_id', 'sales_line_snapshot_id', 'link_kind'])->groupBy('source_line_id');
-        $out = [];
-        foreach ($requested as $w) {
-            $l = $lines->get($w->source_line_id);
-            $sales = $links->get($w->source_line_id)?->firstWhere('link_kind', 'item')?->sales_line_snapshot_id;
-            $group = [$w];
-            foreach ($siblings as $s) {
-                if ($s->id === $w->id || $s->station_key !== $w->station_key || $s->source_order_id !== $w->source_order_id) {
-                    continue;
-                }
-                $sl = $lines->get($s->source_line_id);
-                $child = $l !== null && $sl?->quinos_parent_line_id !== null && (int) $sl->quinos_parent_line_id === (int) $l->quinos_kitchen_order_line_id;
-                $remark = $sales !== null && $links->get($s->source_line_id)?->contains(fn ($k) => $k->link_kind === 'remark' && $k->sales_line_snapshot_id === $sales);
-                if ($child || $remark) {
-                    $group[] = $s;
-                }
-            }
-            $out[$w->id] = $group;
-        }
+        static $ready = null;
 
-        return $out;
+        return $ready ??= \Illuminate\Support\Facades\Schema::connection((string) config('kitchen.app_connection'))->hasColumn('kitchen_work_item_events', 'to_status');
     }
 
     /** Void evidence for one line (as on the monitor). */

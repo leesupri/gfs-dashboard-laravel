@@ -17,7 +17,7 @@
 @section('content')
 <div class="space-y-5">
   <x-kitchen.page-head title="Category rule preview" icon="sliders" :back="route('kitchen.rules')" back-label="Exception rules"
-    subtitle="Category #{{ $p['category_id'] }} — category names are not collected from Quinos, so the items are listed in full. Nothing is changed until you apply." />
+    subtitle="Category #{{ $p['category_id'] }}{{ $p['category_name'] ? ' · ' . $p['category_name'] : ' (name not collected yet)' }} — every item now in the category is listed. Nothing is changed until you apply." />
 
   @if ($p['existing_rule'])
     <div class="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-800">An active rule already excludes this category (rule #{{ $p['existing_rule']['id'] }}: {{ $p['existing_rule']['reason'] }}).</div>

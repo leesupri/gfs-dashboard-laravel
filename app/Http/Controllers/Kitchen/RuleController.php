@@ -31,6 +31,7 @@ class RuleController extends KitchenController
         return view('kitchen.rules', [
             'rules' => NoPreparationRule::query()->with('creator:id,name')->orderByDesc('active')->orderByDesc('id')->paginate(30),
             'categories' => NoPreparationPolicy::categoriesSupported(),
+            'categoryNames' => \App\Models\Kitchen\CategorySnapshot::currentNames(),
             'settings' => [
                 'Grace period before "not observed"' => config('kitchen.integrity.grace_seconds') . ' s',
                 'Look-back of each check run' => config('kitchen.exceptions.check_lookback_hours') . ' h',

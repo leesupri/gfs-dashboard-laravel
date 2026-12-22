@@ -46,6 +46,12 @@ final class SyntheticQuinosSchema
             $t->double('prepTime')->nullable();
             $t->binary('image')->nullable();            // never selected
         });
+        $s->create('tbl_categories', function (Blueprint $t) {
+            $t->integer('id')->primary();
+            $t->string('code')->nullable();
+            $t->string('name')->nullable();
+            $t->integer('department_id')->nullable();
+        });
         $s->create('tbl_stations', function (Blueprint $t) {
             $t->integer('id')->primary();
             $t->string('name')->nullable();

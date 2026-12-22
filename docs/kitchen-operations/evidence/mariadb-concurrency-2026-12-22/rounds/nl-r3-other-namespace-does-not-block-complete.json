@@ -1,0 +1,38 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "setting",
+  "rid": "kc-nl3-HOT",
+  "station": "HOT",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 14.3,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_lead1",
+  "action": "setting",
+  "rid": "kc-nl3-BAR",
+  "station": "BAR",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 43.9,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_lead2",
+  "action": "setting",
+  "rid": "kc-nl3-PASTRY",
+  "station": "PASTRY",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 27.7,
+  "lag_ms": 7
+ }
+]

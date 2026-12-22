@@ -131,6 +131,7 @@
                 <td class="px-3 py-3"><x-kitchen.severity :severity="$e->severity" /></td>
                 <td class="px-3 py-3">
                   <x-kitchen.status :status="$e->status" />
+                  <x-kitchen.provisional :code="$e->code" :status="$e->status" />
                   @if ($e->assignee)<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">→ {{ $e->assignee->name }}</div>@endif
                 </td>
                 <td class="hidden px-3 py-3 text-xs md:table-cell" style="color:var(--text-secondary)">{{ $e->station ?? '—' }}<div class="text-[11px]" style="color:var(--text-muted)">{{ $e->terminal ?? '' }}</div></td>

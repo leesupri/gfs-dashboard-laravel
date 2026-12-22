@@ -31,6 +31,9 @@ class QuinosKitchenSource
     private const ITEM_COLUMNS = 'id, name, active+0 AS active, sales+0 AS sales, modifier+0 AS modifier, combo+0 AS combo, '
         . 'category_id, printer1_id, printer2_id, printer3_id, printer4_id, printer5_id, printer6_id, prepTime';
 
+    /** Phase 4: category names for readable no-preparation rules (tbl_categories, about 60 rows). */
+    private const CATEGORY_COLUMNS = 'id, code, name';
+
     private const STATION_COLUMNS = 'id, name, printer1_id, printer2_id, printer3_id, printer4_id, printer5_id, printer6_id, '
         . 'printer7_id, printer8_id, printer9_id, printer10_id, checkerPrinter_id, connectAllPrinter+0 AS connectAllPrinter';
 
@@ -153,6 +156,12 @@ class QuinosKitchenSource
     public function items(): array
     {
         return $this->q->select('SELECT ' . self::ITEM_COLUMNS . ' FROM tbl_items ORDER BY id');
+    }
+
+    /** Category names (slow cycle). tbl_categories is [Prod?]: a missing table is reported, not fatal (ConfigSync). */
+    public function categories(): array
+    {
+        return $this->q->select('SELECT ' . self::CATEGORY_COLUMNS . ' FROM tbl_categories ORDER BY id');
     }
 
     public function terminals(): array

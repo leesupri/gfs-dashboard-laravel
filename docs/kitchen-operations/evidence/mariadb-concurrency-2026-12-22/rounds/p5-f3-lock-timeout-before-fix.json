@@ -1,0 +1,11 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "authorise",
+  "attempt": 11,
+  "rid": "kc-fail-lt5",
+  "result": "error:lock_timeout",
+  "ms": 3018.6,
+  "lag_ms": 7.9
+ }
+]

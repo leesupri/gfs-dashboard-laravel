@@ -1,6 +1,6 @@
 # Roadmap: staged implementation
 
-Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1, Phase 1A and Phase 2 are committed (Phase 2 accepted with refinements, delivered in Phase 3). Phase 3 is implemented locally, uncommitted, awaiting review.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
+Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1, Phase 1A, Phase 2 and Phase 3 are committed (Phase 3: `fcc336d`). Phases 4 and 5, the Phase 5A integration acceptance and its final refinements ([phase5a-integration-acceptance.md](phase5a-integration-acceptance.md), section 13) and the final MariaDB concurrency verification (sections 14–15: one settings deadlock found and fixed; the final complete run passed) are implemented locally, uncommitted, awaiting review. **Phase 6A (Expo Display and multi-station coordination, [phase6a-implementation.md](phase6a-implementation.md)) was conditionally accepted for local development; its refinements (section 16) are implemented locally, uncommitted, awaiting review.** Deferred items with owners and acceptance requirements: [backlog.md](backlog.md). Phase 6B has not started.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
 
 **The primary operational deliverable is Phase 1A, the Exception Management Centre and Order Investigation** ([exception-management.md](exception-management.md)). It follows directly on the read-only collector. Everything after it (routing, station screens, recovery tickets) feeds the same exception and evidence model.
 
@@ -46,7 +46,7 @@ flowchart LR
 
 | | |
 |---|---|
-| Work | Run Part A (P1–P9) of [production-verification.md](production-verification.md) outside 08:30–18:00 WIB, plus the Report Cache check 7.1 |
+| Work | Run Part A (P1–P10) of [production-verification.md](production-verification.md) outside 08:30–18:00 WIB, plus the Report Cache check 7.1. P10 (added in Phase 5) checks `tbl_categories` compatibility. |
 | Exit | Results recorded. Every difference from the local copy is reflected in the documents (markers **[Prod?]** → **[Prod]**). Collector and live-lookup query timings are within budget. Terminal clock spread recorded. |
 
 ## Gate G2: configuration decision (business plus Quinos administrator)
@@ -96,7 +96,7 @@ Status: implemented and accepted for local development (2026-12-22, commit `feea
 
 ## Phase 2: station routing and configuration integrity
 
-Status: implemented for local development (2026-12-22), committed (`63ca19a`), accepted subject to refinements that were delivered in Phase 3 (category no-preparation rules with item overrides, configurable freshness and change window, unverified configuration findings). See [phase2-implementation.md](phase2-implementation.md). Not built: the re-route action, `kitchen_station_categories`, bulk resolution of a cause group's children.
+Status: implemented for local development (2026-12-22), committed (`63ca19a`), accepted subject to refinements that were delivered in Phase 3 (category no-preparation rules with item overrides, configurable freshness and change window, unverified configuration findings). See [phase2-implementation.md](phase2-implementation.md). Not built: the re-route action, `kitchen_station_categories`, bulk resolution of a cause group's children. *(The first two are deferred explicitly in [backlog.md](backlog.md).)*
 
 | | |
 |---|---|
@@ -118,6 +118,7 @@ Status: implemented for local development (2026-12-22), committed (`63ca19a`), a
 | | |
 |---|---|
 | Build | The cancellation matrix and alerts on the station screens. Grace-period and burst-threshold tuning on production timings. |
+| Built (local, awaiting review) | Station preparation workflow (Acknowledged → Preparing → Ready) with decimal partial quantities, idempotent and version-checked actions, and an append-only transition history; the combined audited Ack + start; cancellation notices at every stage with station confirmation; additional sends and bill movements kept separate (uncertain movements go to supervisor review, progress never transferred on a guess); supervisor reopen and correct with a mandatory reason; screen receipts separate from staff acknowledgement; separate preparation timings and opt-in thresholds; station history; workflow findings `TXN_VOID_AFTER_SEND`, `WF_VOID_AFTER_PREP_START`, `WF_CANCEL_NOTICE_UNACKNOWLEDGED`, `WF_PREP_OVERDUE`, `WF_PROGRESS_QUANTITY_INCONSISTENT`, `WF_SOURCE_IDENTITY_UNCERTAIN`, `WF_VOID_UNATTRIBUTED`; four new `kitchen.monitor.*` permissions; category names collected; rolling 15-minute station-cause window. See [phase4-implementation.md](phase4-implementation.md). Not built: tuning on production timings (needs gates G1–G3), Expo, Collected, Served, printing, inventory or waste records. |
 | Exit | Exceptions are reviewed daily for 2 weeks. False-positive rate agreed acceptable. Grace period tuned on the P6 timings. |
 
 ## Phase 5: recovery tickets
@@ -125,6 +126,7 @@ Status: implemented for local development (2026-12-22), committed (`63ca19a`), a
 | | |
 |---|---|
 | Build | Option B (browser thermal print) from [reprint-and-recovery.md](reprint-and-recovery.md), with every control in section 3, startable from an exception or a work item. Option C only after a separate approval and network check. |
+| Built (local, awaiting review) | Recovery Management Centre (search, queues, send and attempt pages) integrated with Order Investigation and the Exception Centre. Two methods: the Quinos native reprint (recorded and released by staff, linked to collected `reprint_order` activity) and a GFS Portal 58/80 mm recovery ticket. Lifecycle Requested → Under review → Authorised → Document generated → Handed off → Outcome unknown / Physical receipt reported → Closed, plus Rejected and Superseded, with append-only evidence classes. Revalidation before authorisation and before handoff; blocks for cancelled, unconfirmed, conflicting, uncertain, unassigned or stale evidence; no redirect; overlap and repeat protection; six `kitchen.recovery.*` permissions. Physical printing is off (simulated handoff). Phase 5A refinements: per-item workflow mode, recovery links on monitor cards and in station history, the two-minute cooldown with an audited override, and the four remaining exception codes. Phase 4 refinements: workflow findings that need current Quinos evidence are suspended during collector outages, and the per-station tracking switch. See [phase5-implementation.md](phase5-implementation.md). Not built: physical printing acceptance, server-side printing, Quinos changes, production activation. |
 | Exit | Audited test prints on a non-production printer, then a supervised trial |
 
 ## Phase 6: expo, served and rollout
@@ -132,6 +134,8 @@ Status: implemented for local development (2026-12-22), committed (`63ca19a`), a
 | | |
 |---|---|
 | Build | Expo and pass view (order complete when every station is Ready), Collected and Served steps, performance metrics, and further stations |
+| Built: Phase 6A (local, awaiting review) | Expo Display with operational, full-screen and supervisor coordination modes. Readiness is **derived at read time from station progress** (no second workflow, nothing stored, so it cannot drift): one logical item per kitchen line counted once across stations, ready vs effective quantity, the lower progress and never a sum. Acknowledgement-only work is never food readiness unless configured. Review, unconfirmed cancellations and hidden stations hold the order; all-cancelled is "Nothing to collect". Release policies: together, independent per station (off by default), and scheduled from Quinos preparation time; the policy is recorded on each work item at creation. Additional sends are new work, and uncertain bill movements stay in review without moving progress. Findings `EXPO_PROGRESS_UNAVAILABLE`, `EXPO_READINESS_CONFLICT` and `EXPO_COORDINATION_INCOMPLETE` (off by default; never auto-cleared). Two permissions, `kitchen.expo.view` and `kitchen.expo.supervise`, not granted. One migration (four nullable columns). Simulator S31–S40; 788 tests. **Refinements after conditional acceptance** (section 16): one shared readiness calculation for station and Expo with a station "Confirm ready" after a reduction; uncollected work never dropped for its age (Active board, Outstanding view, configurable display boundary, proposed visual collection thresholds, no exception); imported records outside coverage never shown as live work; closed-bill finding informational with a grace period; no full Ready while a kitchen record is missing or collection is stale; rate-limit study at the configured limit. Simulator S41–S44; 796 tests. See [phase6a-implementation.md](phase6a-implementation.md). |
+| Not built (Phase 6B or later, not started) | Collected and Served confirmation, waiter assignment, Expo reports and metrics, explicit courses or fire calls, automatic printing, further stations' rollout |
 | Exit | Per-station rollout sign-off |
 
 ## Future, optional: Windows Printer Monitor

@@ -2,6 +2,7 @@
 
 @php
   $cfg = ['mode' => 'station', 'station' => $station->id, 'canAck' => $canAck, 'refresh' => $refresh, 'feedUrl' => $feedUrl, 'ackUrl' => $ackUrl,
+    'phase4' => $phase4, 'progressUrl' => $progressUrl, 'correctUrl' => $correctUrl, 'receiptsUrl' => $receiptsUrl, 'historyUrl' => $historyUrl,
     'csrf' => csrf_token(), 'requestPrefix' => $requestPrefix, 'tz' => config('app.timezone')];
 @endphp
 
@@ -20,18 +21,18 @@
         @endforeach
       </select>
     @endif
-    <label class="inline-flex min-h-11 items-center gap-2 text-sm" style="color:var(--text-muted)">
-      <input type="checkbox" x-model="showDone" class="h-5 w-5 rounded border-gray-300 text-green-600 focus:ring-green-500"> Show acknowledged
-    </label>
     <a href="{{ route('kitchen.monitor.station', ['station' => $station->id, 'display' => 1]) }}"
       class="ml-auto inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-600 px-4 text-base font-semibold text-white shadow-sm hover:bg-green-700">
       Full-screen display
     </a>
   </div>
 
-  @unless ($canAck)
+  @php($can = array_keys(array_filter($actions)))
+  @if ($can === [])
+    <p class="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">Display only: you can view this station but not change any order. Acknowledging, preparation and readiness each need their own permission.</p>
+  @elseif (! $canAck)
     <p class="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-2.5 text-sm text-sky-800">You can view this station. Acknowledging needs the kitchen.monitor.acknowledge permission.</p>
-  @endunless
+  @endif
 
   @include('kitchen.monitor._board', ['big' => true])
 </div>

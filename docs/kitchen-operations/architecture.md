@@ -2,7 +2,7 @@
 
 Status: **Phase 0 (design only).** Nothing in this folder is built, migrated, scheduled or deployed. The portal is unchanged at the v1.1.4 baseline (commit 1103ca0, 495 tests).
 
-**Implementation status (2026-12-22):** Phase 1 (collector), Phase 1A (Exception Management Centre and Order Investigation) and Phase 2 (station routing and configuration integrity, [phase2-implementation.md](phase2-implementation.md)) are committed. **Phase 3 (Live Kitchen Monitor and station acknowledgement) is implemented for local development, uncommitted and awaiting review**: [phase3-implementation.md](phase3-implementation.md). Gates G1–G3 remain open; nothing connects to production Quinos.
+**Implementation status (2026-12-22):** Phase 1 (collector), Phase 1A (Exception Management Centre and Order Investigation) and Phase 2 (station routing and configuration integrity, [phase2-implementation.md](phase2-implementation.md)) are committed. Phase 3 (Live Kitchen Monitor and station acknowledgement) is committed (`fcc336d`). **Phases 4 and 5, the Phase 5A acceptance and Phase 6A (Expo Display and multi-station coordination, [phase6a-implementation.md](phase6a-implementation.md)) are implemented for local development, uncommitted and awaiting review.** Gates G1–G3 remain open; nothing connects to production Quinos.
 
 This folder is the technical foundation for a kitchen operations monitor inside the GFS Portal (Laravel). **Paper kitchen tickets stay the production system and keep working unchanged.**
 
@@ -23,6 +23,10 @@ This folder is the technical foundation for a kitchen operations monitor inside 
 | [roadmap.md](roadmap.md) | Staged implementation plan with entry and exit gates |
 | [phase2-implementation.md](phase2-implementation.md) | Phase 2 as built: station management, printer inventory, routing diagnostics, resolver, configuration checks, deviations |
 | [phase3-implementation.md](phase3-implementation.md) | Phase 3 as built: Live Kitchen Monitor, station acknowledgement, overdue detection, monitor settings, development simulation, performance, deviations |
+| [phase4-implementation.md](phase4-implementation.md) | Phase 4 as built: preparation workflow, cancellation notices, bill movements, workflow findings |
+| [phase5-implementation.md](phase5-implementation.md) | Phase 5 as built: Recovery Management Centre, recovery methods and lifecycle |
+| [phase5a-integration-acceptance.md](phase5a-integration-acceptance.md) | Phase 5A integration acceptance, consolidated permission matrix, MariaDB concurrency verification |
+| [phase6a-implementation.md](phase6a-implementation.md) | Phase 6A as built: Expo Display, derived readiness rules, coordination policies, `EXPO_*` findings, permissions, performance |
 
 ---
 
@@ -114,6 +118,7 @@ flowchart LR
 | **Station router** | Splits each concatenated station string into known printers, maps printers to portal stations, and flags ambiguity. See [station-routing.md](station-routing.md). **Built in Phase 2** as `StationResolver` over `ConfigTimeline` (configuration in force at send time) and `StationMap` (assignments in force), with Station Management, Printers & Routing pages and the configuration integrity check ([phase2-implementation.md](phase2-implementation.md)). It runs at check and page time; it does not write routing results to the snapshots. | No |
 | **Local store** | Source snapshots and their history (bills, lines, kitchen records, configuration), the station work items and their status history, exceptions with their observations, findings, notes and events, coverage periods, terminal clocks, collector runs, and the reprint audit. See [database-design.md](database-design.md). | No |
 | **Station screens** | Read only the local store. Any number of screens add no Quinos load. Staff actions write local status only. | **No** |
+| **Expo Display** (Phase 6A) | Order coordination across stations, **derived at read time** from the station work items: no second workflow, no stored Expo status, so readiness cannot drift from the stations. Operational, full-screen and supervisor modes; station scope enforced in the derivation. Station screens and the Expo share one readiness calculation (`Readiness`, section 16.1); an Active board and an Outstanding view, never dropping uncollected work for its age (section 16.2). See [phase6a-implementation.md](phase6a-implementation.md). | **No** |
 | **Integrity engine** | Configuration and transaction checks over the snapshots, with a grace period. Findings become grouped exceptions. See [order-integrity.md](order-integrity.md). | No (uses snapshots) |
 | **Exception Management Centre and Order Investigation** | Searchable investigation of bills, items and kitchen records. A chronological evidence timeline with source, observed and clock-corrected times. Findings with evidence class and source. Grouped exceptions, manual incidents, assignment, notes, supervisor decisions, and an audit history. See [exception-management.md](exception-management.md). | Only through an explicit, bounded, permission-controlled live lookup of one bill outside coverage. Off until production check P7 passes. |
 | **Recovery ticket** | Manual reprint with permission, confirmation, reason, duplicate marking and audit. Off by default. See [reprint-and-recovery.md](reprint-and-recovery.md). | No |
@@ -146,6 +151,17 @@ Quinos deletes bumped kitchen orders after 7 days, and orders can be bumped at c
 Station screens poll the portal: a small JSON endpoint over local tables, with an ETag or a version counter. Quinos' UDP broadcast is not used, because receiving it would require pointing Quinos printer paths at the portal (a printer settings change).
 
 **As implemented (Phase 3, [phase3-implementation.md](phase3-implementation.md)):** the Live Kitchen Monitor polls `GET /kitchen/monitor/feed` (version counter, JSON `unchanged` reply) over `kitchen_work_items` and the snapshots. Acknowledgement writes only the application database. A development-only simulation (`kitchen:simulate`, `KITCHEN_SIMULATION=1`) runs the whole flow against synthetic SQLite databases for local testing.
+
+**As implemented (Phase 4, [phase4-implementation.md](phase4-implementation.md)):** preparation actions (`POST /kitchen/monitor/progress`), supervisor corrections (`/correct`) and screen receipts (`/receipts`) write the application database only. Source changes reach work items through a reconciler that runs after each collection over local snapshots; it records system events and never changes recorded progress.
+
+**As implemented (Phase 5, [phase5-implementation.md](phase5-implementation.md)):**
+
+- **Recovery Management Centre** (`/kitchen/recovery`, `RecoveryController`, `RecoveryService`, `RecoveryEvidence`, `RecoveryDocument`). It reads and writes the application database only.
+- **Revalidation.** A request covers one send, one station and selected lines. It is revalidated against a hash of the local evidence on request, on authorisation and before document or handoff.
+- **Frozen ticket.** The authorised ticket is a frozen JSON snapshot rendered as a 58/80 mm HTML document.
+- **No printing path.** The handoff is simulated unless the separate physical-printing flag is on. There is never a server-side printer command.
+- **Quinos reprints** are recorded and linked to collected activity, never invoked.
+- **Evidence basis.** `WorkflowChecker` now marks findings by evidence basis and suspends source-based findings while collection is stale.
 
 Historical searches on the Order Investigation page also run on application-database snapshots. The only exception is the explicit one-bill live lookup for records outside coverage ([exception-management.md](exception-management.md), section 9).
 
@@ -191,4 +207,4 @@ Not done in Phase 0, by instruction:
 - No change to Quinos, printers, reports, the Report Cache or Recipe Studio.
 - No printer monitor or other agent on POS or Windows PCs.
 
-**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented: [phase1-implementation.md](phase1-implementation.md); Phase 1A: [phase1a-implementation.md](phase1a-implementation.md); Phase 2: [phase2-implementation.md](phase2-implementation.md); Phase 3, awaiting review: [phase3-implementation.md](phase3-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).
+**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented: [phase1-implementation.md](phase1-implementation.md); Phase 1A: [phase1a-implementation.md](phase1a-implementation.md); Phase 2: [phase2-implementation.md](phase2-implementation.md); Phase 3: [phase3-implementation.md](phase3-implementation.md); Phase 4, awaiting review: [phase4-implementation.md](phase4-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).

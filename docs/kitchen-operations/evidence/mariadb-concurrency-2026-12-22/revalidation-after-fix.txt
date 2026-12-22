@@ -1,0 +1,182 @@
+PASS p4-r1-duplicates-and-stale: round present in the report
+PASS p4-r2-overlapping-selections: round present in the report
+PASS p4-r3-partial-same-version: round present in the report
+PASS p4-r4-partial-unversioned: round present in the report
+PASS p4-f1-lock-timeout: round present in the report
+PASS p4-f2-injected-failure: round present in the report
+PASS p5-r1-duplicate-and-overlapping-requests: round present in the report
+PASS p5-r2-concurrent-authorisations: round present in the report
+PASS p5-r3-stale-decisions: round present in the report
+PASS p5-r4-simultaneous-handoffs: round present in the report
+PASS p5-r5-simultaneous-receipts: round present in the report
+PASS p5-f3-lock-timeout: round present in the report
+PASS p5-f4-f5-injected-failures: round present in the report
+PASS p4-r1-duplicates-and-stale: the round ran
+PASS p4-r1-duplicates-and-stale: no worker failures
+PASS p4-r1-duplicates-and-stale: no deadlocks
+PASS p4-r1-duplicates-and-stale: no unexpected database errors
+PASS p4-r1-duplicates-and-stale: one result row per worker item (worker completeness)
+PASS p4-r1-duplicates-and-stale: stored rows match the summary
+PASS p4-r1-duplicates-and-stale: every row has a result
+PASS P4 R1: each item acknowledged and started exactly once
+PASS P4 R1: every other call duplicate or stale
+PASS p4-r2-overlapping-selections: the round ran
+PASS p4-r2-overlapping-selections: no worker failures
+PASS p4-r2-overlapping-selections: no deadlocks
+PASS p4-r2-overlapping-selections: no unexpected database errors
+PASS p4-r2-overlapping-selections: one result row per worker item (worker completeness)
+PASS p4-r2-overlapping-selections: stored rows match the summary
+PASS p4-r2-overlapping-selections: every row has a result
+PASS P4 R2: each item applied exactly once (no duplicate)
+PASS p4-r3-partial-same-version: the round ran
+PASS p4-r3-partial-same-version: no worker failures
+PASS p4-r3-partial-same-version: no deadlocks
+PASS p4-r3-partial-same-version: no unexpected database errors
+PASS p4-r3-partial-same-version: one result row per worker item (worker completeness)
+PASS p4-r3-partial-same-version: stored rows match the summary
+PASS p4-r3-partial-same-version: every row has a result
+PASS P4 R3: one partial update per item, the other stale
+PASS p4-r4-partial-unversioned: the round ran
+PASS p4-r4-partial-unversioned: no worker failures
+PASS p4-r4-partial-unversioned: no deadlocks
+PASS p4-r4-partial-unversioned: no unexpected database errors
+PASS p4-r4-partial-unversioned: one result row per worker item (worker completeness)
+PASS p4-r4-partial-unversioned: stored rows match the summary
+PASS p4-r4-partial-unversioned: every row has a result
+PASS P4 R4: every unversioned partial update applied (no lost update): n-1 partial + 1 ready per item
+PASS p4-f1-lock-timeout: the round ran
+PASS p4-f1-lock-timeout: no worker failures
+PASS p4-f1-lock-timeout: no deadlocks
+PASS p4-f1-lock-timeout: no unexpected database errors
+PASS p4-f1-lock-timeout: one result row per worker item (worker completeness)
+PASS p4-f1-lock-timeout: stored rows match the summary
+PASS p4-f1-lock-timeout: every row has a result
+PASS p4-f1-lock-timeout: only lock timeouts, nothing applied
+PASS p4-f2-injected-failure: the round ran
+PASS p4-f2-injected-failure: no worker failures
+PASS p4-f2-injected-failure: no deadlocks
+PASS p4-f2-injected-failure: no unexpected database errors
+PASS p5-r1-duplicate-and-overlapping-requests: the round ran
+PASS p5-r1-duplicate-and-overlapping-requests: no worker failures
+PASS p5-r1-duplicate-and-overlapping-requests: no deadlocks
+PASS p5-r1-duplicate-and-overlapping-requests: no unexpected database errors
+PASS p5-r1-duplicate-and-overlapping-requests: one result row per worker item (worker completeness)
+PASS p5-r1-duplicate-and-overlapping-requests: stored rows match the summary
+PASS p5-r1-duplicate-and-overlapping-requests: every row has a result
+PASS P5 R1: a repeated request id returns the same attempt
+PASS P5 R1: at most two attempts per send
+PASS P5 R1: no work item in two attempts (overlaps refused)
+PASS P5 R1: every refusal is overlapping (no other outcome)
+PASS p5-r2-concurrent-authorisations: the round ran
+PASS p5-r2-concurrent-authorisations: no worker failures
+PASS p5-r2-concurrent-authorisations: no deadlocks
+PASS p5-r2-concurrent-authorisations: no unexpected database errors
+PASS p5-r2-concurrent-authorisations: one result row per worker item (worker completeness)
+PASS p5-r2-concurrent-authorisations: stored rows match the summary
+PASS p5-r2-concurrent-authorisations: every row has a result
+PASS P5 R2: exactly one decision per attempt
+PASS p5-r3-stale-decisions: the round ran
+PASS p5-r3-stale-decisions: no worker failures
+PASS p5-r3-stale-decisions: no deadlocks
+PASS p5-r3-stale-decisions: no unexpected database errors
+PASS p5-r3-stale-decisions: one result row per worker item (worker completeness)
+PASS p5-r3-stale-decisions: stored rows match the summary
+PASS p5-r3-stale-decisions: every row has a result
+PASS P5 R3: every stale decision refused
+PASS p5-r4-simultaneous-handoffs: the round ran
+PASS p5-r4-simultaneous-handoffs: no worker failures
+PASS p5-r4-simultaneous-handoffs: no deadlocks
+PASS p5-r4-simultaneous-handoffs: no unexpected database errors
+PASS p5-r4-simultaneous-handoffs: one result row per worker item (worker completeness)
+PASS p5-r4-simultaneous-handoffs: stored rows match the summary
+PASS p5-r4-simultaneous-handoffs: every row has a result
+PASS P5 R4: exactly one handoff per attempt (never a second copy)
+PASS p5-r5-simultaneous-receipts: the round ran
+PASS p5-r5-simultaneous-receipts: no worker failures
+PASS p5-r5-simultaneous-receipts: no deadlocks
+PASS p5-r5-simultaneous-receipts: no unexpected database errors
+PASS p5-r5-simultaneous-receipts: one result row per worker item (worker completeness)
+PASS p5-r5-simultaneous-receipts: stored rows match the summary
+PASS p5-r5-simultaneous-receipts: every row has a result
+PASS P5 R5: exactly one receipt statement per attempt
+PASS p5-f3-lock-timeout: the round ran
+PASS p5-f3-lock-timeout: no worker failures
+PASS p5-f3-lock-timeout: no deadlocks
+PASS p5-f3-lock-timeout: no unexpected database errors
+PASS p5-f3-lock-timeout: one result row per worker item (worker completeness)
+PASS p5-f3-lock-timeout: stored rows match the summary
+PASS p5-f3-lock-timeout: every row has a result
+PASS p5-f3-lock-timeout: only lock timeouts, nothing applied
+PASS p5-f4-f5-injected-failures: the round ran
+PASS p5-f4-f5-injected-failures: no worker failures
+PASS p5-f4-f5-injected-failures: no deadlocks
+PASS p5-f4-f5-injected-failures: no unexpected database errors
+PASS audit: recovery_cases_duplicated = 0
+PASS audit: attempt_request_ids_duplicated = 0
+PASS audit: work_items_in_two_active_attempts = 0
+PASS audit: work_items_in_two_delivered_attempts_without_repeat = 0
+PASS audit: recovery_events_duplicated = 0
+PASS audit: attempt_version_mismatch = 0
+PASS audit: case_attempt_count_mismatch = 0
+PASS audit: attempts_without_lines = 0
+PASS audit: cases_without_attempts = 0
+PASS audit: work_item_events_duplicated = 0
+PASS audit: rows_left_by_injected_failures = 0
+PASS audit: rows_left_by_lock_timeout_failures = 0
+PASS audit: no lost work-item updates
+PASS harness expectation: p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R1: each item acknowledged and started exactly once
+PASS harness expectation: P4 R1: every other call refused as duplicate or stale
+PASS harness expectation: p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R2: each item in overlapping selections applied exactly once
+PASS harness expectation: p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R3: one partial update per item, the other stale
+PASS harness expectation: p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 R4: unversioned partial updates all counted (no lost update)
+PASS harness expectation: p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P4 F1: both calls hit the lock timeout
+PASS harness expectation: P4 F1: the item is unchanged after the timeouts
+PASS harness expectation: P4 F1: a retry after the lock is released succeeds
+PASS harness expectation: P4 F2: injected failure reported
+PASS harness expectation: P4 F2: the item update was rolled back with it
+PASS harness expectation: P4 F2: the next attempt succeeds
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 R1: a repeated request returns the same attempt
+PASS harness expectation: P5 R1: at most two attempts per send (only non-overlapping selections)
+PASS harness expectation: p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 R2: exactly one decision applied per attempt
+PASS harness expectation: p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 R3: every stale decision refused
+PASS harness expectation: P5 R3: no attempt changed
+PASS harness expectation: p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 R4: exactly one handoff per attempt
+PASS harness expectation: p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 R5: exactly one receipt statement per attempt
+PASS harness expectation: p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P5 F3: the decision hit the lock timeout
+PASS harness expectation: P5 F3: the attempt is unchanged after the timeout
+PASS harness expectation: P5 F3: a retry after the lock is released succeeds
+PASS harness expectation: P5 F4: injected failure reported
+PASS harness expectation: P5 F4: nothing left behind for that send
+PASS harness expectation: P5 F4: the next request succeeds
+PASS harness expectation: P5 F5: injected failure reported
+PASS harness expectation: P5 F5: the attempt is unchanged
+PASS harness expectation: P5 F5: the next decision succeeds
+PASS harness expectation: audit: recovery_cases_duplicated = 0
+PASS harness expectation: audit: attempt_request_ids_duplicated = 0
+PASS harness expectation: audit: work_items_in_two_active_attempts = 0
+PASS harness expectation: audit: work_items_in_two_delivered_attempts_without_repeat = 0
+PASS harness expectation: audit: recovery_events_duplicated = 0
+PASS harness expectation: audit: attempt_version_mismatch = 0
+PASS harness expectation: audit: case_attempt_count_mismatch = 0
+PASS harness expectation: audit: attempts_without_lines = 0
+PASS harness expectation: audit: cases_without_attempts = 0
+PASS harness expectation: audit: work_item_events_duplicated = 0
+PASS harness expectation: audit: rows_left_by_injected_failures = 0
+PASS harness expectation: audit: rows_left_by_lock_timeout_failures = 0
+PASS harness expectation: audit: no lost work-item updates
+PASS harness expectation: .env unchanged
+PASS existing data: .env unchanged
+FAIL existing data: application and Quinos databases unchanged -- db_gfs_dashboard.security_permissions, db_gfs_dashboard.user_page_logs
+
+after-fix: 180 rule(s), 1 failed
