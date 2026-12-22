@@ -203,6 +203,23 @@ These tables serve the Exception Management Centre. Rules: [exception-management
 
 `id`, `exception_id`, `event` (`created` / `observed_again` / `status_changed` / `assigned` / `note_added` / `subject_linked` / `subject_unlinked` / `merged` / `split` / `recurred` / `auto_cleared` / `reopened`), `from_value`, `to_value`, `reason`, `actor_type` (`staff` / `system`), `actor_id`, `created_at`. Decisions are also written to `staff_audit_logs`.
 
+**As implemented in Phase 1A** ([phase1a-implementation.md](phase1a-implementation.md)), migration `2026_12_23_000001`:
+
+- `kitchen_exceptions` adds:
+  - `reference` (`KEX-000123` / `KIN-000045`);
+  - `condition_cleared_at`, `recurrence_count` and `recurrence_reviewed`;
+  - `quinos_sales_id`, `station`, `terminal` and `subject_at` (for filters);
+  - `incident_bill_ref`, `incident_table_ref` and `incident_item_ref`;
+  - `details` (json) and `version` (optimistic lock for staff actions).
+
+  The incident description is not a column. It is stored as a `STAFF_STATEMENT` finding, so the statement stays apart from verified evidence.
+- `kitchen_exception_findings` uses `quinos_sales_id` in place of `bill_snapshot_id` / `snapshot_id`.
+- `kitchen_exception_subjects` adds `linked_by_staff_id`.
+- `kitchen_exception_observations` uses `check_run` (the check run's id) in place of `collector_run_id`.
+- New table `kitchen_incident_suggestions`: `exception_id`, `subject_type`, `subject_id`, `label`, `reason`, `evidence_class`, `state` (`suggested` / `accepted` / `rejected`), `decided_by`, `decided_at`. Unique per exception and subject.
+- New table `kitchen_no_preparation_rules`: `match_type` (`item_id` / `description_prefix`), `match_value`, `reason`, `active`, `created_by`, `deactivated_by`, `deactivated_at`.
+- Not created yet: `kitchen_live_lookups` (no live lookup exists).
+
 ### 2.5 Monitoring coverage and clocks
 
 **`kitchen_coverage_periods`**: when each stream was monitored successfully ([exception-management.md](exception-management.md), section 10).
@@ -248,9 +265,24 @@ The Order Investigation page searches local tables only. Proposed indexes:
 
 These indexes are created only in the **application** database. Quinos indexes are never changed.
 
+**As implemented:**
+
+- Phase 1 already created the per-bill and per-order indexes.
+- Migration `2026_12_23_000002` adds:
+  - sales lines: (`source_created_at`), (`quinos_employee_id`, `source_created_at`);
+  - kitchen lines: (`source_created_at`), (`sent_by`, `source_created_at`);
+  - kitchen orders: (`table_name_at_send`), (`quinos_invoice_id`);
+  - activity events: (`target_sales_id`), (`source_at`);
+  - bills: (`opening_terminal`, `source_opened_at`);
+  - coverage periods: (`stream`, `covered_to`).
+- `kitchen_exceptions` also has (`origin`, `status`), (`station`, `subject_at`), (`terminal`, `subject_at`), (`subject_at`) and (`code`, `first_observed_at`).
+- Item and table searches are bounded by date range, so `description` and `table_name` need no separate index.
+
 ### 2.8 Retention
 
 Source snapshots, history, events, exceptions, findings, notes and reprints are kept for at least 400 days. Collector runs are kept for 30 days and then aggregated, while coverage periods are kept for as long as the snapshots they describe. Nothing is deleted because Quinos deleted it.
+
+Phase 1A measures growth (`php artisan kitchen:storage`, also on System Health) and projects it to 400 days. Pruning is **not implemented**; it needs a separate decision once real growth has been measured.
 
 ---
 

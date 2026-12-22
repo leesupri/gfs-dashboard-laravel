@@ -258,3 +258,48 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 });
 
 
+
+// ── Kitchen Operations, Phase 1A (docs/kitchen-operations/exception-management.md) ──
+// Application database only: no page opens a Quinos connection. Each route names the
+// permissions that may open it (any one); each action checks its own permission again.
+// Permissions are granted by hand in Security Settings, never automatically.
+Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(function () {
+    $v = 'kitchen.permission:kitchen.exceptions.view';
+    Route::get('/', [App\Http\Controllers\Kitchen\OverviewController::class, 'index'])->middleware($v)->name('overview');
+
+    $ex = App\Http\Controllers\Kitchen\ExceptionController::class;
+    Route::get('/exceptions', [$ex, 'index'])->middleware($v)->name('exceptions');
+    Route::get('/exceptions/{exception}', [$ex, 'show'])->whereNumber('exception')
+        ->middleware('kitchen.permission:kitchen.exceptions.view,kitchen.incidents.create')->name('exceptions.show');
+    $work = 'kitchen.permission:kitchen.exceptions.work,kitchen.exceptions.decide';
+    Route::post('/exceptions/{exception}/status', [$ex, 'status'])->whereNumber('exception')->middleware($work)->name('exceptions.status');
+    Route::post('/exceptions/{exception}/assign', [$ex, 'assign'])->whereNumber('exception')->middleware($work)->name('exceptions.assign');
+    Route::post('/exceptions/{exception}/take', [$ex, 'take'])->whereNumber('exception')->middleware($work)->name('exceptions.take');
+    Route::post('/exceptions/{exception}/notes', [$ex, 'note'])->whereNumber('exception')->middleware($work)->name('exceptions.note');
+    Route::post('/exceptions/{exception}/suggestions/{suggestion}', [$ex, 'suggestion'])->whereNumber(['exception', 'suggestion'])
+        ->middleware($work)->name('exceptions.suggestion');
+    $decide = 'kitchen.permission:kitchen.exceptions.decide';
+    Route::post('/exceptions/{exception}/recurrence', [$ex, 'recurrence'])->whereNumber('exception')->middleware($decide)->name('exceptions.recurrence');
+    Route::post('/exceptions/{exception}/link', [$ex, 'link'])->whereNumber('exception')->middleware($decide)->name('exceptions.link');
+
+    $inv = App\Http\Controllers\Kitchen\InvestigationController::class;
+    Route::get('/investigation', [$inv, 'index'])->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation');
+    Route::get('/investigation/bills/{salesId}', [$inv, 'show'])->whereNumber('salesId')
+        ->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation.show');
+    Route::get('/investigation/raw/{type}/{id}', [$inv, 'raw'])->whereNumber('id')
+        ->where('type', '[a-z_]+')->middleware('kitchen.permission:kitchen.investigation.raw')->name('investigation.raw');
+
+    $inc = App\Http\Controllers\Kitchen\IncidentController::class;
+    Route::get('/incidents', [$inc, 'index'])->middleware('kitchen.permission:kitchen.incidents.create,kitchen.exceptions.view')->name('incidents');
+    Route::get('/incidents/new', [$inc, 'create'])->middleware('kitchen.permission:kitchen.incidents.create')->name('incidents.create');
+    Route::post('/incidents', [$inc, 'store'])->middleware(['kitchen.permission:kitchen.incidents.create', 'throttle:20,1'])->name('incidents.store');
+
+    Route::get('/health', [App\Http\Controllers\Kitchen\HealthController::class, 'index'])
+        ->middleware('kitchen.permission:kitchen.health.view')->name('health');
+
+    $rules = App\Http\Controllers\Kitchen\RuleController::class;
+    Route::get('/rules', [$rules, 'index'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules');
+    Route::post('/rules', [$rules, 'store'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.store');
+    Route::post('/rules/{rule}/deactivate', [$rules, 'deactivate'])->whereNumber('rule')
+        ->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.deactivate');
+});

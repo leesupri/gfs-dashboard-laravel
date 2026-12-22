@@ -37,6 +37,8 @@
         'receipt' => '<path d="M6 2.25h12v19.5l-3-1.5-3 1.5-3-1.5-3 1.5V2.25Z"/><path d="M9 7.5h6M9 11.25h6M9 15h3.75"/>',
         'card' => '<rect x="2.25" y="5.25" width="19.5" height="13.5" rx="2"/><path d="M2.25 9.75h19.5M6 15h3"/>',
         'tag' => '<path d="M3 3h7.5l10.5 10.5-7.5 7.5L3 10.5V3Z"/><path d="M7.5 7.5h.01"/>',
+        'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        'pot' => '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-6Z"/><path d="M2 10h20M9 6.5c0-1 .8-1.5.8-2.5M14 6.5c0-1 .8-1.5.8-2.5"/>',
         'gauge' => '<path d="M3.5 15.5a8.5 8.5 0 1 1 17 0"/><path d="m12 15.5 4-5"/><path d="M3.5 19h17"/>',
         'dots' => '<path d="M5.25 12h.01M12 12h.01M18.75 12h.01"/>',
         'sliders' => '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',

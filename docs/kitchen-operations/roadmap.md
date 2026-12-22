@@ -84,6 +84,8 @@ Status: implemented for local development (2026-12-22), awaiting review. See [ph
 
 ## Phase 1A: Exception Management Centre and Order Investigation (primary deliverable)
 
+Status: implemented for local development (2026-12-22), awaiting review. See [phase1a-implementation.md](phase1a-implementation.md). The live Quinos lookup, notifications, exception merge/split and cause grouping are not built. Phase 2 waits for the review.
+
 | | |
 |---|---|
 | Build | The Order Investigation page: search on local snapshots, identity, items, kitchen records, paper and print activity, timeline, findings, related records ([exception-management.md](exception-management.md), sections 3–6). The Exception Management Centre: the exception tables, fingerprint grouping, observations, cause and burst grouping, recurrence, lifecycle, assignment, notes, resolution reasons and audit (section 7). Manual incident reporting (section 8). The transaction integrity exceptions that need no station mapping (`TXN_*`, `ROUTING_NAME_*`, `COL_*`). The route permissions in section 2, **granted manually**. |

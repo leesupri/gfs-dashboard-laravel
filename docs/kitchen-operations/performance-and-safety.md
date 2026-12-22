@@ -113,6 +113,14 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 
 ---
 
+## 4A. Phase 1A status
+
+- **Local data only.** Exception Centre, Overview, Order Investigation, Incidents, Rules and System Health read only the application database. Tests assert that no query reaches the Quinos connection while these pages are browsed. System Health shows the collector's recorded state and runs no probe.
+- **Bounded queries.** Every list is paginated. Investigation text searches are limited to 31 days and 500 candidate bills; a reference search needs no dates. Exception Centre date filters are limited to 366 days. A bill report is limited to 400 lines, 500 activity entries and 20 linked bills.
+- **Detection is off by default.** `kitchen:check` reads only local snapshots and is scheduled only when `KITCHEN_EXCEPTION_DETECTION_ENABLED=true` (default `false`).
+- **Off by flag.** Email notifications and the live Quinos lookup are off, and neither exists in code yet.
+- **Storage.** `kitchen:storage` reports rows, bytes (MySQL estimate) and a 400-day projection. No snapshot pruning exists.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

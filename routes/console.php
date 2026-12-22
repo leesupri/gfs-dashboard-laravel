@@ -71,3 +71,13 @@ if (config('kitchen.collector.enabled')) {
         ->dailyAt('03:50')
         ->withoutOverlapping();
 }
+
+// ── Kitchen Operations exception detection (Phase 1A) ───────────────────────────
+// Integrity checks over the local snapshots (application database only; never Quinos).
+// Registered only when KITCHEN_EXCEPTION_DETECTION_ENABLED=true (OFF by default). Sends nothing.
+if (config('kitchen.exceptions.detection_enabled')) {
+    Schedule::command('kitchen:check --scheduled')
+        ->everyMinute()
+        ->withoutOverlapping(5)
+        ->runInBackground();
+}

@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'route.permission'       => \App\Http\Middleware\CheckRoutePermission::class,
             'staff.api.auth'         => \App\Http\Middleware\StaffApiAuth::class,
             'restrict.today.report'  => \App\Http\Middleware\RestrictTodayReport::class,
+            'kitchen.permission'     => \App\Http\Middleware\KitchenPermission::class,
         ]);
 
         // Terminable — runs after response is sent; logs every page visit + errors.

@@ -48,7 +48,26 @@ class KitchenSafetyTest extends TestCase
     {
         $this->assertFalse(Schema::connection('reports_mysql')->hasTable('kitchen_source_orders'));
         $this->assertSame([], array_filter(glob(database_path('migrations/*kitchen*')), 'is_file'));
-        $this->assertCount(3, glob(database_path('migrations/kitchen/*.php')));
+        $files = glob(database_path('migrations/kitchen/*.php'));
+        $this->assertCount(5, $files);   // Phase 1: 3, Phase 1A: exceptions + investigation indexes
+        foreach ($files as $file) {
+            $this->assertStringContainsString('KitchenMigrationGuard::assertSafe', file_get_contents($file), basename($file) . ' must be guarded');
+        }
+    }
+
+    public function test_kitchen_identifiers_fit_the_mysql_64_character_limit_and_migrations_roll_back(): void
+    {
+        // SQLite accepts any length; MySQL/MariaDB refuse identifiers over 64 characters (error 1059).
+        // A default index name over the limit stopped 2026_12_22_000002 half-way on a local MariaDB.
+        $names = collect(DB::connection('mysql')->select("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"))->pluck('name');
+        $this->assertGreaterThan(50, $names->count());
+        $this->assertSame([], $names->filter(fn ($n) => strlen($n) > 64)->values()->all());
+
+        // Every down() works, including the named indexes, and the chain migrates again.
+        $this->assertSame(0, Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--force' => true]));
+        $this->assertFalse(Schema::connection('mysql')->hasTable('kitchen_sales_line_snapshots'));
+        $this->assertSame(0, Artisan::call('migrate', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--force' => true]));
+        $this->assertTrue(Schema::connection('mysql')->hasIndex('kitchen_sales_line_snapshots', 'kitchen_sales_lines_employee_created_index'));
     }
 
     public function test_migration_guard_refuses_the_quinos_connection(): void

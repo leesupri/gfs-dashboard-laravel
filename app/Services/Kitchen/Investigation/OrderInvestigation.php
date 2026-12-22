@@ -1,0 +1,642 @@
+<?php
+
+namespace App\Services\Kitchen\Investigation;
+
+use App\Models\Kitchen\ActivityEvent;
+use App\Models\Kitchen\BillHistory;
+use App\Models\Kitchen\BillRelation;
+use App\Models\Kitchen\BillSnapshot;
+use App\Models\Kitchen\CollectorState;
+use App\Models\Kitchen\CoveragePeriod;
+use App\Models\Kitchen\ExceptionCase;
+use App\Models\Kitchen\ExceptionEvent;
+use App\Models\Kitchen\ExceptionSubject;
+use App\Models\Kitchen\ItemRoutingSnapshot;
+use App\Models\Kitchen\LineLink;
+use App\Models\Kitchen\PrinterSnapshot;
+use App\Models\Kitchen\SalesLineHistory;
+use App\Models\Kitchen\SalesLineSnapshot;
+use App\Models\Kitchen\SourceLine;
+use App\Models\Kitchen\SourceOrder;
+use App\Models\Kitchen\TerminalClock;
+use App\Services\Kitchen\Coverage\CoverageTracker;
+use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
+use App\Services\Kitchen\Sync\KitchenSync;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+
+/**
+ * Everything the portal holds about one bill and the bills its lines moved between
+ * (exception-management.md, 3.2, 4 and 5). Application database only: where Quinos has
+ * removed a record, the locally collected copy is shown and marked.
+ *
+ * Every finding carries an evidence class and its source with the observation time. A kitchen
+ * record is shown as "kitchen display record written", never as a printed paper ticket.
+ */
+final class OrderInvestigation
+{
+    public const PRINT_EVENTS = ['reprint_order' => 'Kitchen order reprint requested', 'reprint_receipt' => 'Receipt reprint requested',
+        'print_checker' => 'Checker print requested', 'print_guest_check' => 'Guest check print requested'];
+
+    private const MAX_BILLS = 20;
+
+    private string $now;
+    private CoverageTracker $coverage;
+    private ?string $lastSuccess;
+    /** @var array<int, PrinterSnapshot> latest snapshot per printer id */
+    private array $printers = [];
+
+    public function __construct(private readonly array $cfg)
+    {
+    }
+
+    /** @return array<string, mixed>|null null when the portal holds nothing about the bill */
+    public function build(int $salesId, int $timelinePage = 1): ?array
+    {
+        $this->now = Carbon::now()->format('Y-m-d H:i:s');
+        $this->coverage = new CoverageTracker((int) $this->cfg['collector']['coverage_max_lag_seconds']);
+        $this->lastSuccess = CollectorState::query()->find(KitchenSync::LINES)?->last_success_at?->format('Y-m-d H:i:s');
+        $this->printers = PrinterSnapshot::query()->orderBy('observed_from')->get()->keyBy('quinos_printer_id')->all();
+
+        $billIds = $this->relatedBills($salesId);
+        $bills = BillSnapshot::query()->whereIn('quinos_sales_id', $billIds)->get()->keyBy('quinos_sales_id');
+        $lineQuery = SalesLineSnapshot::query()->where(fn ($q) => $q->whereIn('quinos_sales_id', $billIds)->orWhereIn('quinos_sales_id_first_seen', $billIds));
+        $lineCount = (clone $lineQuery)->count();
+        $max = (int) $this->cfg['investigation']['max_lines'];
+        $lines = $lineQuery->orderBy('source_created_at')->orderBy('quinos_sales_line_id')->limit($max)->get();
+        $orders = SourceOrder::query()->whereIn('quinos_sales_id_at_send', $billIds)->orderBy('source_created_at')->orderBy('id')->get();
+        $kitchenLines = SourceLine::query()->whereIn('source_order_id', $orders->pluck('id'))->orderBy('source_created_at')->orderBy('id')->get();
+        if ($bills->isEmpty() && $lines->isEmpty() && $orders->isEmpty()) {
+            return null;
+        }
+        $links = LineLink::query()->where(fn ($q) => $q->whereIn('source_line_id', $kitchenLines->pluck('id'))->orWhereIn('sales_line_snapshot_id', $lines->pluck('id')))->get();
+        $activity = ActivityEvent::query()->where(fn ($q) => $q->whereIn('quinos_sales_id', $billIds)->orWhereIn('target_sales_id', $billIds))
+            ->orderBy('source_at')->orderBy('id')->limit(500)->get();
+        $relations = self::withoutExplainedLineMoves(BillRelation::query()
+            ->where(fn ($q) => $q->whereIn('from_quinos_sales_id', $billIds)->orWhereIn('to_quinos_sales_id', $billIds))->orderBy('observed_at')->get());
+        $billHistory = BillHistory::query()->whereIn('bill_snapshot_id', $bills->pluck('id'))->orderBy('observed_at')->orderBy('id')->get();
+        $lineHistory = SalesLineHistory::query()->whereIn('sales_line_snapshot_id', $lines->pluck('id'))->orderBy('observed_at')->orderBy('id')->get();
+        $exceptions = $this->exceptions($billIds, $lines, $kitchenLines);
+        $span = $this->span($bills, $lines, $orders);
+
+        $items = $this->items($lines, $links, $kitchenLines);
+        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span);
+        $perPage = (int) $this->cfg['investigation']['timeline_per_page'];
+
+        return [
+            'sales_id' => $salesId, 'bill_ids' => $billIds, 'generated_at' => $this->now, 'span' => $span,
+            'coverage' => $this->coverageFor($span),
+            'lines_truncated' => $lineCount > $lines->count(), 'line_count' => $lineCount,
+            'identity' => $this->identity($salesId, $billIds, $bills, $billHistory, $lines, $relations),
+            'items' => $items,
+            'routing' => $this->routing($lines, $links, $kitchenLines),
+            'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines),
+            'prints' => $this->prints($activity),
+            'movements' => $this->movements($relations, $activity, $billHistory, $bills, $lines),
+            'cancellations' => $this->cancellations($lines, $lineHistory, $activity, $bills, $billHistory),
+            'timeline' => new LengthAwarePaginator(array_slice($timelineAll, ($timelinePage - 1) * $perPage, $perPage), count($timelineAll), $perPage, $timelinePage,
+                ['path' => request()->url(), 'query' => request()->query(), 'pageName' => 'tl']),
+            'findings' => $this->findings($salesId, $bills, $lines, $links, $kitchenLines, $orders, $span),
+            'exceptions' => $exceptions,
+        ];
+    }
+
+    /** Bills linked by recorded movements, two steps out, at most MAX_BILLS. */
+    private function relatedBills(int $salesId): array
+    {
+        $ids = [$salesId];
+        for ($depth = 0; $depth < 2; $depth++) {
+            $more = BillRelation::query()->where(fn ($q) => $q->whereIn('from_quinos_sales_id', $ids)->orWhereIn('to_quinos_sales_id', $ids))
+                ->get(['from_quinos_sales_id', 'to_quinos_sales_id'])->flatMap(fn ($r) => [$r->from_quinos_sales_id, $r->to_quinos_sales_id])
+                ->merge(SalesLineSnapshot::query()->whereIn('quinos_sales_id', $ids)->whereNotNull('quinos_sales_id_first_seen')->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id_first_seen'))
+                ->merge(SalesLineSnapshot::query()->whereIn('quinos_sales_id_first_seen', $ids)->whereNotNull('quinos_sales_id')->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id'))
+                ->filter()->map(fn ($v) => (int) $v)->all();
+            $next = array_values(array_unique([...$ids, ...$more]));
+            if (count($next) === count($ids)) {
+                break;
+            }
+            $ids = array_slice($next, 0, self::MAX_BILLS);
+        }
+
+        return $ids;
+    }
+
+    // ── A. Bill identity ─────────────────────────────────────────────────────────────
+
+    private function identity(int $salesId, array $billIds, Collection $bills, Collection $history, Collection $lines, Collection $relations): array
+    {
+        $out = [];
+        foreach ($billIds as $id) {
+            $b = $bills->get($id);
+            $role = $id === $salesId ? 'requested' : 'related';
+            $movedIn = $lines->where('quinos_sales_id', $id)->filter(fn ($s) => $s->quinos_sales_id_first_seen !== null && (int) $s->quinos_sales_id_first_seen !== $id)->count();
+            $movedOut = $lines->where('quinos_sales_id_first_seen', $id)->filter(fn ($s) => (int) $s->quinos_sales_id !== $id)->count();
+            $tables = $b === null ? [] : array_values(array_unique(array_filter(array_merge([$b->table_name_first_seen],
+                $history->where('bill_snapshot_id', $b->id)->where('field', 'table_name')->flatMap(fn ($h) => [$h->old_value, $h->new_value])->all(), [$b->table_name]))));
+            $out[] = ['sales_id' => $id, 'role' => $role, 'bill' => $b, 'tables' => $tables,
+                'original' => $movedOut > 0 ? "{$movedOut} line(s) started on this bill and are now on another bill" : null,
+                'current' => $movedIn > 0 ? "{$movedIn} line(s) on this bill were first observed on another bill" : null,
+                'invoice' => $b?->quinos_invoice_id,
+                'evidence' => $b === null
+                    ? self::ev('outside_coverage', 'No local bill snapshot', null, null, 'The bill was never observed by the collector.')
+                    : self::ev('confirmed', 'tbl_sales #' . $id, $b->source_opened_at, $b->first_seen_at, $b->presence === 'removed' ? 'Removed from Quinos; local copy kept.' : null, ['bill', $b->id]),
+            ];
+        }
+
+        return $out;
+    }
+
+    // ── B. Sales items ───────────────────────────────────────────────────────────────
+
+    private function items(Collection $lines, Collection $links, Collection $kitchenLines): array
+    {
+        $byQuinosId = $lines->keyBy('quinos_sales_line_id');
+        $children = $lines->filter(fn ($s) => $s->quinos_parent_id !== null && isset($byQuinosId[$s->quinos_parent_id]))->groupBy('quinos_parent_id');
+        $kById = $kitchenLines->keyBy('id');
+        $rows = [];
+        foreach ($lines as $s) {
+            if ($s->quinos_parent_id !== null && isset($byQuinosId[$s->quinos_parent_id])) {
+                continue;   // shown under its parent
+            }
+            $rows[] = $this->itemRow($s, $links, $kById) + ['children' => ($children[$s->quinos_sales_line_id] ?? collect())
+                ->map(fn ($c) => $this->itemRow($c, $links, $kById))->values()->all()];
+        }
+
+        return $rows;
+    }
+
+    private function itemRow(SalesLineSnapshot $s, Collection $links, Collection $kById): array
+    {
+        $own = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected');
+        $type = match (true) {
+            (int) $s->type === 4 => 'Instruction',
+            (float) $s->quantity < 0 => 'Void line',
+            $s->quinos_parent_id !== null => 'Modifier',
+            default => 'Item',
+        };
+
+        return ['line' => $s, 'type' => $type, 'effective' => $s->effectiveQuantity(),
+            'void' => (float) $s->void_quantity > 0 ? ((float) $s->void_quantity >= abs((float) $s->quantity) ? 'full' : 'partial') : null,
+            'moved' => $s->quinos_sales_id_first_seen !== null && (int) $s->quinos_sales_id_first_seen !== (int) $s->quinos_sales_id,
+            'links' => $own->map(fn ($l) => ['link' => $l, 'kitchen' => $kById->get($l->source_line_id)])->values()->all(),
+            'evidence' => self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_created_at, $s->first_seen_at,
+                $s->presence === 'removed' ? 'Removed from Quinos ' . $s->removed_detected_at?->format('d M H:i') . '; local copy kept.' : ($s->observed_late ? 'Observed late (reconciliation).' : null),
+                ['sales_line', $s->id])];
+    }
+
+    // ── C. Station routing ───────────────────────────────────────────────────────────
+
+    private function routing(Collection $lines, Collection $links, Collection $kitchenLines): array
+    {
+        $routing = ItemRoutingSnapshot::query()->whereIn('id', $lines->pluck('routing_snapshot_id')->filter()->unique())->get()->keyBy('id');
+        $kById = $kitchenLines->keyBy('id');
+        $rows = [];
+        foreach ($lines->where('type', 1)->filter(fn ($s) => (float) $s->quantity > 0) as $s) {
+            $r = $s->routing_snapshot_id ? $routing->get($s->routing_snapshot_id) : null;
+            $slots = $r ? array_values(array_filter(array_map(fn ($i) => $r->{"printer{$i}_id"}, range(1, 6)))) : [];
+            $kds = array_map('intval', (array) $s->kds_printer_ids);
+            $paper = array_values(array_filter($slots, fn ($id) => ! in_array((int) $id, $kds, true) && ($this->printers[$id] ?? null)?->kitchen_display === false));
+            $observed = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void', 'remark'])
+                ->map(fn ($l) => $kById->get($l->source_line_id))->filter()->values();
+            $basis = $s->routing_basis;
+            $rows[] = ['line' => $s,
+                'expected_kds' => $this->names($kds), 'expected_paper' => $this->names($paper),
+                'expected_evidence' => match ($basis) {
+                    'snapshot_at_send' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $r?->observed_from,
+                        'Item routing in force at the creation time.', $s->routing_snapshot_id ? ['routing', $s->routing_snapshot_id] : null, 'ROUTING_AT_SEND@1'),
+                    'current_config' => self::ev('uncertain', 'kitchen_item_routing_snapshots (first snapshot)', $s->source_created_at, $r?->observed_from,
+                        'The line is older than the first configuration snapshot: the current routing is shown, routing at send time is unknown.', null, 'ROUTING_AT_SEND@1'),
+                    default => self::ev('unavailable', 'No routing snapshot', $s->source_created_at, null, 'Routing at send time is not available.'),
+                },
+                'observed' => $observed->map(fn ($k) => ['kitchen' => $k, 'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id,
+                    $k->source_created_at, $k->first_seen_at, 'Kitchen display record written (station "' . $k->station_raw . '", routing ' . $k->routing_status . ').', ['source_line', $k->id])])->all(),
+                'paper' => self::ev('unavailable', 'Quinos does not record paper printing', null, null, 'Paper ticket: Not observable.'),
+            ];
+        }
+
+        return $rows;
+    }
+
+    // ── D. Kitchen records ───────────────────────────────────────────────────────────
+
+    private function kitchen(Collection $orders, Collection $kitchenLines, Collection $links, Collection $lines): array
+    {
+        $salesById = $lines->keyBy('id');
+        $byOrder = $kitchenLines->groupBy('source_order_id');
+
+        return $orders->map(fn (SourceOrder $o) => ['order' => $o,
+            'evidence' => self::ev('confirmed', 'tbl_kitchen_orders #' . $o->quinos_kitchen_order_id, $o->source_created_at, $o->first_seen_at,
+                $o->presence === 'removed' ? 'Removed from Quinos ' . $o->removed_detected_at?->format('d M H:i') . ($o->removal_expected ? ' (expected cleanup)' : ' (unexpected)') . '; local copy kept.' : null,
+                ['source_order', $o->id]),
+            'lines' => ($byOrder[$o->id] ?? collect())->map(fn (SourceLine $k) => ['kitchen' => $k,
+                'links' => $links->where('source_line_id', $k->id)->map(fn ($l) => ['link' => $l, 'sales' => $salesById->get($l->sales_line_snapshot_id)])->values()->all(),
+                'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_created_at, $k->first_seen_at,
+                    $k->presence === 'removed' ? 'Removed from Quinos; local copy kept.' : null, ['source_line', $k->id]),
+            ])->values()->all(),
+        ])->values()->all();
+    }
+
+    // ── E. Print activity ────────────────────────────────────────────────────────────
+
+    private function prints(Collection $activity): array
+    {
+        return $activity->filter(fn ($a) => isset(self::PRINT_EVENTS[$a->event_type]))->map(fn (ActivityEvent $a) => ['event' => $a,
+            'label' => self::PRINT_EVENTS[$a->event_type],
+            'evidence' => self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
+                'Print requested from ' . ($a->terminal ?? 'an unknown terminal') . '. Result: Not observable.', ['activity', $a->id]),
+        ])->values()->all();
+    }
+
+    /**
+     * A line seen on another bill (evidence line_moved) is only an uncertain "possible merge" when Quinos
+     * recorded no transfer, merge or split between the same two bills. When it did, the line move is the
+     * same movement seen a second way: it is left out of the report (the stored relation is unchanged).
+     */
+    private static function withoutExplainedLineMoves(Collection $relations): Collection
+    {
+        $recorded = $relations->filter(fn ($r) => $r->evidence !== 'line_moved')
+            ->map(fn ($r) => $r->from_quinos_sales_id . '>' . $r->to_quinos_sales_id)->flip();
+
+        return $relations->reject(fn ($r) => $r->evidence === 'line_moved'
+            && isset($recorded[$r->from_quinos_sales_id . '>' . $r->to_quinos_sales_id]))->values();
+    }
+
+    // ── F. Bill movements ────────────────────────────────────────────────────────────
+
+    private function movements(Collection $relations, Collection $activity, Collection $history, Collection $bills, Collection $lines): array
+    {
+        $rows = [];
+        $lineById = $lines->keyBy('id');
+        foreach ($relations as $r) {
+            $line = $r->sales_line_snapshot_id ? $lineById->get($r->sales_line_snapshot_id) : null;
+            [$label, $class, $why] = match (true) {
+                $r->relation === 'transfer_full' => ['Whole-bill transfer', 'confirmed', 'Recorded by Quinos in the line remark (TRNS FROM).'],
+                $r->relation === 'transfer_partial' => ['Partial transfer', 'confirmed', 'Recorded by Quinos in the line remark (Trans from TBL).'],
+                $r->relation === 'merge' && $r->evidence !== 'line_moved' => ['Merge', 'confirmed', 'Recorded by Quinos.'],
+                $r->relation === 'split' => ['Split', $r->evidence === 'line_moved' ? 'uncertain' : 'confirmed', 'Split of the bill.'],
+                default => ['Uncertain movement (possible merge)', 'uncertain', 'The line was observed on another bill; Quinos recorded no transfer or merge for it.'],
+            };
+            $rows[] = ['kind' => $label, 'from' => $r->from_quinos_sales_id, 'to' => $r->to_quinos_sales_id, 'from_table' => $r->from_table, 'to_table' => $r->to_table,
+                'line' => $line, 'at' => $r->observed_at,
+                'evidence' => self::ev($class, 'kitchen_bill_relations #' . $r->id . ' (' . $r->evidence . ')', null, $r->observed_at, $why, ['relation', $r->id])];
+        }
+        foreach ($activity->whereIn('event_type', ['transfer', 'change_table']) as $a) {
+            $rows[] = ['kind' => $a->event_type === 'transfer' ? 'Transfer (activity log)' : 'Table change (activity log)',
+                'from' => $a->quinos_sales_id, 'to' => $a->target_sales_id, 'from_table' => $a->from_table, 'to_table' => $a->to_table, 'line' => null,
+                'at' => $a->source_at, 'description' => $a->description_raw,
+                'evidence' => self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at, null, ['activity', $a->id])];
+        }
+        $billBySnapshot = $bills->keyBy('id');
+        foreach ($history->where('field', 'table_name') as $h) {
+            $rows[] = ['kind' => 'Table changed (between observations)', 'from' => $billBySnapshot->get($h->bill_snapshot_id)?->quinos_sales_id, 'to' => null,
+                'from_table' => $h->old_value, 'to_table' => $h->new_value, 'line' => null, 'at' => $h->observed_at,
+                'evidence' => self::ev('confirmed', 'kitchen_bill_history #' . $h->id, null, $h->observed_at, 'Seen as a difference between two snapshots: it happened before the observation time.')];
+        }
+        usort($rows, fn ($a, $b) => strcmp((string) $a['at'], (string) $b['at']));
+
+        return $rows;
+    }
+
+    // ── G. Cancellation history ──────────────────────────────────────────────────────
+
+    private function cancellations(Collection $lines, Collection $lineHistory, Collection $activity, Collection $bills, Collection $billHistory): array
+    {
+        $rows = [];
+        $byId = $lines->keyBy('id');
+        foreach ($lines->filter(fn ($s) => (float) $s->void_quantity > 0) as $s) {
+            $full = (float) $s->void_quantity >= abs((float) $s->quantity);
+            $rows[] = ['kind' => $full ? 'Full void' : 'Partial void', 'line' => $s, 'quantity' => (float) $s->void_quantity, 'reason' => $s->void_reason,
+                'at' => $s->source_void_at, 'evidence' => self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id . ' (voidQuantity)', $s->source_void_at,
+                    $lineHistory->where('sales_line_snapshot_id', $s->id)->where('field', 'void_quantity')->first()?->observed_at ?? $s->first_seen_at,
+                    $s->source_void_at === null ? 'Quinos recorded no void time; the observation time is shown.' : null, ['sales_line', $s->id])];
+        }
+        foreach ($lines->filter(fn ($s) => (int) $s->type === 1 && (float) $s->quantity < 0) as $s) {
+            $rows[] = ['kind' => 'Void line (negative quantity)', 'line' => $s, 'quantity' => (float) $s->quantity, 'reason' => $s->void_reason, 'at' => $s->source_created_at,
+                'evidence' => self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_created_at, $s->first_seen_at, null, ['sales_line', $s->id])];
+        }
+        foreach ($lineHistory->where('field', 'void_quantity') as $h) {
+            $rows[] = ['kind' => 'voidQuantity changed ' . ($h->old_value ?? '0') . ' → ' . $h->new_value, 'line' => $byId->get($h->sales_line_snapshot_id),
+                'quantity' => null, 'reason' => null, 'at' => $h->observed_at,
+                'evidence' => self::ev('confirmed', 'kitchen_sales_line_history #' . $h->id, null, $h->observed_at, 'Seen between two snapshots.')];
+        }
+        foreach ($activity->where('event_type', 'void_before_done') as $a) {
+            $rows[] = ['kind' => 'Void before done (context only)', 'line' => null, 'quantity' => $a->quantity, 'reason' => $a->item_description, 'at' => $a->source_at,
+                'evidence' => self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
+                    'A line removed on the POS before it was saved. It never reached the database and is not a kitchen issue.', ['activity', $a->id])];
+        }
+        $billBySnapshot = $bills->keyBy('id');
+        foreach ($billHistory->where('field', 'void_check') as $h) {
+            $rows[] = ['kind' => 'Bill void-checked', 'line' => null, 'quantity' => null, 'reason' => $billBySnapshot->get($h->bill_snapshot_id)?->void_reason, 'at' => $h->observed_at,
+                'evidence' => self::ev('confirmed', 'kitchen_bill_history #' . $h->id, null, $h->observed_at, 'Bill ' . $billBySnapshot->get($h->bill_snapshot_id)?->quinos_sales_id)];
+        }
+        usort($rows, fn ($a, $b) => strcmp((string) $a['at'], (string) $b['at']));
+
+        return $rows;
+    }
+
+    // ── H. Evidence timeline ─────────────────────────────────────────────────────────
+
+    private function timeline(Collection $bills, Collection $billHistory, Collection $lines, Collection $lineHistory, Collection $orders,
+        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span): array
+    {
+        $offsets = $this->offsets();
+        $ev = [];
+        $add = function (?Carbon $at, string $kind, string $label, array $evidence, ?string $terminal = null, bool $sourceTime = true) use (&$ev, $offsets) {
+            if ($at === null) {
+                return;
+            }
+            $est = $at->copy();
+            $corrected = false;
+            if ($sourceTime && $terminal !== null && isset($offsets[$terminal])) {
+                $est = $at->copy()->subSeconds($offsets[$terminal]);
+                $corrected = true;
+            }
+            $ev[] = ['at' => $at, 'est' => $est, 'corrected' => $corrected, 'time_kind' => $sourceTime ? 'source' : 'observed', 'terminal' => $terminal,
+                'kind' => $kind, 'label' => $label, 'evidence' => $evidence, 'order_uncertain' => false];
+        };
+        $sBill = $bills->keyBy('id');
+        foreach ($bills as $b) {
+            $add($b->source_opened_at, 'bill', "Bill {$b->quinos_sales_id} opened (table " . ($b->table_name_first_seen ?? '—') . ')', $this->identityEv($b), $b->opening_terminal);
+            if ($b->closed_seen_at) {
+                $add($b->closed_seen_at, 'bill', "Bill {$b->quinos_sales_id} observed closed", self::ev('confirmed', 'tbl_sales #' . $b->quinos_sales_id, null, $b->closed_seen_at), null, false);
+            }
+        }
+        foreach ($billHistory->whereNotIn('field', ['closed']) as $h) {
+            $add($h->observed_at, 'bill', 'Bill ' . $sBill->get($h->bill_snapshot_id)?->quinos_sales_id . ": {$h->field} " . ($h->old_value ?? '—') . ' → ' . ($h->new_value ?? '—'),
+                self::ev('confirmed', 'kitchen_bill_history #' . $h->id, null, $h->observed_at, 'Changed before this observation.'), null, false);
+        }
+        foreach ($lines as $s) {
+            $add($s->source_created_at, 'sales', sprintf('Sales line %d: %s × %s (bill %d)', $s->quinos_sales_line_id, self::qty($s->quantity), $s->description, $s->quinos_sales_id_first_seen ?? $s->quinos_sales_id),
+                self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_created_at, $s->first_seen_at, null, ['sales_line', $s->id]), $s->terminal);
+            if ($s->source_void_at) {
+                $add($s->source_void_at, 'void', sprintf('Sales line %d voided (%s)', $s->quinos_sales_line_id, self::qty($s->void_quantity)),
+                    self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, null, $s->void_reason), $s->terminal);
+            }
+            if ($s->removed_detected_at) {
+                $add($s->removed_detected_at, 'removed', "Sales line {$s->quinos_sales_line_id} no longer in Quinos (local copy kept)",
+                    self::ev('confirmed', 'kitchen_sales_line_snapshots #' . $s->id, null, $s->removed_detected_at), null, false);
+            }
+        }
+        $lById = $lines->keyBy('id');
+        foreach ($lineHistory as $h) {
+            $s = $lById->get($h->sales_line_snapshot_id);
+            $add($h->observed_at, $h->field === 'void_quantity' ? 'void' : 'sales', "Sales line {$s?->quinos_sales_line_id}: {$h->field} " . ($h->old_value ?? '—') . ' → ' . ($h->new_value ?? '—'),
+                self::ev('confirmed', 'kitchen_sales_line_history #' . $h->id, null, $h->observed_at, 'Changed before this observation.'), null, false);
+        }
+        foreach ($orders as $o) {
+            $add($o->source_created_at, 'kitchen', "Kitchen order {$o->quinos_kitchen_order_id} written (order no. {$o->order_no}, station \"{$o->station_raw}\")",
+                self::ev('confirmed', 'tbl_kitchen_orders #' . $o->quinos_kitchen_order_id, $o->source_created_at, $o->first_seen_at, 'Kitchen display record. Not proof of a paper ticket.', ['source_order', $o->id]));
+            if ($o->source_bumped_at) {
+                $add($o->source_bumped_at, 'kitchen', "Kitchen order {$o->quinos_kitchen_order_id} bumped in Quinos",
+                    self::ev('confirmed', 'tbl_kitchen_orders #' . $o->quinos_kitchen_order_id, $o->source_bumped_at, null));
+            }
+            if ($o->removed_detected_at) {
+                $add($o->removed_detected_at, 'removed', "Kitchen order {$o->quinos_kitchen_order_id} no longer in Quinos (local copy kept)",
+                    self::ev('confirmed', 'kitchen_source_orders #' . $o->id, null, $o->removed_detected_at, $o->removal_expected ? 'Expected 7-day cleanup.' : 'Not explained by the 7-day cleanup.'), null, false);
+            }
+        }
+        foreach ($kitchenLines as $k) {
+            $add($k->source_created_at, 'kitchen', sprintf('Kitchen line %d: %s × %s → "%s"', $k->quinos_kitchen_order_line_id, self::qty($k->quantity_sent), $k->description, $k->station_raw),
+                self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_created_at, $k->first_seen_at, null, ['source_line', $k->id]));
+            if ($k->source_completed_at) {
+                $add($k->source_completed_at, 'kitchen', "Kitchen line {$k->quinos_kitchen_order_line_id} completed in Quinos",
+                    self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_completed_at, null));
+            }
+        }
+        foreach ($activity as $a) {
+            $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));
+            $add($a->source_at, isset(self::PRINT_EVENTS[$a->event_type]) ? 'print' : 'activity', $label . ': ' . mb_strimwidth((string) $a->description_raw, 0, 120, '…'),
+                self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
+                    isset(self::PRINT_EVENTS[$a->event_type]) ? 'Requested. The physical result is not observable.' : null, ['activity', $a->id]), $a->terminal);
+        }
+        foreach ($relations as $r) {
+            $add($r->observed_at, 'movement', sprintf('Bill relation %s: %s → %s', $r->relation, $r->from_quinos_sales_id ?? $r->from_table ?? '?', $r->to_quinos_sales_id ?? '?'),
+                self::ev($r->evidence === 'line_moved' ? 'uncertain' : 'confirmed', 'kitchen_bill_relations #' . $r->id, null, $r->observed_at, null, ['relation', $r->id]), null, false);
+        }
+        $exIds = collect($exceptions)->pluck('exception.id');
+        foreach (ExceptionEvent::query()->whereIn('exception_id', $exIds)->with('actor:id,name')->orderBy('id')->limit(300)->get() as $e) {
+            $ref = collect($exceptions)->firstWhere('exception.id', $e->exception_id)['exception']->reference ?? '';
+            $add($e->created_at, 'portal', "{$ref}: " . str_replace('_', ' ', $e->event) . ($e->to_value ? ' → ' . $e->to_value : '') . ($e->actor && $e->actor->name !== $e->to_value ? ' (' . $e->actor->name . ')' : ''),
+                self::ev('confirmed', 'kitchen_exception_events #' . $e->id, null, $e->created_at, $e->reason), null, false);
+        }
+        foreach ($this->gaps($span) as $g) {
+            $add(Carbon::parse($g['from']), 'coverage', 'Monitoring gap until ' . $g['to'] . ' (' . ($g['reason'] ?? 'unknown') . ')',
+                self::ev('outside_coverage', 'kitchen_coverage_periods', null, Carbon::parse($g['to']), 'Absence of records in this period proves nothing.'), null, false);
+        }
+
+        usort($ev, fn ($a, $b) => [$a['est']->getTimestamp(), $a['kind'] === 'portal'] <=> [$b['est']->getTimestamp(), $b['kind'] === 'portal']);
+        $tolerance = (int) $this->cfg['clocks']['known_threshold_seconds'];
+        for ($i = 1; $i < count($ev); $i++) {
+            $a = $ev[$i - 1];
+            $b = $ev[$i];
+            if ($a['time_kind'] === 'source' && $b['time_kind'] === 'source' && $a['terminal'] && $b['terminal'] && $a['terminal'] !== $b['terminal']
+                && abs($b['est']->getTimestamp() - $a['est']->getTimestamp()) <= $tolerance) {
+                $ev[$i]['order_uncertain'] = $ev[$i - 1]['order_uncertain'] = true;
+            }
+        }
+
+        return $ev;
+    }
+
+    /** @return array<string, int> terminal => seconds its clock runs ahead (known offsets only) */
+    private function offsets(): array
+    {
+        $out = [];
+        $threshold = (int) $this->cfg['clocks']['known_threshold_seconds'];
+        foreach (TerminalClock::query()->where('method', 'collector_bound')->orderBy('sample_date')->get() as $t) {
+            // Known when the band excludes zero by more than the threshold (the rule of ClockEvidence::known).
+            $ahead = $t->offset_min_seconds !== null && $t->offset_min_seconds > $threshold;
+            $behind = $t->offset_max_seconds !== null && $t->offset_max_seconds < -$threshold;
+            if ($ahead || $behind) {
+                $out[$t->terminal] = $t->offset_min_seconds !== null && $t->offset_max_seconds !== null
+                    ? (int) round(($t->offset_min_seconds + $t->offset_max_seconds) / 2)
+                    : (int) ($ahead ? $t->offset_min_seconds : $t->offset_max_seconds);
+            }
+        }
+
+        return $out;
+    }
+
+    // ── I. Findings ──────────────────────────────────────────────────────────────────
+
+    private function findings(int $salesId, Collection $bills, Collection $lines, Collection $links, Collection $kitchenLines, Collection $orders, array $span): array
+    {
+        $f = [];
+        $grace = (int) $this->cfg['integrity']['grace_seconds'];
+        $cutoff = Carbon::parse($this->now)->subSeconds($grace);
+        $kById = $kitchenLines->keyBy('id');
+        $rule = (int) $this->cfg['matching']['rule_version'];
+
+        if (! $bills->has($salesId)) {
+            $f[] = self::finding('outside_coverage', "Bill {$salesId} was never observed by the collector. Its records cannot be assessed (live Quinos lookup is disabled).",
+                'No local snapshot', null, $this->now);
+        }
+        foreach ($lines->where('type', 1)->filter(fn ($s) => (float) $s->quantity > 0 && $s->quinos_parent_id === null) as $s) {
+            $label = "Sales line {$s->quinos_sales_line_id} ({$s->description})";
+            if (empty($s->kds_printer_ids)) {
+                if ($s->routing_basis === null || $s->routing_basis === 'none') {
+                    $f[] = self::finding('unavailable', "{$label}: routing at send time is unavailable.", 'kitchen_item_routing_snapshots', $s->source_created_at, $s->first_seen_at, 'ROUTING_AT_SEND@1');
+                }
+                continue;   // not routed to a Kitchen Display: no kitchen record is expected
+            }
+            $own = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void']);
+            if ($own->isNotEmpty()) {
+                $l = $own->sortBy(fn ($x) => ['confirmed' => 0, 'auto' => 1][$x->state] ?? 2)->first();
+                $k = $kById->get($l->source_line_id);
+                $class = $l->state === 'confirmed' ? 'inferred' : ($l->confidence === 'low' || $l->interchangeable ? 'uncertain' : 'inferred');
+                $f[] = self::finding($class, sprintf('%s: kitchen display record written — kitchen line %s, pass %d, %s confidence%s%s, Δ %s s.', $label,
+                    $k?->quinos_kitchen_order_line_id ?? '?', $l->pass, $l->confidence, $l->interchangeable ? ', interchangeable within its group' : '',
+                    $l->state === 'confirmed' ? ', confirmed by a supervisor' : '', $l->time_delta_seconds ?? '?'),
+                    'kitchen_line_links #' . $l->id, $k?->source_created_at, $k?->first_seen_at, 'MATCH_PASS' . $l->pass . '@' . $l->rule_version);
+                continue;
+            }
+            if ($s->effectiveQuantity() <= 0) {
+                $f[] = self::finding('confirmed', "{$label}: fully voided; no kitchen record expected after the void.", 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, $s->first_seen_at);
+                continue;
+            }
+            if ($s->first_seen_at->gt($cutoff)) {
+                $f[] = self::finding('uncertain', "{$label}: no kitchen record yet; still inside the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule);
+                continue;
+            }
+            $covered = $this->coverage->covered(KitchenSync::LINES, $s->first_seen_at->format('Y-m-d H:i:s'), $this->lastSuccess);
+            $f[] = $covered
+                ? self::finding('inferred', "{$label}: expected kitchen record not observed (routed to " . $this->names((array) $s->kds_printer_ids) . ", {$grace} s grace period passed inside coverage).",
+                    'rule over kitchen_source_lines', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule)
+                : self::finding('outside_coverage', "{$label}: no kitchen record, but kitchen records were not monitored at the time. Cannot be assessed.",
+                    'kitchen_coverage_periods', $s->source_created_at, $this->now);
+        }
+        foreach ($kitchenLines as $k) {
+            if ($k->match_status === 'ambiguous') {
+                $f[] = self::finding('uncertain', "Kitchen line {$k->quinos_kitchen_order_line_id} ({$k->description}): " . count((array) $k->match_candidates)
+                    . ' equally good sales-line candidates (' . implode(', ', (array) $k->match_candidates) . '); not linked.', 'kitchen_source_lines #' . $k->id,
+                    $k->source_created_at, $k->first_seen_at, 'MATCH_AMBIGUOUS@' . $rule);
+            } elseif ($k->match_status === 'unlinked') {
+                $f[] = self::finding('uncertain', "Kitchen line {$k->quinos_kitchen_order_line_id} ({$k->description}): no matching sales line.", 'kitchen_source_lines #' . $k->id,
+                    $k->source_created_at, $k->first_seen_at, 'MATCH_NONE@' . $rule);
+            }
+            if (in_array($k->routing_status, ['ambiguous', 'unknown', 'config_mismatch'], true)) {
+                $f[] = self::finding($k->routing_status === 'ambiguous' ? 'uncertain' : 'inferred', "Kitchen line {$k->quinos_kitchen_order_line_id}: station \"{$k->station_raw}\" is {$k->routing_status}.",
+                    'kitchen_source_lines #' . $k->id, $k->source_created_at, $k->first_seen_at, 'STATION_DECOMPOSE@1');
+            }
+            if ($k->presence === 'removed') {
+                $f[] = self::finding('confirmed', "Kitchen line {$k->quinos_kitchen_order_line_id} was removed from Quinos " . ($k->removal_expected ? '(expected 7-day cleanup)' : '(not explained by cleanup)')
+                    . '. The locally collected copy is shown.', 'kitchen_source_lines #' . $k->id, null, $k->removed_detected_at);
+            }
+        }
+        foreach ($orders->filter(fn ($o) => $o->observed_late) as $o) {
+            $f[] = self::finding('confirmed', "Kitchen order {$o->quinos_kitchen_order_id} was first observed late (by reconciliation), not in its own cycle.", 'kitchen_source_orders #' . $o->id, $o->source_created_at, $o->first_seen_at);
+        }
+        $gaps = $this->gaps($span);
+        if ($gaps !== []) {
+            $f[] = self::finding('outside_coverage', count($gaps) . ' monitoring gap(s) overlap this bill. Records missing in those periods cannot be assessed.', 'kitchen_coverage_periods', null, $this->now);
+        }
+        $f[] = self::finding('unavailable', 'Paper ticket printing: Not observable. Quinos does not record kitchen ticket printing results, and a kitchen record is never proof that paper printed.',
+            'not recorded by Quinos', null, $this->now, 'PAPER_NOT_OBSERVABLE@1');
+        $f[] = self::finding('unavailable', 'Lines removed on a POS terminal before saving are not in the database and cannot be seen ("Void before done" entries are shown as context).',
+            'not recorded by Quinos', null, $this->now);
+
+        return $f;
+    }
+
+    // ── J. Exceptions and incidents ──────────────────────────────────────────────────
+
+    private function exceptions(array $billIds, Collection $lines, Collection $kitchenLines): array
+    {
+        $subjectIds = ExceptionSubject::query()->where(fn ($q) => $q
+            ->where(fn ($w) => $w->where('subject_type', 'bill')->whereIn('subject_id', $billIds))
+            ->orWhere(fn ($w) => $w->where('subject_type', 'sales_line')->whereIn('subject_id', $lines->pluck('id')))
+            ->orWhere(fn ($w) => $w->where('subject_type', 'source_line')->whereIn('subject_id', $kitchenLines->pluck('id'))))
+            ->select('exception_id');
+        $list = ExceptionCase::query()->where(fn ($q) => $q->whereIn('quinos_sales_id', $billIds)->orWhereIn('id', $subjectIds))
+            ->with(['assignee:id,name', 'decider:id,name', 'reporter:id,name'])->withCount('notes')->orderByDesc('id')->limit(50)->get();
+
+        return $list->map(fn (ExceptionCase $e) => ['exception' => $e, 'incident' => $e->isIncident()])->all();
+    }
+
+    // ── Coverage helpers ─────────────────────────────────────────────────────────────
+
+    private function span(Collection $bills, Collection $lines, Collection $orders): array
+    {
+        $times = collect()->merge($bills->pluck('source_opened_at'))->merge($bills->pluck('first_seen_at'))->merge($lines->pluck('source_created_at'))
+            ->merge($lines->pluck('first_seen_at'))->merge($orders->pluck('source_created_at'))->merge($bills->pluck('closed_seen_at'))->filter()
+            ->map(fn ($t) => $t->format('Y-m-d H:i:s'));
+
+        return ['from' => $times->min(), 'to' => $times->max()];
+    }
+
+    private function coverageFor(array $span): array
+    {
+        if ($span['from'] === null) {
+            return ['state' => 'outside', 'label' => 'Outside coverage'];
+        }
+        $start = $this->coverage->covered(KitchenSync::LINES, $span['from'], $this->lastSuccess);
+        $end = $this->coverage->covered(KitchenSync::LINES, $span['to'], $this->lastSuccess);
+        $gaps = $this->gaps($span);
+
+        return match (true) {
+            $start && $end && $gaps === [] => ['state' => 'covered', 'label' => 'Inside monitoring coverage'],
+            ! $start && ! $end && $gaps === [] => ['state' => 'outside', 'label' => 'Outside coverage'],
+            default => ['state' => 'partial', 'label' => 'Partly outside coverage'],
+        };
+    }
+
+    private function gaps(array $span): array
+    {
+        if ($span['from'] === null) {
+            return [];
+        }
+
+        return array_values(array_filter($this->coverage->gaps(KitchenSync::LINES, $span['from']),
+            fn ($g) => $g['from'] <= $span['to'] && $g['to'] >= $span['from']));
+    }
+
+    // ── Formatting helpers ───────────────────────────────────────────────────────────
+
+    private function names(array $ids): string
+    {
+        if ($ids === []) {
+            return '—';
+        }
+
+        return implode(', ', array_map(fn ($id) => trim((string) ($this->printers[(int) $id]->name ?? ('printer ' . $id))), $ids));
+    }
+
+    private function identityEv(BillSnapshot $b): array
+    {
+        return self::ev('confirmed', 'tbl_sales #' . $b->quinos_sales_id, $b->source_opened_at, $b->first_seen_at, null, ['bill', $b->id]);
+    }
+
+    /** @param array{0: string, 1: int}|null $raw */
+    public static function ev(string $class, string $source, mixed $sourceAt, mixed $observedAt, ?string $note = null, ?array $raw = null, ?string $rule = null): array
+    {
+        return ['class' => $class, 'source' => $source, 'source_at' => self::time($sourceAt), 'observed_at' => self::time($observedAt),
+            'note' => $note, 'raw' => $raw, 'rule' => $rule];
+    }
+
+    private static function finding(string $class, string $summary, string $source, mixed $sourceAt, mixed $observedAt, ?string $rule = null): array
+    {
+        return ['summary' => $summary] + self::ev($class, $source, $sourceAt, $observedAt, null, null, $rule);
+    }
+
+    private static function time(mixed $t): ?string
+    {
+        if ($t === null) {
+            return null;
+        }
+
+        return $t instanceof \DateTimeInterface ? $t->format('Y-m-d H:i:s') : (string) $t;
+    }
+
+    public static function qty(mixed $q): string
+    {
+        $f = (float) $q;
+
+        return abs($f - round($f)) < 1e-9 ? (string) (int) round($f) : rtrim(rtrim(number_format($f, 3, '.', ''), '0'), '.');
+    }
+
+    public static function statusLabel(string $status): string
+    {
+        return ExceptionCatalogue::STATUSES[$status] ?? $status;
+    }
+}

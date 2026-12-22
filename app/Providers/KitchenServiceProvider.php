@@ -16,6 +16,10 @@ use App\Services\Kitchen\Collector\PollingPolicy;
 use App\Services\Kitchen\Collector\RealSleeper;
 use App\Services\Kitchen\Collector\Sleeper;
 use App\Services\Kitchen\Coverage\CoverageTracker;
+use App\Services\Kitchen\Exceptions\ExceptionRecorder;
+use App\Services\Kitchen\Exceptions\IntegrityChecker;
+use App\Services\Kitchen\Investigation\OrderInvestigation;
+use App\Services\Kitchen\Investigation\OrderSearch;
 use App\Services\Kitchen\Matching\KitchenLineMatcher;
 use App\Services\Kitchen\Routing\RoutingResolver;
 use App\Services\Kitchen\Source\SourceConnectionFactory;
@@ -31,7 +35,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Wiring for the Kitchen Operations collector (Phase 1). Registers services and one guard (no
+ * Wiring for the Kitchen Operations collector (Phase 1) and the Exception Management Centre (Phase 1A). Registers services and one guard (no
  * migrate command may target Quinos). Nothing runs unless a kitchen:* command is invoked, and
  * the schedule entry exists only when KITCHEN_COLLECTOR_ENABLED=true (routes/console.php).
  */
@@ -48,6 +52,12 @@ class KitchenServiceProvider extends ServiceProvider
         $this->app->bind(PollingPolicy::class, fn () => new PollingPolicy($collector()));
         $this->app->bind(KitchenLineMatcher::class, fn (Application $app) => new KitchenLineMatcher(
             $app->make(SalesSnapshotRepository::class), (array) config('kitchen.matching')));
+
+        // Phase 1A: Exception Management Centre and Order Investigation (application database only).
+        $this->app->bind(ExceptionRecorder::class, fn () => new ExceptionRecorder((array) config('kitchen.exceptions')));
+        $this->app->bind(IntegrityChecker::class, fn (Application $app) => new IntegrityChecker($app->make(ExceptionRecorder::class), (array) config('kitchen')));
+        $this->app->bind(OrderSearch::class, fn () => new OrderSearch((array) config('kitchen.investigation')));
+        $this->app->bind(OrderInvestigation::class, fn () => new OrderInvestigation((array) config('kitchen')));
 
         $this->app->bind(KitchenCollector::class, function (Application $app) use ($collector) {
             $cfg = $collector();

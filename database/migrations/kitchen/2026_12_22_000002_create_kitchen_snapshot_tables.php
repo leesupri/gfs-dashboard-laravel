@@ -165,7 +165,8 @@ return new class extends Migration
             $t->timestamps();
             $t->index('quinos_sales_id');
             $t->index('quinos_sales_id_first_seen');
-            $t->index(['quinos_item_id', 'source_created_at']);
+            // Explicit name: the default (67 characters) exceeds the 64-character MySQL identifier limit.
+            $t->index(['quinos_item_id', 'source_created_at'], 'kitchen_sales_lines_item_created_index');
             $t->index(['terminal', 'source_created_at']);
             $t->index('description');
             $t->index('quinos_parent_id');

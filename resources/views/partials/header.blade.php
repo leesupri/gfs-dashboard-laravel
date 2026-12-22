@@ -57,6 +57,16 @@
     'settings.reportSchedule.edit'         => 'Edit Report Schedule',
     'settings.reportSchedule.history'      => 'Report Email History',
     'log-viewer.index'                     => 'Log Viewer',
+    'kitchen.overview'                     => 'Operations Overview',
+    'kitchen.exceptions'                   => 'Exception Centre',
+    'kitchen.exceptions.show'              => 'Exception Detail',
+    'kitchen.rules'                        => 'Exception Rules',
+    'kitchen.investigation'                => 'Order Investigation',
+    'kitchen.investigation.show'           => 'Bill Investigation',
+    'kitchen.investigation.raw'            => 'Raw Evidence',
+    'kitchen.incidents'                    => 'Incident Reports',
+    'kitchen.incidents.create'             => 'Report an Incident',
+    'kitchen.health'                       => 'System Health',
   ];
 
   $routeName  = request()->route()?->getName() ?? '';

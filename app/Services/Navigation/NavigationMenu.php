@@ -108,6 +108,17 @@ final class NavigationMenu
         ['key' => 'analytics', 'label' => 'Analytics', 'icon' => 'trend', 'items' => [
             ['label' => 'Sales Forecast', 'route' => 'reports.salesForecast', 'icon' => 'trend', 'short' => 'Forecast'],
         ]],
+        // Kitchen Operations (Phase 1A): local snapshots only. 'permission' may list several (any one opens the page).
+        ['key' => 'kitchen-ops', 'label' => 'Kitchen Operations', 'icon' => 'pot', 'items' => [
+            ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view'],
+            ['label' => 'Exception Centre',    'route' => 'kitchen.exceptions',    'icon' => 'alert', 'short' => 'Exception', 'permission' => 'kitchen.exceptions.view',
+                'also' => ['kitchen.exceptions.show', 'kitchen.rules']],
+            ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',
+                'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw']],
+            ['label' => 'Incident Reports',    'route' => 'kitchen.incidents',     'icon' => 'clipboard', 'short' => 'Incidents',
+                'permission' => ['kitchen.incidents.create', 'kitchen.exceptions.view'], 'also' => ['kitchen.incidents.create']],
+            ['label' => 'System Health',       'route' => 'kitchen.health',        'icon' => 'activity', 'short' => 'Health', 'permission' => 'kitchen.health.view'],
+        ]],
         ['key' => 'support-nav', 'label' => 'Support', 'icon' => 'ticket', 'items' => [
             ['label' => 'Support Tickets', 'route' => 'support.tickets.index', 'icon' => 'ticket', 'short' => 'Tickets', 'also' => ['support.tickets.show']],
         ]],
@@ -311,8 +322,18 @@ final class NavigationMenu
         return 'gfs-nav:v' . self::PREFERENCES['version'] . ':' . substr(hash_hmac('sha256', $id, (string) config('app.key')), 0, 16);
     }
 
-    private function can(string $route): bool
+    /** @param string|list<string> $route one permission, or several of which any one is enough */
+    private function can(string|array $route): bool
     {
-        return $this->user !== null && $this->user->hasAccess($route);
+        if ($this->user === null) {
+            return false;
+        }
+        foreach ((array) $route as $permission) {
+            if ($this->user->hasAccess($permission)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

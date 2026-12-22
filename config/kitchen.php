@@ -95,6 +95,47 @@ return [
         'grace_seconds' => (int) env('KITCHEN_INTEGRITY_GRACE_SECONDS', 300),
     ],
 
+    /*
+    | Phase 1A: Exception Management Centre (docs/kitchen-operations/exception-management.md, 7).
+    | Detection reads the application database only. Notifications do not exist yet.
+    */
+    'exceptions' => [
+        // Scheduled detection (kitchen:check --scheduled). Manual kitchen:check runs ignore it.
+        'detection_enabled' => (bool) env('KITCHEN_EXCEPTION_DETECTION_ENABLED', false),
+        // Email or other alerts: not implemented in Phase 1A and always off.
+        'notifications_enabled' => false,
+        // Only snapshots first seen within this many hours are re-evaluated by a check run.
+        'check_lookback_hours' => 24,
+        // A condition still holding is written as a new observation at most this often
+        // (last_observed_at is updated every run). Keeps kitchen_exception_observations small.
+        'observation_interval_seconds' => 900,
+        // More than `threshold` new exceptions of one code within `window_minutes` are folded under one BURST parent.
+        'burst' => ['threshold' => 10, 'window_minutes' => 15],
+        // Related exceptions: same bill, or same item on the same terminal within this window.
+        'related_window_minutes' => 30,
+        // Recurrence after these resolutions is recorded silently (no Recurred queue entry).
+        'silent_recurrence_resolutions' => ['config_intended', 'not_required'],
+    ],
+
+    'investigation' => [
+        // Bounded live Quinos lookup (exception-management.md, 9.2): not available in Phase 1A.
+        'live_lookup_enabled' => false,
+        // Text searches (table, item, terminal, employee) need a date range of at most this many days.
+        'max_range_days' => 31,
+        // A search collects at most this many bills before paging; the page asks to narrow it.
+        'max_candidate_bills' => 500,
+        'per_page' => 20,
+        'timeline_per_page' => 50,
+        // Sales lines shown per bill group before the page asks to narrow the view.
+        'max_lines' => 400,
+    ],
+
+    'retention' => [
+        // Proposed retention target for snapshots, history, exceptions and findings (database-design.md, 2.8).
+        // Nothing is pruned in Phase 1A: the System Health page only measures growth against it.
+        'proposed_days' => 400,
+    ],
+
     'clocks' => [
         // An offset counts as known when its certain lower bound exceeds this.
         'known_threshold_seconds' => 5,

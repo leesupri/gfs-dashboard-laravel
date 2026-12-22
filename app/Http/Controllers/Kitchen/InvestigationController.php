@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Http\Controllers\Kitchen;
+
+use App\Models\Kitchen\ActivityEvent;
+use App\Models\Kitchen\BillHistory;
+use App\Models\Kitchen\BillRelation;
+use App\Models\Kitchen\BillSnapshot;
+use App\Models\Kitchen\ItemRoutingSnapshot;
+use App\Models\Kitchen\LineLink;
+use App\Models\Kitchen\SalesLineHistory;
+use App\Models\Kitchen\SalesLineSnapshot;
+use App\Models\Kitchen\SourceLine;
+use App\Models\Kitchen\SourceOrder;
+use App\Models\StaffAuditLog;
+use App\Services\Kitchen\Investigation\OrderInvestigation;
+use App\Services\Kitchen\Investigation\OrderSearch;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+/**
+ * Order Investigation (exception-management.md, 3). Every search and every detail page reads the
+ * application database only. The live Quinos lookup is disabled in Phase 1A.
+ */
+class InvestigationController extends KitchenController
+{
+    /** Raw snapshot types: key => [model, label]. Only local snapshot tables, never Quinos. */
+    public const RAW = [
+        'bill' => [BillSnapshot::class, 'kitchen_bill_snapshots'],
+        'sales_line' => [SalesLineSnapshot::class, 'kitchen_sales_line_snapshots'],
+        'source_order' => [SourceOrder::class, 'kitchen_source_orders'],
+        'source_line' => [SourceLine::class, 'kitchen_source_lines'],
+        'activity' => [ActivityEvent::class, 'kitchen_activity_events'],
+        'relation' => [BillRelation::class, 'kitchen_bill_relations'],
+        'routing' => [ItemRoutingSnapshot::class, 'kitchen_item_routing_snapshots'],
+        'link' => [LineLink::class, 'kitchen_line_links'],
+    ];
+
+    public function index(Request $request, OrderSearch $search)
+    {
+        $this->need(self::PERM_INVESTIGATE);
+        if ($view = $this->notReady('Order Investigation')) {
+            return $view;
+        }
+        $f = $request->validate([
+            'ref_type' => ['nullable', Rule::in(array_keys(OrderSearch::REF_TYPES))], 'ref' => ['nullable', 'string', 'max:40'],
+            'table' => ['nullable', 'string', 'max:60'], 'item' => ['nullable', 'string', 'max:120'],
+            'terminal' => ['nullable', 'string', 'max:120'], 'employee' => ['nullable', 'string', 'max:120'],
+            'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $f += array_fill_keys(['ref_type', 'ref', 'table', 'item', 'terminal', 'employee', 'from', 'to'], null);
+        $searched = $request->hasAny(['ref', 'table', 'item', 'terminal', 'employee', 'from', 'to']);
+        $result = $searched ? $search->search($f, max(1, (int) $request->query('page', 1))) : null;
+        $terminals = SalesLineSnapshot::query()->whereNotNull('terminal')->where('source_created_at', '>=', now()->subDays(30)->format('Y-m-d H:i:s'))
+            ->distinct()->orderBy('terminal')->limit(40)->pluck('terminal');
+
+        return view('kitchen.investigation.index', ['f' => $f, 'result' => $result, 'terminals' => $terminals]);
+    }
+
+    public function show(Request $request, int $salesId, OrderInvestigation $investigation)
+    {
+        $staff = $this->need(self::PERM_INVESTIGATE);
+        if ($view = $this->notReady('Order Investigation')) {
+            return $view;
+        }
+        $data = $investigation->build($salesId, max(1, (int) $request->query('tl', 1)));
+
+        return view('kitchen.investigation.show', ['salesId' => $salesId, 'd' => $data,
+            'can' => ['raw' => $staff->hasAccess(self::PERM_RAW), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
+                'report' => $staff->hasAccess(self::PERM_REPORT)],
+            'liveLookup' => (bool) config('kitchen.investigation.live_lookup_enabled')]);
+    }
+
+    /** Raw snapshot evidence: protected by its own permission and audited. */
+    public function raw(string $type, int $id)
+    {
+        $staff = $this->need(self::PERM_RAW);
+        abort_unless(isset(self::RAW[$type]), 404);
+        [$model, $table] = self::RAW[$type];
+        $row = $model::query()->findOrFail($id);
+        $history = match ($type) {
+            'bill' => BillHistory::query()->where('bill_snapshot_id', $row->id)->orderBy('id')->limit(200)->get(),
+            'sales_line' => SalesLineHistory::query()->where('sales_line_snapshot_id', $row->id)->orderBy('id')->limit(200)->get(),
+            default => collect(),
+        };
+        StaffAuditLog::query()->create(['actor_staff_user_id' => $staff->id, 'action' => 'kitchen_investigation.raw',
+            'description' => "Viewed raw snapshot {$table} #{$row->id}"]);
+
+        return view('kitchen.investigation.raw', ['type' => $type, 'table' => $table, 'row' => $row->getAttributes(), 'history' => $history]);
+    }
+}
