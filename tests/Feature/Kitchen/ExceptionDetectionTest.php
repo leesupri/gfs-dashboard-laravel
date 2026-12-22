@@ -223,6 +223,32 @@ class ExceptionDetectionTest extends TestCase
         $this->assertContains('uncertain', $group->findings()->pluck('evidence_class')->all());
     }
 
+    public function test_a_backfilled_short_group_is_not_raised_but_a_surplus_still_is(): void
+    {
+        // Bills saved two days before monitoring began (a development backfill): the routing in force
+        // at the time is unknown, so "short" cannot be assessed. A surplus rests on records that exist.
+        $old = Carbon::now()->subDays(2)->format('Y-m-d H:i:s');
+        $this->bill(5001, 'HALL A1', ['created' => $old]);
+        $this->salesLine(9001, 5001, 101, 'Nasi Putih', 1, ['created' => $old]);
+        $this->salesLine(9002, 5001, 101, 'Nasi Putih', 1, ['created' => $old]);
+        $this->kitchenOrder(301, 5001, 'KITCHEN', ['created' => $old]);
+        $this->kitchenLine(401, 301, 'Nasi Putih', 1, 'KITCHEN', ['created' => $old]);
+        $this->bill(5002, 'HALL A2', ['created' => $old]);
+        $this->salesLine(9003, 5002, 101, 'Nasi Goreng', 1, ['created' => $old]);
+        $this->kitchenOrder(302, 5002, 'KITCHEN', ['created' => $old]);
+        $this->kitchenLine(402, 302, 'Nasi Goreng', 1, 'KITCHEN', ['created' => $old]);
+        $this->kitchenOrder(303, 5002, 'KITCHEN', ['created' => $old]);
+        $this->kitchenLine(403, 303, 'Nasi Goreng', 1, 'KITCHEN', ['created' => $old]);
+        $this->collect();
+        $this->pastGrace();
+        $r = $this->check();
+
+        $this->assertCount(0, $this->ofCode('TXN_GROUP_SHORT'));
+        $this->assertCount(0, $this->ofCode('TXN_EXPECTED_NOT_OBSERVED'));
+        $this->assertGreaterThanOrEqual(1, $r['skipped']['routing_basis_unavailable']);
+        $this->assertCount(1, $this->ofCode('TXN_DUPLICATE_KITCHEN_RECORD'));
+    }
+
     public function test_more_kitchen_records_than_sales_lines_is_a_possible_duplicate(): void
     {
         $this->bill(5001);

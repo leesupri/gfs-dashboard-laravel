@@ -17,7 +17,9 @@ use App\Services\Kitchen\Collector\RealSleeper;
 use App\Services\Kitchen\Collector\Sleeper;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Exceptions\ExceptionRecorder;
+use App\Services\Kitchen\Exceptions\ConfigIntegrityChecker;
 use App\Services\Kitchen\Exceptions\IntegrityChecker;
+use App\Services\Kitchen\Routing\RoutingDiagnostics;
 use App\Services\Kitchen\Investigation\OrderInvestigation;
 use App\Services\Kitchen\Investigation\OrderSearch;
 use App\Services\Kitchen\Matching\KitchenLineMatcher;
@@ -56,6 +58,9 @@ class KitchenServiceProvider extends ServiceProvider
         // Phase 1A: Exception Management Centre and Order Investigation (application database only).
         $this->app->bind(ExceptionRecorder::class, fn () => new ExceptionRecorder((array) config('kitchen.exceptions')));
         $this->app->bind(IntegrityChecker::class, fn (Application $app) => new IntegrityChecker($app->make(ExceptionRecorder::class), (array) config('kitchen')));
+        // Phase 2: station configuration and routing diagnostics (application database only).
+        $this->app->bind(ConfigIntegrityChecker::class, fn (Application $app) => new ConfigIntegrityChecker($app->make(ExceptionRecorder::class), (array) config('kitchen')));
+        $this->app->bind(RoutingDiagnostics::class, fn () => new RoutingDiagnostics((array) config('kitchen')));
         $this->app->bind(OrderSearch::class, fn () => new OrderSearch((array) config('kitchen.investigation')));
         $this->app->bind(OrderInvestigation::class, fn () => new OrderInvestigation((array) config('kitchen')));
 

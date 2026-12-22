@@ -60,10 +60,10 @@ final class IncidentService
                 'reported_by' => $actor->id, 'reported_at' => $now, 'details' => [],
             ]);
             $ex->forceFill(['reference' => ExceptionRecorder::reference($ex)])->save();
-            ExceptionFinding::query()->create(['exception_id' => $ex->id, 'finding_code' => 'STAFF_STATEMENT',
+            ExceptionFinding::query()->create(ExceptionFinding::withSteps(['exception_id' => $ex->id, 'finding_code' => 'STAFF_STATEMENT',
                 'summary' => mb_substr(trim($data['description']), 0, 500), 'evidence_class' => 'confirmed', 'source_kind' => 'staff_statement',
                 'source_table' => 'kitchen_exceptions', 'source_id' => $ex->id, 'source_at' => $data['incident_from'], 'observed_at' => $now,
-                'statement_by' => $actor->id, 'created_at' => $now]);
+                'statement_by' => $actor->id, 'created_at' => $now], ExceptionCatalogue::steps('INCIDENT')));
             $this->recorder->event($ex, 'created', null, 'open', 'Reported by ' . $actor->name . '.', $now, $actor->id);
             StaffAuditLog::query()->create(['actor_staff_user_id' => $actor->id, 'action' => 'kitchen_incident.report',
                 'description' => mb_substr($ex->reference . ': ' . $ex->title, 0, 500)]);
@@ -177,10 +177,11 @@ final class IncidentService
             if ($accept) {
                 ExceptionSubject::query()->firstOrCreate(['exception_id' => $ex->id, 'subject_type' => $s->subject_type, 'subject_id' => $s->subject_id],
                     ['role' => 'related', 'linked_by' => 'staff', 'linked_by_staff_id' => $actor->id, 'created_at' => $now]);
-                ExceptionFinding::query()->create(['exception_id' => $ex->id, 'finding_code' => 'STAFF_LINK',
+                ExceptionFinding::query()->create(ExceptionFinding::withSteps(['exception_id' => $ex->id, 'finding_code' => 'STAFF_LINK',
                     'summary' => mb_substr($actor->name . ' linked: ' . $s->label, 0, 500), 'evidence_class' => 'confirmed',
                     'source_kind' => 'staff_statement', 'source_table' => 'kitchen_incident_suggestions', 'source_id' => $s->id,
-                    'observed_at' => $now, 'statement_by' => $actor->id, 'created_at' => $now]);
+                    'observed_at' => $now, 'statement_by' => $actor->id, 'created_at' => $now],
+                    ['Open the linked record in Order Investigation and compare it with the staff statement.']));
                 if ($s->subject_type === 'bill' && $ex->quinos_sales_id === null) {
                     $ex->forceFill(['quinos_sales_id' => (int) $s->subject_id, 'version' => (int) $ex->version + 1])->save();
                 }

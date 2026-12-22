@@ -12,12 +12,16 @@ use App\Models\Kitchen\ExceptionSubject;
 use App\Models\Kitchen\LineLink;
 use App\Models\Kitchen\MatchGroup;
 use App\Models\Kitchen\SalesLineSnapshot;
+use App\Models\Kitchen\ItemRoutingSnapshot;
+use App\Models\Kitchen\PrinterSnapshot;
 use App\Models\Kitchen\SourceLine;
+use App\Models\Kitchen\Station;
 use App\Models\StaffUser;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
 use App\Services\Kitchen\Exceptions\ExceptionWorkflow;
 use App\Services\Kitchen\Exceptions\IncidentService;
 use App\Services\Kitchen\Exceptions\StaleExceptionVersion;
+use App\Services\Kitchen\Routing\StationMap;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -137,7 +141,9 @@ class ExceptionController extends KitchenController
             'linkChoices' => $ex->code === 'TXN_LINK_LOW_CONFIDENCE' ? $this->linkChoices($subjects) : [],
             'staffOptions' => StaffUser::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'can' => ['work' => $staff->hasAccess(self::PERM_WORK), 'decide' => $staff->hasAccess(self::PERM_DECIDE),
-                'investigate' => $staff->hasAccess(self::PERM_INVESTIGATE), 'raw' => $staff->hasAccess(self::PERM_RAW)],
+                'investigate' => $staff->hasAccess(self::PERM_INVESTIGATE), 'raw' => $staff->hasAccess(self::PERM_RAW),
+                'stations' => $staff->hasAccess(self::PERM_STATIONS) || $staff->hasAccess(self::PERM_STATIONS_MANAGE)],
+            'steps' => ExceptionCatalogue::steps((string) $ex->code),
         ]);
     }
 
@@ -222,15 +228,25 @@ class ExceptionController extends KitchenController
         $bills = BillSnapshot::query()->whereIn('quinos_sales_id', $subjects->where('subject_type', 'bill')->pluck('subject_id'))->get()->keyBy('quinos_sales_id');
         $exceptions = ExceptionCase::query()->whereIn('id', $subjects->where('subject_type', 'exception')->pluck('subject_id'))->get()->keyBy('id');
         $periods = CoveragePeriod::query()->whereIn('id', $subjects->where('subject_type', 'coverage')->pluck('subject_id'))->get()->keyBy('id');
+        // Phase 2 subjects: configuration entities from the local snapshots and the portal station table.
+        $printers = PrinterSnapshot::query()->whereIn('quinos_printer_id', $subjects->where('subject_type', 'printer')->pluck('subject_id'))
+            ->whereNull('observed_to')->get()->keyBy('quinos_printer_id');
+        $items = ItemRoutingSnapshot::query()->whereIn('quinos_item_id', $subjects->where('subject_type', 'item')->pluck('subject_id'))
+            ->whereNull('observed_to')->get(['quinos_item_id', 'name'])->keyBy('quinos_item_id');
+        $stations = StationMap::tablesReady()
+            ? Station::query()->whereIn('id', $subjects->where('subject_type', 'station')->pluck('subject_id'))->get()->keyBy('id') : collect();
 
-        return $subjects->map(function ($s) use ($sales, $kitchen, $groups, $bills, $exceptions, $periods) {
+        return $subjects->map(function ($s) use ($sales, $kitchen, $groups, $bills, $exceptions, $periods, $printers, $items, $stations) {
             $id = (int) $s->subject_id;
             [$label, $bill, $raw] = match ($s->subject_type) {
                 'sales_line' => ($l = $sales->get($id)) ? [sprintf('Sales line %d: %s × %s', $l->quinos_sales_line_id, self::qty($l->quantity), $l->description), (int) $l->quinos_sales_id, ['sales_line', $l->id]] : ["Sales line snapshot #{$id}", null, null],
                 'source_line' => ($k = $kitchen->get($id)) ? [sprintf('Kitchen line %d: %s × %s ("%s")', $k->quinos_kitchen_order_line_id, self::qty($k->quantity_sent), $k->description, $k->station_raw), $k->order ? (int) $k->order->quinos_sales_id_at_send : null, ['source_line', $k->id]] : ["Kitchen line snapshot #{$id}", null, null],
                 'match_group' => ($g = $groups->get($id)) ? [sprintf('Item group "%s" on bill %d: %d sales / %d kitchen lines', substr((string) $g->group_key, (int) strpos((string) $g->group_key, '|') + 1), $g->quinos_sales_id, $g->sales_line_count, $g->kitchen_line_count), (int) $g->quinos_sales_id, null] : ["Match group #{$id}", null, null],
                 'bill' => [($b = $bills->get($id)) ? sprintf('Bill %d (table %s)', $id, $b->table_name ?? '—') : "Bill {$id} (not observed)", $id, $b ? ['bill', $b->id] : null],
-                'item' => ["Quinos item {$id}", null, null],
+                'item' => [($it = $items->get($id)) ? "Item {$id}: {$it->name}" : "Quinos item {$id}", null, null],
+                'printer' => [($pr = $printers->get($id)) ? sprintf('Printer %d "%s"', $id, $pr->name) : "Quinos printer {$id} (not in the current configuration)", null, null],
+                'station' => [($st = $stations->get($id)) ? "Station {$st->code}: {$st->name}" : "Station #{$id}", null, null],
+                'category' => [$id ? "Category {$id}" : 'No category', null, null],
                 'exception' => [($e = $exceptions->get($id)) ? $e->reference . ': ' . $e->title : "Exception #{$id}", null, null],
                 'coverage' => [($p = $periods->get($id)) ? 'Monitoring gap after ' . $p->covered_to?->format('d M H:i') : "Coverage period #{$id}", null, null],
                 default => [$s->subject_type . ' #' . $id, null, null],

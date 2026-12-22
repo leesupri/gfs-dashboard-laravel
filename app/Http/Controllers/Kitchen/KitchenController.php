@@ -21,6 +21,8 @@ abstract class KitchenController extends Controller
     public const PERM_RAW = 'kitchen.investigation.raw';
     public const PERM_REPORT = 'kitchen.incidents.create';
     public const PERM_HEALTH = 'kitchen.health.view';
+    public const PERM_STATIONS = 'kitchen.stations.view';
+    public const PERM_STATIONS_MANAGE = 'kitchen.stations.manage';
 
     protected function staff(): StaffUser
     {

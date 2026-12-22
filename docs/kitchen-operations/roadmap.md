@@ -1,6 +1,6 @@
 # Roadmap: staged implementation
 
-Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1 is in local development.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
+Status: **Phase 0 documentation approved for local development (2026-12-22). Phase 1 and Phase 1A are committed and accepted for local development. Phase 2 is implemented locally, uncommitted, awaiting review.** Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production**. They do not block local development against the local Quinos copy and synthetic fixtures. The collector refuses a production source unless `KITCHEN_ALLOW_PRODUCTION_SOURCE=true` is set, and that is set only after G1–G3 are signed off.
 
 **The primary operational deliverable is Phase 1A, the Exception Management Centre and Order Investigation** ([exception-management.md](exception-management.md)). It follows directly on the read-only collector. Everything after it (routing, station screens, recovery tickets) feeds the same exception and evidence model.
 
@@ -84,7 +84,7 @@ Status: implemented for local development (2026-12-22), awaiting review. See [ph
 
 ## Phase 1A: Exception Management Centre and Order Investigation (primary deliverable)
 
-Status: implemented for local development (2026-12-22), awaiting review. See [phase1a-implementation.md](phase1a-implementation.md). The live Quinos lookup, notifications, exception merge/split and cause grouping are not built. Phase 2 waits for the review.
+Status: implemented and accepted for local development (2026-12-22, commit `feea00c` plus the uncommitted local acceptance). See [phase1a-implementation.md](phase1a-implementation.md). The live Quinos lookup, notifications and exception merge/split are not built. Cause grouping was added in Phase 2 (`ROUTING_CAUSE`).
 
 | | |
 |---|---|
@@ -96,10 +96,13 @@ Status: implemented for local development (2026-12-22), awaiting review. See [ph
 
 ## Phase 2: station routing and configuration integrity
 
+Status: implemented for local development (2026-12-22), uncommitted, awaiting review. See [phase2-implementation.md](phase2-implementation.md). 647 tests (646 passed, 1 skipped). Not built: the re-route action, `kitchen_station_categories`, category no-preparation rules, bulk resolution of a cause group's children. Phase 3 waits for the review.
+
 | | |
 |---|---|
 | Build | `kitchen_stations` and `kitchen_station_printers` with a supervisor UI. The decomposition algorithm ([station-routing.md](station-routing.md), section 3). The no-preparation rules. The configuration integrity checks ([order-integrity.md](order-integrity.md), section 2), raising exceptions in the Centre. |
-| Exit | The supervisor confirms the mapping and exclusions. No unexplained `ROUTING_*` or `CFG_*` exceptions. |
+| Built | Station Management with drafts, review-and-apply, assignment history and audit (`kitchen.stations.view` / `kitchen.stations.manage`, granted manually). Printers & Routing: printer inventory, item routing diagnostics (Kitchen Display and paper kept apart), station text, terminal mappings, evidence freshness. The deterministic resolver. The configuration check in `kitchen:check`. `TXN_ROUTING_UNCERTAIN`. `ROUTING_CAUSE` cause grouping. Suggested investigation steps per finding. Send-time vs current routing on the investigation page. |
+| Exit | The supervisor confirms the mapping and exclusions. No unexplained `ROUTING_*` or `CFG_*` exceptions. Open business decisions: [phase2-implementation.md](phase2-implementation.md), section 9. |
 
 ## Phase 3: station screens (pilot)
 

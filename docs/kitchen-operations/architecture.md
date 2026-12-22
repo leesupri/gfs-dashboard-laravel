@@ -2,6 +2,8 @@
 
 Status: **Phase 0 (design only).** Nothing in this folder is built, migrated, scheduled or deployed. The portal is unchanged at the v1.1.4 baseline (commit 1103ca0, 495 tests).
 
+**Implementation status (2026-12-22):** Phase 1 (collector) and Phase 1A (Exception Management Centre and Order Investigation) are committed. **Phase 2 (station routing and configuration integrity) is implemented for local development, uncommitted and awaiting review**: [phase2-implementation.md](phase2-implementation.md). Gates G1–G3 remain open; nothing connects to production Quinos.
+
 This folder is the technical foundation for a kitchen operations monitor inside the GFS Portal (Laravel). **Paper kitchen tickets stay the production system and keep working unchanged.**
 
 **The primary operational deliverable is the [Exception Management Centre and Order Investigation](exception-management.md)** (Phase 1A, immediately after the read-only collector). It lets supervisors find out what happened to an order, using evidence that states its source and certainty, and manage the resulting exceptions and staff-reported incidents. Station screens and local workflow come later and build on the same data.
@@ -19,6 +21,7 @@ This folder is the technical foundation for a kitchen operations monitor inside 
 | [performance-and-safety.md](performance-and-safety.md) | Collector design, query budget, read-only rules, MySQL 5.0 / latin1 |
 | [production-verification.md](production-verification.md) | Read-only production checks and the operator test checklist |
 | [roadmap.md](roadmap.md) | Staged implementation plan with entry and exit gates |
+| [phase2-implementation.md](phase2-implementation.md) | Phase 2 as built: station management, printer inventory, routing diagnostics, resolver, configuration checks, deviations |
 
 ---
 
@@ -107,7 +110,7 @@ flowchart LR
 | Component | Responsibility | Reads Quinos? |
 |---|---|---|
 | **Collector** | One scheduled process. It snapshots new and changed Quinos kitchen orders, kitchen lines, bill lines and activity logs into local tables. It is incremental by primary key, non-overlapping, and backs off when Quinos fails. See [performance-and-safety.md](performance-and-safety.md). | Yes, the only component that does |
-| **Station router** | Splits each concatenated station string into known printers, maps printers to portal stations, and flags ambiguity. See [station-routing.md](station-routing.md). | No |
+| **Station router** | Splits each concatenated station string into known printers, maps printers to portal stations, and flags ambiguity. See [station-routing.md](station-routing.md). **Built in Phase 2** as `StationResolver` over `ConfigTimeline` (configuration in force at send time) and `StationMap` (assignments in force), with Station Management, Printers & Routing pages and the configuration integrity check ([phase2-implementation.md](phase2-implementation.md)). It runs at check and page time; it does not write routing results to the snapshots. | No |
 | **Local store** | Source snapshots and their history (bills, lines, kitchen records, configuration), the station work items and their status history, exceptions with their observations, findings, notes and events, coverage periods, terminal clocks, collector runs, and the reprint audit. See [database-design.md](database-design.md). | No |
 | **Station screens** | Read only the local store. Any number of screens add no Quinos load. Staff actions write local status only. | **No** |
 | **Integrity engine** | Configuration and transaction checks over the snapshots, with a grace period. Findings become grouped exceptions. See [order-integrity.md](order-integrity.md). | No (uses snapshots) |
@@ -185,4 +188,4 @@ Not done in Phase 0, by instruction:
 - No change to Quinos, printers, reports, the Report Cache or Recipe Studio.
 - No printer monitor or other agent on POS or Windows PCs.
 
-**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented, awaiting review: [phase1-implementation.md](phase1-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).
+**Local development of Phase 1 may proceed** against the local Quinos copy and synthetic fixtures (implemented: [phase1-implementation.md](phase1-implementation.md); Phase 1A: [phase1a-implementation.md](phase1a-implementation.md); Phase 2, awaiting review: [phase2-implementation.md](phase2-implementation.md)). Gates G1–G3 are mandatory **before the collector connects to production Quinos or the module is activated in production** ([production-verification.md](production-verification.md), [roadmap.md](roadmap.md)).

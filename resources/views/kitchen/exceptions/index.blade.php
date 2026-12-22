@@ -118,7 +118,7 @@
               <tr class="border-b align-top transition-colors last:border-b-0 hover:bg-gray-50/60" style="border-color:var(--card-border)">
                 <td class="max-w-[28rem] px-4 py-3">
                   <a href="{{ route('kitchen.exceptions.show', $e->id) }}" class="font-mono text-xs font-semibold text-green-700 hover:underline">{{ $e->reference }}</a>
-                  @if ($e->quinos_sales_id)<span class="ml-1 font-mono text-[11px]" style="color:var(--text-muted)">bill {{ $e->quinos_sales_id }}</span>@endif
+                  @if ($e->quinos_sales_id)<span class="ml-1 whitespace-nowrap font-mono text-[11px]" style="color:var(--text-muted)">bill {{ $e->quinos_sales_id }}</span>@endif
                   <div class="mt-0.5 text-sm" style="color:var(--text-primary)">{{ $e->title }}</div>
                   <div class="mt-0.5 flex flex-wrap gap-x-2 text-[11px]" style="color:var(--text-muted)">
                     <span>{{ Cat::ORIGINS[$e->origin] ?? $e->origin }}</span>

@@ -73,6 +73,9 @@ class SecuritySettingController extends Controller
         'kitchen.investigation.raw'  => 'Kitchen — raw snapshot evidence',
         'kitchen.incidents.create'  => 'Kitchen — report incidents',
         'kitchen.health.view'       => 'Kitchen — collector System Health',
+        // Kitchen Operations (Phase 2). Portal configuration only: it never changes Quinos or a printer.
+        'kitchen.stations.view'     => 'Kitchen — Stations, Printer inventory and Routing diagnostics (view)',
+        'kitchen.stations.manage'   => 'Kitchen — manage stations and draft/apply printer assignments (portal only, never Quinos)',
         'print.receipt'      => 'Print — Receipt',
         'print.itemSales'    => 'Print — Item Sales',
         'print.summarySales' => 'Print — Summary Sales',

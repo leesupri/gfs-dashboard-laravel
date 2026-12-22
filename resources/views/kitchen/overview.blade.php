@@ -42,7 +42,7 @@
   </div>
 
   {{-- Monitoring status --}}
-  <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}">
       <div class="text-[11px] font-medium" style="color:var(--text-muted)">Quinos connection</div>
       <div class="mt-1 flex items-center gap-2 text-sm font-semibold" style="color:var(--text-primary)">
@@ -74,8 +74,13 @@
       <x-nav-icon name="alert" class="h-4 w-4" :plain="true" /><span class="font-semibold">{{ $b->reference }}</span>{{ $b->title }}. Usually a collector, Quinos or configuration problem.
     </a>
   @endforeach
+  @foreach ($s['causes'] ?? [] as $c)
+    <a href="{{ route('kitchen.exceptions.show', $c->id) }}" class="flex flex-wrap items-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm hover:underline" style="border-color:var(--card-border);color:var(--text-primary)">
+      <x-nav-icon name="alert" class="h-4 w-4" :plain="true" /><span class="font-semibold">{{ $c->reference }}</span>{{ $c->title }}. One configuration cause; review the grouped exceptions together.
+    </a>
+  @endforeach
 
-  <div class="grid gap-5 lg:grid-cols-3">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
     <x-kitchen.section title="Recent exceptions" class="lg:col-span-2" :count="$s['active_total'] . ' active'">
       @if ($s['recent']->isEmpty())
         <p class="py-6 text-center text-sm" style="color:var(--text-muted)">No active exceptions.</p>

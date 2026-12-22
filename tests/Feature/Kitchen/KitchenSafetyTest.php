@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\Support\KitchenQuinosFixture;
 use Tests\TestCase;
@@ -49,7 +50,7 @@ class KitchenSafetyTest extends TestCase
         $this->assertFalse(Schema::connection('reports_mysql')->hasTable('kitchen_source_orders'));
         $this->assertSame([], array_filter(glob(database_path('migrations/*kitchen*')), 'is_file'));
         $files = glob(database_path('migrations/kitchen/*.php'));
-        $this->assertCount(5, $files);   // Phase 1: 3, Phase 1A: exceptions + investigation indexes
+        $this->assertCount(7, $files);   // Phase 1: 3, Phase 1A: exceptions + investigation indexes, Phase 2: stations + finding steps
         foreach ($files as $file) {
             $this->assertStringContainsString('KitchenMigrationGuard::assertSafe', file_get_contents($file), basename($file) . ' must be guarded');
         }
@@ -194,7 +195,7 @@ class KitchenSafetyTest extends TestCase
         ];
     }
 
-    /** @dataProvider forbiddenStatements */
+    #[DataProvider('forbiddenStatements')]
     public function test_read_only_query_refuses_anything_but_a_plain_select($sql): void
     {
         $this->expectException(LogicException::class);

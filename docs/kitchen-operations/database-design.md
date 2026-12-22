@@ -97,6 +97,15 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 
 ### 2.1 Configuration
 
+> **As implemented in Phase 2** ([phase2-implementation.md](phase2-implementation.md)), migrations `2026_12_24_000001` and `2026_12_24_000002`:
+>
+> - `kitchen_stations`: `id`, `code` (unique, fixed once published), `name`, `description`, `kind`, `status` (`draft` / `active` / `inactive`), `sort_order`, `version` (optimistic lock), `created_by`, `updated_by`, `published_at`, `published_by`, timestamps. No `is_active`, grace or target columns (targets belong to Phase 3 work items).
+> - `kitchen_station_printers`: as designed, plus `state` (`draft` / `applied` / `ended` / `discarded`), `end_pending`, `note`, `applied_by`, `ended_by`. `valid_from` is null while a draft. Foreign key `kitchen_station_printers_station_fk` (restrict). Indexes (`station_id`, `state`) and (`quinos_printer_id`, `valid_from`). No unique key: a nullable `valid_from` cannot carry one; duplicates are refused in the service.
+> - New `kitchen_station_events`: `id`, `station_id`, `event`, `summary`, `details` (json), `actor_id`, `created_at`. Append-only station configuration history.
+> - `kitchen_exception_findings.suggested_steps` (json, nullable).
+> - Not created: `kitchen_station_categories`. `kitchen_no_preparation_rules` is unchanged from Phase 1A (no category rules).
+> - Both `down()` methods refuse while the tables hold rows (or findings hold steps), so a rollback never deletes configuration or audit.
+
 **`kitchen_stations`**: portal preparation stations.
 
 `id`, `code` (unique), `name`, `kind` (`preparation` / `expo` / `pass`), `is_active`, `sort_order`, `grace_seconds` (nullable override), `ack_target_seconds`, `ready_target_seconds`, timestamps.

@@ -118,6 +118,11 @@ final class NavigationMenu
             ['label' => 'Incident Reports',    'route' => 'kitchen.incidents',     'icon' => 'clipboard', 'short' => 'Incidents',
                 'permission' => ['kitchen.incidents.create', 'kitchen.exceptions.view'], 'also' => ['kitchen.incidents.create']],
             ['label' => 'System Health',       'route' => 'kitchen.health',        'icon' => 'activity', 'short' => 'Health', 'permission' => 'kitchen.health.view'],
+            // Phase 2: portal station configuration and routing diagnostics.
+            ['label' => 'Stations',            'route' => 'kitchen.stations',      'icon' => 'layers', 'short' => 'Stations',
+                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.stations.show', 'kitchen.stations.preview']],
+            ['label' => 'Printers & Routing',  'route' => 'kitchen.routing',       'icon' => 'printer', 'short' => 'Routing',
+                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show']],
         ]],
         ['key' => 'support-nav', 'label' => 'Support', 'icon' => 'ticket', 'items' => [
             ['label' => 'Support Tickets', 'route' => 'support.tickets.index', 'icon' => 'ticket', 'short' => 'Tickets', 'also' => ['support.tickets.show']],

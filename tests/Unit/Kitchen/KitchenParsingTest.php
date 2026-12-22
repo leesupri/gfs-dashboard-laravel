@@ -76,7 +76,7 @@ class KitchenParsingTest extends TestCase
         $d = new StationStringDecomposer();
         $p = $this->printers([1 => 'asian printer', 2 => 'KITCHEN PRINTER', 3 => 'BAR']);
 
-        $this->assertSame(['status' => 'exact', 'printer_ids' => [1, 2], 'candidates' => []], $d->decompose('asian printerKITCHEN PRINTER', $p));
+        $this->assertSame(['status' => 'exact', 'printer_ids' => [1, 2], 'candidates' => [], 'segments' => []], $d->decompose('asian printerKITCHEN PRINTER', $p));
         $this->assertSame('exact', $d->decompose('BAR', $p)['status']);
         $this->assertSame('unknown', $d->decompose('bar', $p)['status']);                 // case-sensitive
         $this->assertSame('unknown', $d->decompose('KITCHEN PRINTER ', $p)['status']);    // trailing space kept
@@ -94,10 +94,12 @@ class KitchenParsingTest extends TestCase
         $this->assertSame([], $r['printer_ids']);
         $this->assertEqualsCanonicalizing([[1, 2], [3, 4]], $r['candidates']);
 
-        // One printer's exact name wins; the other reading is kept as a candidate.
+        // Phase 2: an exact single name no longer wins over another tiling. Both readings stay candidates;
+        // only the item routing in force at send time may settle it (StationResolver).
         $p = $this->printers([1 => 'Bar', 2 => 'Grill', 5 => 'BarGrill']);
         $r = $d->decompose('BarGrill', $p);
-        $this->assertSame(['exact', [5], [[1, 2]]], [$r['status'], $r['printer_ids'], $r['candidates']]);
+        $this->assertSame(['ambiguous', []], [$r['status'], $r['printer_ids']]);
+        $this->assertEqualsCanonicalizing([[1, 2], [5]], $r['candidates']);
 
         // Only readable with a printer that is not a Kitchen Display printer at that time.
         $p = $this->printers([1 => 'KITCHEN', 3 => 'CASHIER'], [3]);

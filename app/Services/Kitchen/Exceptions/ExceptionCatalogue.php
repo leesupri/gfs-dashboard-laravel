@@ -27,6 +27,42 @@ final class ExceptionCatalogue
             'Quinos removed a kitchen record that its 7-day cleanup would not remove (not bumped, or younger than 7 days). The local copy is kept.'],
         'ROUTING_STATION_UNRESOLVED' => ['Kitchen station string not resolved', 'routing', 'review',
             'The station string on kitchen lines does not map to exactly one printer in the configuration snapshot at send time.'],
+        'TXN_ROUTING_UNCERTAIN' => ['Kitchen routing at send time uncertain', 'routing', 'info',
+            'The routing that applied when the line was sent cannot be established with certainty: the configuration changed within minutes of the send, or the kitchen record does not fit the item routing in force at that time. No missing-record exception is raised for it.'],
+        'ROUTING_CAUSE' => ['Probable routing cause', 'routing', 'review',
+            'Several routing exceptions share one probable configuration cause. They are listed under it; each keeps its own status.'],
+        'ROUTING_NAME_SUBSTRING' => ['Printer name contained in another', 'configuration', 'warning',
+            'One printer name is part of another. Quinos station screens match by substring, so one screen can show the other printer\'s records.'],
+        'ROUTING_NAME_CONCAT_COLLISION' => ['Printer name equals a combination of others', 'configuration', 'error',
+            'A printer name equals other printer names written together. A kitchen record naming it cannot be told apart from a record sent to those printers.'],
+        'ROUTING_NAME_WHITESPACE' => ['Printer name with leading or trailing spaces', 'configuration', 'info',
+            'The name has spaces at the start or end. Quinos compares names exactly, so the spaces are part of the name.'],
+        'ROUTING_DUPLICATE_NAME' => ['Two printers with the same name', 'configuration', 'error',
+            'Kitchen records name printers, not ids. Two printers with one name cannot be told apart.'],
+        'ROUTING_UNMAPPED_PRINTER' => ['Kitchen Display printer without a portal station', 'configuration', 'review',
+            'A printer flagged Kitchen Display has no portal station assignment, so its records belong to no station.'],
+        'ROUTING_KDS_INACTIVE' => ['Kitchen Display printer marked inactive', 'configuration', 'info',
+            'Quinos ignores the active flag when it writes kitchen records, so this printer still receives them. Explanation only.'],
+        'CFG_NO_KDS_PRINTER' => ['Expected at a station, but no Kitchen Display route', 'configuration', 'error',
+            'Items expected at this station (through a paper printer mapped to it) have no Kitchen Display printer for the station in Printer 1-4, so no kitchen record can appear for them.'],
+        'CFG_KDS_ONLY_SLOT_5_6' => ['Kitchen Display printer only in Printer 5-6', 'configuration', 'error',
+            'Quinos reads Kitchen Display printers from Printer 1-4 only. A Kitchen Display printer in slot 5 or 6 produces no kitchen record.'],
+        'CFG_KDS_WRONG_STATION' => ['Kitchen Display route goes to another station', 'configuration', 'warning',
+            'Items expected at one station reach a Kitchen Display printer mapped to a different station.'],
+        'CFG_ONLY_INACTIVE_PRINTERS' => ['Only inactive printers assigned', 'configuration', 'warning',
+            'Every printer in the items\' slots is marked inactive. Whether Quinos still prints paper to an inactive printer was not verified.'],
+        'CFG_NO_PRINTER_NOT_EXCLUDED' => ['Active items with no printer', 'configuration', 'info',
+            'Active sales items have no printer at all and no no-preparation rule. Either they are never prepared (add a rule) or a printer is missing.'],
+        'CFG_MODIFIER_OWN_ROUTING' => ['Modifier with its own Kitchen Display printer', 'configuration', 'info',
+            'A modifier with its own Kitchen Display printer produces a separate kitchen line instead of appearing in its parent\'s modifiers.'],
+        'CFG_SLOTS_FULL' => ['Printer 1-4 all used', 'configuration', 'info',
+            'Printer 1-4 are all filled, so a Kitchen Display printer cannot be added without replacing one.'],
+        'CFG_PRINTER_UNKNOWN_REF' => ['Item refers to an unknown printer', 'configuration', 'warning',
+            'Items name a printer id that does not exist in the printer configuration snapshots (deleted printer?).'],
+        'CFG_PRINTER_NO_TERMINAL' => ['Paper printer on no POS terminal', 'configuration', 'warning',
+            'Items print to a paper printer that no POS terminal lists in Printer 1-10, so Quinos prints no item ticket to it from any terminal.'],
+        'CFG_SNAPSHOT_STALE' => ['Configuration evidence stale or unavailable', 'configuration', 'warning',
+            'The printer, item and terminal configuration has not been read recently. Routing checks rely on the last snapshot, which may be out of date.'],
         'COL_COVERAGE_GAP' => ['Monitoring coverage gap', 'coverage', 'warning',
             'The collector did not monitor Quinos for longer than the coverage limit. Missing records in the gap cannot be assessed.'],
         'COL_COLLECTOR_STALE' => ['Collector not running', 'coverage', 'error',
@@ -34,6 +70,51 @@ final class ExceptionCatalogue
         'BURST' => ['Burst of exceptions', 'burst', 'error',
             'Many exceptions of one type in a short time. This usually means a collector, Quinos or configuration problem rather than separate failures.'],
     ];
+
+    /** Suggested investigation steps for each code (shown with every finding unless a finding has its own). */
+    public const STEPS = [
+        'TXN_EXPECTED_NOT_OBSERVED' => ['Open the bill in Order Investigation and check the timeline around the send.',
+            'Ask the station whether the item was prepared from the paper ticket.', 'Check for a later kitchen record on a related bill (transfer or merge).'],
+        'TXN_GROUP_SHORT' => ['Compare the bill\'s repeated lines with the kitchen records in Order Investigation.', 'Ask the station how many were prepared.'],
+        'TXN_DUPLICATE_KITCHEN_RECORD' => ['Check whether the item was sent twice (reprint or re-send) in the timeline.', 'Ask the station whether it was prepared twice.'],
+        'TXN_QUANTITY_MISMATCH' => ['Compare quantities at send time with later voids in the cancellation history.'],
+        'TXN_LINK_LOW_CONFIDENCE' => ['Review the candidates on the exception and confirm or reject the match.'],
+        'TXN_KITCHEN_LINE_UNLINKED' => ['Check whether it was a test record.', 'Look for the item on another bill at the same table.'],
+        'TXN_SOURCE_REMOVED_UNEXPECTEDLY' => ['Ask whether someone cleared kitchen orders in Quinos.', 'Use the local copy shown on the bill.'],
+        'TXN_ROUTING_UNCERTAIN' => ['Open Routing diagnostics for the item and compare its routing history around the send time.',
+            'Check the Quinos administrator\'s change notes for that time.', 'Ask the station whether the item arrived.'],
+        'ROUTING_CAUSE' => ['Review the listed exceptions together: fix or confirm the configuration cause once.',
+            'Resolve each child exception separately; resolving this group does not change them.'],
+        'ROUTING_STATION_UNRESOLVED' => ['Compare the station text with the printer names in Printer inventory (exact spelling and spaces).',
+            'Ask the Quinos administrator whether a printer was renamed.', 'Rename printers so that no name is part of another.'],
+        'ROUTING_NAME_SUBSTRING' => ['Check whether either printer is used on a Quinos station screen.', 'Ask the Quinos administrator to give the printers distinct names.'],
+        'ROUTING_NAME_CONCAT_COLLISION' => ['Ask the Quinos administrator to rename the printer so no name equals others written together.'],
+        'ROUTING_NAME_WHITESPACE' => ['Confirm the spaces are intended; if not, ask the Quinos administrator to remove them.'],
+        'ROUTING_DUPLICATE_NAME' => ['Ask the Quinos administrator to give each printer a unique name.'],
+        'ROUTING_UNMAPPED_PRINTER' => ['Assign the printer to a station in Station Management (a draft first), or assign it with role Ignore.'],
+        'ROUTING_KDS_INACTIVE' => ['Confirm with the Quinos administrator whether the printer should still receive kitchen records.'],
+        'CFG_NO_KDS_PRINTER' => ['Decide whether these items should reach the station\'s Kitchen Display (gate G2).',
+            'If yes, the Quinos administrator assigns the Kitchen Display printer in Printer 1-4; if not, add a no-preparation rule or change the station mapping.'],
+        'CFG_KDS_ONLY_SLOT_5_6' => ['Ask the Quinos administrator to move the Kitchen Display printer into Printer 1-4.'],
+        'CFG_KDS_WRONG_STATION' => ['Check the station mapping of both printers in Station Management.', 'Confirm with the kitchen which station prepares the items.'],
+        'CFG_ONLY_INACTIVE_PRINTERS' => ['Check with the kitchen whether these items still print paper tickets.', 'Ask the Quinos administrator whether the printers are retired.'],
+        'CFG_NO_PRINTER_NOT_EXCLUDED' => ['Review the items in Routing diagnostics.', 'Add a no-preparation rule for items never prepared, or ask the Quinos administrator to assign a printer.'],
+        'CFG_MODIFIER_OWN_ROUTING' => ['Confirm the separate kitchen line is intended for this modifier.'],
+        'CFG_SLOTS_FULL' => ['Keep in mind when planning a Kitchen Display printer for these items.'],
+        'CFG_PRINTER_UNKNOWN_REF' => ['Ask the Quinos administrator whether the printer was deleted, and reassign the items.'],
+        'CFG_PRINTER_NO_TERMINAL' => ['Check with the kitchen whether tickets for these items print anywhere.', 'Ask the Quinos administrator to add the printer to the order terminals, or reassign the items.'],
+        'CFG_SNAPSHOT_STALE' => ['Check System Health: is the collector running and reading the configuration?'],
+        'COL_COVERAGE_GAP' => ['Check System Health for the cause of the gap.', 'Treat missing records in the gap as cannot be assessed.'],
+        'COL_COLLECTOR_STALE' => ['Check System Health and the collector logs.'],
+        'BURST' => ['Check System Health and recent configuration changes before working the individual exceptions.'],
+        'INCIDENT' => ['Open the suggested records and accept those that belong to the report.', 'Ask the reporter and the station for details; add notes.'],
+    ];
+
+    /** @return list<string> */
+    public static function steps(string $code): array
+    {
+        return self::STEPS[str_starts_with($code, 'INCIDENT_') ? 'INCIDENT' : $code] ?? [];
+    }
 
     public const SEVERITIES = ['error' => 'Error', 'warning' => 'Warning', 'review' => 'Review', 'info' => 'Info'];
 
@@ -44,6 +125,9 @@ final class ExceptionCatalogue
 
     public const ACTIVE = ['open', 'investigating', 'confirmed'];
     public const CLOSED = ['rejected', 'resolved', 'auto_cleared'];
+
+    /** Parents that only group other exceptions; they are not counted as exceptions themselves. */
+    public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE'];
 
     /**
      * Staff transitions: target => [allowed from statuses, permission level, reason required].

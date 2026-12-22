@@ -12,7 +12,7 @@
   <x-kitchen.page-head title="Exception rules" icon="sliders" :back="route('kitchen.exceptions')" back-label="Exception Centre"
     subtitle="Items that are intentionally never prepared are skipped by the 'expected kitchen record not observed' check. Each rule is a supervisor decision, recorded with its reason." />
 
-  <div class="grid gap-5 lg:grid-cols-3">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
     <div class="space-y-5 lg:col-span-2">
       <x-kitchen.section title="No-preparation rules" :count="$rules->total()">
         @forelse ($rules as $r)
@@ -34,7 +34,7 @@
         @if ($rules->hasPages())<div class="mt-2">{{ $rules->links() }}</div>@endif
       </x-kitchen.section>
 
-      <form method="POST" action="{{ route('kitchen.rules.store') }}" class="{{ $card }} grid gap-3 p-5 sm:grid-cols-3" style="{{ $cardStyle }}">@csrf
+      <form method="POST" action="{{ route('kitchen.rules.store') }}" class="{{ $card }} grid grid-cols-1 gap-3 p-5 sm:grid-cols-3" style="{{ $cardStyle }}">@csrf
         <div>
           <label for="kr-type" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Match</label>
           <select id="kr-type" name="match_type" class="{{ $field }}" style="{{ $fieldStyle }}">

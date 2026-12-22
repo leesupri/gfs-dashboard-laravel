@@ -16,7 +16,7 @@
   <x-kitchen.page-head title="System Health" icon="activity"
     subtitle="Collector performance, Quinos connection and monitoring coverage, as recorded in the application database. This page runs no Quinos query." />
 
-  <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}">
       <div class="text-[11px] font-medium" style="color:var(--text-muted)">Collector status</div>
       <div class="mt-1 text-sm font-semibold" style="color:var(--text-primary)">{{ str_replace('_', ' ', ucfirst($r['status'])) }}</div>
@@ -39,7 +39,7 @@
     </div>
   </div>
 
-  <div class="grid gap-5 lg:grid-cols-3">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
     <x-kitchen.section title="Streams and coverage" class="lg:col-span-2" hint="Coverage ends when a stream goes {{ config('kitchen.collector.coverage_max_lag_seconds') }} s without a successful read.">
       <div class="-mx-4 overflow-x-auto sm:-mx-5">
         <table class="min-w-full text-sm">
@@ -125,19 +125,24 @@
   <x-kitchen.section title="Snapshot storage" hint="Projected to the proposed {{ $storage['retention_days'] }}-day retention. {{ $storage['pruning'] }}">
     <p class="mb-2 text-sm" style="color:var(--text-primary)">
       {{ number_format($storage['totals']['rows']) }} rows{{ $storage['totals']['bytes'] !== null ? ', ' . KitchenStorage::bytes($storage['totals']['bytes']) : '' }} now ·
-      about {{ number_format($storage['totals']['projected_rows']) }} rows{{ $storage['totals']['projected_bytes'] !== null ? ', ' . KitchenStorage::bytes($storage['totals']['projected_bytes']) : '' }} at {{ $storage['retention_days'] }} days
+      @if ($storage['projection_ready'])
+        about {{ number_format($storage['totals']['projected_rows']) }} rows{{ $storage['totals']['projected_bytes'] !== null ? ', ' . KitchenStorage::bytes($storage['totals']['projected_bytes']) : '' }} at {{ $storage['retention_days'] }} days
+      @else
+        <span style="color:var(--text-muted)">{{ $storage['projection_note'] }}</span>
+      @endif
       @if ($storage['estimated'])<span class="text-[11px]" style="color:var(--text-muted)">(information_schema estimates)</span>@endif
     </p>
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-sm">
         <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
-          <th class="px-4 py-2 text-left sm:px-5">Table</th><th class="px-3 py-2 text-right">Rows</th><th class="px-3 py-2 text-right">Size</th><th class="px-3 py-2 text-right">Rows/day</th><th class="px-3 py-2 text-right">Rows at {{ $storage['retention_days'] }} d</th><th class="px-4 py-2 text-right sm:px-5">Size at {{ $storage['retention_days'] }} d</th></tr></thead>
+          <th class="px-4 py-2 text-left sm:px-5">Table</th><th class="px-3 py-2 text-right">Rows</th><th class="px-3 py-2 text-right">Size</th><th class="px-3 py-2 text-right" title="Shown from {{ number_format(\App\Services\Kitchen\Health\KitchenStorage::MIN_ROWS_FOR_BYTES_PER_ROW) }} rows; smaller tables are mostly page allocation.">Bytes/row</th><th class="px-3 py-2 text-right">Rows/day</th><th class="px-3 py-2 text-right">Rows at {{ $storage['retention_days'] }} d</th><th class="px-4 py-2 text-right sm:px-5">Size at {{ $storage['retention_days'] }} d</th></tr></thead>
         <tbody>
           @foreach ($storage['tables'] as $tb)
             <tr class="border-b last:border-b-0" style="border-color:var(--card-border)">
               <td class="px-4 py-1.5 font-mono text-xs sm:px-5" style="color:var(--text-primary)">{{ $tb['table'] }}</td>
               <td class="px-3 py-1.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ number_format($tb['rows']) }}</td>
               <td class="px-3 py-1.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ KitchenStorage::bytes($tb['bytes']) }}</td>
+              <td class="px-3 py-1.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $tb['bytes_per_row'] !== null ? number_format($tb['bytes_per_row']) : '—' }}</td>
               <td class="px-3 py-1.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $tb['rows_per_day'] ?? '—' }}</td>
               <td class="px-3 py-1.5 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $tb['projected_rows'] !== null ? number_format($tb['projected_rows']) : '—' }}</td>
               <td class="px-4 py-1.5 text-right text-xs tabular-nums sm:px-5" style="color:var(--text-secondary)">{{ KitchenStorage::bytes($tb['projected_bytes']) }}</td>

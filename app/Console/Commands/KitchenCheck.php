@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Kitchen\Exceptions\ConfigIntegrityChecker;
 use App\Services\Kitchen\Exceptions\IntegrityChecker;
+use App\Services\Kitchen\Routing\StationMap;
 use App\Services\Kitchen\Health\KitchenOverview;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -19,7 +21,7 @@ class KitchenCheck extends Command
 
     protected $description = 'Kitchen integrity checks over local snapshots: create, group, recur and auto-clear exceptions';
 
-    public function handle(IntegrityChecker $checker): int
+    public function handle(IntegrityChecker $checker, ConfigIntegrityChecker $config): int
     {
         if ($this->option('scheduled') && ! config('kitchen.exceptions.detection_enabled')) {
             $this->line('Exception detection is disabled (KITCHEN_EXCEPTION_DETECTION_ENABLED=false).');
@@ -32,14 +34,18 @@ class KitchenCheck extends Command
             return self::FAILURE;
         }
 
-        $r = $checker->run(Carbon::now()->format('Y-m-d H:i:s'));
+        $now = Carbon::now()->format('Y-m-d H:i:s');
+        $r = $checker->run($now);
+        // Configuration checks (Phase 2) need the station tables; until they are migrated they are skipped, not failed.
+        $c = StationMap::tablesReady() ? $config->run($now) : ['skipped' => 'Station tables not migrated (2026_12_24_*).'];
         if ($this->option('json')) {
-            $this->line(json_encode($r, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->line(json_encode(['transactions' => $r, 'configuration' => $c], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
-        $this->table(['Result', 'Count'], collect($r)->except(['run', 'skipped'])->map(fn ($v, $k) => [$k, $v])->values()->all());
+        $this->table(['Result', 'Count'], collect($r)->except(['run', 'skipped'])->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
         $this->table(['Not raised', 'Lines'], collect($r['skipped'])->map(fn ($v, $k) => [$k, $v])->values()->all());
+        $this->table(['Configuration', 'Value'], collect($c)->except(['run'])->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
 
         return self::SUCCESS;
     }

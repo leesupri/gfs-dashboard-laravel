@@ -20,11 +20,13 @@ class KitchenStorageReport extends Command
 
             return self::SUCCESS;
         }
-        $this->table(['Table', 'Rows', 'Size', 'Oldest', 'Rows/day', "Rows at {$m['retention_days']} d", "Size at {$m['retention_days']} d"],
-            array_map(fn ($t) => [$t['table'], $t['rows'], KitchenStorage::bytes($t['bytes']), $t['oldest'] ?? '-', $t['rows_per_day'] ?? '-',
-                $t['projected_rows'] ?? '-', KitchenStorage::bytes($t['projected_bytes'])], $m['tables']));
-        $this->line(sprintf('Total: %d rows, %s now; %d rows, %s projected at %d days%s.', $m['totals']['rows'], KitchenStorage::bytes($m['totals']['bytes']),
-            $m['totals']['projected_rows'], KitchenStorage::bytes($m['totals']['projected_bytes']), $m['retention_days'], $m['estimated'] ? ' (information_schema estimates)' : ''));
+        $this->table(['Table', 'Rows', 'Size', 'Bytes/row', 'Oldest', 'Rows/day', "Rows at {$m['retention_days']} d", "Size at {$m['retention_days']} d"],
+            array_map(fn ($t) => [$t['table'], $t['rows'], KitchenStorage::bytes($t['bytes']), $t['bytes_per_row'] ?? '-', $t['oldest'] ?? '-', $t['rows_per_day'] ?? '-',
+                $t['projected_rows'] ?? '-', $t['projected_bytes'] === null ? '-' : KitchenStorage::bytes($t['projected_bytes'])], $m['tables']));
+        $this->line(sprintf('Total: %d rows, %s now%s.', $m['totals']['rows'], KitchenStorage::bytes($m['totals']['bytes']), $m['estimated'] ? ' (information_schema estimates)' : ''));
+        $this->line($m['projection_ready']
+            ? sprintf('Projection: %d rows, %s at %d days.', $m['totals']['projected_rows'], KitchenStorage::bytes($m['totals']['projected_bytes']), $m['retention_days'])
+            : 'Projection: ' . $m['projection_note']);
         $this->line('Pruning: ' . $m['pruning']);
 
         return self::SUCCESS;

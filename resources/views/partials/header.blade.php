@@ -67,6 +67,12 @@
     'kitchen.incidents'                    => 'Incident Reports',
     'kitchen.incidents.create'             => 'Report an Incident',
     'kitchen.health'                       => 'System Health',
+    'kitchen.stations'                     => 'Stations',
+    'kitchen.stations.show'                => 'Station',
+    'kitchen.stations.preview'             => 'Apply Station Draft',
+    'kitchen.printers'                     => 'Printer Inventory',
+    'kitchen.printers.show'                => 'Printer',
+    'kitchen.routing'                      => 'Routing Diagnostics',
   ];
 
   $routeName  = request()->route()?->getName() ?? '';

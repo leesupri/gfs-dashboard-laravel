@@ -9,7 +9,8 @@ use App\Models\StaffUser;
 trait KitchenStaff
 {
     public const KITCHEN_ALL = ['kitchen.exceptions.view', 'kitchen.exceptions.work', 'kitchen.exceptions.decide', 'kitchen.exceptions.rules',
-        'kitchen.investigation.view', 'kitchen.investigation.raw', 'kitchen.incidents.create', 'kitchen.health.view'];
+        'kitchen.investigation.view', 'kitchen.investigation.raw', 'kitchen.incidents.create', 'kitchen.health.view',
+        'kitchen.stations.view', 'kitchen.stations.manage'];
 
     protected function kitchenStaff(array $permissions, string $name = 'Staff', bool $active = true): StaffUser
     {

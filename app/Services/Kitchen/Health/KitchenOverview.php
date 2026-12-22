@@ -37,9 +37,9 @@ final class KitchenOverview
         $month = $now->copy()->subDays(30)->format('Y-m-d H:i:s');
         $report = $this->health->report(false);
 
-        $byStatus = ExceptionCase::query()->whereNull('merged_into_id')->where('code', '!=', 'BURST')
+        $byStatus = ExceptionCase::query()->whereNull('merged_into_id')->whereNotIn('code', ExceptionCatalogue::GROUP_CODES)
             ->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->all();
-        $closedWeek = ExceptionCase::query()->whereNull('merged_into_id')->where('code', '!=', 'BURST')->where('updated_at', '>=', $week)
+        $closedWeek = ExceptionCase::query()->whereNull('merged_into_id')->whereNotIn('code', ExceptionCatalogue::GROUP_CODES)->where('updated_at', '>=', $week)
             ->whereIn('status', ExceptionCatalogue::CLOSED)->selectRaw('status, COUNT(*) AS n')->groupBy('status')->pluck('n', 'status')->all();
         $active = ExceptionCase::query()->whereNull('merged_into_id')->whereIn('status', ExceptionCatalogue::ACTIVE);
 
@@ -57,10 +57,11 @@ final class KitchenOverview
             ],
             'status_counts' => $byStatus,
             'closed_7d' => $closedWeek,
-            'active_total' => (clone $active)->where('code', '!=', 'BURST')->count(),
-            'unassigned' => (clone $active)->where('code', '!=', 'BURST')->whereNull('assigned_to')->count(),
+            'active_total' => (clone $active)->whereNotIn('code', ExceptionCatalogue::GROUP_CODES)->count(),
+            'unassigned' => (clone $active)->whereNotIn('code', ExceptionCatalogue::GROUP_CODES)->whereNull('assigned_to')->count(),
             'by_code' => (clone $active)->selectRaw('code, COUNT(*) AS n')->groupBy('code')->orderByDesc('n')->pluck('n', 'code')->all(),
             'bursts' => (clone $active)->where('code', 'BURST')->orderByDesc('last_observed_at')->limit(3)->get(),
+            'causes' => (clone $active)->where('code', 'ROUTING_CAUSE')->withCount('children')->orderByDesc('last_observed_at')->limit(3)->get(),
             'recurrence' => [
                 'awaiting_review' => ExceptionCase::query()->whereNotNull('recurred_at')->where('recurrence_reviewed', false)->count(),
                 'recurred_30d' => ExceptionCase::query()->where('recurred_at', '>=', $month)->count(),
@@ -73,7 +74,7 @@ final class KitchenOverview
                 'auto_cleared_30d' => ExceptionCase::query()->where('status', 'auto_cleared')->where('auto_cleared_at', '>=', $month)->count(),
                 'rejected_30d' => ExceptionCase::query()->where('status', 'rejected')->where('decided_at', '>=', $month)->count(),
             ],
-            'recent' => ExceptionCase::query()->whereNull('merged_into_id')->whereIn('status', ExceptionCatalogue::ACTIVE)->where('code', '!=', 'BURST')
+            'recent' => ExceptionCase::query()->whereNull('merged_into_id')->whereIn('status', ExceptionCatalogue::ACTIVE)->whereNotIn('code', ExceptionCatalogue::GROUP_CODES)
                 ->with('assignee:id,name')->orderByDesc('last_observed_at')->limit(8)->get(),
             'collector' => $report,
             'connection' => self::connection($report),

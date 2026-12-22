@@ -302,4 +302,26 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::post('/rules', [$rules, 'store'])->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.store');
     Route::post('/rules/{rule}/deactivate', [$rules, 'deactivate'])->whereNumber('rule')
         ->middleware('kitchen.permission:kitchen.exceptions.rules')->name('rules.deactivate');
+
+    // Phase 2 (docs/kitchen-operations/phase2-implementation.md): portal station configuration and routing
+    // diagnostics. Local snapshots only; drafts and applied assignments never change Quinos.
+    $sv = 'kitchen.permission:kitchen.stations.view,kitchen.stations.manage';
+    $sm = 'kitchen.permission:kitchen.stations.manage';
+    $st = App\Http\Controllers\Kitchen\StationController::class;
+    Route::get('/stations', [$st, 'index'])->middleware($sv)->name('stations');
+    Route::post('/stations', [$st, 'store'])->middleware([$sm, 'throttle:30,1'])->name('stations.store');
+    Route::get('/stations/{station}', [$st, 'show'])->whereNumber('station')->middleware($sv)->name('stations.show');
+    Route::post('/stations/{station}', [$st, 'update'])->whereNumber('station')->middleware($sm)->name('stations.update');
+    Route::post('/stations/{station}/status', [$st, 'status'])->whereNumber('station')->middleware($sm)->name('stations.status');
+    Route::post('/stations/{station}/printers', [$st, 'addPrinter'])->whereNumber('station')->middleware($sm)->name('stations.printers.store');
+    Route::post('/stations/{station}/printers/{assignment}/remove', [$st, 'removePrinter'])->whereNumber(['station', 'assignment'])
+        ->middleware($sm)->name('stations.printers.remove');
+    Route::post('/stations/{station}/discard', [$st, 'discard'])->whereNumber('station')->middleware($sm)->name('stations.discard');
+    Route::get('/stations/{station}/apply', [$st, 'preview'])->whereNumber('station')->middleware($sm)->name('stations.preview');
+    Route::post('/stations/{station}/apply', [$st, 'apply'])->whereNumber('station')->middleware($sm)->name('stations.apply');
+
+    $rt = App\Http\Controllers\Kitchen\RoutingController::class;
+    Route::get('/routing', [$rt, 'index'])->middleware($sv)->name('routing');
+    Route::get('/printers', [$rt, 'printers'])->middleware($sv)->name('printers');
+    Route::get('/printers/{printerId}', [$rt, 'printer'])->whereNumber('printerId')->middleware($sv)->name('printers.show');
 });

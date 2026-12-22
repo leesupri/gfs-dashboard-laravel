@@ -36,6 +36,8 @@ Route permissions follow the portal's existing `SecurityPermission` / `CheckRout
 | `kitchen.exceptions.work` | Add notes, attach evidence, assign or take an exception, mark it Investigating |
 | `kitchen.exceptions.decide` | **Supervisor:** confirm, reject, resolve, reopen, merge or split exceptions; confirm or reject an item match |
 | `kitchen.exceptions.rules` | Supervisor: manage the no-preparation rules and grouping thresholds |
+| `kitchen.stations.view` | (Phase 2) Station Management read-only, Printers & Routing, printer pages |
+| `kitchen.stations.manage` | (Phase 2) Create and edit stations, change status, edit draft printer assignments, review and apply. Implies view. |
 
 Every decision and every live lookup is also written to `staff_audit_logs`.
 
@@ -204,7 +206,7 @@ Phrases such as "printed successfully", "ticket delivered" or "kitchen received 
 
 | Origin | Examples |
 |---|---|
-| Integrity check | The `CFG_*`, `TXN_*` and `ROUTING_*` codes in [order-integrity.md](order-integrity.md) and [station-routing.md](station-routing.md) |
+| Integrity check | The `CFG_*`, `TXN_*` and `ROUTING_*` codes in [order-integrity.md](order-integrity.md) and [station-routing.md](station-routing.md). Configuration codes and `TXN_ROUTING_UNCERTAIN` are implemented in Phase 2 ([phase2-implementation.md](phase2-implementation.md), sections 1.4–1.5). |
 | Workflow | `WF_*` codes in [workflow-and-statuses.md](workflow-and-statuses.md) |
 | Collector | `COL_COVERAGE_GAP` (collector down longer than the grace period), `COL_SOURCE_REMOVED_UNEXPECTEDLY` |
 | **Manual incident** | Reported by staff (section 8) |
@@ -245,6 +247,8 @@ Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening 
 
 - **Fingerprint.** Each detection computes a fingerprint from the code and its subject, for example `TXN_EXPECTED_NOT_OBSERVED|sales_line:1392816`, `CFG_NO_KDS_PRINTER|item:28|station:kitchen` or `COL_COVERAGE_GAP|2026-12-20`. A new detection with an existing fingerprint adds a row to `kitchen_exception_observations` (time, run, details hash) and updates `last_observed_at` and `observation_count` on the **same** exception. No new exception and no new alert are created.
 - **Cause grouping.** Transaction exceptions explained by a known configuration exception are linked to it (`parent_exception_id`). For example, every "not observed" line for item 28 is caused by `CFG_NO_KDS_PRINTER` on item 28. They are listed under the parent with a count, and resolving the parent offers to resolve the children with the same reason.
+- **As implemented (Phase 2): cause grouping.** Exceptions carry a probable configuration cause in `details.cause_key` (for example `printer:17`, `station:3`, `rule:no_printer`, `config_change:item:28@<time>`, `item_routing:item:28`, `station_text:<hash>`). Two or more exceptions with one cause, at least one still holding, are folded under a `ROUTING_CAUSE` parent, **across codes** ("N exceptions with one probable cause: …"). The parent clears when no child holds. Resolving the parent does **not** offer to resolve the children; each child keeps its own decision. Applying a station change never resolves exceptions directly: the next check clears what no longer holds, only while Open.
+- **Suggested investigation steps** (Phase 2). Every finding stores its steps (`suggested_steps`), defaulting per code; the exception page lists them with links to the printer, station and routing pages.
 - **Burst grouping.** More than N exceptions of one code in M minutes (configurable, default 10 in 15 min) are folded under a `BURST` parent ("27 lines not observed between 12:05 and 12:20"). This usually means a collector or Quinos problem, not 27 separate failures.
 - **Recurrence after closing.** If a Resolved or Rejected exception's condition is observed again, the exception is **not** reopened automatically and no duplicate is created. It gets `recurred_at` and appears in the "Recurred" queue for a supervisor, who may reopen it. An exception resolved as `config_intended` or `not_required` records recurrences silently.
 - **Alerts** are sent only on creation, on a burst and on recurrence, each rate-limited per fingerprint. Alerting is off by default.

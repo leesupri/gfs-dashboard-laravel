@@ -247,6 +247,76 @@ class OrderInvestigationTest extends TestCase
         $this->assertSame(0, ExceptionCase::query()->where('code', 'TXN_EXPECTED_NOT_OBSERVED')->count());
     }
 
+    public function test_a_backfilled_line_without_a_kitchen_record_is_outside_coverage_not_missing(): void
+    {
+        // A line saved two days before monitoring began (a development backfill): first seen now, but the
+        // routing in force when it was saved is unknown. The page must agree with the integrity check.
+        $old = Carbon::now()->subDays(2)->format('Y-m-d H:i:s');
+        $this->bill(5001, 'HALL A1', ['created' => $old]);
+        $this->salesLine(9001, 5001, 101, 'Nasi Goreng', 1, ['created' => $old]);
+        $this->collect();
+        foreach (range(1, 4) as $i) {
+            $this->collect(90);
+        }
+
+        $finding = collect($this->report(5001)['findings'])->first(fn ($f) => str_contains($f['summary'], 'Sales line 9001'));
+        $this->assertSame('outside_coverage', $finding['class']);
+        $this->assertStringContainsString('cannot be assessed', $finding['summary']);
+        $this->assertStringNotContainsString('expected kitchen record not observed', $finding['summary']);
+
+        $run = app(IntegrityChecker::class)->run(Carbon::now()->format('Y-m-d H:i:s'));
+        $this->assertSame(0, ExceptionCase::query()->where('code', 'TXN_EXPECTED_NOT_OBSERVED')->count());
+        $this->assertSame(1, $run['skipped']['routing_basis_unavailable']);
+    }
+
+    public function test_a_kitchen_record_matched_to_a_line_now_on_another_bill_shows_both_bills(): void
+    {
+        // Sent on bill 5001; the only matching line is on bill 5002 at the same table, and Quinos recorded
+        // no movement between them (as when an item moved before monitoring saw it).
+        $this->bill(5001, 'HALL A1');
+        $this->kitchenOrder(301, 5001, 'KITCHEN', ['tableName' => 'HALL A1']);
+        $this->kitchenLine(401, 301, 'Nasi Goreng');
+        $this->bill(5002, 'HALL A1');
+        $this->salesLine(9001, 5002, 101, 'Nasi Goreng');
+        $this->collect();
+
+        $r = $this->report(5001);
+        $this->assertEqualsCanonicalizing([5001, 5002], $r['bill_ids'], 'the current bill of the matched line is included');
+        $move = collect($r['movements'])->firstWhere('kind', 'Item now on another bill');
+        $this->assertNotNull($move);
+        $this->assertSame([5001, 5002, 9001], [$move['from'], $move['to'], $move['line']->quinos_sales_line_id]);
+        $this->assertNotSame('confirmed', $move['evidence']['class'], 'inferred from the match, not recorded by Quinos');
+        $this->actingAsStaff($this->tech)->get(route('kitchen.investigation.show', 5001))->assertOk()->assertSee('now on bill 5002');
+    }
+
+    public function test_modifiers_sent_on_the_parent_kitchen_line_are_observed(): void
+    {
+        $this->bill(5001);
+        $this->salesLine(9001, 5001, 101, 'Nasi Goreng');
+        $this->salesLine(9002, 5001, 201, 'Extra Telur', 1, ['parent_id' => 9001]);
+        $this->kitchenOrder(301, 5001);
+        $this->kitchenLine(401, 301, 'Nasi Goreng', 1, 'KITCHEN', ['modifiers' => 'Extra Telur']);
+        $this->collect();
+
+        $row = collect($this->report(5001)['routing'])->first(fn ($r) => $r['line']->quinos_sales_line_id === 9002);
+        $this->assertCount(1, $row['observed']);
+        $this->assertStringContainsString('Sent as a modifier', $row['observed'][0]['evidence']['note']);
+    }
+
+    public function test_a_kitchen_record_for_an_item_not_routed_to_a_kitchen_display_is_still_reported(): void
+    {
+        $this->bill(5001);
+        $this->salesLine(9001, 5001, 104, 'Air Mineral');   // paper printer only
+        $this->kitchenOrder(301, 5001);
+        $this->kitchenLine(401, 301, 'Air Mineral');
+        $this->collect();
+
+        $finding = collect($this->report(5001)['findings'])->first(fn ($f) => str_contains($f['summary'], 'Sales line 9001'));
+        $this->assertNotNull($finding, 'an observed kitchen record is never silently dropped');
+        $this->assertStringContainsString('kitchen display record written', $finding['summary']);
+        $this->assertStringContainsString('did not include a Kitchen Display', $finding['summary']);
+    }
+
     public function test_an_unknown_bill_is_reported_as_outside_coverage(): void
     {
         $this->assertNull(app(OrderInvestigation::class)->build(424242));

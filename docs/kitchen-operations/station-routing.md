@@ -1,6 +1,6 @@
 # Station routing
 
-Status: **Phase 0, design.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+Status: **Phase 0 design; sections 3–5 implemented in Phase 2** (local development, awaiting review: [phase2-implementation.md](phase2-implementation.md)). Where the implementation differs, the "As implemented" notes below say so. Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
 
 ---
 
@@ -63,6 +63,15 @@ Input: `station_raw` (or `printer_name_raw` when the station is empty), plus the
 
 Quinos' own substring behaviour is **never** reproduced. Longest-match-first is used only as a tie-break **suggestion** shown to the supervisor, never automatically.
 
+**As implemented (Phase 2, `StationStringDecomposer` + `StationResolver`, rule `STATION_RESOLVE@2`):**
+
+- Step 1 is **dropped**. An exact match with one name is not preferred over another tiling: if `AB` is a printer and `A` + `B` also tile it, the result is `ambiguous` with both candidates. That exact match is the very hazard in section 2.
+- Statuses: `exact`, `ambiguous`, `truncated` (255 bytes, ending inside a name), `config_mismatch` (tiled only by printers that were not Kitchen Display at send time), `unknown` (no tiling; the matched and unmatched **segments** are both returned, so no text is dropped), `empty`.
+- `ROUTING_AMBIGUOUS` and `ROUTING_UNKNOWN_PRINTER` are not separate codes. Both are the Phase 1A code `ROUTING_STATION_UNRESOLVED` with the status, candidates and segments in its findings (one fingerprint per kitchen line). There is no separate review queue yet; the exception is the queue until Phase 3 work items exist.
+- An ambiguous result is settled only when exactly one candidate equals the linked sales line's Kitchen Display printers **in the item routing in force at send time** (evidence class *inferred*). Current routing is shown as a hint and never settles it.
+- Before the first configuration snapshot, the earliest observed names are used and the result is *uncertain*. Today's configuration is never presented as confirmed historical routing.
+- The resolver runs when checks and pages run. Results are not written back to the kitchen line snapshots.
+
 The raw strings (`station_raw`, `printer_name_raw`) are stored unchanged forever, together with the decomposition result and its confidence. The original Quinos routing information is therefore preserved even when the mapping changes.
 
 ---
@@ -84,6 +93,14 @@ The raw strings (`station_raw`, `printer_name_raw`) are stored unchanged forever
 
 Mapping changes are versioned (`valid_from` / `valid_to`). Work items already created keep the station they were created with. A remap applies to new lines only, and to existing lines only through an explicit, audited "re-route" action.
 
+**As implemented (Phase 2):**
+
+- Station Management (`/kitchen/stations`) edits **drafts**. A manager reviews the proposed assignments, the warnings, and the exceptions the change would clear or raise, then applies them. Apply sets `valid_from`; removing an applied printer ends it with `valid_to`. Assignments are never deleted. Every action is in `kitchen_station_events` and `staff_audit_logs`.
+- A line is mapped with the assignments **in force at its send time**. An assignment made later is shown separately as the current mapping.
+- `ROUTING_UNMAPPED_PRINTER` is a configuration exception per Kitchen Display printer (any `prepare`, `expo` or `ignore` assignment counts as mapped).
+- The role `paper_expectation` marks a paper printer whose items are expected at the station. It drives `CFG_NO_KDS_PRINTER` and `CFG_KDS_WRONG_STATION` without guessing from names.
+- Work items, multi-station work items and the re-route action are **not built**; they belong to Phase 3.
+
 ---
 
 ## 5. Ambiguity and configuration reports
@@ -100,6 +117,8 @@ These are produced by the configuration integrity check ([order-integrity.md](or
 | `ROUTING_UNKNOWN_PRINTER` | A kitchen line naming no known printer (renamed or deleted) |
 | `ROUTING_UNMAPPED_PRINTER` | A KDS printer with no portal station |
 | `ROUTING_KDS_INACTIVE` | A KDS printer with `active = 0`. Quinos still routes to it (printer 17 locally). Info: explains, does not block. |
+
+**As implemented (Phase 2):** these are raised by `ConfigIntegrityChecker` in `kitchen:check`. `ROUTING_NAME_SUBSTRING` and `ROUTING_NAME_CONCAT_COLLISION` are raised only when a Kitchen Display printer is involved, because only Kitchen Display routing uses the station text; `BILL PRINTER` / `BILL PRINTER 2` is shown on the printer page instead. `ROUTING_KDS_INACTIVE` also covers the `CFG_KDS_PRINTER_INACTIVE` of [order-integrity.md](order-integrity.md). `ROUTING_AMBIGUOUS` and `ROUTING_UNKNOWN_PRINTER` are statuses of `ROUTING_STATION_UNRESOLVED` (section 3). New in Phase 2: `CFG_PRINTER_UNKNOWN_REF`, `CFG_PRINTER_NO_TERMINAL`, `CFG_SNAPSHOT_STALE`, and the `ROUTING_CAUSE` group. The Printers & Routing pages (`/kitchen/printers`, `/kitchen/routing`) list the same conditions per printer, item, station text and terminal, with Kitchen Display and paper routing kept apart.
 
 ---
 

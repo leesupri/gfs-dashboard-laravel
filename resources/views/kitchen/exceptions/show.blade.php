@@ -59,7 +59,7 @@
     <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-700">Grouped under <a href="{{ route('kitchen.exceptions.show', $ex->parent->id) }}" class="font-semibold underline">{{ $ex->parent->reference }}</a> ({{ $ex->parent->title }}). A decision on the group does not change this exception.</div>
   @endif
 
-  <div class="grid gap-5 lg:grid-cols-3">
+  <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
     <div class="space-y-5 lg:col-span-2">
 
       @if ($ex->isIncident())
@@ -82,12 +82,33 @@
           <div class="border-b py-2.5 first:pt-0 last:border-b-0 last:pb-0" style="border-color:var(--card-border)">
             <p class="text-sm" style="color:var(--text-primary)">{{ $fi->summary }}</p>
             <x-kitchen.evidence class="mt-1" :ev="$evOf($fi)" />
+            @if ($fi->suggested_steps && $fi->suggested_steps !== $steps)
+              <ul class="mt-1 space-y-0.5 text-[11px]" style="color:var(--text-secondary)">@foreach ($fi->suggested_steps as $step)<li>→ {{ $step }}</li>@endforeach</ul>
+            @endif
           </div>
         @empty
           <p class="text-sm" style="color:var(--text-muted)">{{ $ex->isIncident() ? 'No technical findings: a staff report is not evidence by itself. Accept suggested records below, or investigate the bill.' : 'No findings recorded.' }}</p>
         @endforelse
         @if ($superseded)<p class="mt-2 text-[11px]" style="color:var(--text-muted)">{{ $superseded }} earlier finding(s) superseded by newer observations are kept in the record.</p>@endif
       </x-kitchen.section>
+
+      @if ($steps)
+        <x-kitchen.section title="Suggested investigation steps" hint="Suggestions only; nothing is done automatically.">
+          <ol class="list-decimal space-y-1 pl-5 text-sm" style="color:var(--text-primary)">@foreach ($steps as $step)<li>{{ $step }}</li>@endforeach</ol>
+          @php $cause = $ex->details['cause'] ?? null; $count = $ex->details['item_count'] ?? null; @endphp
+          @if ($can['stations'] && ($count || isset($cause['printers']) || isset($cause['category'])))
+            <div class="mt-3 flex flex-wrap gap-2 text-xs">
+              @if (isset($cause['category']))<a href="{{ route('kitchen.routing', ['category' => $cause['category'] ?: null]) }}" class="font-medium text-green-700 hover:underline">Routing diagnostics for category {{ $cause['category'] ?: '(none)' }}</a>@endif
+              @foreach ((array) ($cause['printers'] ?? []) as $pid)<a href="{{ route('kitchen.printers.show', $pid) }}" class="font-medium text-green-700 hover:underline">Printer #{{ $pid }}</a>
+                <a href="{{ route('kitchen.routing', ['printer' => $pid]) }}" class="font-medium text-green-700 hover:underline">Items on printer #{{ $pid }}</a>@endforeach
+              @if (isset($cause['station']))<a href="{{ route('kitchen.stations.show', $cause['station']) }}" class="font-medium text-green-700 hover:underline">Station</a>@endif
+            </div>
+          @endif
+          @if (($ex->details['cause_key'] ?? null) && $ex->code !== 'ROUTING_CAUSE')
+            <p class="mt-2 text-[11px]" style="color:var(--text-muted)">Probable cause: {{ \App\Services\Kitchen\Exceptions\ExceptionRecorder::causeLabel($ex->details['cause_key']) }}.</p>
+          @endif
+        </x-kitchen.section>
+      @endif
 
       @if ($ex->isIncident())
         <x-kitchen.section title="Suggested records" :count="$suggestions->where('state', 'suggested')->count() . ' pending'" hint="Found in local snapshots around the incident. Nothing is attached until a person accepts it.">
@@ -163,6 +184,9 @@
               @if ($sub['role'] !== 'primary')<span class="text-[11px]" style="color:var(--text-muted)">{{ $sub['role'] }}</span>@endif
               @if ($sub['linked_by'] === 'staff')<span class="text-[11px]" style="color:var(--text-muted)">linked by staff</span>@endif
               @if ($sub['bill'] && $can['investigate'])<a href="{{ route('kitchen.investigation.show', $sub['bill']) }}" class="text-[11px] font-medium text-green-700 hover:underline">investigate</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'printer')<a href="{{ route('kitchen.printers.show', $sub['id']) }}" class="text-[11px] font-medium text-green-700 hover:underline">printer</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'station')<a href="{{ route('kitchen.stations.show', $sub['id']) }}" class="text-[11px] font-medium text-green-700 hover:underline">station</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'item')<a href="{{ route('kitchen.routing', ['q' => $sub['id'], 'all' => 1]) }}" class="text-[11px] font-medium text-green-700 hover:underline">routing</a>@endif
               @if ($sub['raw'] && $can['raw'])<a href="{{ route('kitchen.investigation.raw', ['type' => $sub['raw'][0], 'id' => $sub['raw'][1]]) }}" class="text-[11px] font-medium text-green-700 hover:underline">raw</a>@endif
             </li>
           @endforeach

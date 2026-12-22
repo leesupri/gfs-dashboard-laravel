@@ -90,6 +90,11 @@ class KitchenPagesTest extends TestCase
             route('kitchen.incidents.create') => 'Report an incident',
             route('kitchen.health') => 'System Health',
             route('kitchen.rules') => 'No-preparation rules',
+            route('kitchen.stations') => 'No stations yet',
+            route('kitchen.routing') => 'Routing diagnostics',
+            route('kitchen.routing', ['tab' => 'stations']) => 'Station text on kitchen records',
+            route('kitchen.routing', ['tab' => 'terminals']) => 'Terminal printer mappings',
+            route('kitchen.printers') => 'Printer inventory',
         ];
         foreach ($pages as $url => $text) {
             $html = $this->actingAsStaff($this->all)->get($url)->assertOk()->getContent();
@@ -219,6 +224,9 @@ class KitchenPagesTest extends TestCase
         $this->assertSame(0, Artisan::call('kitchen:storage', ['--json' => true]));
         $out = json_decode(Artisan::output(), true);
         $this->assertSame(400, $out['retention_days']);
+        $this->assertFalse($out['projection_ready'], 'minutes of collection are not extrapolated');
+        $this->assertNull($out['totals']['projected_rows']);
+        $this->assertStringContainsString('No projection yet', $out['projection_note']);
         $this->assertGreaterThan(0, collect($out['tables'])->sum('rows'));
         $this->assertSame(1, \App\Models\Kitchen\BillSnapshot::query()->count(), 'nothing pruned');
     }
@@ -243,8 +251,9 @@ class KitchenPagesTest extends TestCase
 
         $this->assertNull($labels($menu($this->kitchenStaff(['dashboard']), 'dashboard')));
         $this->assertSame(['Incident Reports'], $labels($menu($this->kitchenStaff(['kitchen.incidents.create']), 'dashboard')));
-        $this->assertSame(['Operations Overview', 'Exception Centre', 'Order Investigation', 'Incident Reports', 'System Health'],
+        $this->assertSame(['Operations Overview', 'Exception Centre', 'Order Investigation', 'Incident Reports', 'System Health', 'Stations', 'Printers & Routing'],
             $labels($menu($this->all, 'dashboard')));
+        $this->assertSame(['Stations', 'Printers & Routing'], $labels($menu($this->kitchenStaff(['kitchen.stations.view']), 'dashboard')));
 
         $g = collect($menu($this->all, 'kitchen.exceptions.show'))->firstWhere('key', 'kitchen-ops');
         $this->assertSame('Exception Centre', collect($g['items'])->firstWhere('active', true)['label']);

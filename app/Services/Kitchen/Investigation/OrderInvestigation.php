@@ -22,6 +22,10 @@ use App\Models\Kitchen\TerminalClock;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
 use App\Services\Kitchen\Sync\KitchenSync;
+use App\Services\Kitchen\Routing\ConfigTimeline;
+use App\Services\Kitchen\Routing\ItemRouting;
+use App\Services\Kitchen\Routing\StationMap;
+use App\Services\Kitchen\Routing\StationResolver;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -93,7 +97,7 @@ final class OrderInvestigation
             'routing' => $this->routing($lines, $links, $kitchenLines),
             'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines),
             'prints' => $this->prints($activity),
-            'movements' => $this->movements($relations, $activity, $billHistory, $bills, $lines),
+            'movements' => $this->movements($relations, $activity, $billHistory, $bills, $lines, $links, $kitchenLines, $orders),
             'cancellations' => $this->cancellations($lines, $lineHistory, $activity, $bills, $billHistory),
             'timeline' => new LengthAwarePaginator(array_slice($timelineAll, ($timelinePage - 1) * $perPage, $perPage), count($timelineAll), $perPage, $timelinePage,
                 ['path' => request()->url(), 'query' => request()->query(), 'pageName' => 'tl']),
@@ -102,15 +106,25 @@ final class OrderInvestigation
         ];
     }
 
-    /** Bills linked by recorded movements, two steps out, at most MAX_BILLS. */
+    /**
+     * Bills linked by recorded movements, or by a kitchen record sent on one bill and matched to a line now on
+     * another (an item transferred before monitoring saw it move). Two steps out, at most MAX_BILLS.
+     */
     private function relatedBills(int $salesId): array
     {
         $ids = [$salesId];
         for ($depth = 0; $depth < 2; $depth++) {
+            $sentHere = SourceLine::query()->select('id')->whereIn('source_order_id', SourceOrder::query()->select('id')->whereIn('quinos_sales_id_at_send', $ids));
+            $linesHere = SalesLineSnapshot::query()->select('id')->whereIn('quinos_sales_id', $ids);
             $more = BillRelation::query()->where(fn ($q) => $q->whereIn('from_quinos_sales_id', $ids)->orWhereIn('to_quinos_sales_id', $ids))
                 ->get(['from_quinos_sales_id', 'to_quinos_sales_id'])->flatMap(fn ($r) => [$r->from_quinos_sales_id, $r->to_quinos_sales_id])
                 ->merge(SalesLineSnapshot::query()->whereIn('quinos_sales_id', $ids)->whereNotNull('quinos_sales_id_first_seen')->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id_first_seen'))
                 ->merge(SalesLineSnapshot::query()->whereIn('quinos_sales_id_first_seen', $ids)->whereNotNull('quinos_sales_id')->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id'))
+                ->merge(SalesLineSnapshot::query()->whereIn('id', LineLink::query()->select('sales_line_snapshot_id')->where('state', '!=', 'rejected')->whereIn('source_line_id', $sentHere))
+                    ->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id'))
+                ->merge(SourceOrder::query()->whereIn('id', SourceLine::query()->select('source_order_id')->whereIn('id',
+                    LineLink::query()->select('source_line_id')->where('state', '!=', 'rejected')->whereIn('sales_line_snapshot_id', $linesHere)))
+                    ->distinct()->limit(self::MAX_BILLS)->pluck('quinos_sales_id_at_send'))
                 ->filter()->map(fn ($v) => (int) $v)->all();
             $next = array_values(array_unique([...$ids, ...$more]));
             if (count($next) === count($ids)) {
@@ -187,35 +201,144 @@ final class OrderInvestigation
 
     // ── C. Station routing ───────────────────────────────────────────────────────────
 
+    /**
+     * Per item line (Phase 2): expected Kitchen Display and paper routing AT SEND TIME (configuration
+     * snapshots in force then), the current configuration separately, the observed kitchen records with
+     * their resolved stations, and the discrepancies. Physical paper printing is never observable.
+     */
     private function routing(Collection $lines, Collection $links, Collection $kitchenLines): array
     {
-        $routing = ItemRoutingSnapshot::query()->whereIn('id', $lines->pluck('routing_snapshot_id')->filter()->unique())->get()->keyBy('id');
+        $timeline = new ConfigTimeline();
+        $routing = new ItemRouting($timeline);
+        $map = StationMap::tablesReady() ? new StationMap() : null;
+        $resolver = $map ? new StationResolver($timeline, $map) : null;
+        $timeline->loadItems($lines->pluck('quinos_item_id')->filter()->all());
+        $window = (int) ($this->cfg['routing']['change_window_seconds'] ?? 120);
         $kById = $kitchenLines->keyBy('id');
         $rows = [];
         foreach ($lines->where('type', 1)->filter(fn ($s) => (float) $s->quantity > 0) as $s) {
-            $r = $s->routing_snapshot_id ? $routing->get($s->routing_snapshot_id) : null;
-            $slots = $r ? array_values(array_filter(array_map(fn ($i) => $r->{"printer{$i}_id"}, range(1, 6)))) : [];
+            $at = $s->source_created_at?->format('Y-m-d H:i:s');
+            $itemId = $s->quinos_item_id !== null ? (int) $s->quinos_item_id : null;
+            [$sendItem, $sendBasis] = $itemId !== null && $at !== null ? $timeline->itemAt($itemId, $at) : [null, 'none'];
+            if ($s->routing_basis === 'snapshot_at_send' && $sendBasis !== 'snapshot_at_send') {
+                $sendBasis = 'snapshot_at_send';   // the collector's routing at send is authoritative for the line
+            }
+            $send = $sendItem ? $routing->analyse($sendItem, $sendBasis === 'snapshot_at_send' ? $at : null) : null;
             $kds = array_map('intval', (array) $s->kds_printer_ids);
-            $paper = array_values(array_filter($slots, fn ($id) => ! in_array((int) $id, $kds, true) && ($this->printers[$id] ?? null)?->kitchen_display === false));
-            $observed = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void', 'remark'])
-                ->map(fn ($l) => $kById->get($l->source_line_id))->filter()->values();
-            $basis = $s->routing_basis;
+            [$term, $termBasis] = $timeline->terminalAt($s->terminal, $at);
+            $paper = $send ? ItemRouting::paperFor($send['slot_printer_ids'], $term) : ['state' => 'undetermined', 'printer_ids' => [], 'checker_printer_id' => null,
+                'note' => 'The item routing at send time is not available.'];
+            [$curItem] = $itemId !== null ? $timeline->itemAt($itemId, null) : [null];
+            $cur = $curItem ? $routing->analyse($curItem, null) : null;
+            [$curTerm] = $timeline->terminalAt($s->terminal, null);
+            $curPaper = $cur ? ItemRouting::paperFor($cur['slot_printer_ids'], $curTerm) : null;
+
+            // A modifier is sent as part of its parent's kitchen line, so its 'modifier' link counts as observed.
+            $observed = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void', 'remark', 'modifier'])
+                ->map(fn ($l) => ($k = $kById->get($l->source_line_id)) ? ['kitchen' => $k, 'kind' => $l->link_kind] : null)->filter()->values();
+            $expected = $s->routing_basis === 'snapshot_at_send' ? ['ids' => $kds, 'basis' => 'snapshot_at_send'] : null;
+            $observedRows = $observed->map(function ($o) use ($resolver, $expected) {
+                $k = $o['kitchen'];
+                $res = $resolver?->resolve($k->station_raw, $k->printer_name_raw, $k->source_created_at?->format('Y-m-d H:i:s'), $o['kind'] === 'item' ? $expected : null);
+
+                return ['kitchen' => $k, 'kind' => $o['kind'], 'resolution' => $res,
+                    'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_created_at, $k->first_seen_at,
+                        ($o['kind'] === 'modifier' ? 'Sent as a modifier on its parent\'s kitchen display record' : 'Kitchen display record written')
+                        . ' (station "' . $k->station_raw . '", routing ' . ($res['status'] ?? $k->routing_status) . ').', ['source_line', $k->id]),
+                    'resolution_evidence' => $res ? self::ev($res['class'], 'Station text resolved against printer names known at send time', $k->source_created_at, null,
+                        $res['summary'], null, $res['rule']) : null];
+            })->all();
+
+            $stations = [];
+            if ($map !== null && $at !== null) {
+                foreach ($kds as $pid) {
+                    $m = $map->forPrinter($pid, $at);
+                    foreach ($m['entries'] as $e) {
+                        $stations[] = ['code' => $e['station']->code, 'name' => $e['station']->name, 'id' => $e['station']->id, 'role' => $e['role'], 'printer_id' => $pid, 'basis' => $m['basis']];
+                    }
+                }
+            }
+
             $rows[] = ['line' => $s,
-                'expected_kds' => $this->names($kds), 'expected_paper' => $this->names($paper),
-                'expected_evidence' => match ($basis) {
-                    'snapshot_at_send' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $r?->observed_from,
+                'expected_kds' => $this->names($kds), 'expected_kds_ids' => $kds,
+                'expected_paper' => $paper['state'] === 'routed' ? $this->names($paper['printer_ids']) : ($paper['state'] === 'none' ? 'None' : 'Undetermined'),
+                'paper_route' => $paper + ['terminal_basis' => $termBasis],
+                'send_basis' => $s->routing_basis ?? 'none', 'send_slots' => $send['slots'] ?? [],
+                'expected_evidence' => match ($s->routing_basis) {
+                    'snapshot_at_send' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $sendItem?->observed_from,
                         'Item routing in force at the creation time.', $s->routing_snapshot_id ? ['routing', $s->routing_snapshot_id] : null, 'ROUTING_AT_SEND@1'),
-                    'current_config' => self::ev('uncertain', 'kitchen_item_routing_snapshots (first snapshot)', $s->source_created_at, $r?->observed_from,
-                        'The line is older than the first configuration snapshot: the current routing is shown, routing at send time is unknown.', null, 'ROUTING_AT_SEND@1'),
+                    'current_config' => self::ev('uncertain', 'kitchen_item_routing_snapshots (first snapshot)', $s->source_created_at, $sendItem?->observed_from,
+                        'The line is older than the first configuration snapshot: routing at send time is unknown. The earliest observed routing is not treated as confirmed.', null, 'ROUTING_AT_SEND@1'),
                     default => self::ev('unavailable', 'No routing snapshot', $s->source_created_at, null, 'Routing at send time is not available.'),
                 },
-                'observed' => $observed->map(fn ($k) => ['kitchen' => $k, 'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id,
-                    $k->source_created_at, $k->first_seen_at, 'Kitchen display record written (station "' . $k->station_raw . '", routing ' . $k->routing_status . ').', ['source_line', $k->id])])->all(),
+                'paper_evidence' => self::ev($paper['state'] === 'routed' && $termBasis === 'snapshot_at_send' && $s->routing_basis === 'snapshot_at_send' ? 'inferred' : ($paper['state'] === 'undetermined' ? 'unavailable' : 'uncertain'),
+                    'Item Printer 1-6 × terminal "' . ($s->terminal ?? '?') . '" Printer 1-10', $s->source_created_at, $term?->observed_from, $paper['note']
+                    . ($termBasis === 'current_config' ? ' The terminal configuration was observed after the send.' : ''), null, 'PAPER_ROUTE@1'),
+                'current' => $cur === null ? null : ['kds' => $this->names($cur['kds_printer_ids']), 'kds_ids' => $cur['kds_printer_ids'], 'slots' => $cur['slots'],
+                    'paper' => $curPaper && $curPaper['state'] === 'routed' ? $this->names($curPaper['printer_ids']) : ($curPaper['state'] ?? 'undetermined'),
+                    'observed_from' => $curItem?->observed_from?->format('Y-m-d H:i:s')],
+                'stations' => $stations,
+                'observed' => $observedRows,
+                'discrepancies' => $this->discrepancies($s, $kds, $paper, $cur, $observedRows, $itemId !== null && $at !== null ? $timeline->changesNear($itemId, $at, $window) : [], $window),
                 'paper' => self::ev('unavailable', 'Quinos does not record paper printing', null, null, 'Paper ticket: Not observable.'),
             ];
         }
 
         return $rows;
+    }
+
+    /** @return list<array{class: string, text: string}> */
+    private function discrepancies(SalesLineSnapshot $s, array $kds, array $paper, ?array $cur, array $observed, array $changes, int $window): array
+    {
+        $out = [];
+        $known = $s->routing_basis === 'snapshot_at_send';
+        if (! $known) {
+            $out[] = ['class' => $s->routing_basis === 'current_config' ? 'uncertain' : 'unavailable',
+                'text' => 'Routing at send time is unknown; the current configuration is shown separately and is not used as historical routing.'];
+        }
+        if ($changes !== []) {
+            $out[] = ['class' => 'uncertain', 'text' => "The configuration changed within {$window} s of the send (" . implode(', ', array_map(fn ($c) => $c['entity'] . ' at ' . $c['at'], $changes)) . '): which routing Quinos used is not certain.'];
+        }
+        $items = array_filter($observed, fn ($o) => $o['kind'] === 'item');
+        if ($known && $kds !== [] && $observed === []) {
+            $out[] = ['class' => 'inferred', 'text' => 'Routed to a Kitchen Display at send time, but no kitchen record is linked.'];
+        }
+        if ($known && $kds === [] && $items !== []) {
+            $out[] = ['class' => 'uncertain', 'text' => 'A kitchen record was observed although the routing at send time had no Kitchen Display printer.'];
+        }
+        foreach ($items as $o) {
+            $r = $o['resolution'];
+            if ($r === null) {
+                continue;
+            }
+            if (in_array($r['status'], ['ambiguous', 'unknown', 'config_mismatch', 'truncated'], true)) {
+                $out[] = ['class' => $r['class'], 'text' => 'Kitchen line ' . $o['kitchen']->quinos_kitchen_order_line_id . ': ' . $r['summary']];
+            } elseif ($known && $kds !== [] && $r['printer_ids'] !== [] && ! self::sameSet($r['printer_ids'], $kds)) {
+                $out[] = ['class' => 'uncertain', 'text' => 'Kitchen line ' . $o['kitchen']->quinos_kitchen_order_line_id . ' names ' . $this->names($r['printer_ids'])
+                    . '; the routing at send time expects ' . $this->names($kds) . '.'];
+            }
+            if ($r['printer_ids'] !== [] && $r['stations'] === []) {
+                $out[] = ['class' => 'inferred', 'text' => 'Kitchen line ' . $o['kitchen']->quinos_kitchen_order_line_id . ': its printer(s) have no portal station.'];
+            }
+        }
+        if ($known && $cur !== null && ! self::sameSet($cur['kds_printer_ids'], $kds, true)) {
+            $out[] = ['class' => 'confirmed', 'text' => 'The item\'s Kitchen Display routing has changed since the send (now ' . $this->names($cur['kds_printer_ids']) . ').'];
+        }
+        if ($paper['state'] === 'none' && $kds === [] && $known) {
+            $out[] = ['class' => 'inferred', 'text' => 'Neither a Kitchen Display nor a paper route from this terminal at send time: no kitchen ticket was expected.'];
+        }
+
+        return $out;
+    }
+
+    private static function sameSet(array $a, array $b, bool $allowEmpty = false): bool
+    {
+        $a = array_map('intval', $a);
+        $b = array_map('intval', $b);
+        sort($a);
+        sort($b);
+
+        return $a === $b && ($allowEmpty || $a !== []);
     }
 
     // ── D. Kitchen records ───────────────────────────────────────────────────────────
@@ -264,10 +387,26 @@ final class OrderInvestigation
 
     // ── F. Bill movements ────────────────────────────────────────────────────────────
 
-    private function movements(Collection $relations, Collection $activity, Collection $history, Collection $bills, Collection $lines): array
+    private function movements(Collection $relations, Collection $activity, Collection $history, Collection $bills, Collection $lines,
+        Collection $links, Collection $kitchenLines, Collection $orders): array
     {
         $rows = [];
         $lineById = $lines->keyBy('id');
+        $orderById = $orders->keyBy('id');
+        $kById = $kitchenLines->keyBy('id');
+        foreach ($links->where('state', '!=', 'rejected') as $l) {
+            $k = $kById->get($l->source_line_id);
+            $o = $k ? $orderById->get($k->source_order_id) : null;
+            $s = $lineById->get($l->sales_line_snapshot_id);
+            if ($o === null || $s === null || (int) $o->quinos_sales_id_at_send === (int) $s->quinos_sales_id) {
+                continue;
+            }
+            $rows[] = ['kind' => 'Item now on another bill', 'from' => (int) $o->quinos_sales_id_at_send, 'to' => (int) $s->quinos_sales_id,
+                'from_table' => $o->table_name_at_send ?: null, 'to_table' => $bills->get((int) $s->quinos_sales_id)?->table_name, 'line' => $s, 'at' => $k->source_created_at,
+                'description' => "Kitchen line {$k->quinos_kitchen_order_line_id} was sent on bill {$o->quinos_sales_id_at_send}; the matched sales line is now on bill {$s->quinos_sales_id}.",
+                'evidence' => self::ev($l->confidence === 'high' ? 'inferred' : 'uncertain', 'kitchen_line_links #' . $l->id . ' (' . $l->confidence . ' confidence, pass ' . $l->pass . ')',
+                    $k->source_created_at, $l->created_at, 'Original bill from the kitchen record, current bill from the sales line. Inferred from the match, not recorded by Quinos as a move.')];
+        }
         foreach ($relations as $r) {
             $line = $r->sales_line_snapshot_id ? $lineById->get($r->sales_line_snapshot_id) : null;
             [$label, $class, $why] = match (true) {
@@ -385,7 +524,7 @@ final class OrderInvestigation
                 self::ev('confirmed', 'kitchen_sales_line_history #' . $h->id, null, $h->observed_at, 'Changed before this observation.'), null, false);
         }
         foreach ($orders as $o) {
-            $add($o->source_created_at, 'kitchen', "Kitchen order {$o->quinos_kitchen_order_id} written (order no. {$o->order_no}, station \"{$o->station_raw}\")",
+            $add($o->source_created_at, 'kitchen', "Kitchen order {$o->quinos_kitchen_order_id} written" . self::details(['order no. ' => $o->order_no, 'station ' => $o->station_raw ? '"' . $o->station_raw . '"' : null]),
                 self::ev('confirmed', 'tbl_kitchen_orders #' . $o->quinos_kitchen_order_id, $o->source_created_at, $o->first_seen_at, 'Kitchen display record. Not proof of a paper ticket.', ['source_order', $o->id]));
             if ($o->source_bumped_at) {
                 $add($o->source_bumped_at, 'kitchen', "Kitchen order {$o->quinos_kitchen_order_id} bumped in Quinos",
@@ -474,25 +613,37 @@ final class OrderInvestigation
         }
         foreach ($lines->where('type', 1)->filter(fn ($s) => (float) $s->quantity > 0 && $s->quinos_parent_id === null) as $s) {
             $label = "Sales line {$s->quinos_sales_line_id} ({$s->description})";
-            if (empty($s->kds_printer_ids)) {
+            $own = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void']);
+            if (empty($s->kds_printer_ids) && $own->isEmpty()) {
                 if ($s->routing_basis === null || $s->routing_basis === 'none') {
                     $f[] = self::finding('unavailable', "{$label}: routing at send time is unavailable.", 'kitchen_item_routing_snapshots', $s->source_created_at, $s->first_seen_at, 'ROUTING_AT_SEND@1');
                 }
                 continue;   // not routed to a Kitchen Display: no kitchen record is expected
             }
-            $own = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void']);
             if ($own->isNotEmpty()) {
                 $l = $own->sortBy(fn ($x) => ['confirmed' => 0, 'auto' => 1][$x->state] ?? 2)->first();
                 $k = $kById->get($l->source_line_id);
                 $class = $l->state === 'confirmed' ? 'inferred' : ($l->confidence === 'low' || $l->interchangeable ? 'uncertain' : 'inferred');
                 $f[] = self::finding($class, sprintf('%s: kitchen display record written — kitchen line %s, pass %d, %s confidence%s%s, Δ %s s.', $label,
                     $k?->quinos_kitchen_order_line_id ?? '?', $l->pass, $l->confidence, $l->interchangeable ? ', interchangeable within its group' : '',
-                    $l->state === 'confirmed' ? ', confirmed by a supervisor' : '', $l->time_delta_seconds ?? '?'),
+                    $l->state === 'confirmed' ? ', confirmed by a supervisor' : '', $l->time_delta_seconds ?? '?')
+                    . (empty($s->kds_printer_ids) ? ($s->routing_basis === 'snapshot_at_send'
+                        ? ' The routing in force at the time did not include a Kitchen Display for this item.'
+                        : ' Today\'s configuration does not route the item to a Kitchen Display; the routing when it was sent is unknown.') : ''),
                     'kitchen_line_links #' . $l->id, $k?->source_created_at, $k?->first_seen_at, 'MATCH_PASS' . $l->pass . '@' . $l->rule_version);
                 continue;
             }
             if ($s->effectiveQuantity() <= 0) {
                 $f[] = self::finding('confirmed', "{$label}: fully voided; no kitchen record expected after the void.", 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, $s->first_seen_at);
+                continue;
+            }
+            if ($s->routing_basis !== 'snapshot_at_send') {
+                // Same rule as the integrity check: without the routing in force when the line was saved
+                // (a line from before monitoring began, e.g. a backfill), a missing record cannot be assessed.
+                $f[] = self::finding('outside_coverage', "{$label}: no kitchen record observed, but the line was saved "
+                    . ($s->source_created_at ? 'on ' . $s->source_created_at->format('d M Y H:i') . ', ' : '')
+                    . 'before monitoring recorded the routing in force at the time. Whether a kitchen record was expected cannot be assessed.',
+                    'kitchen_sales_line_snapshots #' . $s->id . ' (routing basis ' . ($s->routing_basis ?? 'none') . ')', $s->source_created_at, $s->first_seen_at, 'INTEGRITY_NOT_OBSERVED@' . $rule);
                 continue;
             }
             if ($s->first_seen_at->gt($cutoff)) {
@@ -626,6 +777,14 @@ final class OrderInvestigation
         }
 
         return $t instanceof \DateTimeInterface ? $t->format('Y-m-d H:i:s') : (string) $t;
+    }
+
+    /** " (order no. 12, station "Grill")" from the non-empty parts, or "" when there are none. */
+    private static function details(array $parts): string
+    {
+        $parts = array_filter($parts, fn ($v) => $v !== null && $v !== '');
+
+        return $parts === [] ? '' : ' (' . implode(', ', array_map(fn ($k, $v) => $k . $v, array_keys($parts), $parts)) . ')';
     }
 
     public static function qty(mixed $q): string

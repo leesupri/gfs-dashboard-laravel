@@ -26,7 +26,16 @@ final class KitchenStorage
         'kitchen_incident_suggestions' => 'created_at', 'kitchen_no_preparation_rules' => 'created_at',
     ];
 
-    /** @return array{tables: list<array<string, mixed>>, totals: array<string, mixed>, retention_days: int, estimated: bool, pruning: string} */
+    /**
+     * Growth is extrapolated only after this many days of collection. Before that, the rows are dominated by
+     * one-time loads (the first configuration snapshot, a development backfill) and a per-day rate would mislead.
+     */
+    public const MIN_PROJECTION_DAYS = 7;
+
+    /** Below this many rows the size is mostly page allocation (16 KB pages), not row width: no bytes/row. */
+    public const MIN_ROWS_FOR_BYTES_PER_ROW = 1000;
+
+    /** @return array{tables: list<array<string, mixed>>, totals: array<string, mixed>, retention_days: int, estimated: bool, pruning: string, projection_ready: bool, projection_note: string} */
     public function measure(): array
     {
         $db = DB::connection((string) config('kitchen.app_connection'));
@@ -38,6 +47,7 @@ final class KitchenStorage
         $now = Carbon::now();
         $rows = [];
         $totals = ['rows' => 0, 'bytes' => $mysql ? 0 : null, 'projected_bytes' => $mysql ? 0 : null, 'projected_rows' => 0];
+        $span = 0.0;
 
         foreach (self::TABLES as $table => $column) {
             if (! $schema->hasTable($table)) {
@@ -47,10 +57,12 @@ final class KitchenStorage
             $bytes = $mysql ? (int) ($info[$table]->b ?? 0) : null;
             $oldest = $db->table($table)->orderBy('id')->value($column);
             $days = $oldest ? max(1.0, $now->diffInSeconds(Carbon::parse($oldest), true) / 86400) : null;
-            $perDay = $days ? $count / $days : null;
+            $perDay = ($days !== null && $days >= self::MIN_PROJECTION_DAYS) ? $count / $days : null;
             $projectedRows = $perDay === null ? null : (int) round($perDay * $retention);
             $projectedBytes = ($perDay === null || $bytes === null || $count === 0) ? null : (int) round($bytes / $count * $projectedRows);
+            $span = max($span, $oldest ? $now->diffInSeconds(Carbon::parse($oldest), true) / 86400 : 0.0);   // unclamped
             $rows[] = ['table' => $table, 'rows' => $count, 'bytes' => $bytes, 'oldest' => $oldest ? Carbon::parse($oldest)->format('Y-m-d H:i') : null,
+                'bytes_per_row' => ($bytes !== null && $count >= self::MIN_ROWS_FOR_BYTES_PER_ROW) ? (int) round($bytes / $count) : null,
                 'days' => $days === null ? null : round($days, 1), 'rows_per_day' => $perDay === null ? null : round($perDay, 1),
                 'projected_rows' => $projectedRows, 'projected_bytes' => $projectedBytes];
             $totals['rows'] += $count;
@@ -62,7 +74,16 @@ final class KitchenStorage
         }
         usort($rows, fn ($a, $b) => [$b['bytes'] ?? 0, $b['rows']] <=> [$a['bytes'] ?? 0, $a['rows']]);
 
+        $ready = $span >= self::MIN_PROJECTION_DAYS;
+        if (! $ready) {
+            $totals['projected_rows'] = null;
+            $totals['projected_bytes'] = null;
+        }
+
         return ['tables' => $rows, 'totals' => $totals, 'retention_days' => $retention, 'estimated' => $mysql,
+            'projection_ready' => $ready,
+            'projection_note' => $ready ? 'Projected from the observed rows per day.'
+                : sprintf('No projection yet: %.1f day(s) of collection, %d needed. Early rows are mostly one-time loads.', $span, self::MIN_PROJECTION_DAYS),
             'pruning' => 'Not implemented. Nothing is deleted; collector runs alone are pruned after 30 days.'];
     }
 

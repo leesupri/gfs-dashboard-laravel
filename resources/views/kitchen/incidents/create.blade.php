@@ -22,7 +22,7 @@
 
   <form method="POST" action="{{ route('kitchen.incidents.store') }}" class="{{ $card }} space-y-4 p-5" style="{{ $cardStyle }}">
     @csrf
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div class="sm:col-span-2">
         <label for="ki-cat" class="{{ $label }}" style="color:var(--text-muted)">Incident category <span class="text-red-600">*</span></label>
         <select id="ki-cat" name="category" required class="{{ $field }}" style="{{ $fieldStyle }}">

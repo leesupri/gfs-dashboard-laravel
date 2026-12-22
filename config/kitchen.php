@@ -117,6 +117,23 @@ return [
         'silent_recurrence_resolutions' => ['config_intended', 'not_required'],
     ],
 
+    /*
+    | Phase 2: station routing and configuration integrity (station-routing.md, order-integrity.md 2).
+    | Every check reads the local configuration snapshots and the portal station mapping only.
+    | There is no switch here: the checks run when kitchen:check runs (manually, or with the
+    | scheduled flag above), and nothing is ever written to Quinos.
+    */
+    'routing' => [
+        // Configuration evidence older than this is reported as stale (the collector reads it on its slow cycle).
+        'stale_after_seconds' => 3600,
+        // A configuration change this close to a send makes the routing at send time uncertain (order-integrity.md, 3.2).
+        'change_window_seconds' => 120,
+        // Items listed in one configuration exception's details (all affected items are still subjects).
+        'max_detail_items' => 200,
+        // Rows per page on the routing diagnostics and printer pages.
+        'per_page' => 50,
+    ],
+
     'investigation' => [
         // Bounded live Quinos lookup (exception-management.md, 9.2): not available in Phase 1A.
         'live_lookup_enabled' => false,
