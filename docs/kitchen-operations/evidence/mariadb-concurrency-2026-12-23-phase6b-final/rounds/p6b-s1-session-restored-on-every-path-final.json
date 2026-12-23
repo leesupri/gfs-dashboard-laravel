@@ -1,0 +1,93 @@
+[
+ {
+  "path": "success",
+  "result": "applied",
+  "ms": 38.3,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "refusal",
+  "result": "refused",
+  "ms": 14.6,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "exception",
+  "result": "error:injected",
+  "ms": 14.3,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "busy",
+  "result": "busy:lock_timeout",
+  "ms": 3036.2,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "unknown_outcome",
+  "result": "unknown_outcome",
+  "ms": 15.1,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "reuse_after_all",
+  "result": "applied",
+  "ms": 13.2,
+  "session_before": 7,
+  "session_after": 7,
+  "set_during": [
+   2,
+   7
+  ],
+  "same_connection": true,
+  "open_transactions": 0,
+  "lag_ms": 1.1
+ },
+ {
+  "path": "global",
+  "result": "checked",
+  "global_before": 50,
+  "global_after": 50,
+  "same_connection": true
+ }
+]

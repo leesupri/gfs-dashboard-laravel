@@ -1,0 +1,11 @@
+{
+ "from": "fingerprint before the acceptance run preparation",
+ "to": "after rerun 3",
+ "env_unchanged": true,
+ "tables_changed": [],
+ "schemas": {
+  "db_gfs_dashboard": 72,
+  "db_gundaling": 133,
+  "test": 0
+ }
+}

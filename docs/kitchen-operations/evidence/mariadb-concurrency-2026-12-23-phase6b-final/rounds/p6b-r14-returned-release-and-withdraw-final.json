@@ -1,0 +1,110 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1574",
+  "id": 1574,
+  "result": "nothing_returned",
+  "ms": 68.1,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1574",
+  "id": 1574,
+  "result": "return_withdrawn",
+  "ms": 47.3,
+  "lag_ms": 11.8
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1570",
+  "id": 1570,
+  "result": "return_released",
+  "ms": 47.5,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1570",
+  "id": 1570,
+  "result": "nothing_returned",
+  "ms": 68.2,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1567",
+  "id": 1567,
+  "result": "nothing_returned",
+  "ms": 68.1,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1567",
+  "id": 1567,
+  "result": "return_withdrawn",
+  "ms": 47.4,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1564",
+  "id": 1564,
+  "result": "nothing_returned",
+  "ms": 68.4,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1564",
+  "id": 1564,
+  "result": "return_withdrawn",
+  "ms": 46,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1561",
+  "id": 1561,
+  "result": "nothing_returned",
+  "ms": 70.3,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1561",
+  "id": 1561,
+  "result": "return_withdrawn",
+  "ms": 48.5,
+  "lag_ms": 11.6
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1559",
+  "id": 1559,
+  "result": "nothing_returned",
+  "ms": 67.9,
+  "lag_ms": 11.7
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1559",
+  "id": 1559,
+  "result": "return_withdrawn",
+  "ms": 46.1,
+  "lag_ms": 11.6
+ }
+]

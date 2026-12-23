@@ -1,0 +1,113 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-676-sim_runner",
+  "id": 676,
+  "result": "served_direct",
+  "ms": 47.4,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-676-sim_runner2",
+  "id": 676,
+  "result": "nothing_to_collect",
+  "ms": 69.4,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-673-sim_runner",
+  "id": 673,
+  "result": "nothing_to_collect",
+  "ms": 68.3,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-673-sim_runner2",
+  "id": 673,
+  "result": "served_direct",
+  "ms": 46.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-670-sim_runner",
+  "id": 670,
+  "result": "nothing_to_collect",
+  "ms": 68.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-670-sim_runner2",
+  "id": 670,
+  "result": "served_direct",
+  "ms": 46.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-667",
+  "id": 667,
+  "result": "handed_over",
+  "ms": 45.2,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-667",
+  "id": 667,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 69.9,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-664",
+  "id": 664,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 69,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-664",
+  "id": 664,
+  "result": "handed_over",
+  "ms": 45.2,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-661",
+  "id": 661,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 70.5,
+  "lag_ms": 4.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-661",
+  "id": 661,
+  "result": "handed_over",
+  "ms": 46.5,
+  "lag_ms": 4.5
+ }
+]

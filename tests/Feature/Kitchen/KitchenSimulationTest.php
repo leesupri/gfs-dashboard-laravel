@@ -31,7 +31,7 @@ class KitchenSimulationTest extends TestCase
     {
         $checks = (new KitchenSimulator())->verify(Carbon::parse('2026-12-20 11:00:00'));
 
-        $this->assertGreaterThanOrEqual(140, count($checks));   // Phase 3: S1-S10; Phase 4: S11-S22; Phase 5: S23-S30; Phase 6A: S31-S44; Phase 6B: S45-S56
+        $this->assertGreaterThanOrEqual(150, count($checks));   // Phase 3: S1-S10; Phase 4: S11-S22; Phase 5: S23-S30; Phase 6A: S31-S44; Phase 6B: S45-S57
         $failed = array_filter($checks, fn ($c) => ! $c['pass']);
         $this->assertSame([], array_values(array_map(fn ($c) => "{$c['scenario']}: {$c['check']} ({$c['detail']})", $failed)));
         $this->assertContains('S9 cancelled and partially voided items', array_column($checks, 'scenario'));
@@ -44,8 +44,9 @@ class KitchenSimulationTest extends TestCase
             'S45 full service: ready, collected, served by the same runner', 'S46 partial collection and partial service keep every quantity apart',
             'S47 several runners, different collector and server, shared pass screen', 'S48 direct service needs explicit evidence', 'S49 takeaway: collected, then handed over',
             'S50 shared item, additional order and scheduled dessert', 'S51 returns, redelivery and incorrect delivery', 'S52 cancellation at every stage',
-            'S53 table changes and transfers after collection', 'S54 collector interruption: food at the pass is not verified', 'S55 duplicate, overlapping and concurrent submissions',
-            'S56 restricted and display-only accounts; missing or uncertain evidence; investigation timeline'] as $scenario) {
+            'S53 table changes and transfers after collection', 'S54 collector interruption: new collection blocked, provisional records only', 'S55 duplicate, overlapping and concurrent submissions',
+            'S56 restricted and display-only accounts; missing or uncertain evidence; investigation timeline',
+            'S57 acceptance decisions: withdrawal, waiter returns, verified order types, explicit partial release, outstanding deliveries'] as $scenario) {
             $this->assertContains($scenario, array_column($checks, 'scenario'));
         }
         $this->assertGreaterThan(5, WorkItem::query()->count());

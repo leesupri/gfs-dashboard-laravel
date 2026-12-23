@@ -1,0 +1,260 @@
+[
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-885-0",
+  "id": 885,
+  "result": "partially_collected",
+  "ms": 208.8,
+  "lag_ms": 9.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-885-1",
+  "id": 885,
+  "result": "nothing_to_collect",
+  "ms": 264.3,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-885-2",
+  "id": 885,
+  "result": "collected",
+  "ms": 255.1,
+  "lag_ms": 10.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-885-3",
+  "id": 885,
+  "result": "partially_collected",
+  "ms": 233.6,
+  "lag_ms": 10.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-885-4",
+  "result": "error:deadlock",
+  "ms": 197.9,
+  "lag_ms": 10.3
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-883-0",
+  "id": 883,
+  "result": "partially_collected",
+  "ms": 190.1,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-883-1",
+  "result": "error:deadlock",
+  "ms": 181.7,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-883-2",
+  "id": 883,
+  "result": "collected",
+  "ms": 252.6,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-883-3",
+  "id": 883,
+  "result": "nothing_to_collect",
+  "ms": 260.4,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-883-4",
+  "id": 883,
+  "result": "partially_collected",
+  "ms": 231,
+  "lag_ms": 9.1
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-872-0",
+  "result": "error:deadlock",
+  "ms": 211,
+  "lag_ms": 9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-872-1",
+  "result": "error:deadlock",
+  "ms": 240.3,
+  "lag_ms": 10.4
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-872-2",
+  "result": "error:deadlock",
+  "ms": 198.9,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-872-3",
+  "result": "error:deadlock",
+  "ms": 222.4,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-872-4",
+  "result": "error:deadlock",
+  "ms": 231.8,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-870-0",
+  "result": "error:deadlock",
+  "ms": 198.1,
+  "lag_ms": 10.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-870-1",
+  "result": "error:deadlock",
+  "ms": 210.7,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-870-2",
+  "result": "error:deadlock",
+  "ms": 182.1,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-870-3",
+  "result": "error:deadlock",
+  "ms": 210.9,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-870-4",
+  "id": 870,
+  "result": "partially_collected",
+  "ms": 252.3,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-868-0",
+  "id": 868,
+  "result": "collected",
+  "ms": 236.7,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-868-1",
+  "id": 868,
+  "result": "nothing_to_collect",
+  "ms": 255.7,
+  "lag_ms": 9.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-868-2",
+  "id": 868,
+  "result": "partially_collected",
+  "ms": 177.1,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-868-3",
+  "id": 868,
+  "result": "nothing_to_collect",
+  "ms": 274.3,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-868-4",
+  "id": 868,
+  "result": "partially_collected",
+  "ms": 202.4,
+  "lag_ms": 9.8
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-864-0",
+  "result": "error:deadlock",
+  "ms": 197.9,
+  "lag_ms": 9.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-864-1",
+  "id": 864,
+  "result": "nothing_to_collect",
+  "ms": 261.8,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-864-2",
+  "id": 864,
+  "result": "partially_collected",
+  "ms": 210.9,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R2-864-3",
+  "id": 864,
+  "result": "partially_collected",
+  "ms": 233.6,
+  "lag_ms": 8.9
+ },
+ {
+  "user": "sim_runner2",
+  "action": "collect",
+  "rid": "kc6-R2-864-4",
+  "id": 864,
+  "result": "collected",
+  "ms": 254.1,
+  "lag_ms": 9
+ }
+]

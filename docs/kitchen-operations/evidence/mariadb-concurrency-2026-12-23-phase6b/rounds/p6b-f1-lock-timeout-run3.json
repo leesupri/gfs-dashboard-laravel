@@ -1,0 +1,10 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc-fail-lt6r-1",
+  "result": "error:lock_timeout",
+  "ms": 9091.2,
+  "lag_ms": 2.4
+ }
+]

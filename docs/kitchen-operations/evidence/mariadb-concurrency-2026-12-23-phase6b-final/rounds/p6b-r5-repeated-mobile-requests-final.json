@@ -1,0 +1,137 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1694",
+  "id": 1694,
+  "result": "duplicate",
+  "ms": 48.5,
+  "lag_ms": 1.2
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1694",
+  "id": 1694,
+  "result": "duplicate",
+  "ms": 59.4,
+  "lag_ms": 1.2
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1694",
+  "id": 1694,
+  "result": "duplicate",
+  "ms": 52.2,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1694",
+  "id": 1694,
+  "result": "partially_collected",
+  "ms": 48.3,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1694",
+  "id": 1694,
+  "result": "duplicate",
+  "ms": 55.3,
+  "lag_ms": 1.2
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1691",
+  "id": 1691,
+  "result": "duplicate",
+  "ms": 49.1,
+  "lag_ms": 0.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1691",
+  "id": 1691,
+  "result": "duplicate",
+  "ms": 60,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1691",
+  "id": 1691,
+  "result": "partially_collected",
+  "ms": 49.5,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1691",
+  "id": 1691,
+  "result": "duplicate",
+  "ms": 52.2,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1691",
+  "id": 1691,
+  "result": "duplicate",
+  "ms": 55.6,
+  "lag_ms": 1
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1684",
+  "id": 1684,
+  "result": "duplicate",
+  "ms": 49,
+  "lag_ms": 1.1
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1684",
+  "id": 1684,
+  "result": "duplicate",
+  "ms": 52.1,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1684",
+  "id": 1684,
+  "result": "duplicate",
+  "ms": 59.9,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1684",
+  "id": 1684,
+  "result": "duplicate",
+  "ms": 55.7,
+  "lag_ms": 0.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R5-1684",
+  "id": 1684,
+  "result": "partially_collected",
+  "ms": 49.5,
+  "lag_ms": 0.8
+ }
+]

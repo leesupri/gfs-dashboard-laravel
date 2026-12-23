@@ -8,8 +8,11 @@
 //  - an unchanged feed version gets a tiny reply.
 // Actions: every submission carries the version and fingerprint of each item AS SHOWN, and one request id.
 // The server saves all or nothing: a stale selection (newly cancelled, changed or already collected
-// portions) is refused and the sheet is refreshed with what is current. A repeated submission (double tap,
-// retry after a lost reply) reuses the same request id and is recognised, never applied twice.
+// portions) is refused and the sheet is refreshed with what is current; changed items are marked and must be
+// checked again. A repeated submission (double tap, retry after a lost reply) reuses the same request id and
+// is recognised, never applied twice. No checkbox passes a cancellation, quantity, permission or destination
+// rule: while collection from Quinos is stale, new collection is blocked and food already taken is recorded
+// only as provisional (with a note, for a supervisor); after a table change the runner names the table.
 
 function qty(n) {
     if (n === null || n === undefined) return '—';
@@ -37,6 +40,9 @@ function fmtDuration(s) {
     return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 
+// The reply did not say whether the request was saved. The same request id is kept, so sending it again is safe.
+const UNCONFIRMED = 'Could not confirm whether this was saved. Try again: the same request can never be saved twice.';
+
 function requestId() {
     try { return crypto.randomUUID(); } catch (e) { return `r-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`; }
 }
@@ -49,15 +55,16 @@ const ACTION_LABEL = {
 
 const CONFIRM_TEXT = {
     checked_at_pass: 'I checked the food at the pass (a station records acknowledgement only).',
-    accept_unverified: 'Collection from Quinos is stale: I confirm nothing was cancelled for these items.',
     direct_confirmed: 'The food was served directly to the guest (no collection step).',
-    destination_confirmed: 'I confirm where it was served (the bill moved to another table after collection).',
     fit_to_deliver: 'Checked at the pass: the returned food may be delivered again.',
     settle_excess: 'The portions beyond the active quantity were reviewed.',
 };
 
 // Actions that need the person handling the food on a shared screen.
 const HANDLED = ['collect', 'serve', 'handover', 'serve_direct', 'return', 'problem', 'incorrect_delivery', 'complaint'];
+// Refusals after which the sheet is refreshed and every item checked again against what is current.
+const REVALIDATE = ['stale', 'source_stale', 'cancellation_conflict', 'source_uncertain', 'destination_conflict', 'not_found', 'nothing_to_collect',
+    'nothing_in_hand', 'quantity_exceeds', 'holder_changed', 'not_yours', 'supervisor_review', 'not_releasable', 'nothing_returned'];
 const QUANTITY = { collect: 'waiting', serve_direct: 'waiting', serve: 'in_hand', handover: 'in_hand', return: 'in_hand', release: 'return_pending', withdraw: 'return_pending' };
 
 export default function registerKitchenService(Alpine) {
@@ -188,19 +195,20 @@ export default function registerKitchenService(Alpine) {
         // ── Selection (collection view) ─────────────────────────────────────
         items() { return this.groups().flatMap((g) => g.items.map((i) => ({ ...i, group: g }))); },
         findItem(line) { return this.items().find((i) => i.line === line) || null; },
-        toggle(i) { if (!i.actions.collect) return; this.selected = { ...this.selected, [i.line]: !this.selected[i.line] }; },
+        selectable(i) { return !!i.actions.collect && !i.actions.provisional_only; },
+        toggle(i) { if (!this.selectable(i)) return; this.selected = { ...this.selected, [i.line]: !this.selected[i.line] }; },
         isSelected(i) { return !!this.selected[i.line]; },
-        selectedItems() { return this.items().filter((i) => this.selected[i.line] && i.actions.collect); },
+        selectedItems() { return this.items().filter((i) => this.selected[i.line] && this.selectable(i)); },
         selectAll(g) {
             const s = { ...this.selected };
-            for (const i of g.items) if (i.actions.collect) s[i.line] = true;
+            for (const i of g.items) if (this.selectable(i)) s[i.line] = true;
             this.selected = s;
         },
         clearSelection() { this.selected = {}; },
         // A newly cancelled, changed or already collected item leaves the selection when the feed refreshes.
         pruneSelection() {
             const keep = {};
-            for (const i of this.items()) if (this.selected[i.line] && i.actions.collect) keep[i.line] = true;
+            for (const i of this.items()) if (this.selected[i.line] && this.selectable(i)) keep[i.line] = true;
             this.selected = keep;
         },
 
@@ -212,6 +220,8 @@ export default function registerKitchenService(Alpine) {
                 action, items, requestId: requestId(), busy: false, error: null, results: null,
                 reason: '', kind: '', confirm: {}, needConfirm: this.initialConfirm(action, items), settle: false, resolveReview: false,
                 fromHolder: extra.fromHolder || '', target: extra.target || null, bulk: items.length > 1,
+                // Collection stale: only food ALREADY taken can be recorded, as provisional, with a note (never a normal collection).
+                alreadyTaken: !!extra.alreadyTaken, offerTaken: !!extra.alreadyTaken,
             };
             this.$nextTick(() => document.getElementById('ks-sheet')?.focus());
         },
@@ -222,24 +232,29 @@ export default function registerKitchenService(Alpine) {
             if ((action === 'serve' || action === 'handover' || action === 'return') && !cfg.seesOthers && mine !== null) max = Number(mine);
             return { line: i.line, description: i.description, version: i.service.version, fingerprint: i.service.fingerprint, max,
                 quantity: max, table: i.group ? this.tableLabel(i.group) : '', order: i.group ? i.group.send.order_no : null, gate: i.service.gate,
-                confirm: i.service.confirm, modifiers: i.modifiers, instructions: i.instructions, cancellation: i.cancellation };
+                confirm: i.service.confirm, modifiers: i.modifiers, instructions: i.instructions, cancellation: i.cancellation,
+                stations: (i.stations || []).map((st) => st.id).filter(Boolean), changed: false,
+                // After a table change: the table it was served at, named per item (the bill's table now), never a bare checkbox.
+                needDest: false, destTable: '', destFree: false, destConfirmed: false };
         },
         initialConfirm(action, items) {
             const need = new Set();
-            if (action === 'collect' || action === 'serve_direct') for (const it of items) if (it.confirm) need.add(it.confirm);
+            if (action === 'collect' || action === 'serve_direct') for (const it of items) if (it.confirm && it.gate !== 'source_stale') need.add(it.confirm);
             if (action === 'serve_direct') need.add('direct_confirmed');
             if (action === 'release') need.add('fit_to_deliver');
             return [...need];
         },
         confirmText(k) { return CONFIRM_TEXT[k] || k; },
         needsHandler() { return cfg.shared && this.sheet && HANDLED.includes(this.sheet.action); },
+        // Shared screen: authorised station personnel only, assigned to every station of every item in the sheet.
         handlers() {
             if (!cfg.handlers || !this.sheet) return [];
             const a = this.sheet.action;
             const key = a === 'serve_direct' ? 'serve' : (['problem', 'incorrect_delivery', 'complaint'].includes(a) ? 'return' : a);
-            return cfg.handlers[key] || [];
+            const need = [...new Set(this.sheet.items.flatMap((it) => it.stations || []))];
+            return (cfg.handlers[key] || []).filter((h) => need.every((sid) => (h.stations || []).includes(sid)));
         },
-        needsReason() { return this.sheet && ['withdraw', 'incorrect_delivery', 'complaint', 'correct', 'resolve'].includes(this.sheet.action); },
+        needsReason() { return this.sheet && (['withdraw', 'incorrect_delivery', 'complaint', 'correct', 'resolve'].includes(this.sheet.action) || this.sheet.alreadyTaken); },
         sheetTotal() { return this.sheet ? this.sheet.items.reduce((s, i) => s + (Number(i.quantity) || 0), 0) : 0; },
         canSubmit() {
             const s = this.sheet;
@@ -249,7 +264,9 @@ export default function registerKitchenService(Alpine) {
             if (s.action === 'problem' && !s.kind) return false;
             if ((this.needsReason() || (s.action === 'return' && s.kind === 'other')) && s.reason.trim().length < 3) return false;
             for (const k of s.needConfirm) if (!s.confirm[k]) return false;
+            if (this.needsHandler() && this.handlerId && !this.handlers().some((h) => String(h.id) === String(this.handlerId))) return false;
             for (const it of s.items) if (it.max !== null && (Number(it.quantity) <= 0 || Number(it.quantity) > it.max + 1e-9)) return false;
+            for (const it of s.items) if (it.needDest && (!it.destConfirmed || !String(it.destTable).trim())) return false;
             return true;
         },
         close() { this.sheet = null; },
@@ -261,7 +278,8 @@ export default function registerKitchenService(Alpine) {
             const body = {
                 action: s.action, request_id: s.requestId, via: cfg.via,
                 items: s.items.map((it) => ({ line: it.line, version: it.version, fingerprint: it.fingerprint,
-                    quantity: it.max === null ? null : (Math.abs(Number(it.quantity) - it.max) < 1e-9 ? null : Number(it.quantity)) })),
+                    quantity: it.max === null ? null : (Math.abs(Number(it.quantity) - it.max) < 1e-9 ? null : Number(it.quantity)),
+                    ...(it.needDest && it.destConfirmed ? { destination_table: String(it.destTable).trim() } : {}) })),
                 confirm: s.confirm,
             };
             if (this.needsHandler()) body.handler_id = Number(this.handlerId);
@@ -269,6 +287,7 @@ export default function registerKitchenService(Alpine) {
             if (s.kind) body.kind = s.kind;
             if (s.fromHolder) body.from_holder = Number(s.fromHolder);
             if (s.action === 'resolve' && s.settle) body.settle_excess = true;
+            if (s.alreadyTaken && (s.action === 'collect' || s.action === 'serve_direct')) body.already_taken = true;
             if (s.action === 'correct') { body.target = s.target; body.resolve_review = !!s.resolveReview; }
             try {
                 const res = await fetch(cfg.actUrl, { method: 'POST', credentials: 'same-origin',
@@ -278,32 +297,75 @@ export default function registerKitchenService(Alpine) {
                 if (res.status === 429) throw new Error('Too many actions in a minute: wait a moment. Nothing was saved.');
                 const r = await res.json().catch(() => ({}));
                 if (res.status === 422) throw new Error(Object.values(r.errors || {}).flat()[0] || 'Check the values. Nothing was saved.');
-                if (r.result === 'applied' || r.result === 'duplicate') {
-                    this.toast = { ok: true, text: r.result === 'duplicate' ? 'Already saved (nothing saved twice).' : `${this.label(s.action)}: saved for ${r.applied} item(s).` };
-                    this.sheet = null;
-                    this.clearSelection();
-                    this.apply();
-                    setTimeout(() => { this.toast = null; }, 4000);
+                // A server error or an unreadable reply does not say whether it was saved: never claim "nothing was saved".
+                if (res.status >= 500 || !r.result) throw new Error(UNCONFIRMED);
+                if (r.result === 'applied' || r.result === 'duplicate') { this.saved(s, r); return; }
+                if (r.result === 'busy') {
+                    // Nothing was saved (the items were held by another request): same request id, retry is safe.
+                    s.results = r.results || [];
+                    s.error = r.message || 'Busy: nothing was saved. Try again.';
+                    return;
+                }
+                if (r.result === 'unknown_outcome') {
+                    // Never resent automatically: look the request id up (read-only) and say what is known.
+                    s.error = 'Checking whether it was saved...';
+                    const o = await this.outcome(s);
+                    if (o && o.result === 'applied') { this.saved(s, { ...o, result: 'applied', reconciled: true, applied: (o.results || []).length }); return; }
+                    s.results = [];
+                    s.error = o && o.result === 'not_saved' ? 'Not saved (checked). Send it again: it cannot be saved twice.' : (r.message || UNCONFIRMED);
                     return;
                 }
                 // Refused: nothing was saved. Show why, ask for what is missing, refresh what is current.
                 s.results = r.results || [];
                 s.error = r.message || 'Nothing was saved.';
-                const ask = s.results.map((x) => x.confirm).filter(Boolean);
+                const ask = s.results.map((x) => x.confirm).filter((k) => k && k !== 'destination_table');
                 for (const k of ask) if (!s.needConfirm.includes(k)) s.needConfirm.push(k);
-                if (s.results.some((x) => x.result === 'stale')) {
+                if (s.results.some((x) => x.record_as_taken)) s.offerTaken = true;
+                const dest = {};
+                for (const x of s.results) if (x.confirm === 'destination_table') dest[x.line] = x;
+                if (s.results.some((x) => REVALIDATE.includes(x.result))) {
+                    // Revalidate: refresh, rebuild every item from what is current, mark what changed, drop what is gone.
                     this.version = null;
                     await this.poll(true);
-                    s.items = s.items.map((it) => { const now = this.findItem(it.line); return now ? { ...this.sheetItem(s.action, now), quantity: Math.min(Number(it.quantity), this.sheetItem(s.action, now).max ?? Infinity) } : { ...it, max: 0, quantity: 0 }; })
-                        .filter((it) => it.max === null || it.max > 0);
+                    s.items = s.items.map((it) => {
+                        const now = this.findItem(it.line);
+                        if (!now) return { ...it, max: 0, quantity: 0 };
+                        const fresh = this.sheetItem(s.action, now);
+                        return { ...fresh, quantity: Math.min(Number(it.quantity), fresh.max ?? Infinity), changed: fresh.fingerprint !== it.fingerprint,
+                            needDest: it.needDest, destTable: it.destTable, destFree: it.destFree, destConfirmed: false };
+                    }).filter((it) => it.max === null || it.max > 0);
                     s.requestId = requestId();   // a new decision on new data
                 }
+                s.items = s.items.map((it) => dest[it.line] ? { ...it, needDest: true, destFree: dest[it.line].result === 'destination_required',
+                    destTable: dest[it.line].table_now || it.destTable || '', destConfirmed: false } : it);
             } catch (e) {
                 // The reply was lost or refused before the server: the same request id makes a retry safe.
-                s.error = e.message || 'Connection lost: retry (it cannot be saved twice).';
+                s.error = e.message || UNCONFIRMED;
             } finally {
                 if (this.sheet) this.sheet.busy = false;
             }
+        },
+        saved(s, r) {
+            this.toast = { ok: true, text: r.result === 'duplicate' ? 'Already saved (nothing saved twice).'
+                : r.reconciled ? `${this.label(s.action)}: saved (confirmed after the connection dropped).`
+                    : `${this.label(s.action)}: saved for ${r.applied} item(s)${r.provisional ? ' as PROVISIONAL (collection from Quinos is stale; not verified)' : ''}.` };
+            this.sheet = null;
+            this.clearSelection();
+            this.apply();
+            setTimeout(() => { this.toast = null; }, 4000);
+        },
+        // Read-only reconciliation of an unknown outcome: up to 3 lookups of the same request id, never a resend.
+        async outcome(s) {
+            for (let i = 0; i < 3; i++) {
+                await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
+                try {
+                    const res = await fetch(cfg.outcomeUrl, { method: 'POST', credentials: 'same-origin',
+                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf || '' },
+                        body: JSON.stringify({ lines: s.items.map((it) => it.line), request_id: s.requestId }) });
+                    if (res.ok) return await res.json();
+                } catch (e) { /* try again */ }
+            }
+            return null;
         },
         resultText(line) {
             const r = this.sheet?.results?.find((x) => x.line === line);

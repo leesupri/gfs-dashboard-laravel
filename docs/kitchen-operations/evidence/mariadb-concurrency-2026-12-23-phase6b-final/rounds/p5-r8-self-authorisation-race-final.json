@@ -1,0 +1,137 @@
+[
+ {
+  "user": "sim_lead1",
+  "action": "authorise_confirm",
+  "attempt": 21,
+  "rid": "kc5-self-21",
+  "result": "refused:stale",
+  "ms": 56.8,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead2",
+  "action": "authorise_confirm",
+  "attempt": 21,
+  "rid": "kc5-oth-21",
+  "result": "refused:stale",
+  "ms": 53.1,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise_confirm",
+  "attempt": 21,
+  "rid": "kc5-mgr-21",
+  "result": "authorised",
+  "ms": 52.8,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead1",
+  "action": "authorise_confirm",
+  "attempt": 20,
+  "rid": "kc5-self-20",
+  "result": "refused:stale",
+  "ms": 57.7,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_lead2",
+  "action": "authorise_confirm",
+  "attempt": 20,
+  "rid": "kc5-oth-20",
+  "result": "refused:stale",
+  "ms": 54.2,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise_confirm",
+  "attempt": 20,
+  "rid": "kc5-mgr-20",
+  "result": "authorised",
+  "ms": 54.3,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead2",
+  "action": "authorise_confirm",
+  "attempt": 19,
+  "rid": "kc5-self-19",
+  "result": "refused:stale",
+  "ms": 57,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead1",
+  "action": "authorise_confirm",
+  "attempt": 19,
+  "rid": "kc5-oth-19",
+  "result": "refused:stale",
+  "ms": 54.3,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise_confirm",
+  "attempt": 19,
+  "rid": "kc5-mgr-19",
+  "result": "authorised",
+  "ms": 54.3,
+  "lag_ms": 6.8
+ },
+ {
+  "user": "sim_lead2",
+  "action": "authorise_confirm",
+  "attempt": 22,
+  "rid": "kc5-self-22",
+  "result": "refused:self_authorise",
+  "ms": 7.5,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead1",
+  "action": "authorise_confirm",
+  "attempt": 22,
+  "rid": "kc5-oth-22",
+  "result": "refused:stale",
+  "ms": 53.9,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise_confirm",
+  "attempt": 22,
+  "rid": "kc5-mgr-22",
+  "result": "authorised",
+  "ms": 54.3,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead1",
+  "action": "authorise_confirm",
+  "attempt": 23,
+  "rid": "kc5-self-23",
+  "result": "refused:self_authorise",
+  "ms": 7.9,
+  "lag_ms": 6.9
+ },
+ {
+  "user": "sim_lead2",
+  "action": "authorise_confirm",
+  "attempt": 23,
+  "rid": "kc5-oth-23",
+  "result": "refused:stale",
+  "ms": 53.4,
+  "lag_ms": 7
+ },
+ {
+  "user": "sim_manager",
+  "action": "authorise_confirm",
+  "attempt": 23,
+  "rid": "kc5-mgr-23",
+  "result": "authorised",
+  "ms": 54.3,
+  "lag_ms": 6.9
+ }
+]

@@ -1,0 +1,14 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc-fail-lt6r-1",
+  "id": 1672,
+  "result": "busy",
+  "busy_reason": "lock_timeout",
+  "attempts": 1,
+  "waited_ms": 3031,
+  "ms": 3038.5,
+  "lag_ms": 9.6
+ }
+]

@@ -1,0 +1,11 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc-fail-lt6-1",
+  "id": 753,
+  "result": "partially_collected",
+  "ms": 8028.9,
+  "lag_ms": 5.2
+ }
+]

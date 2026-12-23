@@ -366,6 +366,7 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/service', [$svc, 'runner'])->middleware($sv6)->name('service');
     Route::get('/service/feed', [$svc, 'runnerFeed'])->middleware([$sv6, 'throttle:kitchen-service-feed'])->name('service.feed');
     Route::post('/service/actions', [$svc, 'act'])->middleware([$sv6, 'throttle:kitchen-service-action'])->name('service.act');
+    Route::post('/service/actions/outcome', [$svc, 'outcome'])->middleware([$sv6, 'throttle:kitchen-service-feed'])->name('service.outcome');
 
     // Phase 5 (docs/kitchen-operations/phase5-implementation.md): Recovery Management Centre. Application database
     // only: no route invokes Quinos or sends anything to a printer. Each action checks its own permission and

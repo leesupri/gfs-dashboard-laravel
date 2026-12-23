@@ -12,9 +12,13 @@ use App\Models\Kitchen\WorkItem;
  *  B. direct    Ready → Served, with explicit direct-service evidence (no collection step)
  *  C. takeaway  Ready → Collected → Handed over
  *
- * The workflow comes from settings recorded on each station work item at creation (service.workflow),
- * or from an explicit order-type mapping (config kitchen.service.order_type_modes, empty by default).
- * No station name, kind, category or order type is assumed. When an item is at several stations it is
+ * Full service is the default. Direct service and takeaway need explicit configuration: the station
+ * setting recorded on each work item at creation (service.workflow), or an order-type mapping
+ * (config kitchen.service.order_type_modes, EMPTY by default) whose keys are verified Quinos order
+ * types: compared EXACTLY with the type Quinos recorded on the order (trimmed, case-sensitive, never
+ * a partial or fuzzy match), so "Take Away" does not match "TAKE AWAY". kitchen:check lists mapped
+ * types never seen in collected orders as not verified. No station name, kind, category or order
+ * type is assumed. When an item is at several stations it is
  * direct (or takeaway) only when every preparing station says so; any disagreement means full service,
  * the workflow with the most recorded steps. Once an item has a service record, its workflow is fixed
  * on that record and never changes, whatever the settings become.
@@ -24,6 +28,31 @@ final class ServicePolicy
     public const SETTING_MODES = [1 => ServiceLine::MODE_FULL, 2 => ServiceLine::MODE_DIRECT, 3 => ServiceLine::MODE_TAKEAWAY];
 
     public const LABELS = [ServiceLine::MODE_FULL => 'Full service', ServiceLine::MODE_DIRECT => 'Direct service', ServiceLine::MODE_TAKEAWAY => 'Takeaway'];
+
+    /**
+     * The configured order-type mapping, cleaned: exact (trimmed) Quinos order type => a known mode. Invalid entries are
+     * dropped (kitchen:check reports them), never guessed.
+     *
+     * @return array<string, string>
+     */
+    public static function orderTypeModes(): array
+    {
+        $out = [];
+        foreach ((array) config('kitchen.service.order_type_modes', []) as $name => $mode) {
+            $name = trim((string) $name);
+            if ($name !== '' && is_string($mode) && in_array($mode, ServiceLine::MODES, true)) {
+                $out[$name] = $mode;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Alias kept for the ledger: the verification against Quinos is the exact comparison with the order's own recorded type. */
+    public static function verifiedOrderTypeModes(): array
+    {
+        return self::orderTypeModes();
+    }
 
     public static function modeOfSetting(int $value): string
     {
@@ -35,16 +64,12 @@ final class ServicePolicy
      * @param callable(int): string $current the station's workflow now (for work created before 6B: "not recorded")
      * @return array{mode: string, basis: string}
      */
-    public static function resolve(array $requirements, ?string $orderType, callable $current): array
+    public static function resolve(array $requirements, ?string $orderType, callable $current, ?array $orderTypeModes = null): array
     {
-        $map = (array) config('kitchen.service.order_type_modes', []);
+        $map = $orderTypeModes ?? self::orderTypeModes();
         $type = trim((string) $orderType);
-        if ($type !== '') {
-            foreach ($map as $name => $mode) {
-                if (mb_strtolower(trim((string) $name)) === mb_strtolower($type) && in_array($mode, ServiceLine::MODES, true)) {
-                    return ['mode' => $mode, 'basis' => 'order_type'];
-                }
-            }
+        if ($type !== '' && isset($map[$type])) {
+            return ['mode' => $map[$type], 'basis' => 'order_type'];
         }
         $modes = [];
         $recorded = true;

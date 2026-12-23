@@ -1,0 +1,1783 @@
+{
+    "generated_at": "2026-12-23 13:33:52",
+    "php": "8.5.2",
+    "database": "simulation SQLite (KITCHEN_SIMULATION=1)",
+    "note": "In-process HTTP kernel (middleware, permissions, JSON). Latency excludes network and TLS. SQLite, not MariaDB.",
+    "steps": [
+        {
+            "active_orders_target": 25,
+            "state": {
+                "active_orders": 25,
+                "work_items": 54,
+                "by_status": {
+                    "pending": 15,
+                    "preparing": 13,
+                    "ready": 26
+                },
+                "service_lines": 14
+            },
+            "feeds": {
+                "station_hot": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 55513,
+                        "bytes_max": 55513,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 34.4,
+                        "ms_p95": 38.7,
+                        "mem_kb_median": 1003,
+                        "mem_kb_max": 1003,
+                        "cpu_ms_median": 31.3,
+                        "cpu_ms_p95": 46.9
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 963,
+                        "bytes_max": 963,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 34.2,
+                        "ms_p95": 40.3,
+                        "mem_kb_median": 1002,
+                        "mem_kb_max": 1003,
+                        "cpu_ms_median": 31.3,
+                        "cpu_ms_p95": 46.9
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 63535,
+                        "bytes_max": 68932,
+                        "queries_median": 26,
+                        "queries_max": 26,
+                        "ms_median": 40.8,
+                        "ms_p95": 41.2,
+                        "mem_kb_median": 1154,
+                        "mem_kb_max": 1247,
+                        "cpu_ms_median": 31.3,
+                        "cpu_ms_p95": 46.9
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "cards": 54386,
+                            "stations": 337,
+                            "health": 304,
+                            "settings": 175,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "unassigned": 4,
+                            "card_total": 2
+                        },
+                        "item_views": 31,
+                        "bytes_per_item_view": 1035,
+                        "item_key_bytes": {
+                            "progress": 18026,
+                            "actions": 3211,
+                            "void": 2418,
+                            "routing": 2077,
+                            "ack": 1550,
+                            "eligible_at": 837,
+                            "sent_at": 837,
+                            "description": 555,
+                            "timing_basis": 310,
+                            "modifiers": 258,
+                            "status": 253,
+                            "state": 245
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "expo_operational": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 77437,
+                        "bytes_max": 77437,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 55.6,
+                        "ms_p95": 57,
+                        "mem_kb_median": 1845,
+                        "mem_kb_max": 1845,
+                        "cpu_ms_median": 46.9,
+                        "cpu_ms_p95": 62.5
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 611,
+                        "bytes_max": 611,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 56,
+                        "ms_p95": 64.1,
+                        "mem_kb_median": 1845,
+                        "mem_kb_max": 1845,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 62.5
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 81806,
+                        "bytes_max": 87894,
+                        "queries_median": 35,
+                        "queries_max": 35,
+                        "ms_median": 61.3,
+                        "ms_p95": 68.7,
+                        "mem_kb_median": 1928,
+                        "mem_kb_max": 2100,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 62.5
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 76212,
+                            "health": 304,
+                            "counts": 204,
+                            "settings": 152,
+                            "version": 42,
+                            "outstanding": 39,
+                            "server_time": 27,
+                            "scope": 8,
+                            "truncated": 5,
+                            "provisional": 5,
+                            "attention": 4,
+                            "total": 2
+                        },
+                        "item_views": 0,
+                        "bytes_per_item_view": 0,
+                        "item_key_bytes": []
+                    },
+                    "limit_flags": {
+                        "truncated": false,
+                        "counts": {
+                            "needs_review": 0,
+                            "cancellation_pending": 0,
+                            "restricted": 0,
+                            "awaiting_confirmation": 0,
+                            "partial": 0,
+                            "check_at_pass": 0,
+                            "ready_unverified": 0,
+                            "ready": 11,
+                            "preparing": 6,
+                            "waiting": 12,
+                            "scheduled": 0,
+                            "all_excluded": 0
+                        }
+                    }
+                },
+                "collection": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 47123,
+                        "bytes_max": 47123,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 64.7,
+                        "ms_p95": 412,
+                        "mem_kb_median": 2089,
+                        "mem_kb_max": 2097,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 406.3
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 62.1,
+                        "ms_p95": 82,
+                        "mem_kb_median": 2089,
+                        "mem_kb_max": 2089,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 42,
+                        "queries_max": 42,
+                        "ms_median": 66.5,
+                        "ms_p95": 68.4,
+                        "mem_kb_median": 2192,
+                        "mem_kb_max": 2272,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 62.5
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 46432,
+                            "health": 304,
+                            "settings": 148,
+                            "totals": 63,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "provisional": 5
+                        },
+                        "item_views": 26,
+                        "bytes_per_item_view": 1037,
+                        "item_key_bytes": {
+                            "service": 14450,
+                            "actions": 6052,
+                            "stations": 2536,
+                            "coordination": 1248,
+                            "description": 433,
+                            "ready_since": 380,
+                            "holders": 304,
+                            "collected_at": 242,
+                            "modifiers": 164,
+                            "collection_level": 140,
+                            "delivery_level": 134,
+                            "destination_changed": 130
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "runner": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 22092,
+                        "bytes_max": 22092,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 65.7,
+                        "ms_p95": 73.5,
+                        "mem_kb_median": 2271,
+                        "mem_kb_max": 2271,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 65.8,
+                        "ms_p95": 73.9,
+                        "mem_kb_median": 2271,
+                        "mem_kb_max": 2271,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 70.4,
+                        "ms_p95": 72.9,
+                        "mem_kb_median": 2374,
+                        "mem_kb_max": 2510,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 62.5
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "ready": 21374,
+                            "health": 304,
+                            "settings": 148,
+                            "version": 42,
+                            "server_time": 27,
+                            "others_visible": 5,
+                            "provisional": 5,
+                            "truncated": 5,
+                            "mine": 2,
+                            "others": 2,
+                            "returns": 2,
+                            "reviews": 2,
+                            "history": 2,
+                            "others_count": 1
+                        },
+                        "item_views": 12,
+                        "bytes_per_item_view": 1414,
+                        "item_key_bytes": {
+                            "service": 6840,
+                            "group": 4366,
+                            "actions": 2796,
+                            "stations": 1176,
+                            "coordination": 576,
+                            "ready_since": 324,
+                            "description": 203,
+                            "modifiers": 94,
+                            "collection_level": 84,
+                            "destination_changed": 60,
+                            "cancellation": 60,
+                            "collected_at": 48
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                }
+            }
+        },
+        {
+            "active_orders_target": 50,
+            "state": {
+                "active_orders": 50,
+                "work_items": 106,
+                "by_status": {
+                    "pending": 50,
+                    "preparing": 14,
+                    "ready": 42
+                },
+                "service_lines": 21
+            },
+            "feeds": {
+                "station_hot": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 122833,
+                        "bytes_max": 122833,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 65.8,
+                        "ms_p95": 70,
+                        "mem_kb_median": 2221,
+                        "mem_kb_max": 2221,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 965,
+                        "bytes_max": 965,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 66.1,
+                        "ms_p95": 76,
+                        "mem_kb_median": 2221,
+                        "mem_kb_max": 2221,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 126931,
+                        "bytes_max": 131009,
+                        "queries_median": 26,
+                        "queries_max": 26,
+                        "ms_median": 70.1,
+                        "ms_p95": 79.6,
+                        "mem_kb_median": 2293,
+                        "mem_kb_max": 2365,
+                        "cpu_ms_median": 62.5,
+                        "cpu_ms_p95": 78.1
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "cards": 121544,
+                            "stations": 339,
+                            "health": 304,
+                            "settings": 175,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "unassigned": 4,
+                            "card_total": 2
+                        },
+                        "item_views": 70,
+                        "bytes_per_item_view": 1004,
+                        "item_key_bytes": {
+                            "progress": 39622,
+                            "actions": 7239,
+                            "void": 5460,
+                            "routing": 4690,
+                            "ack": 2450,
+                            "eligible_at": 1890,
+                            "sent_at": 1890,
+                            "description": 1233,
+                            "timing_basis": 700,
+                            "status": 584,
+                            "modifiers": 560,
+                            "state": 549
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "expo_operational": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 140305,
+                        "bytes_max": 140305,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 88.9,
+                        "ms_p95": 114.2,
+                        "mem_kb_median": 3229,
+                        "mem_kb_max": 3229,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 109.4
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 611,
+                        "bytes_max": 611,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 90,
+                        "ms_p95": 96.4,
+                        "mem_kb_median": 3229,
+                        "mem_kb_max": 3229,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 93.8
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 144815,
+                        "bytes_max": 148792,
+                        "queries_median": 35,
+                        "queries_max": 35,
+                        "ms_median": 90.6,
+                        "ms_p95": 105.7,
+                        "mem_kb_median": 3322,
+                        "mem_kb_max": 3393,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 109.4
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 138830,
+                            "health": 304,
+                            "counts": 204,
+                            "settings": 152,
+                            "version": 42,
+                            "outstanding": 39,
+                            "server_time": 27,
+                            "scope": 8,
+                            "truncated": 5,
+                            "provisional": 5,
+                            "attention": 4,
+                            "total": 2
+                        },
+                        "item_views": 0,
+                        "bytes_per_item_view": 0,
+                        "item_key_bytes": []
+                    },
+                    "limit_flags": {
+                        "truncated": false,
+                        "counts": {
+                            "needs_review": 0,
+                            "cancellation_pending": 0,
+                            "restricted": 0,
+                            "awaiting_confirmation": 0,
+                            "partial": 0,
+                            "check_at_pass": 0,
+                            "ready_unverified": 0,
+                            "ready": 18,
+                            "preparing": 7,
+                            "waiting": 29,
+                            "scheduled": 0,
+                            "all_excluded": 0
+                        }
+                    }
+                },
+                "collection": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 76130,
+                        "bytes_max": 76130,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 94.7,
+                        "ms_p95": 110.2,
+                        "mem_kb_median": 3379,
+                        "mem_kb_max": 3379,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 109.4
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 93.8,
+                        "ms_p95": 131.6,
+                        "mem_kb_median": 3378,
+                        "mem_kb_max": 3379,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 125
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 42,
+                        "queries_max": 42,
+                        "ms_median": 99.4,
+                        "ms_p95": 515.1,
+                        "mem_kb_median": 3481,
+                        "mem_kb_max": 3552,
+                        "cpu_ms_median": 109.4,
+                        "cpu_ms_p95": 468.8
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 75439,
+                            "health": 304,
+                            "settings": 148,
+                            "totals": 63,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "provisional": 5
+                        },
+                        "item_views": 42,
+                        "bytes_per_item_view": 1042,
+                        "item_key_bytes": {
+                            "service": 23397,
+                            "actions": 9775,
+                            "stations": 4108,
+                            "coordination": 2016,
+                            "description": 705,
+                            "ready_since": 651,
+                            "holders": 546,
+                            "collected_at": 421,
+                            "modifiers": 266,
+                            "collection_level": 231,
+                            "delivery_level": 223,
+                            "destination_changed": 210
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "runner": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 38069,
+                        "bytes_max": 38069,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 97.5,
+                        "ms_p95": 117.9,
+                        "mem_kb_median": 3551,
+                        "mem_kb_max": 3551,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 125
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 97.9,
+                        "ms_p95": 105.7,
+                        "mem_kb_median": 3551,
+                        "mem_kb_max": 3552,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 109.4
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 102.5,
+                        "ms_p95": 118.2,
+                        "mem_kb_median": 3625,
+                        "mem_kb_max": 3734,
+                        "cpu_ms_median": 109.4,
+                        "cpu_ms_p95": 109.4
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "ready": 37350,
+                            "health": 304,
+                            "settings": 148,
+                            "version": 42,
+                            "server_time": 27,
+                            "others_visible": 5,
+                            "provisional": 5,
+                            "truncated": 5,
+                            "mine": 2,
+                            "others": 2,
+                            "others_count": 2,
+                            "returns": 2,
+                            "reviews": 2,
+                            "history": 2
+                        },
+                        "item_views": 21,
+                        "bytes_per_item_view": 1413,
+                        "item_key_bytes": {
+                            "service": 11970,
+                            "group": 7651,
+                            "actions": 4893,
+                            "stations": 2048,
+                            "coordination": 1008,
+                            "ready_since": 567,
+                            "description": 355,
+                            "collection_level": 147,
+                            "modifiers": 140,
+                            "destination_changed": 105,
+                            "cancellation": 105,
+                            "collected_at": 84
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                }
+            }
+        },
+        {
+            "active_orders_target": 100,
+            "state": {
+                "active_orders": 100,
+                "work_items": 195,
+                "by_status": {
+                    "pending": 87,
+                    "preparing": 24,
+                    "ready": 84
+                },
+                "service_lines": 34
+            },
+            "feeds": {
+                "station_hot": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 201781,
+                        "bytes_max": 201781,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 100.1,
+                        "ms_p95": 129.1,
+                        "mem_kb_median": 3587,
+                        "mem_kb_max": 3587,
+                        "cpu_ms_median": 109.4,
+                        "cpu_ms_p95": 125
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 965,
+                        "bytes_max": 965,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 98.5,
+                        "ms_p95": 480.9,
+                        "mem_kb_median": 3586,
+                        "mem_kb_max": 3587,
+                        "cpu_ms_median": 93.8,
+                        "cpu_ms_p95": 484.4
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 965,
+                        "bytes_max": 211147,
+                        "queries_median": 26,
+                        "queries_max": 26,
+                        "ms_median": 111.4,
+                        "ms_p95": 492.8,
+                        "mem_kb_median": 3667,
+                        "mem_kb_max": 3778,
+                        "cpu_ms_median": 109.4,
+                        "cpu_ms_p95": 484.4
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "cards": 200268,
+                            "stations": 339,
+                            "health": 304,
+                            "settings": 175,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "unassigned": 4,
+                            "card_total": 2
+                        },
+                        "item_views": 112,
+                        "bytes_per_item_view": 1011,
+                        "item_key_bytes": {
+                            "progress": 63840,
+                            "actions": 11588,
+                            "void": 8736,
+                            "routing": 7504,
+                            "ack": 4230,
+                            "eligible_at": 3024,
+                            "sent_at": 3024,
+                            "description": 1974,
+                            "timing_basis": 1120,
+                            "status": 922,
+                            "modifiers": 896,
+                            "state": 871
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "expo_operational": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 265034,
+                        "bytes_max": 265034,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 154.8,
+                        "ms_p95": 185.4,
+                        "mem_kb_median": 5959,
+                        "mem_kb_max": 5959,
+                        "cpu_ms_median": 156.3,
+                        "cpu_ms_p95": 171.9
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 611,
+                        "bytes_max": 611,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 155.1,
+                        "ms_p95": 171.8,
+                        "mem_kb_median": 5959,
+                        "mem_kb_max": 5959,
+                        "cpu_ms_median": 156.3,
+                        "cpu_ms_p95": 171.9
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 271079,
+                        "bytes_max": 275577,
+                        "queries_median": 35,
+                        "queries_max": 35,
+                        "ms_median": 174.9,
+                        "ms_p95": 179.2,
+                        "mem_kb_median": 6117,
+                        "mem_kb_max": 6209,
+                        "cpu_ms_median": 171.9,
+                        "cpu_ms_p95": 171.9
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 263057,
+                            "health": 304,
+                            "counts": 205,
+                            "settings": 152,
+                            "version": 42,
+                            "outstanding": 39,
+                            "server_time": 27,
+                            "scope": 8,
+                            "truncated": 5,
+                            "provisional": 5,
+                            "attention": 4,
+                            "total": 3
+                        },
+                        "item_views": 0,
+                        "bytes_per_item_view": 0,
+                        "item_key_bytes": []
+                    },
+                    "limit_flags": {
+                        "truncated": false,
+                        "counts": {
+                            "needs_review": 0,
+                            "cancellation_pending": 0,
+                            "restricted": 0,
+                            "awaiting_confirmation": 0,
+                            "partial": 0,
+                            "check_at_pass": 0,
+                            "ready_unverified": 0,
+                            "ready": 39,
+                            "preparing": 12,
+                            "waiting": 53,
+                            "scheduled": 0,
+                            "all_excluded": 0
+                        }
+                    }
+                },
+                "collection": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 148290,
+                        "bytes_max": 148290,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 168.8,
+                        "ms_p95": 550.8,
+                        "mem_kb_median": 6186,
+                        "mem_kb_max": 6186,
+                        "cpu_ms_median": 171.9,
+                        "cpu_ms_p95": 562.5
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 162.5,
+                        "ms_p95": 196.4,
+                        "mem_kb_median": 6185,
+                        "mem_kb_max": 6186,
+                        "cpu_ms_median": 171.9,
+                        "cpu_ms_p95": 171.9
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 42,
+                        "queries_max": 42,
+                        "ms_median": 183.8,
+                        "ms_p95": 197.7,
+                        "mem_kb_median": 6344,
+                        "mem_kb_max": 6459,
+                        "cpu_ms_median": 187.5,
+                        "cpu_ms_p95": 203.1
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 147599,
+                            "health": 304,
+                            "settings": 148,
+                            "totals": 63,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "provisional": 5
+                        },
+                        "item_views": 79,
+                        "bytes_per_item_view": 1051,
+                        "item_key_bytes": {
+                            "service": 44164,
+                            "actions": 18387,
+                            "stations": 8211,
+                            "coordination": 3792,
+                            "ready_since": 1351,
+                            "description": 1340,
+                            "holders": 998,
+                            "collected_at": 776,
+                            "modifiers": 452,
+                            "collection_level": 451,
+                            "delivery_level": 416,
+                            "destination_changed": 395
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "runner": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 84447,
+                        "bytes_max": 84447,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 170.3,
+                        "ms_p95": 186.9,
+                        "mem_kb_median": 6458,
+                        "mem_kb_max": 6458,
+                        "cpu_ms_median": 171.9,
+                        "cpu_ms_p95": 187.5
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 173.3,
+                        "ms_p95": 185.7,
+                        "mem_kb_median": 6458,
+                        "mem_kb_max": 6458,
+                        "cpu_ms_median": 171.9,
+                        "cpu_ms_p95": 187.5
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 182.3,
+                        "ms_p95": 204.1,
+                        "mem_kb_median": 6582,
+                        "mem_kb_max": 6696,
+                        "cpu_ms_median": 187.5,
+                        "cpu_ms_p95": 203.1
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "ready": 83728,
+                            "health": 304,
+                            "settings": 148,
+                            "version": 42,
+                            "server_time": 27,
+                            "others_visible": 5,
+                            "provisional": 5,
+                            "truncated": 5,
+                            "mine": 2,
+                            "others": 2,
+                            "others_count": 2,
+                            "returns": 2,
+                            "reviews": 2,
+                            "history": 2
+                        },
+                        "item_views": 47,
+                        "bytes_per_item_view": 1422,
+                        "item_key_bytes": {
+                            "service": 26790,
+                            "group": 17147,
+                            "actions": 10951,
+                            "stations": 4972,
+                            "coordination": 2256,
+                            "ready_since": 1269,
+                            "description": 792,
+                            "collection_level": 329,
+                            "modifiers": 276,
+                            "destination_changed": 235,
+                            "cancellation": 235,
+                            "collected_at": 188
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                }
+            }
+        },
+        {
+            "active_orders_target": 250,
+            "state": {
+                "active_orders": 250,
+                "work_items": 500,
+                "by_status": {
+                    "pending": 204,
+                    "preparing": 69,
+                    "ready": 227
+                },
+                "service_lines": 109
+            },
+            "feeds": {
+                "station_hot": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 517188,
+                        "bytes_max": 517188,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 245.1,
+                        "ms_p95": 701.4,
+                        "mem_kb_median": 9138,
+                        "mem_kb_max": 9138,
+                        "cpu_ms_median": 250,
+                        "cpu_ms_p95": 687.5
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 970,
+                        "bytes_max": 970,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 246.2,
+                        "ms_p95": 287.9,
+                        "mem_kb_median": 9138,
+                        "mem_kb_max": 9138,
+                        "cpu_ms_median": 250,
+                        "cpu_ms_p95": 281.3
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 519240,
+                        "bytes_max": 527286,
+                        "queries_median": 26,
+                        "queries_max": 26,
+                        "ms_median": 253.2,
+                        "ms_p95": 266.2,
+                        "mem_kb_median": 9172,
+                        "mem_kb_max": 9312,
+                        "cpu_ms_median": 250,
+                        "cpu_ms_p95": 265.6
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "cards": 514934,
+                            "stations": 343,
+                            "health": 304,
+                            "settings": 175,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "unassigned": 4,
+                            "card_total": 3
+                        },
+                        "item_views": 290,
+                        "bytes_per_item_view": 1017,
+                        "item_key_bytes": {
+                            "progress": 165832,
+                            "actions": 30008,
+                            "void": 22620,
+                            "routing": 19430,
+                            "ack": 11824,
+                            "eligible_at": 7830,
+                            "sent_at": 7830,
+                            "description": 5154,
+                            "timing_basis": 2900,
+                            "status": 2402,
+                            "modifiers": 2330,
+                            "state": 2284
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "expo_operational": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 515949,
+                        "bytes_max": 515949,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 379.7,
+                        "ms_p95": 1083.1,
+                        "mem_kb_median": 14675,
+                        "mem_kb_max": 14675,
+                        "cpu_ms_median": 375,
+                        "cpu_ms_p95": 406.3
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 515949,
+                        "bytes_max": 515950,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 393.3,
+                        "ms_p95": 1276,
+                        "mem_kb_median": 14675,
+                        "mem_kb_max": 14675,
+                        "cpu_ms_median": 390.6,
+                        "cpu_ms_p95": 812.5
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 515949,
+                        "bytes_max": 515949,
+                        "queries_median": 35,
+                        "queries_max": 35,
+                        "ms_median": 387.5,
+                        "ms_p95": 421.5,
+                        "mem_kb_median": 14861,
+                        "mem_kb_max": 15007,
+                        "cpu_ms_median": 390.6,
+                        "cpu_ms_p95": 421.9
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 513011,
+                            "health": 304,
+                            "counts": 207,
+                            "settings": 152,
+                            "version": 42,
+                            "outstanding": 39,
+                            "server_time": 27,
+                            "scope": 8,
+                            "provisional": 5,
+                            "truncated": 4,
+                            "attention": 4,
+                            "total": 3
+                        },
+                        "item_views": 0,
+                        "bytes_per_item_view": 0,
+                        "item_key_bytes": []
+                    },
+                    "limit_flags": {
+                        "truncated": true,
+                        "counts": {
+                            "needs_review": 0,
+                            "cancellation_pending": 0,
+                            "restricted": 0,
+                            "awaiting_confirmation": 0,
+                            "partial": 0,
+                            "check_at_pass": 0,
+                            "ready_unverified": 0,
+                            "ready": 111,
+                            "preparing": 35,
+                            "waiting": 108,
+                            "scheduled": 0,
+                            "all_excluded": 0
+                        }
+                    }
+                },
+                "collection": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 408310,
+                        "bytes_max": 408310,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 402.4,
+                        "ms_p95": 446.5,
+                        "mem_kb_median": 14950,
+                        "mem_kb_max": 14950,
+                        "cpu_ms_median": 406.3,
+                        "cpu_ms_p95": 437.5
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 408310,
+                        "bytes_max": 408311,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 406.6,
+                        "ms_p95": 997.3,
+                        "mem_kb_median": 14950,
+                        "mem_kb_max": 14951,
+                        "cpu_ms_median": 406.3,
+                        "cpu_ms_p95": 437.5
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 607,
+                        "queries_median": 42,
+                        "queries_max": 42,
+                        "ms_median": 419.3,
+                        "ms_p95": 1284.2,
+                        "mem_kb_median": 15022,
+                        "mem_kb_max": 15147,
+                        "cpu_ms_median": 406.3,
+                        "cpu_ms_p95": 421.9
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 407616,
+                            "health": 304,
+                            "settings": 148,
+                            "totals": 66,
+                            "version": 42,
+                            "server_time": 27,
+                            "truncated": 5,
+                            "provisional": 5
+                        },
+                        "item_views": 217,
+                        "bytes_per_item_view": 1045,
+                        "item_key_bytes": {
+                            "service": 120829,
+                            "actions": 50511,
+                            "stations": 22164,
+                            "coordination": 10416,
+                            "description": 3674,
+                            "ready_since": 3352,
+                            "holders": 2534,
+                            "collected_at": 2018,
+                            "modifiers": 1302,
+                            "collection_level": 1192,
+                            "delivery_level": 1118,
+                            "destination_changed": 1085
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                },
+                "runner": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 187755,
+                        "bytes_max": 187755,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 388.9,
+                        "ms_p95": 493.2,
+                        "mem_kb_median": 15146,
+                        "mem_kb_max": 15146,
+                        "cpu_ms_median": 390.6,
+                        "cpu_ms_p95": 421.9
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 608,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 399.8,
+                        "ms_p95": 805.9,
+                        "mem_kb_median": 15146,
+                        "mem_kb_max": 15146,
+                        "cpu_ms_median": 390.6,
+                        "cpu_ms_p95": 437.5
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 187755,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 412.4,
+                        "ms_p95": 418.5,
+                        "mem_kb_median": 15239,
+                        "mem_kb_max": 15376,
+                        "cpu_ms_median": 406.3,
+                        "cpu_ms_p95": 421.9
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "ready": 187036,
+                            "health": 304,
+                            "settings": 148,
+                            "version": 42,
+                            "server_time": 27,
+                            "others_visible": 5,
+                            "provisional": 5,
+                            "truncated": 5,
+                            "mine": 2,
+                            "others": 2,
+                            "others_count": 2,
+                            "returns": 2,
+                            "reviews": 2,
+                            "history": 2
+                        },
+                        "item_views": 105,
+                        "bytes_per_item_view": 1424,
+                        "item_key_bytes": {
+                            "service": 59850,
+                            "group": 38433,
+                            "actions": 24465,
+                            "stations": 11206,
+                            "coordination": 5040,
+                            "ready_since": 2835,
+                            "description": 1767,
+                            "collection_level": 735,
+                            "modifiers": 616,
+                            "destination_changed": 525,
+                            "cancellation": 525,
+                            "collected_at": 420
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                }
+            }
+        },
+        {
+            "active_orders_target": 500,
+            "state": {
+                "active_orders": 500,
+                "work_items": 1012,
+                "by_status": {
+                    "pending": 412,
+                    "preparing": 173,
+                    "ready": 427
+                },
+                "service_lines": 177
+            },
+            "feeds": {
+                "station_hot": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 649906,
+                        "bytes_max": 649918,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 478.1,
+                        "ms_p95": 511.8,
+                        "mem_kb_median": 17780,
+                        "mem_kb_max": 17780,
+                        "cpu_ms_median": 468.8,
+                        "cpu_ms_p95": 515.6
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 649926,
+                        "bytes_max": 649931,
+                        "queries_median": 28,
+                        "queries_max": 28,
+                        "ms_median": 489.8,
+                        "ms_p95": 1001.1,
+                        "mem_kb_median": 17780,
+                        "mem_kb_max": 17780,
+                        "cpu_ms_median": 500,
+                        "cpu_ms_p95": 984.4
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 646901,
+                        "bytes_max": 647713,
+                        "queries_median": 26,
+                        "queries_max": 26,
+                        "ms_median": 492.7,
+                        "ms_p95": 496.8,
+                        "mem_kb_median": 17887,
+                        "mem_kb_max": 17976,
+                        "cpu_ms_median": 500,
+                        "cpu_ms_p95": 500
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "cards": 647291,
+                            "stations": 344,
+                            "health": 305,
+                            "settings": 175,
+                            "version": 42,
+                            "server_time": 27,
+                            "unassigned": 4,
+                            "truncated": 4,
+                            "card_total": 3
+                        },
+                        "item_views": 371,
+                        "bytes_per_item_view": 980,
+                        "item_key_bytes": {
+                            "progress": 202972,
+                            "actions": 38264,
+                            "void": 28938,
+                            "routing": 24857,
+                            "ack": 10226,
+                            "eligible_at": 10017,
+                            "sent_at": 10017,
+                            "description": 6540,
+                            "timing_basis": 3710,
+                            "status": 3417,
+                            "state": 3214,
+                            "modifiers": 2954
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": true
+                    }
+                },
+                "expo_operational": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 536964,
+                        "bytes_max": 536965,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 734.7,
+                        "ms_p95": 769.5,
+                        "mem_kb_median": 29230,
+                        "mem_kb_max": 29230,
+                        "cpu_ms_median": 734.4,
+                        "cpu_ms_p95": 765.6
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 612,
+                        "bytes_max": 612,
+                        "queries_median": 37,
+                        "queries_max": 37,
+                        "ms_median": 735.9,
+                        "ms_p95": 856.6,
+                        "mem_kb_median": 29230,
+                        "mem_kb_max": 29230,
+                        "cpu_ms_median": 718.8,
+                        "cpu_ms_p95": 765.6
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 536964,
+                        "bytes_max": 536964,
+                        "queries_median": 35,
+                        "queries_max": 35,
+                        "ms_median": 737.4,
+                        "ms_p95": 754.8,
+                        "mem_kb_median": 29361,
+                        "mem_kb_max": 29449,
+                        "cpu_ms_median": 734.4,
+                        "cpu_ms_p95": 750
+                    },
+                    "changed_all_full": true,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 534026,
+                            "health": 304,
+                            "counts": 207,
+                            "settings": 152,
+                            "version": 42,
+                            "outstanding": 39,
+                            "server_time": 27,
+                            "scope": 8,
+                            "provisional": 5,
+                            "truncated": 4,
+                            "attention": 4,
+                            "total": 3
+                        },
+                        "item_views": 0,
+                        "bytes_per_item_view": 0,
+                        "item_key_bytes": []
+                    },
+                    "limit_flags": {
+                        "truncated": true,
+                        "counts": {
+                            "needs_review": 0,
+                            "cancellation_pending": 0,
+                            "restricted": 0,
+                            "awaiting_confirmation": 0,
+                            "partial": 0,
+                            "check_at_pass": 0,
+                            "ready_unverified": 0,
+                            "ready": 210,
+                            "preparing": 83,
+                            "waiting": 211,
+                            "scheduled": 0,
+                            "all_excluded": 0
+                        }
+                    }
+                },
+                "collection": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 731839,
+                        "bytes_max": 731840,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 766.8,
+                        "ms_p95": 892.8,
+                        "mem_kb_median": 29353,
+                        "mem_kb_max": 29353,
+                        "cpu_ms_median": 765.6,
+                        "cpu_ms_p95": 781.3
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 731840,
+                        "bytes_max": 731840,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 760.1,
+                        "ms_p95": 1253.7,
+                        "mem_kb_median": 29353,
+                        "mem_kb_max": 29353,
+                        "cpu_ms_median": 750,
+                        "cpu_ms_p95": 1218.8
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 731839,
+                        "queries_median": 42,
+                        "queries_max": 42,
+                        "ms_median": 748.5,
+                        "ms_p95": 752.9,
+                        "mem_kb_median": 29468,
+                        "mem_kb_max": 29620,
+                        "cpu_ms_median": 750,
+                        "cpu_ms_p95": 750
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "groups": 731146,
+                            "health": 304,
+                            "settings": 148,
+                            "totals": 66,
+                            "version": 42,
+                            "server_time": 27,
+                            "provisional": 5,
+                            "truncated": 4
+                        },
+                        "item_views": 387,
+                        "bytes_per_item_view": 1049,
+                        "item_key_bytes": {
+                            "service": 216489,
+                            "actions": 90086,
+                            "stations": 39805,
+                            "coordination": 18576,
+                            "ready_since": 6792,
+                            "description": 6531,
+                            "holders": 4344,
+                            "collected_at": 3503,
+                            "modifiers": 2356,
+                            "collection_level": 2232,
+                            "delivery_level": 1973,
+                            "destination_changed": 1935
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": true
+                    }
+                },
+                "runner": {
+                    "initial": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 278235,
+                        "bytes_max": 278236,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 737.8,
+                        "ms_p95": 763.1,
+                        "mem_kb_median": 29620,
+                        "mem_kb_max": 29620,
+                        "cpu_ms_median": 734.4,
+                        "cpu_ms_p95": 765.6
+                    },
+                    "unchanged": {
+                        "n": 12,
+                        "codes": {
+                            "200": 12
+                        },
+                        "bytes_median": 608,
+                        "bytes_max": 608,
+                        "queries_median": 46,
+                        "queries_max": 46,
+                        "ms_median": 737.8,
+                        "ms_p95": 1297.6,
+                        "mem_kb_median": 29620,
+                        "mem_kb_max": 29620,
+                        "cpu_ms_median": 734.4,
+                        "cpu_ms_p95": 765.6
+                    },
+                    "changed": {
+                        "n": 4,
+                        "codes": {
+                            "200": 4
+                        },
+                        "bytes_median": 607,
+                        "bytes_max": 278235,
+                        "queries_median": 44,
+                        "queries_max": 44,
+                        "ms_median": 730,
+                        "ms_p95": 745.4,
+                        "mem_kb_median": 29828,
+                        "mem_kb_max": 29965,
+                        "cpu_ms_median": 718.8,
+                        "cpu_ms_p95": 750
+                    },
+                    "changed_all_full": false,
+                    "anatomy": {
+                        "top_level_bytes": {
+                            "ready": 277516,
+                            "health": 304,
+                            "settings": 148,
+                            "version": 42,
+                            "server_time": 27,
+                            "others_visible": 5,
+                            "provisional": 5,
+                            "truncated": 5,
+                            "mine": 2,
+                            "others": 2,
+                            "others_count": 2,
+                            "returns": 2,
+                            "reviews": 2,
+                            "history": 2
+                        },
+                        "item_views": 156,
+                        "bytes_per_item_view": 1423,
+                        "item_key_bytes": {
+                            "service": 88920,
+                            "group": 57150,
+                            "actions": 36348,
+                            "stations": 16600,
+                            "coordination": 7488,
+                            "ready_since": 4212,
+                            "description": 2549,
+                            "collection_level": 1092,
+                            "destination_changed": 780,
+                            "cancellation": 780,
+                            "modifiers": 718,
+                            "collected_at": 624
+                        }
+                    },
+                    "limit_flags": {
+                        "truncated": false
+                    }
+                }
+            }
+        }
+    ]
+}

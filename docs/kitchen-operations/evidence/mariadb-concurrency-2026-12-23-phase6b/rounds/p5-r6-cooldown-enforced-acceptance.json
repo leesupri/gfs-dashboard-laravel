@@ -1,0 +1,164 @@
+[
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-11",
+  "order": 363,
+  "items": "926",
+  "result": "refused:cooldown",
+  "ms": 129.4,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-11",
+  "order": 363,
+  "items": "926",
+  "result": "refused:cooldown",
+  "ms": 112,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-11",
+  "order": 363,
+  "items": "926",
+  "result": "refused:not_permitted",
+  "ms": 146.3,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-12",
+  "order": 367,
+  "items": "937",
+  "result": "refused:cooldown",
+  "ms": 68.5,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-12",
+  "order": 367,
+  "items": "937",
+  "result": "refused:cooldown",
+  "ms": 92.8,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-12",
+  "order": 367,
+  "items": "937",
+  "result": "refused:not_permitted",
+  "ms": 44.9,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-13",
+  "order": 364,
+  "items": "928,929",
+  "result": "refused:cooldown",
+  "ms": 64.3,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-13",
+  "order": 364,
+  "items": "928,929",
+  "result": "refused:cooldown",
+  "ms": 84.9,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-13",
+  "order": 364,
+  "items": "928,929",
+  "result": "refused:not_permitted",
+  "ms": 41.5,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-14",
+  "order": 366,
+  "items": "934",
+  "result": "refused:cooldown",
+  "ms": 44.3,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-14",
+  "order": 366,
+  "items": "934",
+  "result": "refused:cooldown",
+  "ms": 68.7,
+  "lag_ms": 7.3
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-14",
+  "order": 366,
+  "items": "934",
+  "result": "refused:not_permitted",
+  "ms": 92.9,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-15",
+  "order": 368,
+  "items": "940",
+  "result": "refused:cooldown",
+  "ms": 42.7,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-15",
+  "order": 368,
+  "items": "940",
+  "result": "refused:cooldown",
+  "ms": 68.1,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-15",
+  "order": 368,
+  "items": "940",
+  "result": "refused:not_permitted",
+  "ms": 92.9,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd1-16",
+  "order": 363,
+  "items": "925",
+  "result": "refused:cooldown",
+  "ms": 42.5,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot2",
+  "rid": "kc5-cd2-16",
+  "order": 363,
+  "items": "925",
+  "result": "refused:cooldown",
+  "ms": 68.5,
+  "lag_ms": 7.2
+ },
+ {
+  "user": "sim_hot",
+  "rid": "kc5-cd3-16",
+  "order": 363,
+  "items": "925",
+  "result": "refused:not_permitted",
+  "ms": 92.9,
+  "lag_ms": 7.3
+ }
+]

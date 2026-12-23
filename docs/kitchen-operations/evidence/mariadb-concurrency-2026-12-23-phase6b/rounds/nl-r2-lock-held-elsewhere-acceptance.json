@@ -1,0 +1,38 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "setting",
+  "rid": "kc-nl2-HOT",
+  "station": "HOT",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "refused:busy",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 2012.9,
+  "lag_ms": 8.1
+ },
+ {
+  "user": "sim_lead1",
+  "action": "setting",
+  "rid": "kc-nl2-BAR",
+  "station": "BAR",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "refused:busy",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 2012.9,
+  "lag_ms": 8.1
+ },
+ {
+  "user": "sim_lead2",
+  "action": "setting",
+  "rid": "kc-nl2-PASTRY",
+  "station": "PASTRY",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "refused:busy",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 2012.8,
+  "lag_ms": 8.1
+ }
+]

@@ -41,8 +41,13 @@
   <span>⇢ <strong class="tabular-nums" x-text="data ? qty(data.totals.in_hand) : 0"></strong> collected, not served</span>
   <span x-show="data && Number(data.totals.returned) > 0">↩ <strong class="tabular-nums" x-text="data ? qty(data.totals.returned) : 0"></strong> returned</span>
   <span x-show="data && data.totals.review > 0" class="text-red-800">! <strong x-text="data ? data.totals.review : 0"></strong> under review</span>
-  <span class="opacity-80">Waiting and overdue colours use proposed thresholds (visual only, no exception).</span>
+  <span class="opacity-80">Waiting and overdue colours use the configured thresholds (visual only, no exception).</span>
 </div>
+
+{{-- Never hide orders silently: the list is bounded, the totals above count every order (section 21.6) --}}
+<template x-if="data && data.truncated">
+  <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Showing <span class="tabular-nums" x-text="data.groups.length"></span> of <span class="tabular-nums" x-text="data.totals.orders"></span> orders: under review, returned and the longest waiting first. The totals above count every order. Choose a station or a filter to see the rest.</div>
+</template>
 
 <template x-if="loaded && groups().length === 0">
   <div class="rounded-2xl border bg-white px-4 py-8 text-center {{ $t['desc'] }}" style="border-color:var(--card-border); color:var(--text-muted)">Nothing waiting at the pass.</div>
@@ -84,10 +89,10 @@
         <template x-for="i in g.items" :key="i.line">
           <li class="py-2" :class="i.service.state === 'cancelled' ? 'opacity-60' : ''">
             <div class="flex items-start gap-2">
-              <button type="button" x-show="i.actions.collect" @click="toggle(i)" :aria-pressed="isSelected(i)" :aria-label="'Select ' + i.description"
+              <button type="button" x-show="selectable(i)" @click="toggle(i)" :aria-pressed="isSelected(i)" :aria-label="'Select ' + i.description"
                 class="mt-0.5 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border-2 bg-white text-lg font-bold"
                 :class="isSelected(i) ? 'border-green-600 text-green-700' : 'border-gray-300 text-transparent'"><span x-text="isSelected(i) ? '✓' : ''"></span></button>
-              <span x-show="!i.actions.collect" class="mt-1 w-11 shrink-0 text-center {{ $t['desc'] }}" aria-hidden="true" x-text="stateIcon(i.service.state)"></span>
+              <span x-show="!selectable(i)" class="mt-1 w-11 shrink-0 text-center {{ $t['desc'] }}" aria-hidden="true" x-text="stateIcon(i.service.state)"></span>
               <div class="min-w-0 flex-1">
                 <div class="{{ $t['desc'] }} font-semibold" :class="i.service.state === 'cancelled' ? 'line-through' : ''">
                   <span class="tabular-nums" x-text="(Number(i.effective) < Number(i.quantity_sent) ? qty(i.effective) + ' of ' + qty(i.quantity_sent) : qty(i.effective)) + '×'"></span> <span x-text="i.description"></span>
@@ -117,7 +122,8 @@
                 <div x-show="waitLevel(i) === 'waiting'" class="{{ $t['meta'] }} font-semibold text-amber-800" x-text="'◷ Waiting for collection · ' + minutes(i.ready_since) + ' min'"></div>
                 <div x-show="waitLevel(i) === 'overdue'" class="{{ $t['meta'] }} font-semibold text-red-800" x-text="'⚠ Collection overdue · ' + minutes(i.ready_since) + ' min'"></div>
                 <div x-show="i.service.gate_label && Number(i.service.waiting) <= 0 && i.service.state === 'not_ready'" class="{{ $t['meta'] }} opacity-80" x-text="i.service.gate_label"></div>
-                <div x-show="i.service.confirm" class="{{ $t['meta'] }} font-medium text-amber-800" x-text="i.service.gate === 'unverified' ? 'Not verified: collection is stale (confirm when collecting)' : 'Needs confirmation: ' + i.service.gate_label" :title="i.service.gate_label"></div>
+                <div x-show="i.service.confirm || i.actions.provisional_only" class="{{ $t['meta'] }} font-medium text-amber-800" x-text="i.actions.provisional_only ? 'Collection stale: new collection blocked (food already taken can be recorded as provisional)' : 'Needs confirmation: ' + i.service.gate_label" :title="i.service.gate_label"></div>
+                <div x-show="Number(i.service.provisional_records) > 0" class="{{ $t['meta'] }} font-medium text-amber-800" x-text="'◌ ' + i.service.provisional_records + ' provisional record(s): made while collection was stale, not verified'"></div>
                 <div x-show="i.service.cancel_after" class="{{ $t['meta'] }} font-semibold text-red-800" x-text="'✕ Cancelled after ' + (i.service.cancel_after === 'service' ? 'service' : 'collection') + ' (' + qty(i.service.cancel_excess) + '): a supervisor decides'"></div>
                 <div x-show="i.service.review_reason" class="{{ $t['meta'] }} font-medium text-red-800" x-text="i.service.review_reason"></div>
                 <div x-show="i.destination_changed" class="{{ $t['meta'] }} font-medium text-red-800" x-text="'Collected for table ' + i.table_at_collection + '; now ' + tableLabel(g)"></div>
@@ -126,7 +132,8 @@
             </div>
             {{-- Actions on their own row under the item: the description keeps the card's full width --}}
             <div class="mt-2 flex flex-wrap gap-2 pl-[3.25rem]" x-show="i.actions.collect || i.actions.serve_direct || i.actions.release || i.actions.withdraw || i.actions.resolve">
-                <button type="button" x-show="i.actions.collect" class="{{ $t['btn'] }} rounded-xl bg-green-600 font-semibold text-white" @click="open('collect', { ...i, group: g })">Collect</button>
+                <button type="button" x-show="i.actions.collect && !i.actions.provisional_only" class="{{ $t['btn'] }} rounded-xl bg-green-600 font-semibold text-white" @click="open('collect', { ...i, group: g })">Collect</button>
+                <button type="button" x-show="i.actions.collect && i.actions.provisional_only" class="{{ $t['btn'] }} rounded-xl border border-amber-500 bg-white font-medium text-amber-900" @click="open('collect', { ...i, group: g }, { alreadyTaken: true })">Already taken…</button>
                 <button type="button" x-show="i.actions.serve_direct" class="{{ $t['btn'] }} rounded-xl border bg-white font-medium" style="border-color:var(--card-border)" @click="open('serve_direct', { ...i, group: g })">Served directly</button>
                 <button type="button" x-show="i.actions.release" class="{{ $t['btn'] }} rounded-xl border bg-white font-medium" style="border-color:var(--card-border)" @click="open('release', { ...i, group: g })">Fit to deliver</button>
                 <button type="button" x-show="i.actions.withdraw" class="{{ $t['btn'] }} rounded-xl border bg-white font-medium" style="border-color:var(--card-border)" @click="open('withdraw', { ...i, group: g })">Withdraw</button>
@@ -136,9 +143,9 @@
         </template>
       </ul>
       <footer class="mt-auto flex flex-wrap items-center gap-2 {{ $t['meta'] }}">
-        <button type="button" x-show="g.items.filter((i) => i.actions.collect).length > 1" class="{{ $t['btn'] }} rounded-xl bg-green-700 font-semibold text-white"
-          @click="open('collect', g.items.filter((i) => i.actions.collect).map((i) => ({ ...i, group: g })))"
-          x-text="'Collect all releasable (' + g.items.filter((i) => i.actions.collect).length + ')'"></button>
+        <button type="button" x-show="g.items.filter((i) => selectable(i)).length > 1" class="{{ $t['btn'] }} rounded-xl bg-green-700 font-semibold text-white"
+          @click="open('collect', g.items.filter((i) => selectable(i)).map((i) => ({ ...i, group: g })))"
+          x-text="'Collect all releasable (' + g.items.filter((i) => selectable(i)).length + ')'"></button>
         <span x-text="g.service.items + ' item(s)' + (Number(g.service.not_ready) > 0 ? ' · ' + qty(g.service.not_ready) + ' portion(s) still at the stations' : '')"></span>
         <a x-show="g.links.investigation" :href="g.links.investigation" class="ml-auto underline">Order Investigation</a>
       </footer>

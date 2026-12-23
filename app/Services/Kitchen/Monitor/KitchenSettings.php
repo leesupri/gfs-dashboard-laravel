@@ -72,14 +72,14 @@ final class KitchenSettings
         // Phase 6B: collection, runner and serving (phase6b-implementation.md). The workflow is recorded on each work item at creation.
         'service.workflow' => ['Service: workflow for this station\'s items', 'kitchen.service.workflow', 1, 3, true, '1-3',
             '1 = full service (collected at the pass, then served). 2 = direct service (served straight from the station, with explicit direct-service confirmation). 3 = takeaway (collected, then handed over). An item at several stations is direct or takeaway only when every station says so; otherwise full service. Applies to new work only.'],
-        'service.release_partial_groups' => ['Service: allow collecting ready items of a partly ready order', 'kitchen.service.release_partial_groups', 0, 1, false, '0/1',
-            '0 (default): items released together are collected only when the whole group is ready. 1: ready items, and ready portions of a partly ready item, may be collected before the rest of the group. Never cancelled, unconfirmed or unresolved work.'],
+        'service.release_partial_groups' => ['Service: allow collecting ready items of a partly ready order', 'kitchen.service.release_partial_groups', 0, 1, true, '0/1',
+            'Station only (explicit configuration): 1 at a station lets its ready items, and ready portions, be collected before the rest of the order when every station preparing the item is set to 1. 0 (default): released together, collected only when the whole order is ready. Never cancelled, unconfirmed or unresolved work.'],
         'service.collected_visible_minutes' => ['Service: keep fully collected orders on the Expo board for', 'kitchen.service.collected_visible_minutes', 1, 240, false, 'min',
             'A group whose every portion was collected or served stays on the Expo board this long, then leaves it (the record stays in Order Investigation and the runner history).'],
-        'service.delivery_waiting_minutes' => ['Service: "Awaiting delivery" after (proposed)', 'kitchen.service.delivery_waiting_minutes', 1, 240, false, 'min',
-            'Visual only: collected portions not yet served are highlighted after this long. Proposed value; no exception is raised from it.'],
-        'service.delivery_overdue_minutes' => ['Service: "Delivery overdue" after (proposed)', 'kitchen.service.delivery_overdue_minutes', 1, 480, false, 'min',
-            'Visual only: collected portions not yet served are shown as delivery overdue after this long. Proposed value; no exception is raised from it.'],
+        'service.delivery_waiting_minutes' => ['Service: "Awaiting delivery" after', 'kitchen.service.delivery_waiting_minutes', 1, 240, false, 'min',
+            'Visual only: collected portions not yet served are highlighted after this long (5 min, approved 2026-12-23). No exception is raised from it.'],
+        'service.delivery_overdue_minutes' => ['Service: "Delivery overdue" after', 'kitchen.service.delivery_overdue_minutes', 1, 480, false, 'min',
+            'Visual only: collected portions not yet served are shown as delivery overdue after this long (10 min, approved 2026-12-23). No exception is raised from it.'],
         'service.collection_exception_minutes' => ['Service: raise "ready awaiting collection" after', 'kitchen.service.collection_exception_minutes', 0, 480, false, 'min',
             '0 (default) = off. Raises SERVICE_AWAITING_COLLECTION for portions ready this long and not collected. Off until the business approves a threshold.'],
         'service.delivery_exception_minutes' => ['Service: raise "collected awaiting service" after', 'kitchen.service.delivery_exception_minutes', 0, 480, false, 'min',
@@ -89,6 +89,9 @@ final class KitchenSettings
         'routing.change_window_seconds' => ['Configuration change window', 'kitchen.routing.change_window_seconds', 0, 1800, false, 's',
             'A configuration change this close to a send makes the routing at send time uncertain (TXN_ROUTING_UNCERTAIN).'],
     ];
+
+    /** Settings that exist only per station (explicit configuration): no system-wide value can be saved. */
+    public const STATION_ONLY = ['service.release_partial_groups'];
 
     /** @var array<string, int>|null scope|id|key => value */
     private ?array $rows = null;
@@ -176,6 +179,9 @@ final class KitchenSettings
         $def = self::DEFINITIONS[$key] ?? throw new InvalidArgumentException("Unknown kitchen setting [$key].");
         if ($stationId !== null && ! $def[4]) {
             throw new InvalidArgumentException("{$def[0]} cannot be set per station.");
+        }
+        if ($stationId === null && $value !== null && in_array($key, self::STATION_ONLY, true)) {
+            throw new InvalidArgumentException("{$def[0]} is set per station only (explicit configuration), never system-wide.");
         }
         if ($value !== null && ($value < $def[2] || $value > $def[3])) {
             throw new InvalidArgumentException("{$def[0]} must be between {$def[2]} and {$def[3]} {$def[5]}.");

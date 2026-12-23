@@ -174,9 +174,10 @@ class ServiceWorkflowTest extends TestCase
         $items = [];
         foreach ($lines as $line => $qty) {
             $view = $opt['_view'][$line] ?? $this->pass($line, $opt['_as'] ?? $this->supervisor);
-            $items[] = ['line' => $this->lineId($line), 'version' => $view['service']['version'] ?? 0, 'fingerprint' => $view['service']['fingerprint'] ?? null, 'quantity' => $qty];
+            $items[] = ['line' => $this->lineId($line), 'version' => $view['service']['version'] ?? 0, 'fingerprint' => $view['service']['fingerprint'] ?? null, 'quantity' => $qty]
+                + (isset($opt['_dest'][$line]) ? ['destination_table' => $opt['_dest'][$line]] : []);
         }
-        unset($opt['_view'], $opt['_as']);
+        unset($opt['_view'], $opt['_as'], $opt['_dest']);
 
         return $this->actingAsStaff($u)->postJson(route('kitchen.service.act'), ['action' => $action, 'items' => $items, 'request_id' => $requestId ?? 'svc-' . uniqid(),
             'via' => 'runner'] + $opt);
@@ -285,7 +286,14 @@ class ServiceWorkflowTest extends TestCase
         $this->ready(906, $this->hot, null, 1);
         $this->assertSame('group_not_ready', $this->pass(905)['service']['gate'], 'released together: the rest of the order is not ready');
         $this->serve($this->runner, 'collect', [905 => null])->assertStatus(409)->assertJsonPath('results.0.result', 'nothing_to_collect');
-        $this->set('service.release_partial_groups', 1);
+        try {
+            $this->set('service.release_partial_groups', 1);
+            $this->fail('independent release is never configured system-wide');
+        } catch (\InvalidArgumentException) {
+        }
+        $this->set('service.release_partial_groups', 1, $this->bar);
+        $this->assertSame('group_not_ready', $this->pass(905)['service']['gate'], 'set at another station only: still released together');
+        $this->set('service.release_partial_groups', 1, $this->hot);
         $this->assertSame(1.0, (float) $this->pass(905)['service']['waiting']);
         $this->assertSame(1.0, (float) $this->pass(906)['service']['waiting'], 'only the portions the station recorded ready');
         $this->serve($this->runner, 'collect', [905 => null, 906 => null])->assertOk()->assertJsonPath('applied', 2);
@@ -455,8 +463,18 @@ class ServiceWorkflowTest extends TestCase
         $this->single(7031, 9031, 831, 931, 1);
         $this->ready(931, $this->hot);
         $this->serve($this->runner, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true]])->assertStatus(409)->assertJsonPath('results.0.result', 'wrong_workflow');
-        $this->serve($this->supervisor, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef took it to the table'])->assertOk();
+        // Disabled by default: not even a supervisor (kitchen.service.correct alone is not enough).
+        $this->serve($this->supervisor, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef took it to the table'])
+            ->assertStatus(409)->assertJsonPath('results.0.result', 'wrong_workflow');
+        config(['kitchen.service.direct_override_enabled' => true]);
+        $this->serve($this->supervisor, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef took it to the table'])
+            ->assertStatus(409)->assertJsonPath('results.0.result', 'wrong_workflow');
+        $lead = $this->kitchenStaff(['kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.direct_override'], 'Lead');
+        $this->serve($lead, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef'])
+            ->assertStatus(409)->assertJsonPath('results.0.result', 'reason_required');
+        $this->serve($lead, 'serve_direct', [931 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef took it to the table'])->assertOk();
         $this->assertTrue(ServiceEvent::query()->sole()->details['authorised_direct_service']);
+        $this->assertSame(1, \App\Models\StaffAuditLog::query()->where('action', 'kitchen_service.direct_override')->where('actor_staff_user_id', $lead->id)->count(), 'own audit entry');
     }
 
     public function test_takeaway_is_collected_then_handed_over_never_served(): void
@@ -558,7 +576,7 @@ class ServiceWorkflowTest extends TestCase
         $this->collect();
         $s = $this->pass(950, $this->runner)['service'];
         $this->assertSame(['supervisor_review', 'collection', 1.0], [$s['state'], $s['cancel_after'], (float) $s['cancel_excess']]);
-        $this->serve($this->runner, 'serve', [950 => 1], ['_as' => $this->runner])->assertStatus(409)->assertJsonPath('results.0.result', 'supervisor_review');
+        $this->serve($this->runner, 'serve', [950 => 1], ['_as' => $this->runner])->assertStatus(409)->assertJsonPath('results.0.result', 'cancellation_conflict');
         $this->check();
         $ex = $this->exceptions('SERVICE_CANCELLED_AFTER_COLLECTION')->sole();
         $this->serve($this->runner, 'return', [950 => 1], ['kind' => 'cancelled', '_as' => $this->runner])->assertOk();
@@ -603,9 +621,16 @@ class ServiceWorkflowTest extends TestCase
         $this->assertSame(['T7052', 'Taman T2', true], [$i['table_at_collection'], $i['_group']['table']['now'], $i['destination_changed']], 'current and original tables shown');
         $this->check();
         $this->assertCount(1, $this->exceptions('SERVICE_DESTINATION_CONFLICT'));
-        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner])->assertStatus(409)->assertJsonPath('results.0.confirm', 'destination_confirmed');
-        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner, 'confirm' => ['destination_confirmed' => true]])->assertOk();
+        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner])->assertStatus(409)->assertJsonPath('results.0.confirm', 'destination_table')
+            ->assertJsonPath('results.0.table_now', 'Taman T2');
+        // A checkbox is not enough: the table served at is named, and must be the bill's table now.
+        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner, 'confirm' => ['destination_confirmed' => true]])->assertStatus(409)
+            ->assertJsonPath('results.0.result', 'destination_changed');
+        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner, '_dest' => [952 => 'T7052']])->assertStatus(409)
+            ->assertJsonPath('results.0.result', 'destination_conflict');
+        $this->serve($this->runner, 'serve', [952 => null], ['_as' => $this->runner, '_dest' => [952 => 'Taman T2']])->assertOk();
         $e = ServiceEvent::query()->where('event', 'served')->sole();
+        $this->assertSame('Taman T2', $e->details['served_at_table']);
         $this->assertSame(['Taman T2', 'T7052', 7052, 7053], [$e->table_at_action, $e->details['table_at_collection'], (int) $e->bill_at_send, (int) $e->bill_at_action]);
     }
 
@@ -759,6 +784,346 @@ class ServiceWorkflowTest extends TestCase
         $this->assertTrue(Schema::connection('mysql')->hasTable('kitchen_service_events'));
         foreach (['kitchen_service_lines', 'kitchen_service_events', 'kitchen_service_events_line_request_unique'] as $name) {
             $this->assertLessThanOrEqual(64, strlen($name));
+        }
+    }
+
+    // ── Phase 6B acceptance refinements (section 20): stale data, safety, decisions ─────
+
+    public function test_stale_source_evidence_blocks_new_collection_and_no_confirmation_passes_it(): void
+    {
+        $this->single(7201, 9201, 8201, 9201, 2);
+        $this->ready(9201, $this->hot);
+        $this->tick(900);
+        $i = $this->pass(9201, $this->runner);
+        $this->assertSame(['source_stale', 'stale', true, null], [$i['service']['gate'], $i['service']['source_evidence'], $i['actions']['provisional_only'], $i['service']['confirm']]);
+        $this->serve($this->runner, 'collect', [9201 => null], ['confirm' => ['accept_unverified' => true, 'checked_at_pass' => true]])->assertStatus(409)
+            ->assertJsonPath('results.0.result', 'source_stale')->assertJsonPath('results.0.record_as_taken', true);
+        $this->assertSame(0, ServiceEvent::query()->count(), 'nothing saved');
+        // Food that already left the pass: provisional, with a note, and a supervisor review opens.
+        $this->serve($this->runner, 'collect', [9201 => 1], ['already_taken' => true])->assertStatus(409)->assertJsonPath('results.0.result', 'reason_required');
+        $this->serve($this->runner, 'collect', [9201 => 1], ['already_taken' => true, 'reason' => 'Taken before the screen updated'])->assertOk()
+            ->assertJsonPath('provisional', true)->assertJsonPath('results.0.review_opened', true);
+        $e = ServiceEvent::query()->sole();
+        $this->assertSame(['provisional', true], [$e->details['evidence'], $e->details['already_taken']]);
+        $this->assertTrue((bool) $this->sl(9201)->needs_review);
+        $this->assertStringStartsWith('Provisional:', (string) $this->sl(9201)->review_reason);
+        // Serving food already in hand is allowed while stale: recorded as provisional, never as confirmed.
+        $this->serve($this->runner, 'serve', [9201 => 1], ['_as' => $this->runner])->assertOk()->assertJsonPath('results.0.provisional', true);
+        $this->assertSame('provisional', ServiceEvent::query()->where('event', 'served')->sole()->details['evidence']);
+        // Decisions that depend on cancellations and bill movements wait for current evidence.
+        $this->serve($this->supervisor, 'resolve', [9201 => null], ['reason' => 'Checked'])->assertStatus(409)->assertJsonPath('results.0.result', 'source_stale');
+        $this->collect();
+        $this->check();
+        $this->assertCount(1, $this->exceptions('SERVICE_PROVISIONAL_RECORD'));
+        $p = $this->pass(9201, $this->supervisor)['service'];
+        $this->assertSame(['current', 2], [$p['source_evidence'], $p['provisional_records']], 'still labelled provisional once the source is current');
+        $this->serve($this->supervisor, 'resolve', [9201 => null], ['reason' => 'Checked against Quinos: nothing cancelled'])->assertOk();
+        $this->check();
+        $this->assertNotNull($this->exceptions('SERVICE_PROVISIONAL_RECORD')->sole()->condition_cleared_at);
+        $this->assertSame(2, ServiceEvent::query()->where('details->evidence', 'provisional')->count(), 'evidence is never upgraded');
+    }
+
+    public function test_a_confirmation_never_passes_a_cancellation_or_a_quantity_rule(): void
+    {
+        $this->single(7202, 9202, 8202, 9202, 1);
+        $this->ready(9202, $this->hot);
+        $this->void(9202, 'Guest left');
+        $this->collect();
+        $all = ['confirm' => ['checked_at_pass' => true, 'accept_unverified' => true, 'direct_confirmed' => true, 'destination_confirmed' => true, 'settle_excess' => true]];
+        $this->serve($this->runner, 'collect', [9202 => null], $all)->assertStatus(409)->assertJsonPath('results.0.result', 'cancellation_conflict');
+        $this->single(7203, 9203, 8203, 9203, 2);
+        $this->ready(9203, $this->hot);
+        $this->serve($this->runner, 'collect', [9203 => 3], $all)->assertStatus(409)->assertJsonPath('results.0.result', 'quantity_exceeds');
+        $this->serve($this->runner, 'withdraw', [9203 => null], $all + ['reason' => 'No'])->assertStatus(403);
+        $this->assertSame(0, ServiceEvent::query()->count());
+    }
+
+    public function test_a_shared_screen_names_only_authorised_staff_of_the_items_stations(): void
+    {
+        $screen = $this->staffAt([$this->hot, $this->bar], ['kitchen.service.view', 'kitchen.service.collect', 'kitchen.service.shared_screen'], 'Pass Screen');
+        $outsider = $this->kitchenStaff(self::RUNNER, 'Not Assigned');
+        $barOnly = $this->staffAt([$this->bar], self::RUNNER, 'Bar Runner');
+        $this->single(7204, 9204, 8204, 9204, 1);
+        $this->ready(9204, $this->hot);
+        $names = collect($this->actingAsStaff($screen)->get(route('kitchen.expo.collection'))->assertOk()->viewData('cfg')['handlers']['collect'])->pluck('name')->all();
+        $this->assertContains('Rina Runner', $names);
+        $this->assertContains('Bar Runner', $names, 'assigned to one of the screen\'s stations');
+        $this->assertNotContains('Not Assigned', $names, 'permission without a station assignment');
+        $this->assertNotContains('Pass Screen', $names);
+        $this->serve($screen, 'collect', [9204 => null], ['handler_id' => $outsider->id])->assertStatus(409)->assertJsonPath('results.0.result', 'handler_not_permitted');
+        $this->serve($screen, 'collect', [9204 => null], ['handler_id' => $barOnly->id])->assertStatus(409)->assertJsonPath('results.0.result', 'handler_not_at_station');
+        $this->serve($screen, 'collect', [9204 => null], ['handler_id' => $this->runner->id])->assertOk();
+        $e = ServiceEvent::query()->sole();
+        $this->assertSame([$this->runner->id, 'selected_on_shared_screen', $screen->id], [(int) $e->handler_staff_id, $e->handler_basis, (int) $e->actor_staff_id]);
+    }
+
+    public function test_withdrawn_food_leaves_the_delivery_queue_for_good_and_keeps_the_incident(): void
+    {
+        $this->single(7205, 9205, 8205, 9205, 2);
+        $this->ready(9205, $this->hot);
+        $this->serve($this->runner, 'collect', [9205 => null])->assertOk();
+        // Waiters may report problems and request returns; the decision stays with a supervisor.
+        $this->serve($this->waiter, 'problem', [9205 => null], ['kind' => 'item_problem', 'reason' => 'Cold', '_as' => $this->waiter])->assertOk();
+        $this->serve($this->waiter, 'return', [9205 => 1], ['kind' => 'item_problem', '_as' => $this->waiter])->assertOk();
+        $this->serve($this->waiter, 'withdraw', [9205 => null], ['reason' => 'Not fit'])->assertStatus(403);
+        $this->serve($this->waiter, 'release', [9205 => null], ['confirm' => ['fit_to_deliver' => true]])->assertStatus(403);
+        $work = [WorkItem::query()->count(), \App\Models\Kitchen\WorkItemEvent::query()->count(), WorkItem::query()->max('version')];
+        $this->serve($this->supervisor, 'withdraw', [9205 => null])->assertStatus(409)->assertJsonPath('results.0.result', 'reason_required');
+        $this->serve($this->supervisor, 'withdraw', [9205 => null], ['reason' => 'Not fit to serve'])->assertOk();
+        $p = $this->pass(9205, $this->supervisor)['service'];
+        $this->assertSame([0.0, 0.0, 1.0, 1.0], [(float) $p['return_pending'], (float) $p['waiting'], (float) $p['in_hand'], (float) $p['counters']['withdrawn']],
+            'out of the queue and never ready for delivery again by itself');
+        $this->assertSame($work, [WorkItem::query()->count(), \App\Models\Kitchen\WorkItemEvent::query()->count(), WorkItem::query()->max('version')], 'no replacement kitchen work');
+        $w = ServiceEvent::query()->where('event', 'return_withdrawn')->sole();
+        $incident = ServiceEvent::query()->whereIn('event', ['returned', 'problem_reported'])->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $this->assertSame($incident, $w->details['incident_event_ids'], 'the original customer-service incident stays linked');
+        $this->assertTrue($w->details['not_redelivered']);
+        $this->assertSame(['collected', 'problem_reported', 'returned', 'return_withdrawn'], ServiceEvent::query()->orderBy('id')->pluck('event')->all(), 'append-only: all evidence kept');
+        $this->serve($this->supervisor, 'release', [9205 => null], ['confirm' => ['fit_to_deliver' => true]])->assertStatus(409)->assertJsonPath('results.0.result', 'nothing_returned');
+    }
+
+    public function test_an_outstanding_delivery_stays_on_the_runner_page_until_it_is_served(): void
+    {
+        $this->single(7206, 9206, 8206, 9206, 1);
+        $this->ready(9206, $this->hot);
+        $this->serve($this->runner, 'collect', [9206 => null])->assertOk();
+        $this->collect(30 * 3600);   // far beyond the monitor window
+        $this->collect();
+        $mine = collect($this->runnerFeed()['mine'])->pluck('line')->all();
+        $this->assertContains($this->lineId(9206), $mine, 'never dropped because it is old');
+        $this->serve($this->runner, 'serve', [9206 => null], ['_as' => $this->runner])->assertOk();
+        $this->assertNotContains($this->lineId(9206), collect($this->runnerFeed()['mine'])->pluck('line')->all());
+    }
+
+    public function test_an_order_type_maps_to_a_workflow_only_on_an_exact_verified_quinos_type(): void
+    {
+        config(['kitchen.service.order_type_modes' => ['TAKE AWAY' => 'takeaway', 'Delivery' => 'nonsense']]);
+        $this->bill(7207, 'T7207', ['type' => 'Take Away']);
+        $this->salesLine(9207, 7207, 101, 'Nasi Goreng', 1);
+        $this->kitchenOrder(8207, 7207, 'KITCHEN', ['tableName' => 'T7207', 'orderNo' => 8207, 'type' => 'Take Away']);
+        $this->kitchenLine(9207, 8207, 'Nasi Goreng', 1);
+        $this->bill(7208, 'T7208', ['type' => 'TAKE AWAY']);
+        $this->salesLine(9208, 7208, 101, 'Nasi Goreng', 1);
+        $this->kitchenOrder(8208, 7208, 'KITCHEN', ['tableName' => 'T7208', 'orderNo' => 8208, 'type' => 'TAKE AWAY']);
+        $this->kitchenLine(9208, 8208, 'Nasi Goreng', 1);
+        $this->collect();
+        $this->ready(9207, $this->hot);
+        $this->ready(9208, $this->hot);
+        $this->assertSame('full', $this->pass(9207)['service']['mode'], 'a different spelling is not the verified type');
+        $this->assertSame(['takeaway', 'order_type'], [$this->pass(9208)['service']['mode'], $this->pass(9208)['service']['mode_basis']]);
+        $report = $this->check()['order_type_mapping'];
+        $this->assertSame([2, 1, ['TAKE AWAY'], []], [$report['entries'], $report['invalid'], $report['verified'], $report['not_seen_in_collected_orders']]);
+        config(['kitchen.service.order_type_modes' => ['Take-away' => 'takeaway']]);
+        $this->assertSame(['Take-away'], $this->check()['order_type_mapping']['not_seen_in_collected_orders']);
+    }
+
+    public function test_a_stale_screen_reports_progress_already_recorded_by_someone_else(): void
+    {
+        $this->single(7209, 9209, 8209, 9209, 1);
+        $this->ready(9209, $this->hot);
+        $view = $this->pass(9209, $this->runner);
+        $this->serve($this->waiter, 'collect', [9209 => null])->assertOk();
+        $r = $this->serve($this->runner, 'collect', [9209 => null], ['_view' => [9209 => $view]])->assertStatus(409);
+        $this->assertSame(['stale', 'already_recorded', true, 'Wayan Waiter'], [$r->json('results.0.result'), $r->json('results.0.cause'), $r->json('results.0.nothing_left'), $r->json('results.0.by')]);
+        $this->assertSame(1, ServiceEvent::query()->count());
+    }
+
+    public function test_the_action_locks_the_work_items_first_and_never_reads_a_missing_service_line_with_a_lock(): void
+    {
+        // MariaDB run (section 20): a locking read of a service line that does not exist yet takes a gap lock, and two
+        // first collections inserting into the same gap deadlocked. The work items are locked first; existing service
+        // lines are then locked by primary key only. SQLite has no row locks, so the order of the statements is checked.
+        $this->single(7210, 9210, 8210, 9210, 2);
+        $this->ready(9210, $this->hot);
+        $log = function (callable $act): array {
+            $sql = [];
+            $in = false;
+            \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionBeginning::class, function () use (&$in) { $in = true; });
+            DB::listen(function ($q) use (&$sql, &$in) { if ($in) { $sql[] = $q->sql; } });
+            $act();
+
+            return $sql;
+        };
+        $first = $log(fn () => $this->serve($this->runner, 'collect', [9210 => 1])->assertOk());
+        $this->assertStringContainsString('"kitchen_work_items"', $first[0] ?? '', 'the first statement of the transaction locks the work items');
+        $second = $log(fn () => $this->serve($this->runner, 'collect', [9210 => 1])->assertOk());
+        $this->assertStringContainsString('"kitchen_work_items"', $second[0] ?? '');
+        $byKey = array_values(array_filter($second, fn ($q) => str_starts_with($q, 'select * from "kitchen_service_lines" where "kitchen_service_lines"."id" in')));
+        $this->assertCount(1, $byKey, 'the existing service line is read again by primary key, inside the work-item locks');
+        $this->assertSame(2.0, $this->sl(9210)->qty_collected);
+    }
+
+    // ── Contention policy (section 21.1) ────────────────────────────────────────────
+
+    /** A database error as the driver reports it (MariaDB error number in errorInfo[1]). */
+    private function dbError(int $code, string $message): \Illuminate\Database\QueryException
+    {
+        $p = new \PDOException('SQLSTATE[HY000]: General error: ' . $code . ' ' . $message);
+        $p->errorInfo = ['HY000', $code, $message];
+
+        return new \Illuminate\Database\QueryException('sqlite', 'select 1', [], $p);
+    }
+
+    /** Fail the first statement of the next $times transactions (the work-item lock) with $error. */
+    private function failLock(int $times, \Illuminate\Database\QueryException $error): \stdClass
+    {
+        $state = (object) ['left' => $times, 'hits' => 0];
+        DB::connection(config('kitchen.app_connection'))->beforeExecuting(function ($sql, $b, $c) use ($state, $error) {
+            if ($state->left > 0 && $c->transactionLevel() > 0 && str_contains($sql, '"kitchen_work_items"') && str_starts_with($sql, 'select')) {
+                $state->left--;
+                $state->hits++;
+                throw $error;
+            }
+        });
+
+        return $state;
+    }
+
+    private function auditsFor(string $rid): int
+    {
+        return \App\Models\StaffAuditLog::query()->where('action', 'kitchen_service.collect')->where('description', 'like', '%request ' . $rid . ')%')->count();
+    }
+
+    public function test_a_lock_timeout_is_retried_once_then_reports_busy_saves_nothing_and_the_same_request_applies_once(): void
+    {
+        $this->single(7220, 9220, 8220, 9220, 2);
+        $this->ready(9220, $this->hot);
+        $view = $this->pass(9220);
+        $state = $this->failLock(2, $this->dbError(1205, 'Lock wait timeout exceeded; try restarting transaction'));
+        $this->serve($this->runner, 'collect', [9220 => 1], ['_view' => [9220 => $view]], 'kc-busy-1')->assertStatus(409)
+            ->assertHeader('Retry-After', '2')
+            ->assertJsonPath('result', 'busy')->assertJsonPath('reason', 'lock_timeout')->assertJsonPath('attempts', 2)
+            ->assertJsonPath('retry_safe', true)->assertJsonPath('results.0.result', 'busy');
+        $this->assertSame(2, $state->hits, 'two attempts in total, never a third');
+        $this->assertSame(0, ServiceEvent::query()->count(), 'nothing saved');
+        $this->assertSame(0, $this->auditsFor('kc-busy-1'), 'no audit entry for a request that saved nothing');
+        $this->assertSame(0, DB::connection(config('kitchen.app_connection'))->transactionLevel(), 'no transaction left open');
+        // The screen keeps the request id: the retry applies once, and a repeat is a duplicate.
+        $this->serve($this->runner, 'collect', [9220 => 1], ['_view' => [9220 => $view]], 'kc-busy-1')->assertOk()->assertJsonPath('result', 'applied');
+        $this->serve($this->runner, 'collect', [9220 => 1], ['_view' => [9220 => $view]], 'kc-busy-1')->assertOk()->assertJsonPath('result', 'duplicate');
+        $this->assertSame(1.0, $this->sl(9220)->qty_collected);
+        $this->assertSame(1, ServiceEvent::query()->count());
+        $this->assertSame(1, $this->auditsFor('kc-busy-1'));
+    }
+
+    public function test_a_deadlock_is_retried_once_from_scratch_and_saved_once(): void
+    {
+        $this->single(7221, 9221, 8221, 9221, 2);
+        $this->ready(9221, $this->hot);
+        $state = $this->failLock(1, $this->dbError(1213, 'Deadlock found when trying to get lock; try restarting transaction'));
+        $this->serve($this->runner, 'collect', [9221 => 2], [], 'kc-deadlock-1')->assertOk()->assertJsonPath('result', 'applied')
+            ->assertJsonPath('retried', ['deadlock']);
+        $this->assertSame(1, $state->hits);
+        $this->assertSame(2.0, $this->sl(9221)->qty_collected);
+        $this->assertSame(1, ServiceEvent::query()->count());
+        $this->assertSame(1, $this->auditsFor('kc-deadlock-1'));
+    }
+
+    public function test_no_retry_starts_that_could_not_finish_inside_the_contention_budget(): void
+    {
+        config(['kitchen.service.contention_budget_seconds' => 1]);   // 1 s budget < the 2 s lock wait: one attempt only
+        $this->single(7222, 9222, 8222, 9222, 1);
+        $this->ready(9222, $this->hot);
+        $state = $this->failLock(2, $this->dbError(1205, 'Lock wait timeout exceeded; try restarting transaction'));
+        $this->serve($this->runner, 'collect', [9222 => 1], [], 'kc-budget-1')->assertStatus(409)
+            ->assertJsonPath('result', 'busy')->assertJsonPath('attempts', 1);
+        $this->assertSame(1, $state->hits);
+        $this->assertSame(0, ServiceEvent::query()->count());
+    }
+
+    public function test_a_connection_lost_before_the_commit_is_busy_and_never_retried(): void
+    {
+        $this->single(7226, 9226, 8226, 9226, 1);
+        $this->ready(9226, $this->hot);
+        $state = $this->failLock(2, $this->dbError(2006, 'MySQL server has gone away'));
+        $this->serve($this->runner, 'collect', [9226 => 1], [], 'kc-lost-1')->assertStatus(409)
+            ->assertJsonPath('result', 'busy')->assertJsonPath('reason', 'connection_lost')->assertJsonPath('attempts', 1);
+        $this->assertSame(1, $state->hits, 'not retried');
+        $this->assertSame(0, ServiceEvent::query()->count());
+        $this->assertSame(0, DB::connection(config('kitchen.app_connection'))->transactionLevel());
+    }
+
+    public function test_an_unrelated_database_error_is_never_retried(): void
+    {
+        $this->single(7223, 9223, 8223, 9223, 1);
+        $this->ready(9223, $this->hot);
+        $state = $this->failLock(2, $this->dbError(1146, "Table 'x' doesn't exist"));
+        $this->withoutExceptionHandling();
+        try {
+            $this->serve($this->runner, 'collect', [9223 => 1], [], 'kc-other-1');
+            $this->fail('the error must surface');
+        } catch (\Illuminate\Database\QueryException) {
+        }
+        $this->assertSame(1, $state->hits, 'not retried');
+        $this->assertSame(0, ServiceEvent::query()->count());
+        $this->assertSame(0, DB::connection(config('kitchen.app_connection'))->transactionLevel());
+    }
+
+    public function test_a_failure_while_committing_is_an_unknown_outcome_never_retried_and_reconciled_by_request_id(): void
+    {
+        $this->single(7224, 9224, 8224, 9224, 2);
+        $this->ready(9224, $this->hot);
+        $view = $this->pass(9224);
+        $fail = true;
+        $runs = 0;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionCommitting::class, function () use (&$fail, &$runs) {
+            $runs++;
+            if ($fail) {
+                $fail = false;
+                throw $this->dbError(2006, 'MySQL server has gone away');
+            }
+        });
+        $this->serve($this->runner, 'collect', [9224 => 1], ['_view' => [9224 => $view]], 'kc-unknown-1')->assertStatus(409)
+            ->assertJsonPath('result', 'unknown_outcome')->assertJsonPath('retry_safe', true);
+        $this->assertSame(1, $runs, 'an uncertain outcome is never retried automatically');
+        $this->assertSame(0, ServiceEvent::query()->count(), 'the open transaction was rolled back');
+        $this->assertSame(0, DB::connection(config('kitchen.app_connection'))->transactionLevel());
+        $this->assertFalse(DB::connection(config('kitchen.app_connection'))->getPdo()->inTransaction());
+        // Read-only reconciliation: not saved. The same request id is then sent once, and only once is saved.
+        $outcome = fn () => $this->actingAsStaff($this->runner)->postJson(route('kitchen.service.outcome'), ['lines' => [$this->lineId(9224)], 'request_id' => 'kc-unknown-1']);
+        $outcome()->assertOk()->assertJsonPath('result', 'not_saved');
+        $this->serve($this->runner, 'collect', [9224 => 1], ['_view' => [9224 => $view]], 'kc-unknown-1')->assertOk()->assertJsonPath('result', 'applied');
+        $outcome()->assertOk()->assertJsonPath('result', 'applied')->assertJsonPath('results.0.line', $this->lineId(9224));
+        $this->serve($this->runner, 'collect', [9224 => 1], ['_view' => [9224 => $view]], 'kc-unknown-1')->assertOk()->assertJsonPath('result', 'duplicate');
+        $this->assertSame(1.0, $this->sl(9224)->qty_collected);
+        $this->assertSame(1, $this->auditsFor('kc-unknown-1'));
+        // The lookup needs the page permission.
+        $this->actingAsStaff($this->kitchenStaff([], 'No Access'))->postJson(route('kitchen.service.outcome'), ['lines' => [$this->lineId(9224)], 'request_id' => 'kc-unknown-1'])->assertForbidden();
+    }
+
+    public function test_a_failure_after_the_commit_is_reconciled_as_saved_and_a_retry_is_a_duplicate(): void
+    {
+        $this->single(7225, 9225, 8225, 9225, 2);
+        $this->ready(9225, $this->hot);
+        $view = $this->pass(9225);
+        $fail = true;
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Database\Events\TransactionCommitted::class, function () use (&$fail) {
+            if ($fail) {
+                $fail = false;
+                throw $this->dbError(2013, 'Lost connection to MySQL server during query');
+            }
+        });
+        $this->serve($this->runner, 'collect', [9225 => 1], ['_view' => [9225 => $view]], 'kc-after-1')->assertOk()
+            ->assertJsonPath('result', 'applied')->assertJsonPath('reconciled', true)->assertJsonPath('results.0.result', 'applied');
+        $this->serve($this->runner, 'collect', [9225 => 1], ['_view' => [9225 => $view]], 'kc-after-1')->assertOk()->assertJsonPath('result', 'duplicate');
+        $this->assertSame(1.0, $this->sl(9225)->qty_collected);
+        $this->assertSame(1, ServiceEvent::query()->count());
+        $this->assertSame(1, $this->auditsFor('kc-after-1'));
+    }
+
+    public function test_a_bounded_collection_list_never_hides_orders_silently(): void
+    {
+        config(['kitchen.service.max_items' => 1]);
+        $this->single(7227, 9227, 8227, 9227, 1);
+        $this->single(7228, 9228, 8228, 9228, 1);
+        $this->ready(9227, $this->hot);
+        $this->ready(9228, $this->hot);
+        $feed = $this->collectionFeed();
+        $this->assertTrue($feed['truncated']);
+        $this->assertCount(1, $feed['groups']);
+        $this->assertSame(2, $feed['totals']['orders'], 'the totals count every order, also those not listed');
+        foreach ([route('kitchen.expo.collection'), route('kitchen.service')] as $page) {
+            $this->actingAsStaff($this->runner)->get($page)->assertOk()->assertSee('data.truncated', false);
         }
     }
 }

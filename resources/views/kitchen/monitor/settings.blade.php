@@ -26,6 +26,7 @@
   <x-kitchen.section title="System settings" hint="Apply to every station without an override. Saved values take effect on the next screen refresh and the next check run.">
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
       @foreach ($definitions as $key => [$label, $path, $min, $max, $perStation, $unit, $help])
+        @continue(in_array($key, \App\Services\Kitchen\Monitor\KitchenSettings::STATION_ONLY, true))
         @php $d = $system[$key]; @endphp
         <form method="POST" action="{{ route('kitchen.monitor.settings.update') }}" class="{{ $card }} space-y-2 p-4" style="{{ $cardStyle }}">@csrf
           <input type="hidden" name="key" value="{{ $key }}">

@@ -1,0 +1,20 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R10-1634",
+  "id": 1634,
+  "result": "collected",
+  "ms": 1020.3,
+  "lag_ms": 15.2
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R10-1634",
+  "id": 1634,
+  "result": "duplicate",
+  "ms": 1021.5,
+  "lag_ms": 15.2
+ }
+]

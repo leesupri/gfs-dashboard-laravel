@@ -16,7 +16,7 @@
     <div class="rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800" role="alert">
       <strong>Provisional.</strong>
       <span x-text="data.health && data.health.collector.last_success_at ? 'The last collection from Quinos was at ' + fmtTime(data.health.collector.last_success_at) + '.' : 'No collection has succeeded yet.'"></span>
-      Cancellations made in Quinos since then are not known: collecting needs an explicit confirmation.
+      Cancellations and table moves made in Quinos since then are not known: new collection is blocked. Food already taken can be recorded as provisional (a supervisor reviews it); serving food already in hand is recorded as provisional.
     </div>
   </template>
   <template x-if="toast">

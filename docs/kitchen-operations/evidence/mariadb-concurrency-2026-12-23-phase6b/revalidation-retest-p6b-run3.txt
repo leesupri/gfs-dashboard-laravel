@@ -1,0 +1,149 @@
+PASS p6b-r1-two-runners-same-portions: round present in the report
+PASS p6b-r2-overlapping-partial-collections: round present in the report
+PASS p6b-r3-simultaneous-serve: round present in the report
+PASS p6b-r4-serve-during-return: round present in the report
+PASS p6b-r5-repeated-mobile-requests: round present in the report
+PASS p6b-r6-correction-during-delivery: round present in the report
+PASS p6b-f1-lock-timeout: round present in the report
+PASS p6b-f2-injected-failure: round present in the report
+PASS p6b-r1-two-runners-same-portions: the round ran
+PASS p6b-r1-two-runners-same-portions: no worker failures
+PASS p6b-r1-two-runners-same-portions: no deadlocks
+PASS p6b-r1-two-runners-same-portions: no unexpected database errors
+PASS p6b-r1-two-runners-same-portions: one result row per worker item (worker completeness)
+PASS p6b-r1-two-runners-same-portions: stored rows match the summary
+PASS p6b-r1-two-runners-same-portions: every row has a result
+PASS P6B R1: each item collected exactly once; the other calls duplicate or stale
+PASS p6b-r2-overlapping-partial-collections: the round ran
+PASS p6b-r2-overlapping-partial-collections: no worker failures
+PASS p6b-r2-overlapping-partial-collections: no deadlocks
+PASS p6b-r2-overlapping-partial-collections: no unexpected database errors
+PASS p6b-r2-overlapping-partial-collections: one result row per worker item (worker completeness)
+PASS p6b-r2-overlapping-partial-collections: stored rows match the summary
+PASS p6b-r2-overlapping-partial-collections: every row has a result
+PASS P6B R2: only collections or refusals (no error)
+PASS p6b-r3-simultaneous-serve: the round ran
+PASS p6b-r3-simultaneous-serve: no worker failures
+PASS p6b-r3-simultaneous-serve: no deadlocks
+PASS p6b-r3-simultaneous-serve: no unexpected database errors
+PASS p6b-r3-simultaneous-serve: one result row per worker item (worker completeness)
+PASS p6b-r3-simultaneous-serve: stored rows match the summary
+PASS p6b-r3-simultaneous-serve: every row has a result
+PASS P6B R3: each item served exactly once, the other stale
+PASS p6b-r4-serve-during-return: the round ran
+PASS p6b-r4-serve-during-return: no worker failures
+PASS p6b-r4-serve-during-return: no deadlocks
+PASS p6b-r4-serve-during-return: no unexpected database errors
+PASS p6b-r4-serve-during-return: one result row per worker item (worker completeness)
+PASS p6b-r4-serve-during-return: stored rows match the summary
+PASS p6b-r4-serve-during-return: every row has a result
+PASS p6b-r5-repeated-mobile-requests: the round ran
+PASS p6b-r5-repeated-mobile-requests: no worker failures
+PASS p6b-r5-repeated-mobile-requests: no deadlocks
+PASS p6b-r5-repeated-mobile-requests: no unexpected database errors
+PASS p6b-r5-repeated-mobile-requests: one result row per worker item (worker completeness)
+PASS p6b-r5-repeated-mobile-requests: stored rows match the summary
+PASS p6b-r5-repeated-mobile-requests: every row has a result
+PASS P6B R5: one application per request id, four duplicates
+PASS p6b-r6-correction-during-delivery: the round ran
+PASS p6b-r6-correction-during-delivery: no worker failures
+PASS p6b-r6-correction-during-delivery: no deadlocks
+PASS p6b-r6-correction-during-delivery: no unexpected database errors
+PASS p6b-r6-correction-during-delivery: one result row per worker item (worker completeness)
+PASS p6b-r6-correction-during-delivery: stored rows match the summary
+PASS p6b-r6-correction-during-delivery: every row has a result
+PASS P6B R6: exactly one of serve and correction applied, the other stale
+PASS p6b-f1-lock-timeout: the round ran
+PASS p6b-f1-lock-timeout: no worker failures
+PASS p6b-f1-lock-timeout: no deadlocks
+PASS p6b-f1-lock-timeout: no unexpected database errors
+PASS p6b-f1-lock-timeout: one result row per worker item (worker completeness)
+PASS p6b-f1-lock-timeout: stored rows match the summary
+PASS p6b-f1-lock-timeout: every row has a result
+PASS p6b-f1-lock-timeout: only lock timeouts, nothing applied
+PASS p6b-f2-injected-failure: the round ran
+PASS p6b-f2-injected-failure: no worker failures
+PASS p6b-f2-injected-failure: no deadlocks
+PASS p6b-f2-injected-failure: no unexpected database errors
+FAIL audit present -- the run stopped before the audit
+PASS harness expectation: p6b-r1-two-runners-same-portions: the round ran
+PASS harness expectation: p6b-r1-two-runners-same-portions: every worker completed
+PASS harness expectation: p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R1: each item collected exactly once
+PASS harness expectation: P6B R1: every other call refused as duplicate or stale
+PASS harness expectation: P6B R1: collected equals the ready quantity, one event per item
+PASS harness expectation: p6b-r2-overlapping-partial-collections: the round ran
+PASS harness expectation: p6b-r2-overlapping-partial-collections: every worker completed
+PASS harness expectation: p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)
+PASS harness expectation: P6B R2: the holdings add up to the collected quantity
+PASS harness expectation: p6b-r3-simultaneous-serve: the round ran
+PASS harness expectation: p6b-r3-simultaneous-serve: every worker completed
+PASS harness expectation: p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R3: each item served once, the other call stale; served equals collected
+PASS harness expectation: p6b-r4-serve-during-return: the round ran
+PASS harness expectation: p6b-r4-serve-during-return: every worker completed
+PASS harness expectation: p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R4: served plus returned equals collected for every item (one of each pair applied)
+PASS harness expectation: p6b-r5-repeated-mobile-requests: the round ran
+PASS harness expectation: p6b-r5-repeated-mobile-requests: every worker completed
+PASS harness expectation: p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R5: one application per request id, the repeats recognised as duplicates
+PASS harness expectation: p6b-r6-correction-during-delivery: the round ran
+PASS harness expectation: p6b-r6-correction-during-delivery: every worker completed
+PASS harness expectation: p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B R6: exactly one of serve and correction applied per item
+PASS harness expectation: p6b-f1-lock-timeout: the round ran
+PASS harness expectation: p6b-f1-lock-timeout: every worker completed
+PASS harness expectation: p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: P6B F1: the call hit the lock timeout
+PASS harness expectation: P6B F1: the service line is unchanged after the timeout
+PASS harness expectation: P6B F1: a retry after the lock is released succeeds
+PASS harness expectation: P6B F1: the first collection applied
+PASS harness expectation: P6B F2: injected failure reported
+PASS harness expectation: P6B F2: no service line or event left behind
+PASS harness expectation: P6B F2: the next attempt succeeds
+FAIL harness expectation: required round p6b-r7-overlapping-bulk-collections completed -- missing
+FAIL harness expectation: required round p6b-r8-collection-during-cancellation completed -- missing
+FAIL harness expectation: required round p6b-r9-collection-during-table-transfer completed -- missing
+FAIL harness expectation: required round p6b-r10-retry-after-response-timeout completed -- missing
+FAIL harness expectation: required round p6b-r11-stale-browser-selection completed -- missing
+FAIL harness expectation: required round p6b-r12-collector-outage-during-collection completed -- missing
+FAIL harness expectation: required round p6b-r13-conflicting-workflow-policies completed -- missing
+FAIL harness expectation: required round p6b-r14-returned-release-and-withdraw completed -- missing
+FAIL harness expectation: required round p6b-r15-direct-and-takeaway completed -- missing
+FAIL harness expectation: required round p6b-r16-shared-station-item completed -- missing
+FAIL harness expectation: required round p6b-f3-bulk-failure-halfway completed -- missing
+FAIL existing data: .env unchanged
+FAIL existing data: application and Quinos databases unchanged -- not compared
+PASS re-audit (whole database, corrected counter): recovery_cases_duplicated = 0
+PASS re-audit (whole database, corrected counter): attempt_request_ids_duplicated = 0
+PASS re-audit (whole database, corrected counter): work_items_in_two_active_attempts = 0
+PASS re-audit (whole database, corrected counter): work_items_in_two_delivered_attempts_without_repeat = 0
+PASS re-audit (whole database, corrected counter): recovery_events_duplicated = 0
+PASS re-audit (whole database, corrected counter): attempt_version_mismatch = 0
+PASS re-audit (whole database, corrected counter): case_attempt_count_mismatch = 0
+PASS re-audit (whole database, corrected counter): attempts_without_lines = 0
+PASS re-audit (whole database, corrected counter): cases_without_attempts = 0
+PASS re-audit (whole database, corrected counter): work_item_events_duplicated = 0
+PASS re-audit (whole database, corrected counter): rows_left_by_injected_failures = 0
+PASS re-audit (whole database, corrected counter): rows_left_by_lock_timeout_failures = 0
+PASS re-audit (whole database, corrected counter): self_authorised_attempts = 0
+PASS re-audit (whole database, corrected counter): override_events_duplicated = 0
+PASS re-audit (whole database, corrected counter): override_events_without_audit = 0
+PASS re-audit (whole database, corrected counter): override_audit_without_event = 0
+PASS re-audit (whole database, corrected counter): copies_inside_cooldown_without_override = 0
+PASS re-audit (whole database, corrected counter): picked_items_mode_changed = 0
+PASS re-audit (whole database, corrected counter): service_events_duplicated = 0
+PASS re-audit (whole database, corrected counter): service_version_mismatch = 0
+PASS re-audit (whole database, corrected counter): service_counter_mismatch = 0
+PASS re-audit (whole database, corrected counter): service_over_collected_or_served = 0
+PASS re-audit (whole database, corrected counter): service_lines_without_events = 0
+PASS re-audit (whole database, corrected counter): service_negative_remaining = 0
+PASS re-audit (whole database, corrected counter): service_audit_mismatch = 0
+PASS re-audit (whole database, corrected counter): service_mode_conflicts = 0
+PASS re-audit: no lost work-item updates
+PASS re-audit: .env unchanged since the acceptance baseline
+PASS re-audit: application and Quinos databases unchanged since the acceptance baseline
+
+retest-p6b-run3: 147 rule(s), 14 failed

@@ -100,6 +100,7 @@ class ServiceController extends KitchenController
             'items.*.version' => ['nullable', 'integer', 'min:0'],
             'items.*.fingerprint' => ['nullable', 'string', 'max:32'],
             'items.*.quantity' => ['nullable', 'numeric', 'min:0.001', 'max:9999'],
+            'items.*.destination_table' => ['nullable', 'string', 'max:40'],
             'handler_id' => ['nullable', 'integer', 'min:1'],
             'from_holder' => ['nullable', 'integer', 'min:1'],
             'holder_id' => ['nullable', 'integer', 'min:1'],
@@ -111,21 +112,41 @@ class ServiceController extends KitchenController
             'target.*' => ['numeric', 'min:0', 'max:9999'],
             'resolve_review' => ['nullable', 'boolean'],
             'settle_excess' => ['nullable', 'boolean'],
+            'already_taken' => ['nullable', 'boolean'],
             'request_id' => ['required', 'string', 'min:8', 'max:64'],
             'via' => ['nullable', Rule::in(['collection_view', 'collection_display', 'runner', 'supervisor'])],
         ]);
         $items = array_map(static fn ($i) => ['line' => (int) $i['line'], 'version' => isset($i['version']) ? (int) $i['version'] : null,
-            'fingerprint' => $i['fingerprint'] ?? null, 'quantity' => isset($i['quantity']) ? (float) $i['quantity'] : null], $data['items']);
-        $opt = array_intersect_key($data, array_flip(['handler_id', 'from_holder', 'holder_id', 'reason', 'kind', 'target', 'resolve_review', 'settle_excess']))
+            'fingerprint' => $i['fingerprint'] ?? null, 'quantity' => isset($i['quantity']) ? (float) $i['quantity'] : null,
+            'destination_table' => isset($i['destination_table']) ? (string) $i['destination_table'] : null], $data['items']);
+        $opt = array_intersect_key($data, array_flip(['handler_id', 'from_holder', 'holder_id', 'reason', 'kind', 'target', 'resolve_review', 'settle_excess', 'already_taken']))
             + ['confirm' => array_filter((array) ($data['confirm'] ?? []))];
 
         $r = $actions->act($this->staff(), $access, $data['action'], $items, $opt, $data['request_id'], $data['via'] ?? 'runner', $this->now());
+        // busy (nothing saved, retry safe) and unknown_outcome (check again with the same request id) are 409 with a JSON
+        // body: never a 5xx, which a proxy may replace with its own page.
         $status = match ($r['result']) {
             'applied', 'duplicate' => 200,
             default => in_array($r['results'][0]['result'] ?? '', ['not_permitted', 'handler_not_self', 'not_on_shared_screen', 'outside_scope'], true) ? 403 : 409,
         };
+        $headers = ['Cache-Control' => 'no-store, private'] + ($r['result'] === 'busy' ? ['Retry-After' => '2'] : []);
 
-        return response()->json($r, $status, ['Cache-Control' => 'no-store, private']);
+        return response()->json($r, $status, $headers);
+    }
+
+    /** Read-only: was an earlier request (by its request id) saved for these items? Reconciles an unknown outcome. */
+    public function outcome(Request $request, ServiceActions $actions): JsonResponse
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        abort_unless(ServiceChecker::ready(), 503);
+        $data = $request->validate([
+            'lines' => ['required', 'array', 'min:1', 'max:60'],
+            'lines.*' => ['required', 'integer', 'min:1'],
+            'request_id' => ['required', 'string', 'min:8', 'max:64'],
+        ]);
+
+        return response()->json($actions->outcome($data['lines'], $data['request_id']), 200, ['Cache-Control' => 'no-store, private']);
     }
 
     private function now(): string
@@ -157,14 +178,15 @@ class ServiceController extends KitchenController
             'stations' => Station::query()->whereIn('id', $access->stationIds())->orderBy('sort_order')->orderBy('name')->get(['id', 'code', 'name', 'kind']),
             'allStations' => $access->allStations(),
             'cfg' => [
-                'feedUrl' => $feedUrl, 'actUrl' => route('kitchen.service.act'), 'via' => $via, 'csrf' => csrf_token(),
+                'feedUrl' => $feedUrl, 'actUrl' => route('kitchen.service.act'), 'outcomeUrl' => route('kitchen.service.outcome'), 'via' => $via, 'csrf' => csrf_token(),
                 'refresh' => app(KitchenSettings::class)->get('monitor.refresh_seconds'),
                 'tz' => config('app.timezone'), 'me' => ['id' => (int) $access->staff()->id, 'name' => (string) $access->staff()->name],
                 'shared' => $shared, 'supervisor' => $access->supervisor(), 'seesOthers' => $access->seesOthers(), 'can' => $can,
                 'displayOnly' => ! in_array(true, $can, true),
-                // Shared screen: the people who may be named for each action (they hold the permission themselves).
-                'handlers' => $shared ? ['collect' => ServiceAccess::handlers('collect'), 'serve' => ServiceAccess::handlers('serve'),
-                    'handover' => ServiceAccess::handlers('handover'), 'return' => ServiceAccess::handlers('return')] : null,
+                // Shared screen: authorised station personnel who may be named for each action (they hold the permission themselves
+                // and are assigned to the screen's stations; the server also checks every station of each item).
+                'handlers' => $shared ? collect(['collect', 'serve', 'handover', 'return'])->mapWithKeys(fn ($a) => [$a => ServiceAccess::handlers($a, $access->stationIds())])->all() : null,
+                'directOverride' => $access->canDirectOverride(),
                 'returnReasons' => ServiceActions::RETURN_REASONS, 'problemKinds' => ServiceActions::PROBLEM_KINDS,
             ],
         ];

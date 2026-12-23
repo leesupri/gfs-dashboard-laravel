@@ -1,0 +1,936 @@
+stored report verdict: FAIL ['P6B F1: the call gave up as busy (lock timeout), after exactly two attempts, inside the 5 s budget', 'P6B S1: each action set its own 2 s wait before every attempt (two attempts when busy), and nothing else', 'P6B S1: busy gave up inside the 5 s budget']
+re-derived from the rows (corrected rule): P6B F1: the call gave up as busy (lock timeout), after exactly two attempts, inside the 5 s budget
+re-derived from the rows (corrected rule): P6B S1: each action set its own 2 s wait before every attempt (two attempts when busy), and nothing else
+re-derived from the rows (corrected rule): P6B S1: busy gave up inside the 5 s budget
+PASS one complete run: the harness reached the end
+PASS p4-r1-duplicates-and-stale: round present in the report
+PASS p4-r2-overlapping-selections: round present in the report
+PASS p4-r3-partial-same-version: round present in the report
+PASS p4-r4-partial-unversioned: round present in the report
+PASS p4-f1-lock-timeout: round present in the report
+PASS p4-f2-injected-failure: round present in the report
+PASS p5-r1-duplicate-and-overlapping-requests: round present in the report
+PASS p5-r2-concurrent-authorisations: round present in the report
+PASS p5-r3-stale-decisions: round present in the report
+PASS p5-r4-simultaneous-handoffs: round present in the report
+PASS p5-r5-simultaneous-receipts: round present in the report
+PASS p5-f3-lock-timeout: round present in the report
+PASS p5-f4-f5-injected-failures: round present in the report
+PASS p4-r5-mode-switch-during-preparation: round present in the report
+PASS p5-r6-cooldown-enforced: round present in the report
+PASS p5-r7-concurrent-cooldown-overrides: round present in the report
+PASS p5-r8-self-authorisation-race: round present in the report
+PASS p5-c1-cooldown-expiry: round present in the report
+PASS nl-r1-first-changes-at-different-stations: round present in the report
+PASS nl-r2-lock-held-elsewhere: round present in the report
+PASS nl-r3-other-namespace-does-not-block: round present in the report
+PASS nl-s1-every-path-one-connection: round present in the report
+PASS p6b-r1-two-runners-same-portions: round present in the report
+PASS p6b-r2-overlapping-partial-collections: round present in the report
+PASS p6b-r3-simultaneous-serve: round present in the report
+PASS p6b-r4-serve-during-return: round present in the report
+PASS p6b-r5-repeated-mobile-requests: round present in the report
+PASS p6b-r6-correction-during-delivery: round present in the report
+PASS p6b-f1-lock-timeout: round present in the report
+PASS p6b-f2-injected-failure: round present in the report
+PASS p6b-r7-overlapping-bulk-collections: round present in the report
+PASS p6b-r8-collection-during-cancellation: round present in the report
+PASS p6b-r9-collection-during-table-transfer: round present in the report
+PASS p6b-r10-retry-after-response-timeout: round present in the report
+PASS p6b-r11-stale-browser-selection: round present in the report
+PASS p6b-r12-collector-outage-during-collection: round present in the report
+PASS p6b-r13-conflicting-workflow-policies: round present in the report
+PASS p6b-r14-returned-release-and-withdraw: round present in the report
+PASS p6b-r15-direct-and-takeaway: round present in the report
+PASS p6b-r16-shared-station-item: round present in the report
+PASS p6b-f3-bulk-failure-halfway: round present in the report
+PASS p6b-s1-session-restored-on-every-path: round present in the report
+PASS p6b-s2-connection-reuse: round present in the report
+PASS p6b-r17-first-collections-different-items: round present in the report
+PASS p6b-r18-first-collection-same-item: round present in the report
+PASS p6b-r19-partial-overlapping-bulk: round present in the report
+PASS p6b-r20-duplicate-after-lock-timeout: round present in the report
+PASS p6b-f4-failure-before-commit-unknown-outcome: round present in the report
+PASS p6b-f5-failure-after-commit-reconciled: round present in the report
+PASS fixtures: capacity checked before the Phase 6B rounds, enough with margin
+PASS p4-r1-duplicates-and-stale: the round ran
+PASS p4-r1-duplicates-and-stale: no worker failures
+PASS p4-r1-duplicates-and-stale: no deadlocks
+PASS p4-r1-duplicates-and-stale: no unexpected database errors
+PASS p4-r1-duplicates-and-stale: one result row per worker item (worker completeness)
+PASS p4-r1-duplicates-and-stale: no deadlock, not even one the application retried
+PASS p4-r1-duplicates-and-stale: no request gave up as busy or waited out a lock
+PASS p4-r1-duplicates-and-stale: stored rows match the summary
+PASS p4-r1-duplicates-and-stale: every row has a result
+PASS P4 R1: each item acknowledged and started exactly once
+PASS P4 R1: every other call duplicate or stale
+PASS p4-r2-overlapping-selections: the round ran
+PASS p4-r2-overlapping-selections: no worker failures
+PASS p4-r2-overlapping-selections: no deadlocks
+PASS p4-r2-overlapping-selections: no unexpected database errors
+PASS p4-r2-overlapping-selections: one result row per worker item (worker completeness)
+PASS p4-r2-overlapping-selections: no deadlock, not even one the application retried
+PASS p4-r2-overlapping-selections: no request gave up as busy or waited out a lock
+PASS p4-r2-overlapping-selections: stored rows match the summary
+PASS p4-r2-overlapping-selections: every row has a result
+PASS P4 R2: each item applied exactly once (no duplicate)
+PASS p4-r3-partial-same-version: the round ran
+PASS p4-r3-partial-same-version: no worker failures
+PASS p4-r3-partial-same-version: no deadlocks
+PASS p4-r3-partial-same-version: no unexpected database errors
+PASS p4-r3-partial-same-version: one result row per worker item (worker completeness)
+PASS p4-r3-partial-same-version: no deadlock, not even one the application retried
+PASS p4-r3-partial-same-version: no request gave up as busy or waited out a lock
+PASS p4-r3-partial-same-version: stored rows match the summary
+PASS p4-r3-partial-same-version: every row has a result
+PASS P4 R3: one partial update per item, the other stale
+PASS p4-r4-partial-unversioned: the round ran
+PASS p4-r4-partial-unversioned: no worker failures
+PASS p4-r4-partial-unversioned: no deadlocks
+PASS p4-r4-partial-unversioned: no unexpected database errors
+PASS p4-r4-partial-unversioned: one result row per worker item (worker completeness)
+PASS p4-r4-partial-unversioned: no deadlock, not even one the application retried
+PASS p4-r4-partial-unversioned: no request gave up as busy or waited out a lock
+PASS p4-r4-partial-unversioned: stored rows match the summary
+PASS p4-r4-partial-unversioned: every row has a result
+PASS P4 R4: every unversioned partial update applied (no lost update): n-1 partial + 1 ready per item
+PASS p4-r5-mode-switch-during-preparation: the round ran
+PASS p4-r5-mode-switch-during-preparation: no worker failures
+PASS p4-r5-mode-switch-during-preparation: no deadlocks
+PASS p4-r5-mode-switch-during-preparation: no unexpected database errors
+PASS p4-r5-mode-switch-during-preparation: one result row per worker item (worker completeness)
+PASS p4-r5-mode-switch-during-preparation: no deadlock, not even one the application retried
+PASS p4-r5-mode-switch-during-preparation: no request gave up as busy or waited out a lock
+PASS p4-r5-mode-switch-during-preparation: stored rows match the summary
+PASS p4-r5-mode-switch-during-preparation: every row has a result
+PASS P4 R5: every Ready during the switch applied (none refused as not tracking)
+PASS P4 R5: exactly one of two concurrent switches applied, the other stale
+PASS p4-f1-lock-timeout: the round ran
+PASS p4-f1-lock-timeout: no worker failures
+PASS p4-f1-lock-timeout: no deadlocks
+PASS p4-f1-lock-timeout: no unexpected database errors
+PASS p4-f1-lock-timeout: one result row per worker item (worker completeness)
+PASS p4-f1-lock-timeout: no deadlock, not even one the application retried
+PASS p4-f1-lock-timeout: no request gave up as busy or waited out a lock
+PASS p4-f1-lock-timeout: stored rows match the summary
+PASS p4-f1-lock-timeout: every row has a result
+PASS p4-f1-lock-timeout: only lock timeouts, nothing applied
+PASS p4-f2-injected-failure: the round ran
+PASS p4-f2-injected-failure: no worker failures
+PASS p4-f2-injected-failure: no deadlocks
+PASS p4-f2-injected-failure: no unexpected database errors
+PASS p5-r1-duplicate-and-overlapping-requests: the round ran
+PASS p5-r1-duplicate-and-overlapping-requests: no worker failures
+PASS p5-r1-duplicate-and-overlapping-requests: no deadlocks
+PASS p5-r1-duplicate-and-overlapping-requests: no unexpected database errors
+PASS p5-r1-duplicate-and-overlapping-requests: one result row per worker item (worker completeness)
+PASS p5-r1-duplicate-and-overlapping-requests: no deadlock, not even one the application retried
+PASS p5-r1-duplicate-and-overlapping-requests: no request gave up as busy or waited out a lock
+PASS p5-r1-duplicate-and-overlapping-requests: stored rows match the summary
+PASS p5-r1-duplicate-and-overlapping-requests: every row has a result
+PASS P5 R1: a repeated request id returns the same attempt
+PASS P5 R1: at most two attempts per send
+PASS P5 R1: no work item in two attempts (overlaps refused)
+PASS P5 R1: every refusal is overlapping (no other outcome)
+PASS p5-r2-concurrent-authorisations: the round ran
+PASS p5-r2-concurrent-authorisations: no worker failures
+PASS p5-r2-concurrent-authorisations: no deadlocks
+PASS p5-r2-concurrent-authorisations: no unexpected database errors
+PASS p5-r2-concurrent-authorisations: one result row per worker item (worker completeness)
+PASS p5-r2-concurrent-authorisations: no deadlock, not even one the application retried
+PASS p5-r2-concurrent-authorisations: no request gave up as busy or waited out a lock
+PASS p5-r2-concurrent-authorisations: stored rows match the summary
+PASS p5-r2-concurrent-authorisations: every row has a result
+PASS P5 R2: exactly one decision per attempt
+PASS p5-r3-stale-decisions: the round ran
+PASS p5-r3-stale-decisions: no worker failures
+PASS p5-r3-stale-decisions: no deadlocks
+PASS p5-r3-stale-decisions: no unexpected database errors
+PASS p5-r3-stale-decisions: one result row per worker item (worker completeness)
+PASS p5-r3-stale-decisions: no deadlock, not even one the application retried
+PASS p5-r3-stale-decisions: no request gave up as busy or waited out a lock
+PASS p5-r3-stale-decisions: stored rows match the summary
+PASS p5-r3-stale-decisions: every row has a result
+PASS P5 R3: every stale decision refused
+PASS p5-r4-simultaneous-handoffs: the round ran
+PASS p5-r4-simultaneous-handoffs: no worker failures
+PASS p5-r4-simultaneous-handoffs: no deadlocks
+PASS p5-r4-simultaneous-handoffs: no unexpected database errors
+PASS p5-r4-simultaneous-handoffs: one result row per worker item (worker completeness)
+PASS p5-r4-simultaneous-handoffs: no deadlock, not even one the application retried
+PASS p5-r4-simultaneous-handoffs: no request gave up as busy or waited out a lock
+PASS p5-r4-simultaneous-handoffs: stored rows match the summary
+PASS p5-r4-simultaneous-handoffs: every row has a result
+PASS P5 R4: exactly one handoff per attempt (never a second copy)
+PASS p5-r5-simultaneous-receipts: the round ran
+PASS p5-r5-simultaneous-receipts: no worker failures
+PASS p5-r5-simultaneous-receipts: no deadlocks
+PASS p5-r5-simultaneous-receipts: no unexpected database errors
+PASS p5-r5-simultaneous-receipts: one result row per worker item (worker completeness)
+PASS p5-r5-simultaneous-receipts: no deadlock, not even one the application retried
+PASS p5-r5-simultaneous-receipts: no request gave up as busy or waited out a lock
+PASS p5-r5-simultaneous-receipts: stored rows match the summary
+PASS p5-r5-simultaneous-receipts: every row has a result
+PASS P5 R5: exactly one receipt statement per attempt
+PASS p5-r6-cooldown-enforced: the round ran
+PASS p5-r6-cooldown-enforced: no worker failures
+PASS p5-r6-cooldown-enforced: no deadlocks
+PASS p5-r6-cooldown-enforced: no unexpected database errors
+PASS p5-r6-cooldown-enforced: one result row per worker item (worker completeness)
+PASS p5-r6-cooldown-enforced: no deadlock, not even one the application retried
+PASS p5-r6-cooldown-enforced: no request gave up as busy or waited out a lock
+PASS p5-r6-cooldown-enforced: stored rows match the summary
+PASS p5-r6-cooldown-enforced: every row has a result
+PASS P5 R6: every request inside the cooldown refused (override without permission: not permitted)
+PASS p5-r7-concurrent-cooldown-overrides: the round ran
+PASS p5-r7-concurrent-cooldown-overrides: no worker failures
+PASS p5-r7-concurrent-cooldown-overrides: no deadlocks
+PASS p5-r7-concurrent-cooldown-overrides: no unexpected database errors
+PASS p5-r7-concurrent-cooldown-overrides: one result row per worker item (worker completeness)
+PASS p5-r7-concurrent-cooldown-overrides: no deadlock, not even one the application retried
+PASS p5-r7-concurrent-cooldown-overrides: no request gave up as busy or waited out a lock
+PASS p5-r7-concurrent-cooldown-overrides: stored rows match the summary
+PASS p5-r7-concurrent-cooldown-overrides: every row has a result
+PASS P5 R7: exactly one override copy per delivered copy
+PASS P5 R7: other calls refused as overlapping or for a short reason; a short reason never succeeds
+PASS p5-r8-self-authorisation-race: the round ran
+PASS p5-r8-self-authorisation-race: no worker failures
+PASS p5-r8-self-authorisation-race: no deadlocks
+PASS p5-r8-self-authorisation-race: no unexpected database errors
+PASS p5-r8-self-authorisation-race: one result row per worker item (worker completeness)
+PASS p5-r8-self-authorisation-race: no deadlock, not even one the application retried
+PASS p5-r8-self-authorisation-race: no request gave up as busy or waited out a lock
+PASS p5-r8-self-authorisation-race: stored rows match the summary
+PASS p5-r8-self-authorisation-race: every row has a result
+PASS P5 R8: exactly one authorisation per override copy
+PASS P5 R8: the requesting lead never authorised their own copy
+PASS p5-c1-cooldown-expiry: the round ran
+PASS p5-c1-cooldown-expiry: no worker failures
+PASS p5-c1-cooldown-expiry: no deadlocks
+PASS p5-c1-cooldown-expiry: no unexpected database errors
+PASS p5-f3-lock-timeout: the round ran
+PASS p5-f3-lock-timeout: no worker failures
+PASS p5-f3-lock-timeout: no deadlocks
+PASS p5-f3-lock-timeout: no unexpected database errors
+PASS p5-f3-lock-timeout: one result row per worker item (worker completeness)
+PASS p5-f3-lock-timeout: no deadlock, not even one the application retried
+PASS p5-f3-lock-timeout: no request gave up as busy or waited out a lock
+PASS p5-f3-lock-timeout: stored rows match the summary
+PASS p5-f3-lock-timeout: every row has a result
+PASS p5-f3-lock-timeout: only lock timeouts, nothing applied
+PASS p5-f4-f5-injected-failures: the round ran
+PASS p5-f4-f5-injected-failures: no worker failures
+PASS p5-f4-f5-injected-failures: no deadlocks
+PASS p5-f4-f5-injected-failures: no unexpected database errors
+PASS nl-r1-first-changes-at-different-stations: the round ran
+PASS nl-r1-first-changes-at-different-stations: no worker failures
+PASS nl-r1-first-changes-at-different-stations: no deadlocks
+PASS nl-r1-first-changes-at-different-stations: no unexpected database errors
+PASS nl-r1-first-changes-at-different-stations: one result row per worker item (worker completeness)
+PASS nl-r1-first-changes-at-different-stations: no deadlock, not even one the application retried
+PASS nl-r1-first-changes-at-different-stations: no request gave up as busy or waited out a lock
+PASS nl-r1-first-changes-at-different-stations: stored rows match the summary
+PASS nl-r1-first-changes-at-different-stations: every row has a result
+PASS NL R1: every first-time change at different stations applied
+PASS NL R1: no session held the lock after its change; sessions kept
+PASS NL R1: contention acceptable (slowest change under 2 s)
+PASS nl-r2-lock-held-elsewhere: the round ran
+PASS nl-r2-lock-held-elsewhere: no worker failures
+PASS nl-r2-lock-held-elsewhere: no deadlocks
+PASS nl-r2-lock-held-elsewhere: no unexpected database errors
+PASS nl-r2-lock-held-elsewhere: one result row per worker item (worker completeness)
+PASS nl-r2-lock-held-elsewhere: no deadlock, not even one the application retried
+PASS nl-r2-lock-held-elsewhere: no request gave up as busy or waited out a lock
+PASS nl-r2-lock-held-elsewhere: stored rows match the summary
+PASS nl-r2-lock-held-elsewhere: every row has a result
+PASS NL R2: every change refused as busy after the bounded wait
+PASS NL R2: a refused session holds no lock
+PASS nl-r3-other-namespace-does-not-block: the round ran
+PASS nl-r3-other-namespace-does-not-block: no worker failures
+PASS nl-r3-other-namespace-does-not-block: no deadlocks
+PASS nl-r3-other-namespace-does-not-block: no unexpected database errors
+PASS nl-r3-other-namespace-does-not-block: one result row per worker item (worker completeness)
+PASS nl-r3-other-namespace-does-not-block: no deadlock, not even one the application retried
+PASS nl-r3-other-namespace-does-not-block: no request gave up as busy or waited out a lock
+PASS nl-r3-other-namespace-does-not-block: stored rows match the summary
+PASS nl-r3-other-namespace-does-not-block: every row has a result
+PASS NL R3: a lock for another database name does not block
+PASS nl-s1-every-path-one-connection: the round ran
+PASS nl-s1-every-path-one-connection: no worker failures
+PASS nl-s1-every-path-one-connection: no deadlocks
+PASS nl-s1-every-path-one-connection: no unexpected database errors
+PASS nl-s1-every-path-one-connection: one result row per worker item (worker completeness)
+PASS nl-s1-every-path-one-connection: no deadlock, not even one the application retried
+PASS nl-s1-every-path-one-connection: no request gave up as busy or waited out a lock
+PASS nl-s1-every-path-one-connection: stored rows match the summary
+PASS nl-s1-every-path-one-connection: every row has a result
+PASS NL S1 success: outcome and change records
+PASS NL S1 success: no lock left on either session, same connection, no open transaction
+PASS NL S1 early return: same value: outcome and change records
+PASS NL S1 early return: same value: no lock left on either session, same connection, no open transaction
+PASS NL S1 early return: reset without a row: outcome and change records
+PASS NL S1 early return: reset without a row: no lock left on either session, same connection, no open transaction
+PASS NL S1 stale refusal: outcome and change records
+PASS NL S1 stale refusal: no lock left on either session, same connection, no open transaction
+PASS NL S1 validation rollback: outcome and change records
+PASS NL S1 validation rollback: no lock left on either session, same connection, no open transaction
+PASS NL S1 exception rollback: outcome and change records
+PASS NL S1 exception rollback: no lock left on either session, same connection, no open transaction
+PASS NL S1 called inside a transaction: outcome and change records
+PASS NL S1 called inside a transaction: no lock left on either session, same connection, no open transaction
+PASS NL S1 lock held by another session: outcome and change records
+PASS NL S1 lock held by another session: no lock left on either session, same connection, no open transaction
+PASS NL S1 connection reused after contention: outcome and change records
+PASS NL S1 connection reused after contention: no lock left on either session, same connection, no open transaction
+PASS NL S1 restore the default: outcome and change records
+PASS NL S1 restore the default: no lock left on either session, same connection, no open transaction
+PASS NL S1: free for another session at the end; name scoped to the database
+PASS p6b-r1-two-runners-same-portions: the round ran
+PASS p6b-r1-two-runners-same-portions: no worker failures
+PASS p6b-r1-two-runners-same-portions: no deadlocks
+PASS p6b-r1-two-runners-same-portions: no unexpected database errors
+PASS p6b-r1-two-runners-same-portions: one result row per worker item (worker completeness)
+PASS p6b-r1-two-runners-same-portions: no deadlock, not even one the application retried
+PASS p6b-r1-two-runners-same-portions: no request gave up as busy or waited out a lock
+PASS p6b-r1-two-runners-same-portions: stored rows match the summary
+PASS p6b-r1-two-runners-same-portions: every row has a result
+PASS P6B R1: each item collected exactly once; the other calls duplicate or stale
+PASS p6b-r2-overlapping-partial-collections: the round ran
+PASS p6b-r2-overlapping-partial-collections: no worker failures
+PASS p6b-r2-overlapping-partial-collections: no deadlocks
+PASS p6b-r2-overlapping-partial-collections: no unexpected database errors
+PASS p6b-r2-overlapping-partial-collections: one result row per worker item (worker completeness)
+PASS p6b-r2-overlapping-partial-collections: no deadlock, not even one the application retried
+PASS p6b-r2-overlapping-partial-collections: no request gave up as busy or waited out a lock
+PASS p6b-r2-overlapping-partial-collections: stored rows match the summary
+PASS p6b-r2-overlapping-partial-collections: every row has a result
+PASS P6B R2: only collections or refusals (no error)
+PASS p6b-r3-simultaneous-serve: the round ran
+PASS p6b-r3-simultaneous-serve: no worker failures
+PASS p6b-r3-simultaneous-serve: no deadlocks
+PASS p6b-r3-simultaneous-serve: no unexpected database errors
+PASS p6b-r3-simultaneous-serve: one result row per worker item (worker completeness)
+PASS p6b-r3-simultaneous-serve: no deadlock, not even one the application retried
+PASS p6b-r3-simultaneous-serve: no request gave up as busy or waited out a lock
+PASS p6b-r3-simultaneous-serve: stored rows match the summary
+PASS p6b-r3-simultaneous-serve: every row has a result
+PASS P6B R3: each item served exactly once, the other stale
+PASS p6b-r4-serve-during-return: the round ran
+PASS p6b-r4-serve-during-return: no worker failures
+PASS p6b-r4-serve-during-return: no deadlocks
+PASS p6b-r4-serve-during-return: no unexpected database errors
+PASS p6b-r4-serve-during-return: one result row per worker item (worker completeness)
+PASS p6b-r4-serve-during-return: no deadlock, not even one the application retried
+PASS p6b-r4-serve-during-return: no request gave up as busy or waited out a lock
+PASS p6b-r4-serve-during-return: stored rows match the summary
+PASS p6b-r4-serve-during-return: every row has a result
+PASS p6b-r5-repeated-mobile-requests: the round ran
+PASS p6b-r5-repeated-mobile-requests: no worker failures
+PASS p6b-r5-repeated-mobile-requests: no deadlocks
+PASS p6b-r5-repeated-mobile-requests: no unexpected database errors
+PASS p6b-r5-repeated-mobile-requests: one result row per worker item (worker completeness)
+PASS p6b-r5-repeated-mobile-requests: no deadlock, not even one the application retried
+PASS p6b-r5-repeated-mobile-requests: no request gave up as busy or waited out a lock
+PASS p6b-r5-repeated-mobile-requests: stored rows match the summary
+PASS p6b-r5-repeated-mobile-requests: every row has a result
+PASS P6B R5: one application per request id, four duplicates
+PASS p6b-r6-correction-during-delivery: the round ran
+PASS p6b-r6-correction-during-delivery: no worker failures
+PASS p6b-r6-correction-during-delivery: no deadlocks
+PASS p6b-r6-correction-during-delivery: no unexpected database errors
+PASS p6b-r6-correction-during-delivery: one result row per worker item (worker completeness)
+PASS p6b-r6-correction-during-delivery: no deadlock, not even one the application retried
+PASS p6b-r6-correction-during-delivery: no request gave up as busy or waited out a lock
+PASS p6b-r6-correction-during-delivery: stored rows match the summary
+PASS p6b-r6-correction-during-delivery: every row has a result
+PASS P6B R6: exactly one of serve and correction applied, the other stale
+PASS p6b-f1-lock-timeout: the round ran
+PASS p6b-f1-lock-timeout: no worker failures
+PASS p6b-f1-lock-timeout: no deadlocks
+PASS p6b-f1-lock-timeout: no unexpected database errors
+PASS p6b-f1-lock-timeout: one result row per worker item (worker completeness)
+PASS p6b-f1-lock-timeout: no deadlock, not even one the application retried
+PASS p6b-f1-lock-timeout: stored rows match the summary
+PASS p6b-f1-lock-timeout: every row has a result
+PASS P6B F1: busy (lock timeout) inside the 5 s budget, at most two attempts, a single one only when a second could not fit
+PASS p6b-f2-injected-failure: the round ran
+PASS p6b-f2-injected-failure: no worker failures
+PASS p6b-f2-injected-failure: no deadlocks
+PASS p6b-f2-injected-failure: no unexpected database errors
+PASS p6b-r7-overlapping-bulk-collections: the round ran
+PASS p6b-r7-overlapping-bulk-collections: no worker failures
+PASS p6b-r7-overlapping-bulk-collections: no deadlocks
+PASS p6b-r7-overlapping-bulk-collections: no unexpected database errors
+PASS p6b-r7-overlapping-bulk-collections: one result row per worker item (worker completeness)
+PASS p6b-r7-overlapping-bulk-collections: no deadlock, not even one the application retried
+PASS p6b-r7-overlapping-bulk-collections: no request gave up as busy or waited out a lock
+PASS p6b-r7-overlapping-bulk-collections: stored rows match the summary
+PASS p6b-r7-overlapping-bulk-collections: every row has a result
+PASS P6B R7: one bulk request applied per overlapping set, to both its items (all or nothing)
+PASS P6B R7: every refused request saved nothing (its other item not_applied)
+PASS p6b-r8-collection-during-cancellation: the round ran
+PASS p6b-r8-collection-during-cancellation: no worker failures
+PASS p6b-r8-collection-during-cancellation: no deadlocks
+PASS p6b-r8-collection-during-cancellation: no unexpected database errors
+PASS p6b-r8-collection-during-cancellation: one result row per worker item (worker completeness)
+PASS p6b-r8-collection-during-cancellation: no deadlock, not even one the application retried
+PASS p6b-r8-collection-during-cancellation: no request gave up as busy or waited out a lock
+PASS p6b-r8-collection-during-cancellation: stored rows match the summary
+PASS p6b-r8-collection-during-cancellation: every row has a result
+PASS P6B R8: collections applied or refused (cancellation, uncertain source, stale screen); one source cancellation
+PASS p6b-r9-collection-during-table-transfer: the round ran
+PASS p6b-r9-collection-during-table-transfer: no worker failures
+PASS p6b-r9-collection-during-table-transfer: no deadlocks
+PASS p6b-r9-collection-during-table-transfer: no unexpected database errors
+PASS p6b-r9-collection-during-table-transfer: one result row per worker item (worker completeness)
+PASS p6b-r9-collection-during-table-transfer: no deadlock, not even one the application retried
+PASS p6b-r9-collection-during-table-transfer: no request gave up as busy or waited out a lock
+PASS p6b-r9-collection-during-table-transfer: stored rows match the summary
+PASS p6b-r9-collection-during-table-transfer: every row has a result
+PASS P6B R9: each item collected once during the transfer
+PASS p6b-r10-retry-after-response-timeout: the round ran
+PASS p6b-r10-retry-after-response-timeout: no worker failures
+PASS p6b-r10-retry-after-response-timeout: no deadlocks
+PASS p6b-r10-retry-after-response-timeout: no unexpected database errors
+PASS p6b-r10-retry-after-response-timeout: one result row per worker item (worker completeness)
+PASS p6b-r10-retry-after-response-timeout: no deadlock, not even one the application retried
+PASS p6b-r10-retry-after-response-timeout: stored rows match the summary
+PASS p6b-r10-retry-after-response-timeout: every row has a result
+PASS P6B R10: the retried request applied once, the other a duplicate
+PASS p6b-r11-stale-browser-selection: the round ran
+PASS p6b-r11-stale-browser-selection: no worker failures
+PASS p6b-r11-stale-browser-selection: no deadlocks
+PASS p6b-r11-stale-browser-selection: no unexpected database errors
+PASS p6b-r11-stale-browser-selection: one result row per worker item (worker completeness)
+PASS p6b-r11-stale-browser-selection: no deadlock, not even one the application retried
+PASS p6b-r11-stale-browser-selection: no request gave up as busy or waited out a lock
+PASS p6b-r11-stale-browser-selection: stored rows match the summary
+PASS p6b-r11-stale-browser-selection: every row has a result
+PASS P6B R11: every stale selection refused as stale; every fresh one applied
+PASS p6b-r12-collector-outage-during-collection: the round ran
+PASS p6b-r12-collector-outage-during-collection: no worker failures
+PASS p6b-r12-collector-outage-during-collection: no deadlocks
+PASS p6b-r12-collector-outage-during-collection: no unexpected database errors
+PASS p6b-r12-collector-outage-during-collection: one result row per worker item (worker completeness)
+PASS p6b-r12-collector-outage-during-collection: no deadlock, not even one the application retried
+PASS p6b-r12-collector-outage-during-collection: no request gave up as busy or waited out a lock
+PASS p6b-r12-collector-outage-during-collection: stored rows match the summary
+PASS p6b-r12-collector-outage-during-collection: every row has a result
+PASS P6B R12: collections applied or refused as source_stale / stale during the outage
+PASS p6b-r13-conflicting-workflow-policies: the round ran
+PASS p6b-r13-conflicting-workflow-policies: no worker failures
+PASS p6b-r13-conflicting-workflow-policies: no deadlocks
+PASS p6b-r13-conflicting-workflow-policies: no unexpected database errors
+PASS p6b-r13-conflicting-workflow-policies: one result row per worker item (worker completeness)
+PASS p6b-r13-conflicting-workflow-policies: no deadlock, not even one the application retried
+PASS p6b-r13-conflicting-workflow-policies: no request gave up as busy or waited out a lock
+PASS p6b-r13-conflicting-workflow-policies: stored rows match the summary
+PASS p6b-r13-conflicting-workflow-policies: every row has a result
+PASS P6B R13: every collection applied while the workflow changed
+PASS p6b-r14-returned-release-and-withdraw: the round ran
+PASS p6b-r14-returned-release-and-withdraw: no worker failures
+PASS p6b-r14-returned-release-and-withdraw: no deadlocks
+PASS p6b-r14-returned-release-and-withdraw: no unexpected database errors
+PASS p6b-r14-returned-release-and-withdraw: one result row per worker item (worker completeness)
+PASS p6b-r14-returned-release-and-withdraw: no deadlock, not even one the application retried
+PASS p6b-r14-returned-release-and-withdraw: no request gave up as busy or waited out a lock
+PASS p6b-r14-returned-release-and-withdraw: stored rows match the summary
+PASS p6b-r14-returned-release-and-withdraw: every row has a result
+PASS P6B R14: exactly one decision per returned portion
+PASS p6b-r15-direct-and-takeaway: the round ran
+PASS p6b-r15-direct-and-takeaway: no worker failures
+PASS p6b-r15-direct-and-takeaway: no deadlocks
+PASS p6b-r15-direct-and-takeaway: no unexpected database errors
+PASS p6b-r15-direct-and-takeaway: one result row per worker item (worker completeness)
+PASS p6b-r15-direct-and-takeaway: no deadlock, not even one the application retried
+PASS p6b-r15-direct-and-takeaway: no request gave up as busy or waited out a lock
+PASS p6b-r15-direct-and-takeaway: stored rows match the summary
+PASS p6b-r15-direct-and-takeaway: every row has a result
+PASS P6B R15: direct service once per direct item; takeaway handed over once (never served)
+PASS p6b-r16-shared-station-item: the round ran
+PASS p6b-r16-shared-station-item: no worker failures
+PASS p6b-r16-shared-station-item: no deadlocks
+PASS p6b-r16-shared-station-item: no unexpected database errors
+PASS p6b-r16-shared-station-item: one result row per worker item (worker completeness)
+PASS p6b-r16-shared-station-item: no deadlock, not even one the application retried
+PASS p6b-r16-shared-station-item: no request gave up as busy or waited out a lock
+PASS p6b-r16-shared-station-item: stored rows match the summary
+PASS p6b-r16-shared-station-item: every row has a result
+PASS P6B R16: a shared-station item collected once
+PASS p6b-f3-bulk-failure-halfway: the round ran
+PASS p6b-f3-bulk-failure-halfway: no worker failures
+PASS p6b-f3-bulk-failure-halfway: no deadlocks
+PASS p6b-f3-bulk-failure-halfway: no unexpected database errors
+PASS p6b-s1-session-restored-on-every-path: the round ran
+PASS p6b-s1-session-restored-on-every-path: no worker failures
+PASS p6b-s1-session-restored-on-every-path: no deadlocks
+PASS p6b-s1-session-restored-on-every-path: no unexpected database errors
+PASS p6b-s1-session-restored-on-every-path: one result row per worker item (worker completeness)
+PASS p6b-s1-session-restored-on-every-path: no deadlock, not even one the application retried
+PASS p6b-s1-session-restored-on-every-path: stored rows match the summary
+PASS p6b-s1-session-restored-on-every-path: every row has a result
+PASS P6B S1: every path gave its expected result
+PASS P6B S1: session lock wait 7 before and after every path
+PASS P6B S1: 2 s set before each attempt (one or two when busy), then the 7 restored
+PASS P6B S1/S2: one connection for every path; no transaction left open
+PASS P6B S1: busy inside the budget, after at least one full lock wait
+PASS P6B S1: the global lock wait only read, never changed
+PASS p6b-s2-connection-reuse: the round ran
+PASS p6b-s2-connection-reuse: no worker failures
+PASS p6b-s2-connection-reuse: no deadlocks
+PASS p6b-s2-connection-reuse: no unexpected database errors
+PASS p6b-r17-first-collections-different-items: the round ran
+PASS p6b-r17-first-collections-different-items: no worker failures
+PASS p6b-r17-first-collections-different-items: no deadlocks
+PASS p6b-r17-first-collections-different-items: no unexpected database errors
+PASS p6b-r17-first-collections-different-items: one result row per worker item (worker completeness)
+PASS p6b-r17-first-collections-different-items: no deadlock, not even one the application retried
+PASS p6b-r17-first-collections-different-items: no request gave up as busy or waited out a lock
+PASS p6b-r17-first-collections-different-items: stored rows match the summary
+PASS p6b-r17-first-collections-different-items: every row has a result
+PASS P6B R17: every first collection of a different item applied
+PASS p6b-r18-first-collection-same-item: the round ran
+PASS p6b-r18-first-collection-same-item: no worker failures
+PASS p6b-r18-first-collection-same-item: no deadlocks
+PASS p6b-r18-first-collection-same-item: no unexpected database errors
+PASS p6b-r18-first-collection-same-item: one result row per worker item (worker completeness)
+PASS p6b-r18-first-collection-same-item: no deadlock, not even one the application retried
+PASS p6b-r18-first-collection-same-item: no request gave up as busy or waited out a lock
+PASS p6b-r18-first-collection-same-item: stored rows match the summary
+PASS p6b-r18-first-collection-same-item: every row has a result
+PASS P6B R18: four first collections of one item: only collections or quantity refusals, at least one applied
+PASS p6b-r19-partial-overlapping-bulk: the round ran
+PASS p6b-r19-partial-overlapping-bulk: no worker failures
+PASS p6b-r19-partial-overlapping-bulk: no deadlocks
+PASS p6b-r19-partial-overlapping-bulk: no unexpected database errors
+PASS p6b-r19-partial-overlapping-bulk: one result row per worker item (worker completeness)
+PASS p6b-r19-partial-overlapping-bulk: no deadlock, not even one the application retried
+PASS p6b-r19-partial-overlapping-bulk: no request gave up as busy or waited out a lock
+PASS p6b-r19-partial-overlapping-bulk: stored rows match the summary
+PASS p6b-r19-partial-overlapping-bulk: every row has a result
+PASS P6B R19: every bulk request all or nothing
+PASS p6b-r20-duplicate-after-lock-timeout: the round ran
+PASS p6b-r20-duplicate-after-lock-timeout: no worker failures
+PASS p6b-r20-duplicate-after-lock-timeout: no deadlocks
+PASS p6b-r20-duplicate-after-lock-timeout: no unexpected database errors
+PASS p6b-r20-duplicate-after-lock-timeout: one result row per worker item (worker completeness)
+PASS p6b-r20-duplicate-after-lock-timeout: no deadlock, not even one the application retried
+PASS p6b-r20-duplicate-after-lock-timeout: stored rows match the summary
+PASS p6b-r20-duplicate-after-lock-timeout: every row has a result
+PASS P6B R20: the first send gave up as busy inside the budget
+PASS p6b-r20b-repeats-after-save: the round ran
+PASS p6b-r20b-repeats-after-save: no worker failures
+PASS p6b-r20b-repeats-after-save: no deadlocks
+PASS p6b-r20b-repeats-after-save: no unexpected database errors
+PASS p6b-r20b-repeats-after-save: one result row per worker item (worker completeness)
+PASS p6b-r20b-repeats-after-save: no deadlock, not even one the application retried
+PASS p6b-r20b-repeats-after-save: no request gave up as busy or waited out a lock
+PASS p6b-r20b-repeats-after-save: stored rows match the summary
+PASS p6b-r20b-repeats-after-save: every row has a result
+PASS p6b-f4-failure-before-commit-unknown-outcome: the round ran
+PASS p6b-f4-failure-before-commit-unknown-outcome: no worker failures
+PASS p6b-f4-failure-before-commit-unknown-outcome: no deadlocks
+PASS p6b-f4-failure-before-commit-unknown-outcome: no unexpected database errors
+PASS p6b-f4-failure-before-commit-unknown-outcome: its sequential steps passed
+PASS p6b-f5-failure-after-commit-reconciled: the round ran
+PASS p6b-f5-failure-after-commit-reconciled: no worker failures
+PASS p6b-f5-failure-after-commit-reconciled: no deadlocks
+PASS p6b-f5-failure-after-commit-reconciled: no unexpected database errors
+PASS p6b-f5-failure-after-commit-reconciled: its sequential steps passed
+PASS audit: recovery_cases_duplicated = 0
+PASS audit: attempt_request_ids_duplicated = 0
+PASS audit: work_items_in_two_active_attempts = 0
+PASS audit: work_items_in_two_delivered_attempts_without_repeat = 0
+PASS audit: recovery_events_duplicated = 0
+PASS audit: attempt_version_mismatch = 0
+PASS audit: case_attempt_count_mismatch = 0
+PASS audit: attempts_without_lines = 0
+PASS audit: cases_without_attempts = 0
+PASS audit: work_item_events_duplicated = 0
+PASS audit: rows_left_by_injected_failures = 0
+PASS audit: rows_left_by_lock_timeout_failures = 0
+PASS audit: self_authorised_attempts = 0
+PASS audit: override_events_duplicated = 0
+PASS audit: override_events_without_audit = 0
+PASS audit: override_audit_without_event = 0
+PASS audit: copies_inside_cooldown_without_override = 0
+PASS audit: picked_items_mode_changed = 0
+PASS audit: service_events_duplicated = 0
+PASS audit: service_version_mismatch = 0
+PASS audit: service_counter_mismatch = 0
+PASS audit: service_over_collected_or_served = 0
+PASS audit: service_lines_without_events = 0
+PASS audit: service_negative_remaining = 0
+PASS audit: service_audit_mismatch = 0
+PASS audit: service_mode_conflicts = 0
+PASS audit: no lost work-item updates
+PASS harness expectation: p4-r1-duplicates-and-stale: the round ran
+PASS harness expectation: p4-r1-duplicates-and-stale: every worker completed
+PASS harness expectation: p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-r1-duplicates-and-stale: no deadlock, not even one the application retried
+PASS harness expectation: p4-r1-duplicates-and-stale: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 R1: each item acknowledged and started exactly once
+PASS harness expectation: P4 R1: every other call refused as duplicate or stale
+PASS harness expectation: p4-r2-overlapping-selections: the round ran
+PASS harness expectation: p4-r2-overlapping-selections: every worker completed
+PASS harness expectation: p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-r2-overlapping-selections: no deadlock, not even one the application retried
+PASS harness expectation: p4-r2-overlapping-selections: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 R2: each item in overlapping selections applied exactly once
+PASS harness expectation: p4-r3-partial-same-version: the round ran
+PASS harness expectation: p4-r3-partial-same-version: every worker completed
+PASS harness expectation: p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-r3-partial-same-version: no deadlock, not even one the application retried
+PASS harness expectation: p4-r3-partial-same-version: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 R3: one partial update per item, the other stale
+PASS harness expectation: p4-r4-partial-unversioned: the round ran
+PASS harness expectation: p4-r4-partial-unversioned: every worker completed
+PASS harness expectation: p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-r4-partial-unversioned: no deadlock, not even one the application retried
+PASS harness expectation: p4-r4-partial-unversioned: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 R4: unversioned partial updates all counted (no lost update)
+PASS harness expectation: P4 R5: precondition: items recorded in preparation mode at creation, now Preparing
+PASS harness expectation: P4 R5: precondition: HOT tracks preparation
+PASS harness expectation: p4-r5-mode-switch-during-preparation: the round ran
+PASS harness expectation: p4-r5-mode-switch-during-preparation: every worker completed
+PASS harness expectation: p4-r5-mode-switch-during-preparation: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-r5-mode-switch-during-preparation: no deadlock, not even one the application retried
+PASS harness expectation: p4-r5-mode-switch-during-preparation: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 R5: every Ready applied (none refused as not tracking)
+PASS harness expectation: P4 R5: exactly one concurrent switch applied, the other refused as stale
+PASS harness expectation: P4 R5: the setting changed once (one change record)
+PASS harness expectation: P4 R5: every item kept its recorded mode and basis
+PASS harness expectation: P4 R5: one Ready portion counted per item (no lost update)
+PASS harness expectation: P4 R5: items created under preparation are still finished after the switch
+PASS harness expectation: P4 R5: HOT switched back for the later rounds
+PASS harness expectation: p4-f1-lock-timeout: the round ran
+PASS harness expectation: p4-f1-lock-timeout: every worker completed
+PASS harness expectation: p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p4-f1-lock-timeout: no deadlock, not even one the application retried
+PASS harness expectation: p4-f1-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P4 F1: both calls hit the lock timeout
+PASS harness expectation: P4 F1: the item is unchanged after the timeouts
+PASS harness expectation: P4 F1: a retry after the lock is released succeeds
+PASS harness expectation: P4 F2: injected failure reported
+PASS harness expectation: P4 F2: the item update was rolled back with it
+PASS harness expectation: P4 F2: the next attempt succeeds
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: the round ran
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: every worker completed
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: no deadlock, not even one the application retried
+PASS harness expectation: p5-r1-duplicate-and-overlapping-requests: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R1: a repeated request returns the same attempt
+PASS harness expectation: P5 R1: at most two attempts per send (only non-overlapping selections)
+PASS harness expectation: p5-r2-concurrent-authorisations: the round ran
+PASS harness expectation: p5-r2-concurrent-authorisations: every worker completed
+PASS harness expectation: p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r2-concurrent-authorisations: no deadlock, not even one the application retried
+PASS harness expectation: p5-r2-concurrent-authorisations: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R2: exactly one decision applied per attempt
+PASS harness expectation: p5-r3-stale-decisions: the round ran
+PASS harness expectation: p5-r3-stale-decisions: every worker completed
+PASS harness expectation: p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r3-stale-decisions: no deadlock, not even one the application retried
+PASS harness expectation: p5-r3-stale-decisions: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R3: every stale decision refused
+PASS harness expectation: P5 R3: no attempt changed
+PASS harness expectation: p5-r4-simultaneous-handoffs: the round ran
+PASS harness expectation: p5-r4-simultaneous-handoffs: every worker completed
+PASS harness expectation: p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r4-simultaneous-handoffs: no deadlock, not even one the application retried
+PASS harness expectation: p5-r4-simultaneous-handoffs: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R4: exactly one handoff per attempt
+PASS harness expectation: p5-r5-simultaneous-receipts: the round ran
+PASS harness expectation: p5-r5-simultaneous-receipts: every worker completed
+PASS harness expectation: p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r5-simultaneous-receipts: no deadlock, not even one the application retried
+PASS harness expectation: p5-r5-simultaneous-receipts: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R5: exactly one receipt statement per attempt
+PASS harness expectation: P5 cooldown is the fixed 120 s from configuration, self-authorisation off
+PASS harness expectation: p5-r6-cooldown-enforced: the round ran
+PASS harness expectation: p5-r6-cooldown-enforced: every worker completed
+PASS harness expectation: p5-r6-cooldown-enforced: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r6-cooldown-enforced: no deadlock, not even one the application retried
+PASS harness expectation: p5-r6-cooldown-enforced: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R6: every request inside the cooldown refused (cooldown; override without permission: not permitted)
+PASS harness expectation: P5 R6: no attempt created inside the cooldown
+PASS harness expectation: p5-r7-concurrent-cooldown-overrides: the round ran
+PASS harness expectation: p5-r7-concurrent-cooldown-overrides: every worker completed
+PASS harness expectation: p5-r7-concurrent-cooldown-overrides: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r7-concurrent-cooldown-overrides: no deadlock, not even one the application retried
+PASS harness expectation: p5-r7-concurrent-cooldown-overrides: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R7: exactly one override copy per delivered copy
+PASS harness expectation: P5 R7: the repeated submission returns the same attempt
+PASS harness expectation: P5 R7: every other call refused as overlapping, or for its short reason
+PASS harness expectation: P5 R7: each override copy is a repeat with exactly one override event, requested by a lead
+PASS harness expectation: P5 R8: the requesting lead (override holder) cannot authorise their own copy
+PASS harness expectation: p5-r8-self-authorisation-race: the round ran
+PASS harness expectation: p5-r8-self-authorisation-race: every worker completed
+PASS harness expectation: p5-r8-self-authorisation-race: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-r8-self-authorisation-race: no deadlock, not even one the application retried
+PASS harness expectation: p5-r8-self-authorisation-race: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 R8: exactly one authorisation per override copy
+PASS harness expectation: P5 R8: never authorised by its requester
+PASS harness expectation: P5 C1: after the cooldown a repeat is accepted without an override
+PASS harness expectation: p5-f3-lock-timeout: the round ran
+PASS harness expectation: p5-f3-lock-timeout: every worker completed
+PASS harness expectation: p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p5-f3-lock-timeout: no deadlock, not even one the application retried
+PASS harness expectation: p5-f3-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P5 F3: the decision hit the lock timeout
+PASS harness expectation: P5 F3: the attempt is unchanged after the timeout
+PASS harness expectation: P5 F3: a retry after the lock is released succeeds
+PASS harness expectation: P5 F4: injected failure reported
+PASS harness expectation: P5 F4: nothing left behind for that send
+PASS harness expectation: P5 F4: the next request succeeds
+PASS harness expectation: P5 F5: injected failure reported
+PASS harness expectation: P5 F5: the attempt is unchanged
+PASS harness expectation: P5 F5: the next decision succeeds
+PASS harness expectation: nl-r1-first-changes-at-different-stations: the round ran
+PASS harness expectation: nl-r1-first-changes-at-different-stations: every worker completed
+PASS harness expectation: nl-r1-first-changes-at-different-stations: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: nl-r1-first-changes-at-different-stations: no deadlock, not even one the application retried
+PASS harness expectation: nl-r1-first-changes-at-different-stations: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: NL R1: precondition: no station row existed for these keys
+PASS harness expectation: NL R1: every first-time change applied (no deadlock, no stale, no busy)
+PASS harness expectation: NL R1: one change record and the new value per station and key
+PASS harness expectation: NL R1: no session still holds the lock after its change, and each kept its session
+PASS harness expectation: NL R1: contention acceptable (slowest of 7 serialised changes under 2 s)
+PASS harness expectation: nl-r2-lock-held-elsewhere: the round ran
+PASS harness expectation: nl-r2-lock-held-elsewhere: every worker completed
+PASS harness expectation: nl-r2-lock-held-elsewhere: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: nl-r2-lock-held-elsewhere: no deadlock, not even one the application retried
+PASS harness expectation: nl-r2-lock-held-elsewhere: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: NL R2: the holder used the application lock name for this database
+PASS harness expectation: NL R2: every change refused as busy after the bounded wait (about 2 s)
+PASS harness expectation: NL R2: nothing written while the lock was held elsewhere
+PASS harness expectation: NL R2: a refused session holds no lock afterwards
+PASS harness expectation: NL R2: after the holder released it, each change succeeds
+PASS harness expectation: nl-r3-other-namespace-does-not-block: the round ran
+PASS harness expectation: nl-r3-other-namespace-does-not-block: every worker completed
+PASS harness expectation: nl-r3-other-namespace-does-not-block: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: nl-r3-other-namespace-does-not-block: no deadlock, not even one the application retried
+PASS harness expectation: nl-r3-other-namespace-does-not-block: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: NL R3: the holder used a different lock name
+PASS harness expectation: NL R3: every change applied without waiting for it (under 1 s)
+PASS harness expectation: NL S1 success: changed, 1 change record(s)
+PASS harness expectation: NL S1 success: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 success: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 success: the lock was held by this session while writing
+PASS harness expectation: NL S1 early return: same value: changed, 0 change record(s)
+PASS harness expectation: NL S1 early return: same value: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 early return: same value: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 early return: reset without a row: changed, 0 change record(s)
+PASS harness expectation: NL S1 early return: reset without a row: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 early return: reset without a row: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 stale refusal: refused:stale, 0 change record(s)
+PASS harness expectation: NL S1 stale refusal: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 stale refusal: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 validation rollback: refused:invalid, 0 change record(s)
+PASS harness expectation: NL S1 validation rollback: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 validation rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 exception rollback: error:injected, 0 change record(s)
+PASS harness expectation: NL S1 exception rollback: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 exception rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 called inside a transaction: refused:inside_transaction, 0 change record(s)
+PASS harness expectation: NL S1 called inside a transaction: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 lock held by another session: refused:busy, 0 change record(s)
+PASS harness expectation: NL S1 lock held by another session: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 lock held by another session: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 connection reused after contention: changed, 1 change record(s)
+PASS harness expectation: NL S1 connection reused after contention: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 connection reused after contention: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 connection reused after contention: the lock was held by this session while writing
+PASS harness expectation: NL S1 restore the default: changed, 1 change record(s)
+PASS harness expectation: NL S1 restore the default: no lock left, same session, no open transaction
+PASS harness expectation: NL S1 restore the default: GET_LOCK and RELEASE_LOCK outside any transaction
+PASS harness expectation: NL S1 restore the default: the lock was held by this session while writing
+PASS harness expectation: NL S1: a refused-as-busy change released nothing it did not hold
+PASS harness expectation: NL S1: the busy refusal waited the bounded 1 s
+PASS harness expectation: NL S1: rollbacks left the values unchanged
+PASS harness expectation: NL S1: the lock is free for another session at the end, and its name is scoped to this database
+PASS harness expectation: fixtures: enough synthetic sends for every Phase 6B round, with margin
+PASS harness expectation: p6b-r1-two-runners-same-portions: the round ran
+PASS harness expectation: p6b-r1-two-runners-same-portions: every worker completed
+PASS harness expectation: p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r1-two-runners-same-portions: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r1-two-runners-same-portions: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R1: each item collected exactly once
+PASS harness expectation: P6B R1: every other call refused as duplicate or stale
+PASS harness expectation: P6B R1: collected equals the ready quantity, one event per item
+PASS harness expectation: p6b-r2-overlapping-partial-collections: the round ran
+PASS harness expectation: p6b-r2-overlapping-partial-collections: every worker completed
+PASS harness expectation: p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r2-overlapping-partial-collections: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r2-overlapping-partial-collections: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)
+PASS harness expectation: P6B R2: the holdings add up to the collected quantity
+PASS harness expectation: p6b-r3-simultaneous-serve: the round ran
+PASS harness expectation: p6b-r3-simultaneous-serve: every worker completed
+PASS harness expectation: p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r3-simultaneous-serve: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r3-simultaneous-serve: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R3: each item served once, the other call stale; served equals collected
+PASS harness expectation: p6b-r4-serve-during-return: the round ran
+PASS harness expectation: p6b-r4-serve-during-return: every worker completed
+PASS harness expectation: p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r4-serve-during-return: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r4-serve-during-return: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R4: served plus returned equals collected for every item (one of each pair applied)
+PASS harness expectation: p6b-r5-repeated-mobile-requests: the round ran
+PASS harness expectation: p6b-r5-repeated-mobile-requests: every worker completed
+PASS harness expectation: p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r5-repeated-mobile-requests: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r5-repeated-mobile-requests: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R5: one application per request id, the repeats recognised as duplicates
+PASS harness expectation: p6b-r6-correction-during-delivery: the round ran
+PASS harness expectation: p6b-r6-correction-during-delivery: every worker completed
+PASS harness expectation: p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r6-correction-during-delivery: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r6-correction-during-delivery: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R6: exactly one of serve and correction applied per item
+PASS harness expectation: p6b-f1-lock-timeout: the round ran
+PASS harness expectation: p6b-f1-lock-timeout: every worker completed
+PASS harness expectation: p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-f1-lock-timeout: no deadlock, not even one the application retried
+PASS harness expectation: P6B F1: the service line is unchanged after the timeout
+PASS harness expectation: P6B F1: a retry after the lock is released succeeds
+PASS harness expectation: P6B F1: the first collection applied
+PASS harness expectation: P6B F2: injected failure reported
+PASS harness expectation: P6B F2: no service line or event left behind
+PASS harness expectation: P6B F2: the next attempt succeeds
+PASS harness expectation: p6b-r7-overlapping-bulk-collections: the round ran
+PASS harness expectation: p6b-r7-overlapping-bulk-collections: every worker completed
+PASS harness expectation: p6b-r7-overlapping-bulk-collections: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r7-overlapping-bulk-collections: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r7-overlapping-bulk-collections: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R7: exactly one bulk request applied per overlapping set (all or nothing), no item collected twice
+PASS harness expectation: p6b-r8-collection-during-cancellation: the round ran
+PASS harness expectation: p6b-r8-collection-during-cancellation: every worker completed
+PASS harness expectation: p6b-r8-collection-during-cancellation: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r8-collection-during-cancellation: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r8-collection-during-cancellation: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R8: each collection either refused (cancellation, uncertain source or stale screen) or applied and then held for a supervisor; never more than sent
+PASS harness expectation: p6b-r9-collection-during-table-transfer: the round ran
+PASS harness expectation: p6b-r9-collection-during-table-transfer: every worker completed
+PASS harness expectation: p6b-r9-collection-during-table-transfer: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r9-collection-during-table-transfer: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r9-collection-during-table-transfer: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R9: each item collected once during the transfer; served at the table named (the current one); both tables kept on the events
+PASS harness expectation: p6b-r10-retry-after-response-timeout: the round ran
+PASS harness expectation: p6b-r10-retry-after-response-timeout: every worker completed
+PASS harness expectation: p6b-r10-retry-after-response-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r10-retry-after-response-timeout: no deadlock, not even one the application retried
+PASS harness expectation: P6B R10: the retried request applied once (the other attempt and the late retry are duplicates)
+PASS harness expectation: p6b-r11-stale-browser-selection: the round ran
+PASS harness expectation: p6b-r11-stale-browser-selection: every worker completed
+PASS harness expectation: p6b-r11-stale-browser-selection: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r11-stale-browser-selection: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r11-stale-browser-selection: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R11: the stale selection is refused as stale, the fresh one applies; nothing is collected from the old screen
+PASS harness expectation: p6b-r12-collector-outage-during-collection: the round ran
+PASS harness expectation: p6b-r12-collector-outage-during-collection: every worker completed
+PASS harness expectation: p6b-r12-collector-outage-during-collection: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r12-collector-outage-during-collection: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r12-collector-outage-during-collection: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R12: during the outage each collection was applied or refused (no checkbox passes it); food already taken is recorded as provisional only
+PASS harness expectation: p6b-r13-conflicting-workflow-policies: the round ran
+PASS harness expectation: p6b-r13-conflicting-workflow-policies: every worker completed
+PASS harness expectation: p6b-r13-conflicting-workflow-policies: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r13-conflicting-workflow-policies: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r13-conflicting-workflow-policies: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R13: every collection applied with the workflow recorded on the work items (full); the change applies to new work only
+PASS harness expectation: p6b-r14-returned-release-and-withdraw: the round ran
+PASS harness expectation: p6b-r14-returned-release-and-withdraw: every worker completed
+PASS harness expectation: p6b-r14-returned-release-and-withdraw: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r14-returned-release-and-withdraw: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r14-returned-release-and-withdraw: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R14: exactly one decision per returned portion (released or withdrawn); released plus withdrawn equals returned
+PASS harness expectation: p6b-r15-direct-and-takeaway: the round ran
+PASS harness expectation: p6b-r15-direct-and-takeaway: every worker completed
+PASS harness expectation: p6b-r15-direct-and-takeaway: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r15-direct-and-takeaway: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r15-direct-and-takeaway: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R15: direct service recorded once (no collection step); takeaway handed over once (never "served"); the wrong action for a workflow is refused
+PASS harness expectation: p6b-r16-shared-station-item: the round ran
+PASS harness expectation: p6b-r16-shared-station-item: every worker completed
+PASS harness expectation: p6b-r16-shared-station-item: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r16-shared-station-item: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r16-shared-station-item: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R16: a shared-station item is collected once, at its logical quantity (not once per station)
+PASS harness expectation: P6B F3: the halfway failure is reported for the request
+PASS harness expectation: P6B F3: nothing left of the failed bulk request (no service line, no event, for any item)
+PASS harness expectation: P6B F3: the retry applies to every item
+PASS harness expectation: p6b-s1-session-restored-on-every-path: the round ran
+PASS harness expectation: p6b-s1-session-restored-on-every-path: every worker completed
+PASS harness expectation: p6b-s1-session-restored-on-every-path: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-s1-session-restored-on-every-path: no deadlock, not even one the application retried
+PASS harness expectation: P6B S1: every path gave its expected result
+PASS harness expectation: P6B S1: the session lock wait was 7 before and after every path (success, refusal, exception, busy, unknown outcome)
+PASS harness expectation: P6B S1: no transaction left open after any path
+PASS harness expectation: P6B S1: the global lock wait was only read, never changed
+PASS harness expectation: P6B S1: exactly the two successful collections were saved (refusal, exception and unknown outcome saved nothing); busy saved nothing
+PASS harness expectation: P6B S2: all six actions ran on one reused connection, and the action after all of them started from the session value again
+PASS harness expectation: p6b-r17-first-collections-different-items: the round ran
+PASS harness expectation: p6b-r17-first-collections-different-items: every worker completed
+PASS harness expectation: p6b-r17-first-collections-different-items: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r17-first-collections-different-items: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r17-first-collections-different-items: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R17: every first collection applied once, at its ready quantity
+PASS harness expectation: p6b-r18-first-collection-same-item: the round ran
+PASS harness expectation: p6b-r18-first-collection-same-item: every worker completed
+PASS harness expectation: p6b-r18-first-collection-same-item: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r18-first-collection-same-item: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r18-first-collection-same-item: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R18: the same new item, collected four times at once: exactly its ready quantity collected, the rest refused, one service line
+PASS harness expectation: p6b-r19-partial-overlapping-bulk: the round ran
+PASS harness expectation: p6b-r19-partial-overlapping-bulk: every worker completed
+PASS harness expectation: p6b-r19-partial-overlapping-bulk: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r19-partial-overlapping-bulk: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r19-partial-overlapping-bulk: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R19: each bulk request all or nothing; no item over its ready quantity; one event per portion
+PASS harness expectation: p6b-r20-duplicate-after-lock-timeout: the round ran
+PASS harness expectation: p6b-r20-duplicate-after-lock-timeout: every worker completed
+PASS harness expectation: p6b-r20-duplicate-after-lock-timeout: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r20-duplicate-after-lock-timeout: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r20b-repeats-after-save: the round ran
+PASS harness expectation: p6b-r20b-repeats-after-save: every worker completed
+PASS harness expectation: p6b-r20b-repeats-after-save: no unexpected database errors (deadlocks, other errors)
+PASS harness expectation: p6b-r20b-repeats-after-save: no deadlock, not even one the application retried
+PASS harness expectation: p6b-r20b-repeats-after-save: no request gave up as busy (all contention resolved inside the lock wait)
+PASS harness expectation: P6B R20: the first send gave up as busy inside the budget and saved nothing
+PASS harness expectation: P6B R20: the same request id sent again saved once; its repeats are duplicates
+PASS harness expectation: P6B F4: a failure before the commit is an unknown outcome, nothing saved; checked read-only (not saved), then sent again: saved once, then duplicate
+PASS harness expectation: P6B F5: a failure after the commit is reconciled as saved (one event, one audit entry); the repeat is a duplicate
+PASS harness expectation: audit: recovery_cases_duplicated = 0
+PASS harness expectation: audit: attempt_request_ids_duplicated = 0
+PASS harness expectation: audit: work_items_in_two_active_attempts = 0
+PASS harness expectation: audit: work_items_in_two_delivered_attempts_without_repeat = 0
+PASS harness expectation: audit: recovery_events_duplicated = 0
+PASS harness expectation: audit: attempt_version_mismatch = 0
+PASS harness expectation: audit: case_attempt_count_mismatch = 0
+PASS harness expectation: audit: attempts_without_lines = 0
+PASS harness expectation: audit: cases_without_attempts = 0
+PASS harness expectation: audit: work_item_events_duplicated = 0
+PASS harness expectation: audit: rows_left_by_injected_failures = 0
+PASS harness expectation: audit: self_authorised_attempts = 0
+PASS harness expectation: audit: override_events_duplicated = 0
+PASS harness expectation: audit: override_events_without_audit = 0
+PASS harness expectation: audit: override_audit_without_event = 0
+PASS harness expectation: audit: copies_inside_cooldown_without_override = 0
+PASS harness expectation: audit: picked_items_mode_changed = 0
+PASS harness expectation: audit: service_events_duplicated = 0
+PASS harness expectation: audit: service_version_mismatch = 0
+PASS harness expectation: audit: service_counter_mismatch = 0
+PASS harness expectation: audit: service_over_collected_or_served = 0
+PASS harness expectation: audit: service_lines_without_events = 0
+PASS harness expectation: audit: service_negative_remaining = 0
+PASS harness expectation: audit: service_audit_mismatch = 0
+PASS harness expectation: audit: service_mode_conflicts = 0
+PASS harness expectation: audit: rows_left_by_lock_timeout_failures = 0
+PASS harness expectation: audit: no lost work-item updates
+PASS harness expectation: .env unchanged
+PASS existing data: .env unchanged
+PASS existing data: application and Quinos databases unchanged
+
+final: 930 rule(s), 0 failed

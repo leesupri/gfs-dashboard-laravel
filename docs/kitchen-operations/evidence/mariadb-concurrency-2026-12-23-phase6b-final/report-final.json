@@ -1,0 +1,2849 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable",
+ "started_at": "2026-12-23 14:08:02",
+ "rounds": [
+  {
+   "round": "p4-r1-duplicates-and-stale",
+   "calls": 24,
+   "results": {
+    "stale": 18,
+    "acknowledged_started": 6
+   },
+   "max_ms": 69,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r2-overlapping-selections",
+   "calls": 9,
+   "results": {
+    "acknowledged_started": 9,
+    "stale": 9
+   },
+   "max_ms": 49.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r3-partial-same-version",
+   "calls": 6,
+   "results": {
+    "stale": 3,
+    "partially_ready": 3
+   },
+   "max_ms": 30.9,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r4-partial-unversioned",
+   "calls": 12,
+   "results": {
+    "partially_ready": 6,
+    "already_ready": 3,
+    "ready": 3
+   },
+   "max_ms": 61.8,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation",
+   "calls": 8,
+   "results": {
+    "ready": 2,
+    "partially_ready": 4,
+    "changed": 1,
+    "refused:stale": 1
+   },
+   "max_ms": 39,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p4-f1-lock-timeout",
+   "calls": 2,
+   "results": {
+    "error:lock_timeout": 2
+   },
+   "max_ms": 3043.6,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 2,
+   "worker_failures": 0,
+   "db_errors": 2
+  },
+  {
+   "round": "p4-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "acknowledged_started": 1
+   }
+  },
+  {
+   "round": "p5-r1-duplicate-and-overlapping-requests",
+   "calls": 24,
+   "results": {
+    "requested": 12,
+    "refused:overlapping": 12
+   },
+   "max_ms": 299.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r2-concurrent-authorisations",
+   "calls": 27,
+   "results": {
+    "refused:stale": 18,
+    "authorised": 8,
+    "rejected": 1
+   },
+   "max_ms": 85.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r3-stale-decisions",
+   "calls": 18,
+   "results": {
+    "refused:stale": 18
+   },
+   "max_ms": 17.9,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r4-simultaneous-handoffs",
+   "calls": 24,
+   "results": {
+    "handed_off": 8,
+    "refused:stale": 16
+   },
+   "max_ms": 74,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r5-simultaneous-receipts",
+   "calls": 16,
+   "results": {
+    "receipt_reported": 8,
+    "refused:stale": 8
+   },
+   "max_ms": 38.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r6-cooldown-enforced",
+   "calls": 18,
+   "results": {
+    "refused:cooldown": 12,
+    "refused:not_permitted": 6
+   },
+   "max_ms": 143.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r7-concurrent-cooldown-overrides",
+   "calls": 20,
+   "results": {
+    "requested": 8,
+    "refused:overlapping": 10,
+    "refused:override_reason": 2
+   },
+   "max_ms": 128.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-r8-self-authorisation-race",
+   "calls": 15,
+   "results": {
+    "refused:stale": 8,
+    "authorised": 5,
+    "refused:self_authorise": 2
+   },
+   "max_ms": 57.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p5-c1-cooldown-expiry",
+   "calls": 1,
+   "results": {
+    "requested": 1
+   },
+   "waited_s": 87
+  },
+  {
+   "round": "p5-f3-lock-timeout",
+   "calls": 1,
+   "results": {
+    "error:lock_timeout": 1
+   },
+   "max_ms": 3027.8,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 1,
+   "worker_failures": 0,
+   "db_errors": 1
+  },
+  {
+   "round": "p5-f4-f5-injected-failures",
+   "calls": 4,
+   "results": {
+    "error:injected": 2,
+    "requested": 1,
+    "authorised": 1
+   }
+  },
+  {
+   "round": "nl-r1-first-changes-at-different-stations",
+   "calls": 7,
+   "results": {
+    "changed": 7
+   },
+   "max_ms": 112.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "nl-r2-lock-held-elsewhere",
+   "calls": 3,
+   "results": {
+    "refused:busy": 3
+   },
+   "max_ms": 2016.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "nl-r3-other-namespace-does-not-block",
+   "calls": 3,
+   "results": {
+    "changed": 3
+   },
+   "max_ms": 40.9,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "nl-s1-every-path-one-connection",
+   "calls": 11,
+   "results": {
+    "changed": 5,
+    "refused:stale": 1,
+    "refused:invalid": 1,
+    "error:injected": 1,
+    "refused:inside_transaction": 1,
+    "refused:busy": 1,
+    "acquired": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0
+  },
+  {
+   "round": "p6b-r1-two-runners-same-portions",
+   "calls": 18,
+   "results": {
+    "collected": 6,
+    "duplicate": 4,
+    "stale": 8
+   },
+   "max_ms": 112.1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r2-overlapping-partial-collections",
+   "calls": 30,
+   "results": {
+    "nothing_to_collect": 12,
+    "partially_collected": 12,
+    "collected": 6
+   },
+   "max_ms": 184.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r3-simultaneous-serve",
+   "calls": 12,
+   "results": {
+    "served": 6,
+    "stale": 6
+   },
+   "max_ms": 75.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r4-serve-during-return",
+   "calls": 24,
+   "results": {
+    "served": 2,
+    "nothing_in_hand": 10,
+    "partially_served": 5,
+    "returned": 5,
+    "not_yours": 2
+   },
+   "max_ms": 150.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r5-repeated-mobile-requests",
+   "calls": 15,
+   "results": {
+    "duplicate": 12,
+    "partially_collected": 3
+   },
+   "max_ms": 60,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r6-correction-during-delivery",
+   "calls": 6,
+   "results": {
+    "partially_served": 3,
+    "stale": 3
+   },
+   "max_ms": 60.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-f1-lock-timeout",
+   "calls": 1,
+   "results": {
+    "busy": 1
+   },
+   "max_ms": 3038.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 1,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "collected": 1
+   }
+  },
+  {
+   "round": "p6b-r7-overlapping-bulk-collections",
+   "calls": 9,
+   "results": {
+    "stale": 6,
+    "not_applied": 6,
+    "collected": 6
+   },
+   "max_ms": 98.9,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r8-collection-during-cancellation",
+   "calls": 7,
+   "results": {
+    "stale": 6,
+    "voided": 1
+   },
+   "max_ms": 509.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r9-collection-during-table-transfer",
+   "calls": 12,
+   "results": {
+    "collected": 6,
+    "transferred": 6
+   },
+   "max_ms": 56.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r10-retry-after-response-timeout",
+   "calls": 2,
+   "results": {
+    "collected": 1,
+    "duplicate": 1
+   },
+   "max_ms": 1021.5,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r11-stale-browser-selection",
+   "calls": 12,
+   "results": {
+    "stale": 6,
+    "partially_collected": 2,
+    "collected": 4
+   },
+   "max_ms": 84.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r12-collector-outage-during-collection",
+   "calls": 7,
+   "results": {
+    "collected": 6,
+    "collector_stale": 1
+   },
+   "max_ms": 50.9,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r13-conflicting-workflow-policies",
+   "calls": 7,
+   "results": {
+    "collected": 6,
+    "changed": 1
+   },
+   "max_ms": 55.1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r14-returned-release-and-withdraw",
+   "calls": 12,
+   "results": {
+    "nothing_returned": 6,
+    "return_withdrawn": 5,
+    "return_released": 1
+   },
+   "max_ms": 70.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r15-direct-and-takeaway",
+   "calls": 12,
+   "results": {
+    "served_direct": 3,
+    "nothing_to_collect": 3,
+    "stale": 3,
+    "handed_over": 3
+   },
+   "max_ms": 74.6,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r16-shared-station-item",
+   "calls": 6,
+   "results": {
+    "collected": 3,
+    "stale": 3
+   },
+   "max_ms": 63.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-f3-bulk-failure-halfway",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "collected": 3
+   }
+  },
+  {
+   "round": "p6b-s1-session-restored-on-every-path",
+   "calls": 1,
+   "results": {
+    "applied": 2,
+    "refused": 1,
+    "error:injected": 1,
+    "busy:lock_timeout": 1,
+    "unknown_outcome": 1,
+    "checked": 1
+   },
+   "max_ms": 3036.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-s2-connection-reuse",
+   "calls": 6,
+   "results": {
+    "same_connection": 6
+   }
+  },
+  {
+   "round": "p6b-r17-first-collections-different-items",
+   "calls": 12,
+   "results": {
+    "collected": 12
+   },
+   "max_ms": 79.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r18-first-collection-same-item",
+   "calls": 24,
+   "results": {
+    "collected": 6,
+    "nothing_to_collect": 9,
+    "partially_collected": 9
+   },
+   "max_ms": 151.1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r19-partial-overlapping-bulk",
+   "calls": 9,
+   "results": {
+    "partially_collected": 11,
+    "collected": 8,
+    "not_applied": 1,
+    "nothing_to_collect": 1
+   },
+   "max_ms": 128.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r20-duplicate-after-lock-timeout",
+   "calls": 1,
+   "results": {
+    "busy": 1
+   },
+   "max_ms": 3036.3,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 1,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r20b-repeats-after-save",
+   "calls": 2,
+   "results": {
+    "duplicate": 2
+   },
+   "max_ms": 15.1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-f4-failure-before-commit-unknown-outcome",
+   "calls": 3,
+   "results": {
+    "unknown_outcome": 1,
+    "collected": 1,
+    "duplicate": 1
+   },
+   "ok": true
+  },
+  {
+   "round": "p6b-f5-failure-after-commit-reconciled",
+   "calls": 2,
+   "results": {
+    "applied_reconciled": 1,
+    "duplicate": 1
+   },
+   "ok": true
+  }
+ ],
+ "expectations": [
+  {
+   "check": "p4-r1-duplicates-and-stale: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r1-duplicates-and-stale: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 18, \"acknowledged_started\": 6}"
+  },
+  {
+   "check": "p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 18, \"acknowledged_started\": 6}"
+  },
+  {
+   "check": "p4-r1-duplicates-and-stale: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-r1-duplicates-and-stale: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 R1: each item acknowledged and started exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P4 R1: every other call refused as duplicate or stale",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p4-r2-overlapping-selections: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r2-overlapping-selections: every worker completed",
+   "ok": true,
+   "detail": "{\"acknowledged_started\": 9, \"stale\": 9}"
+  },
+  {
+   "check": "p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"acknowledged_started\": 9, \"stale\": 9}"
+  },
+  {
+   "check": "p4-r2-overlapping-selections: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-r2-overlapping-selections: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 R2: each item in overlapping selections applied exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p4-r3-partial-same-version: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r3-partial-same-version: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 3, \"partially_ready\": 3}"
+  },
+  {
+   "check": "p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 3, \"partially_ready\": 3}"
+  },
+  {
+   "check": "p4-r3-partial-same-version: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-r3-partial-same-version: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 R3: one partial update per item, the other stale",
+   "ok": true,
+   "detail": "{\"1800\": [\"stale\", \"partially_ready\"], \"1799\": [\"partially_ready\", \"stale\"], \"1797\": [\"stale\", \"partially_ready\"]}"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_ready\": 6, \"already_ready\": 3, \"ready\": 3}"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_ready\": 6, \"already_ready\": 3, \"ready\": 3}"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-r4-partial-unversioned: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 R4: unversioned partial updates all counted (no lost update)",
+   "ok": true,
+   "detail": "{\"1789\": {\"id\": 1789, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 4}, \"1790\": {\"id\": 1790, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 4}, \"1791\": {\"id\": 1791, \"status\": \"ready\", \"version\": 5, \"started\": 3, \"ready\": 3, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 4}}"
+  },
+  {
+   "check": "P4 R5: precondition: items recorded in preparation mode at creation, now Preparing",
+   "ok": true,
+   "detail": "{\"1780\": {\"id\": 1780, \"status\": \"preparing\", \"version\": 2, \"started\": 1, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"1781\": {\"id\": 1781, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"1782\": {\"id\": 1782, \"status\": \"preparing\", \"version\": 2, \"started\": 3, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"1783\": {\"id\": 1783, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"1784\": {\"id\": 1784, \"status\": \"preparing\", \"version\": 2, \"started\": 2, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}, \"1785\": {\"id\": 1785, \"status\": \"preparing\", \"version\": 2, \"started\": 1, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 1}}"
+  },
+  {
+   "check": "P4 R5: precondition: HOT tracks preparation",
+   "ok": true,
+   "detail": "{\"value\": 1, \"changes\": 0, \"station_row\": false}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation: every worker completed",
+   "ok": true,
+   "detail": "{\"ready\": 2, \"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"ready\": 2, \"partially_ready\": 4, \"changed\": 1, \"refused:stale\": 1}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-r5-mode-switch-during-preparation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 R5: every Ready applied (none refused as not tracking)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-1785\", \"id\": 1785, \"result\": \"ready\", \"ms\": 36.8, \"lag_ms\": 8.5}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-1784\", \"id\": 1784, \"result\": \"partially_ready\", \"ms\": 38.9, \"lag_ms\": 8.6}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-1783\", \"id\": 1783, \"result\": \"partially_ready\", \"ms\": 38.9, \"lag_ms\": 8.5}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-1782\", \"id\": 1782, \"result\": \"partially_ready\", \"ms\": 36.8, \"lag_ms\": 8.5}, {\"user\": \"sim_hot2\", \"action\": \"ready\", \"rid\": \"kc4-M-1781\", \"id\": 1781, \"result\": \"partially_ready\", \"ms\": 39, \"lag_ms\": 8.5}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M-1780\", \"id\": 1780, \"result\": \"ready\", \"ms\": 37.9, \"lag_ms\": 8.6}]"
+  },
+  {
+   "check": "P4 R5: exactly one concurrent switch applied, the other refused as stale",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set1\", \"value\": 0, \"result\": \"changed\", \"ms\": 21.9, \"lag_ms\": 8.6}, {\"user\": \"sim_lead1\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-set2\", \"value\": 0, \"result\": \"refused:stale\", \"ms\": 26.1, \"lag_ms\": 8.5}]"
+  },
+  {
+   "check": "P4 R5: the setting changed once (one change record)",
+   "ok": true,
+   "detail": "[{\"value\": 1, \"changes\": 0, \"station_row\": false}, {\"value\": 0, \"changes\": 1, \"station_row\": true}]"
+  },
+  {
+   "check": "P4 R5: every item kept its recorded mode and basis",
+   "ok": true,
+   "detail": "{\"1780\": {\"id\": 1780, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1781\": {\"id\": 1781, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1782\": {\"id\": 1782, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1783\": {\"id\": 1783, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1784\": {\"id\": 1784, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1785\": {\"id\": 1785, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5: one Ready portion counted per item (no lost update)",
+   "ok": true,
+   "detail": "{\"1780\": {\"id\": 1780, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1781\": {\"id\": 1781, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1782\": {\"id\": 1782, \"status\": \"preparing\", \"version\": 3, \"started\": 3, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1783\": {\"id\": 1783, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1784\": {\"id\": 1784, \"status\": \"preparing\", \"version\": 3, \"started\": 2, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}, \"1785\": {\"id\": 1785, \"status\": \"ready\", \"version\": 3, \"started\": 1, \"ready\": 1, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 2}}"
+  },
+  {
+   "check": "P4 R5: items created under preparation are still finished after the switch",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-1781\", \"id\": 1781, \"result\": \"ready\", \"ms\": 25.7, \"lag_ms\": 1798006553947}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-1782\", \"id\": 1782, \"result\": \"ready\", \"ms\": 35.6, \"lag_ms\": 1798006554293.4}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-1783\", \"id\": 1783, \"result\": \"ready\", \"ms\": 25.8, \"lag_ms\": 1798006554652.8}, {\"user\": \"sim_hot\", \"action\": \"ready\", \"rid\": \"kc4-M2-1784\", \"id\": 1784, \"result\": \"ready\", \"ms\": 27.8, \"lag_ms\": 1798006554995.3}]"
+  },
+  {
+   "check": "P4 R5: HOT switched back for the later rounds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"track_preparation\", \"rid\": \"kc4-M-restore\", \"value\": 1, \"result\": \"changed\", \"ms\": 14.3, \"lag_ms\": 1798006555341.4}"
+  },
+  {
+   "check": "p4-f1-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p4-f1-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 2}"
+  },
+  {
+   "check": "p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 2}"
+  },
+  {
+   "check": "p4-f1-lock-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p4-f1-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P4 F1: both calls hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-1\", \"result\": \"error:lock_timeout\", \"ms\": 3043.6, \"lag_ms\": 13.2}, {\"user\": \"sim_hot2\", \"action\": \"ack_start\", \"rid\": \"kc-fail-lt4-2\", \"result\": \"error:lock_timeout\", \"ms\": 3043.6, \"lag_ms\": 13.2}]"
+  },
+  {
+   "check": "P4 F1: the item is unchanged after the timeouts",
+   "ok": true,
+   "detail": "{\"id\": 1779, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 0}"
+  },
+  {
+   "check": "P4 F1: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F1-retry\", \"id\": 1779, \"result\": \"acknowledged_started\", \"ms\": 26, \"lag_ms\": 1798006568958.2}"
+  },
+  {
+   "check": "P4 F2: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc-fail-inj4\", \"result\": \"error:injected\", \"ms\": 21.9, \"lag_ms\": 1798006569652.1}"
+  },
+  {
+   "check": "P4 F2: the item update was rolled back with it",
+   "ok": true,
+   "detail": "{\"id\": 1778, \"status\": \"pending\", \"version\": 1, \"started\": 0, \"ready\": 0, \"mode\": \"preparation\", \"basis\": \"configured_at_creation\", \"events\": 0}"
+  },
+  {
+   "check": "P4 F2: the next attempt succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"action\": \"ack_start\", \"rid\": \"kc4-F2-retry\", \"id\": 1778, \"result\": \"acknowledged_started\", \"ms\": 26.9, \"lag_ms\": 1798006570304.9}"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: every worker completed",
+   "ok": true,
+   "detail": "{\"requested\": 12, \"refused:overlapping\": 12}"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"requested\": 12, \"refused:overlapping\": 12}"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r1-duplicate-and-overlapping-requests: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R1: a repeated request returns the same attempt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R1: at most two attempts per send (only non-overlapping selections)",
+   "ok": true,
+   "detail": "9 attempts for 6 sends"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: every worker completed",
+   "ok": true,
+   "detail": "{\"refused:stale\": 18, \"authorised\": 8, \"rejected\": 1}"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:stale\": 18, \"authorised\": 8, \"rejected\": 1}"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r2-concurrent-authorisations: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R2: exactly one decision applied per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"refused:stale\", \"authorised\", \"refused:stale\"], \"11\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"12\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"13\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"14\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"15\": [\"refused:stale\", \"refused:stale\", \"rejected\"], \"16\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"17\": [\"authorised\", \"refused:stale\", \"refused:stale\"], \"18\": [\"authorised\", \"refused:stale\", \"refused:stale\"]}"
+  },
+  {
+   "check": "p5-r3-stale-decisions: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r3-stale-decisions: every worker completed",
+   "ok": true,
+   "detail": "{\"refused:stale\": 18}"
+  },
+  {
+   "check": "p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:stale\": 18}"
+  },
+  {
+   "check": "p5-r3-stale-decisions: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r3-stale-decisions: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R3: every stale decision refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R3: no attempt changed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: every worker completed",
+   "ok": true,
+   "detail": "{\"handed_off\": 8, \"refused:stale\": 16}"
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"handed_off\": 8, \"refused:stale\": 16}"
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r4-simultaneous-handoffs: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R4: exactly one handoff per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"handed_off\", \"refused:stale\", \"refused:stale\"], \"11\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"12\": [\"refused:stale\", \"refused:stale\", \"handed_off\"], \"13\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"14\": [\"handed_off\", \"refused:stale\", \"refused:stale\"], \"16\": [\"refused:stale\", \"handed_off\", \"refused:stale\"], \"17\": [\"handed_off\", \"refused:stale\", \"refused:stale\"], \"18\": [\"refused:stale\", \"handed_off\", \"refused:stale\"]}"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: every worker completed",
+   "ok": true,
+   "detail": "{\"receipt_reported\": 8, \"refused:stale\": 8}"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"receipt_reported\": 8, \"refused:stale\": 8}"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r5-simultaneous-receipts: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R5: exactly one receipt statement per attempt",
+   "ok": true,
+   "detail": "{\"10\": [\"receipt_reported\", \"refused:stale\"], \"11\": [\"receipt_reported\", \"refused:stale\"], \"12\": [\"refused:stale\", \"receipt_reported\"], \"13\": [\"refused:stale\", \"receipt_reported\"], \"14\": [\"refused:stale\", \"receipt_reported\"], \"16\": [\"receipt_reported\", \"refused:stale\"], \"17\": [\"receipt_reported\", \"refused:stale\"], \"18\": [\"receipt_reported\", \"refused:stale\"]}"
+  },
+  {
+   "check": "P5 cooldown is the fixed 120 s from configuration, self-authorisation off",
+   "ok": true,
+   "detail": "{\"cooldown_seconds\": 120, \"allow_self_authorise\": false}"
+  },
+  {
+   "check": "p5-r6-cooldown-enforced: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r6-cooldown-enforced: every worker completed",
+   "ok": true,
+   "detail": "{\"refused:cooldown\": 12, \"refused:not_permitted\": 6}"
+  },
+  {
+   "check": "p5-r6-cooldown-enforced: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:cooldown\": 12, \"refused:not_permitted\": 6}"
+  },
+  {
+   "check": "p5-r6-cooldown-enforced: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r6-cooldown-enforced: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R6: every request inside the cooldown refused (cooldown; override without permission: not permitted)",
+   "ok": true,
+   "detail": "[\"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\", \"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\", \"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\", \"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\", \"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\", \"refused:cooldown\", \"refused:cooldown\", \"refused:not_permitted\"]"
+  },
+  {
+   "check": "P5 R6: no attempt created inside the cooldown",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "p5-r7-concurrent-cooldown-overrides: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r7-concurrent-cooldown-overrides: every worker completed",
+   "ok": true,
+   "detail": "{\"requested\": 8, \"refused:overlapping\": 10, \"refused:override_reason\": 2}"
+  },
+  {
+   "check": "p5-r7-concurrent-cooldown-overrides: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"requested\": 8, \"refused:overlapping\": 10, \"refused:override_reason\": 2}"
+  },
+  {
+   "check": "p5-r7-concurrent-cooldown-overrides: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r7-concurrent-cooldown-overrides: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R7: exactly one override copy per delivered copy",
+   "ok": true,
+   "detail": "{\"10\": [21], \"11\": [20], \"12\": [19], \"13\": [22], \"14\": [23]}"
+  },
+  {
+   "check": "P5 R7: the repeated submission returns the same attempt",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 R7: every other call refused as overlapping, or for its short reason",
+   "ok": true,
+   "detail": "[\"requested\", \"requested\", \"refused:overlapping\", \"refused:overlapping\", \"requested\", \"requested\", \"refused:overlapping\", \"refused:overlapping\", \"refused:overlapping\", \"refused:overlapping\", \"requested\", \"refused:overlapping\", \"refused:overlapping\", \"refused:overlapping\", \"requested\", \"refused:override_reason\", \"requested\", \"requested\", \"refused:overlapping\", \"refused:override_reason\"]"
+  },
+  {
+   "check": "P5 R7: each override copy is a repeat with exactly one override event, requested by a lead",
+   "ok": true,
+   "detail": "{\"10\": {\"attempt\": 21, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": null, \"override_events\": 1}, \"11\": {\"attempt\": 20, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": null, \"override_events\": 1}, \"12\": {\"attempt\": 19, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_lead2\", \"authorised_by\": null, \"override_events\": 1}, \"13\": {\"attempt\": 22, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_lead2\", \"authorised_by\": null, \"override_events\": 1}, \"14\": {\"attempt\": 23, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": null, \"override_events\": 1}}"
+  },
+  {
+   "check": "P5 R8: the requesting lead (override holder) cannot authorise their own copy",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_lead1\", \"action\": \"authorise_confirm\", \"attempt\": 21, \"rid\": \"kc5-self0-21\", \"result\": \"refused:self_authorise\", \"ms\": 3.2, \"lag_ms\": 1798006632063.6}, {\"user\": \"sim_lead1\", \"action\": \"authorise_confirm\", \"attempt\": 20, \"rid\": \"kc5-self0-20\", \"result\": \"refused:self_authorise\", \"ms\": 3.2, \"lag_ms\": 1798006633031.8}, {\"user\": \"sim_lead2\", \"action\": \"authorise_confirm\", \"attempt\": 19, \"rid\": \"kc5-self0-19\", \"result\": \"refused:self_authorise\", \"ms\": 3.3, \"lag_ms\": 1798006633998.6}, {\"user\": \"sim_lead2\", \"action\": \"authorise_confirm\", \"attempt\": 22, \"rid\": \"kc5-self0-22\", \"result\": \"refused:self_authorise\", \"ms\": 3.3, \"lag_ms\": 1798006634963.1}, {\"user\": \"sim_lead1\", \"action\": \"authorise_confirm\", \"attempt\": 23, \"rid\": \"kc5-self0-23\", \"result\": \"refused:self_authorise\", \"ms\": 3, \"lag_ms\": 1798006635929.3}]"
+  },
+  {
+   "check": "p5-r8-self-authorisation-race: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-r8-self-authorisation-race: every worker completed",
+   "ok": true,
+   "detail": "{\"refused:stale\": 8, \"authorised\": 5, \"refused:self_authorise\": 2}"
+  },
+  {
+   "check": "p5-r8-self-authorisation-race: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:stale\": 8, \"authorised\": 5, \"refused:self_authorise\": 2}"
+  },
+  {
+   "check": "p5-r8-self-authorisation-race: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-r8-self-authorisation-race: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 R8: exactly one authorisation per override copy",
+   "ok": true,
+   "detail": "{\"21\": [\"refused:stale\", \"refused:stale\", \"authorised\"], \"20\": [\"refused:stale\", \"refused:stale\", \"authorised\"], \"19\": [\"refused:stale\", \"refused:stale\", \"authorised\"], \"22\": [\"refused:self_authorise\", \"refused:stale\", \"authorised\"], \"23\": [\"refused:self_authorise\", \"refused:stale\", \"authorised\"]}"
+  },
+  {
+   "check": "P5 R8: never authorised by its requester",
+   "ok": true,
+   "detail": "{\"21\": {\"attempt\": 21, \"status\": \"authorised\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": \"sim_manager\", \"override_events\": 1}, \"20\": {\"attempt\": 20, \"status\": \"authorised\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": \"sim_manager\", \"override_events\": 1}, \"19\": {\"attempt\": 19, \"status\": \"authorised\", \"is_repeat\": true, \"requested_by\": \"sim_lead2\", \"authorised_by\": \"sim_manager\", \"override_events\": 1}, \"22\": {\"attempt\": 22, \"status\": \"authorised\", \"is_repeat\": true, \"requested_by\": \"sim_lead2\", \"authorised_by\": \"sim_manager\", \"override_events\": 1}, \"23\": {\"attempt\": 23, \"status\": \"authorised\", \"is_repeat\": true, \"requested_by\": \"sim_lead1\", \"authorised_by\": \"sim_manager\", \"override_events\": 1}}"
+  },
+  {
+   "check": "P5 C1: after the cooldown a repeat is accepted without an override",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_hot\", \"rid\": \"kc5-exp-16\", \"order\": 649, \"items\": \"1766\", \"result\": \"requested\", \"attempt\": 24, \"ms\": 44.3, \"lag_ms\": 1798006731008.7}, {\"attempt\": 24, \"status\": \"requested\", \"is_repeat\": true, \"requested_by\": \"sim_hot\", \"authorised_by\": null, \"override_events\": 0}]"
+  },
+  {
+   "check": "p5-f3-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p5-f3-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 1}"
+  },
+  {
+   "check": "p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 1}"
+  },
+  {
+   "check": "p5-f3-lock-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p5-f3-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P5 F3: the decision hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 25, \"rid\": \"kc-fail-lt5\", \"result\": \"error:lock_timeout\", \"ms\": 3027.8, \"lag_ms\": 2.9}]"
+  },
+  {
+   "check": "P5 F3: the attempt is unchanged after the timeout",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F3: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 25, \"rid\": \"kc5-F3-retry\", \"result\": \"authorised\", \"ms\": 40.3, \"lag_ms\": 1798006745728.7}"
+  },
+  {
+   "check": "P5 F4: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc-fail-inj5r\", \"order\": 645, \"items\": \"1753\", \"result\": \"error:injected\", \"ms\": 64.5, \"lag_ms\": 1798006746806.3}"
+  },
+  {
+   "check": "P5 F4: nothing left behind for that send",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F4: the next request succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_hot\", \"rid\": \"kc5-F4-645\", \"order\": 645, \"items\": \"1753\", \"result\": \"requested\", \"attempt\": 27, \"ms\": 58.1, \"lag_ms\": 1798006747492.6}"
+  },
+  {
+   "check": "P5 F5: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 27, \"rid\": \"kc-fail-inj5a\", \"result\": \"error:injected\", \"ms\": 37, \"lag_ms\": 1798006748181.3}"
+  },
+  {
+   "check": "P5 F5: the attempt is unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P5 F5: the next decision succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_supervisor\", \"action\": \"authorise\", \"attempt\": 27, \"rid\": \"kc5-F5-retry\", \"result\": \"authorised\", \"ms\": 40.7, \"lag_ms\": 1798006748848.2}"
+  },
+  {
+   "check": "nl-r1-first-changes-at-different-stations: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "nl-r1-first-changes-at-different-stations: every worker completed",
+   "ok": true,
+   "detail": "{\"changed\": 7}"
+  },
+  {
+   "check": "nl-r1-first-changes-at-different-stations: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"changed\": 7}"
+  },
+  {
+   "check": "nl-r1-first-changes-at-different-stations: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "nl-r1-first-changes-at-different-stations: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "NL R1: precondition: no station row existed for these keys",
+   "ok": true,
+   "detail": "{\"HOT|monitor.cancel_ack_overdue_seconds\": {\"value\": 120, \"row\": false, \"changes\": 0}, \"HOT|monitor.ack_overdue_seconds\": {\"value\": 300, \"row\": false, \"changes\": 0}, \"BAR|monitor.cancel_ack_overdue_seconds\": {\"value\": 120, \"row\": false, \"changes\": 0}, \"BAR|monitor.ack_overdue_seconds\": {\"value\": 300, \"row\": false, \"changes\": 0}, \"PASTRY|monitor.cancel_ack_overdue_seconds\": {\"value\": 120, \"row\": false, \"changes\": 0}, \"PASTRY|monitor.ack_overdue_seconds\": {\"value\": 300, \"row\": false, \"changes\": 0}}"
+  },
+  {
+   "check": "NL R1: every first-time change applied (no deadlock, no stale, no busy)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl1-HOT-0\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 17.1, \"lag_ms\": 5.7}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl1-HOT-1\", \"station\": \"HOT\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 112.2, \"lag_ms\": 5.7}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl1-BAR-0\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 64.2, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-BAR-1\", \"station\": \"BAR\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 79.7, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-PASTRY-0\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 32.4, \"lag_ms\": 5.7}, {\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl1-PASTRY-1\", \"station\": \"PASTRY\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 48.5, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-system\", \"station\": \"-\", \"key\": \"monitor.window_hours\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 95.9, \"lag_ms\": 5.7}]"
+  },
+  {
+   "check": "NL R1: one change record and the new value per station and key",
+   "ok": true,
+   "detail": "{\"HOT|monitor.cancel_ack_overdue_seconds\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"HOT|monitor.ack_overdue_seconds\": {\"value\": 600, \"row\": true, \"changes\": 1}, \"BAR|monitor.cancel_ack_overdue_seconds\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"BAR|monitor.ack_overdue_seconds\": {\"value\": 600, \"row\": true, \"changes\": 1}, \"PASTRY|monitor.cancel_ack_overdue_seconds\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"PASTRY|monitor.ack_overdue_seconds\": {\"value\": 600, \"row\": true, \"changes\": 1}}"
+  },
+  {
+   "check": "NL R1: no session still holds the lock after its change, and each kept its session",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl1-HOT-0\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 17.1, \"lag_ms\": 5.7}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl1-HOT-1\", \"station\": \"HOT\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 112.2, \"lag_ms\": 5.7}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl1-BAR-0\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 64.2, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-BAR-1\", \"station\": \"BAR\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 79.7, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-PASTRY-0\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 32.4, \"lag_ms\": 5.7}, {\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl1-PASTRY-1\", \"station\": \"PASTRY\", \"key\": \"monitor.ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 48.5, \"lag_ms\": 5.7}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl1-system\", \"station\": \"-\", \"key\": \"monitor.window_hours\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 95.9, \"lag_ms\": 5.7}]"
+  },
+  {
+   "check": "NL R1: contention acceptable (slowest of 7 serialised changes under 2 s)",
+   "ok": true,
+   "detail": "[17.1, 32.4, 48.5, 64.2, 79.7, 95.9, 112.2]"
+  },
+  {
+   "check": "nl-r2-lock-held-elsewhere: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "nl-r2-lock-held-elsewhere: every worker completed",
+   "ok": true,
+   "detail": "{\"refused:busy\": 3}"
+  },
+  {
+   "check": "nl-r2-lock-held-elsewhere: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused:busy\": 3}"
+  },
+  {
+   "check": "nl-r2-lock-held-elsewhere: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "nl-r2-lock-held-elsewhere: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "NL R2: the holder used the application lock name for this database",
+   "ok": true,
+   "detail": "{\"held\": \"settings_lock\", \"namespace\": \"disposable\", \"same_name_as_application\": true, \"seconds\": 8}"
+  },
+  {
+   "check": "NL R2: every change refused as busy after the bounded wait (about 2 s)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl2-HOT\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl2-BAR\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl2-PASTRY\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}]"
+  },
+  {
+   "check": "NL R2: nothing written while the lock was held elsewhere",
+   "ok": true,
+   "detail": "[{\"HOT\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"BAR\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"PASTRY\": {\"value\": 180, \"row\": true, \"changes\": 1}}, {\"HOT\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"BAR\": {\"value\": 180, \"row\": true, \"changes\": 1}, \"PASTRY\": {\"value\": 180, \"row\": true, \"changes\": 1}}]"
+  },
+  {
+   "check": "NL R2: a refused session holds no lock afterwards",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl2-HOT\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl2-BAR\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl2-PASTRY\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"refused:busy\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 2016.3, \"lag_ms\": 2.9}]"
+  },
+  {
+   "check": "NL R2: after the holder released it, each change succeeds",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl2-retry-HOT\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 13.8, \"lag_ms\": 1798006767055.4}, {\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl2-retry-BAR\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 13.3, \"lag_ms\": 1798006767388.7}, {\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl2-retry-PASTRY\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 14.3, \"lag_ms\": 1798006767723}]"
+  },
+  {
+   "check": "nl-r3-other-namespace-does-not-block: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "nl-r3-other-namespace-does-not-block: every worker completed",
+   "ok": true,
+   "detail": "{\"changed\": 3}"
+  },
+  {
+   "check": "nl-r3-other-namespace-does-not-block: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"changed\": 3}"
+  },
+  {
+   "check": "nl-r3-other-namespace-does-not-block: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "nl-r3-other-namespace-does-not-block: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "NL R3: the holder used a different lock name",
+   "ok": true,
+   "detail": "{\"held\": \"settings_lock\", \"namespace\": \"other\", \"same_name_as_application\": false, \"seconds\": 8}"
+  },
+  {
+   "check": "NL R3: every change applied without waiting for it (under 1 s)",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-nl3-HOT\", \"station\": \"HOT\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 27.6, \"lag_ms\": 5.1}, {\"user\": \"sim_lead1\", \"action\": \"setting\", \"rid\": \"kc-nl3-BAR\", \"station\": \"BAR\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 14.2, \"lag_ms\": 5}, {\"user\": \"sim_lead2\", \"action\": \"setting\", \"rid\": \"kc-nl3-PASTRY\", \"station\": \"PASTRY\", \"key\": \"monitor.cancel_ack_overdue_seconds\", \"result\": \"changed\", \"holds_lock_after\": false, \"same_connection\": true, \"ms\": 40.9, \"lag_ms\": 5.1}]"
+  },
+  {
+   "check": "NL S1 success: changed, 1 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"success\", \"result\": \"changed\", \"ms\": 15.4, \"value_before\": 15, \"value_after\": 16, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 success: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"success\", \"result\": \"changed\", \"ms\": 15.4, \"value_before\": 15, \"value_after\": 16, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 success: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"success\", \"result\": \"changed\", \"ms\": 15.4, \"value_before\": 15, \"value_after\": 16, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 success: the lock was held by this session while writing",
+   "ok": true,
+   "detail": "{\"step\": \"success\", \"result\": \"changed\", \"ms\": 15.4, \"value_before\": 15, \"value_after\": 16, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 early return: same value: changed, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"early return: same value\", \"result\": \"changed\", \"ms\": 1.3, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 early return: same value: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"early return: same value\", \"result\": \"changed\", \"ms\": 1.3, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 early return: same value: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"early return: same value\", \"result\": \"changed\", \"ms\": 1.3, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 early return: reset without a row: changed, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"early return: reset without a row\", \"result\": \"changed\", \"ms\": 1.8, \"value_before\": 0, \"value_after\": 0, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 early return: reset without a row: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"early return: reset without a row\", \"result\": \"changed\", \"ms\": 1.8, \"value_before\": 0, \"value_after\": 0, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 early return: reset without a row: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"early return: reset without a row\", \"result\": \"changed\", \"ms\": 1.8, \"value_before\": 0, \"value_after\": 0, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 stale refusal: refused:stale, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"stale refusal\", \"result\": \"refused:stale\", \"ms\": 2.4, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 stale refusal: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"stale refusal\", \"result\": \"refused:stale\", \"ms\": 2.4, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 stale refusal: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"stale refusal\", \"result\": \"refused:stale\", \"ms\": 2.4, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 validation rollback: refused:invalid, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"validation rollback\", \"result\": \"refused:invalid\", \"ms\": 3.8, \"value_before\": 120, \"value_after\": 120, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 validation rollback: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"validation rollback\", \"result\": \"refused:invalid\", \"ms\": 3.8, \"value_before\": 120, \"value_after\": 120, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 validation rollback: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"validation rollback\", \"result\": \"refused:invalid\", \"ms\": 3.8, \"value_before\": 120, \"value_after\": 120, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 exception rollback: error:injected, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"exception rollback\", \"result\": \"error:injected\", \"ms\": 3.9, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 exception rollback: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"exception rollback\", \"result\": \"error:injected\", \"ms\": 3.9, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 exception rollback: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"exception rollback\", \"result\": \"error:injected\", \"ms\": 3.9, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 called inside a transaction: refused:inside_transaction, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"called inside a transaction\", \"result\": \"refused:inside_transaction\", \"ms\": 0.1, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 called inside a transaction: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"called inside a transaction\", \"result\": \"refused:inside_transaction\", \"ms\": 0.1, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 lock held by another session: refused:busy, 0 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 lock held by another session: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 lock held by another session: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1 connection reused after contention: changed, 1 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"connection reused after contention\", \"result\": \"changed\", \"ms\": 4.7, \"value_before\": 16, \"value_after\": 21, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 connection reused after contention: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"connection reused after contention\", \"result\": \"changed\", \"ms\": 4.7, \"value_before\": 16, \"value_after\": 21, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 connection reused after contention: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"connection reused after contention\", \"result\": \"changed\", \"ms\": 4.7, \"value_before\": 16, \"value_after\": 21, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 connection reused after contention: the lock was held by this session while writing",
+   "ok": true,
+   "detail": "{\"step\": \"connection reused after contention\", \"result\": \"changed\", \"ms\": 4.7, \"value_before\": 16, \"value_after\": 21, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 restore the default: changed, 1 change record(s)",
+   "ok": true,
+   "detail": "{\"step\": \"restore the default\", \"result\": \"changed\", \"ms\": 4.1, \"value_before\": 21, \"value_after\": 15, \"row_after\": false, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 restore the default: no lock left, same session, no open transaction",
+   "ok": true,
+   "detail": "{\"step\": \"restore the default\", \"result\": \"changed\", \"ms\": 4.1, \"value_before\": 21, \"value_after\": 15, \"row_after\": false, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 restore the default: GET_LOCK and RELEASE_LOCK outside any transaction",
+   "ok": true,
+   "detail": "{\"step\": \"restore the default\", \"result\": \"changed\", \"ms\": 4.1, \"value_before\": 21, \"value_after\": 15, \"row_after\": false, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1 restore the default: the lock was held by this session while writing",
+   "ok": true,
+   "detail": "{\"step\": \"restore the default\", \"result\": \"changed\", \"ms\": 4.1, \"value_before\": 21, \"value_after\": 15, \"row_after\": false, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}"
+  },
+  {
+   "check": "NL S1: a refused-as-busy change released nothing it did not hold",
+   "ok": true,
+   "detail": "{\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1: the busy refusal waited the bounded 1 s",
+   "ok": true,
+   "detail": "{\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}"
+  },
+  {
+   "check": "NL S1: rollbacks left the values unchanged",
+   "ok": true,
+   "detail": "[{\"step\": \"success\", \"result\": \"changed\", \"ms\": 15.4, \"value_before\": 15, \"value_after\": 16, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}, {\"step\": \"early return: same value\", \"result\": \"changed\", \"ms\": 1.3, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}, {\"step\": \"early return: reset without a row\", \"result\": \"changed\", \"ms\": 1.8, \"value_before\": 0, \"value_after\": 0, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}, {\"step\": \"stale refusal\", \"result\": \"refused:stale\", \"ms\": 2.4, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}, {\"step\": \"validation rollback\", \"result\": \"refused:invalid\", \"ms\": 3.8, \"value_before\": 120, \"value_after\": 120, \"row_after\": false, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}, {\"step\": \"exception rollback\", \"result\": \"error:injected\", \"ms\": 3.9, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": []}, {\"step\": \"called inside a transaction\", \"result\": \"refused:inside_transaction\", \"ms\": 0.1, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [], \"release_levels\": [], \"held_by_this_session_while_writing\": []}, {\"step\": \"lock held by another session\", \"result\": \"refused:busy\", \"ms\": 1015.7, \"value_before\": 16, \"value_after\": 16, \"row_after\": true, \"changes_added\": 0, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [], \"held_by_this_session_while_writing\": []}, {\"step\": \"connection reused after contention\", \"result\": \"changed\", \"ms\": 4.7, \"value_before\": 16, \"value_after\": 21, \"row_after\": true, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}, {\"step\": \"restore the default\", \"result\": \"changed\", \"ms\": 4.1, \"value_before\": 21, \"value_after\": 15, \"row_after\": false, \"changes_added\": 1, \"transaction_level_after\": 0, \"lock_free_main\": true, \"lock_free_other\": true, \"same_connection\": true, \"get_lock_levels\": [0], \"release_levels\": [0], \"held_by_this_session_while_writing\": [true]}, {\"step\": \"free for another session at the end\", \"result\": \"acquired\", \"lock_name_scoped\": true}]"
+  },
+  {
+   "check": "NL S1: the lock is free for another session at the end, and its name is scoped to this database",
+   "ok": true,
+   "detail": "{\"step\": \"free for another session at the end\", \"result\": \"acquired\", \"lock_name_scoped\": true}"
+  },
+  {
+   "check": "fixtures: enough synthetic sends for every Phase 6B round, with margin",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"duplicate\": 4, \"stale\": 8}"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"duplicate\": 4, \"stale\": 8}"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R1: each item collected exactly once",
+   "ok": true,
+   "detail": "{\"1749\": [\"collected\", \"duplicate\", \"stale\"], \"1744\": [\"stale\", \"stale\", \"collected\"], \"1742\": [\"duplicate\", \"collected\", \"stale\"], \"1738\": [\"stale\", \"stale\", \"collected\"], \"1732\": [\"collected\", \"duplicate\", \"stale\"], \"1730\": [\"collected\", \"duplicate\", \"stale\"]}"
+  },
+  {
+   "check": "P6B R1: every other call refused as duplicate or stale",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P6B R1: collected equals the ready quantity, one event per item",
+   "ok": true,
+   "detail": "{\"1749\": {\"id\": 1749, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"1744\": {\"id\": 1744, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"1742\": {\"id\": 1742, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"1738\": {\"id\": 1738, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"1732\": {\"id\": 1732, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"1730\": {\"id\": 1730, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: every worker completed",
+   "ok": true,
+   "detail": "{\"nothing_to_collect\": 12, \"partially_collected\": 12, \"collected\": 6}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"nothing_to_collect\": 12, \"partially_collected\": 12, \"collected\": 6}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)",
+   "ok": true,
+   "detail": "{\"state\": {\"1718\": {\"id\": 1718, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1715\": {\"id\": 1715, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1710\": {\"id\": 1710, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1708\": {\"id\": 1708, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"1702\": {\"id\": 1702, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 1, \"sim_runner2\": 2}}, \"1696\": {\"id\": 1696, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}}, \"results\": {\"1718\": [\"nothing_to_collect\", \"partially_collected\", \"collected\", \"partially_collected\", \"nothing_to_collect\"], \"1715\": [\"partially_collected\", \"collected\", \"nothing_to_collect\", \"partially_collected\", \"nothing_to_collect\"], \"1710\": [\"nothing_to_collect\", \"collected\", \"partially_collected\", \"partially_collected\", \"nothing_to_collect\"], \"1708\": [\"nothing_to_collect\", \"collected\", \"partially_collected\", \"nothing_to_collect\", \"partially_collected\"], \"1702\": [\"partially_collected\", \"nothing_to_collect\", \"nothing_to_collect\", \"partially_collected\", \"collected\"], \"1696\": [\"nothing_to_collect\", \"collected\", \"nothing_to_collect\", \"partially_collected\", \"partially_collected\"]}}"
+  },
+  {
+   "check": "P6B R2: the holdings add up to the collected quantity",
+   "ok": true,
+   "detail": "{\"1718\": {\"id\": 1718, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1715\": {\"id\": 1715, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1710\": {\"id\": 1710, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}, \"1708\": {\"id\": 1708, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"1702\": {\"id\": 1702, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 1, \"sim_runner2\": 2}}, \"1696\": {\"id\": 1696, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 2, \"sim_runner2\": 1}}}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: every worker completed",
+   "ok": true,
+   "detail": "{\"served\": 6, \"stale\": 6}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"served\": 6, \"stale\": 6}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R3: each item served once, the other call stale; served equals collected",
+   "ok": true,
+   "detail": "{\"state\": {\"1749\": {\"id\": 1749, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1744\": {\"id\": 1744, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1742\": {\"id\": 1742, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1738\": {\"id\": 1738, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1732\": {\"id\": 1732, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1730\": {\"id\": 1730, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}}, \"results\": {\"1749\": [\"served\", \"stale\"], \"1744\": [\"served\", \"stale\"], \"1742\": [\"stale\", \"served\"], \"1738\": [\"stale\", \"served\"], \"1732\": [\"stale\", \"served\"], \"1730\": [\"stale\", \"served\"]}}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: every worker completed",
+   "ok": true,
+   "detail": "{\"served\": 2, \"nothing_in_hand\": 10, \"partially_served\": 5, \"returned\": 5, \"not_yours\": 2}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"served\": 2, \"nothing_in_hand\": 10, \"partially_served\": 5, \"returned\": 5, \"not_yours\": 2}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R4: served plus returned equals collected for every item (one of each pair applied)",
+   "ok": true,
+   "detail": "{\"1718\": {\"id\": 1718, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 5, \"holdings\": []}, \"1715\": {\"id\": 1715, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 1, \"returned\": 2, \"events\": 5, \"holdings\": []}, \"1710\": {\"id\": 1710, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 5, \"holdings\": []}, \"1708\": {\"id\": 1708, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 1, \"returned\": 2, \"events\": 5, \"holdings\": []}, \"1702\": {\"id\": 1702, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 1, \"returned\": 2, \"events\": 5, \"holdings\": []}, \"1696\": {\"id\": 1696, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 0, \"returned\": 3, \"events\": 5, \"holdings\": []}}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: every worker completed",
+   "ok": true,
+   "detail": "{\"duplicate\": 12, \"partially_collected\": 3}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"duplicate\": 12, \"partially_collected\": 3}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R5: one application per request id, the repeats recognised as duplicates",
+   "ok": true,
+   "detail": "{\"1694\": [\"duplicate\", \"duplicate\", \"duplicate\", \"partially_collected\", \"duplicate\"], \"1691\": [\"duplicate\", \"duplicate\", \"partially_collected\", \"duplicate\", \"duplicate\"], \"1684\": [\"duplicate\", \"duplicate\", \"duplicate\", \"duplicate\", \"partially_collected\"]}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_served\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_served\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R6: exactly one of serve and correction applied per item",
+   "ok": true,
+   "detail": "{\"1694\": [\"partially_served\", \"stale\"], \"1691\": [\"partially_served\", \"stale\"], \"1684\": [\"partially_served\", \"stale\"]}"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"busy\": 1}"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"busy\": 1}"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "P6B F1: the call gave up as busy (lock timeout), after exactly two attempts, inside the 5 s budget",
+   "ok": false,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc-fail-lt6r-1\", \"id\": 1672, \"result\": \"busy\", \"busy_reason\": \"lock_timeout\", \"attempts\": 1, \"waited_ms\": 3031, \"ms\": 3038.5, \"lag_ms\": 9.6}]"
+  },
+  {
+   "check": "P6B F1: the service line is unchanged after the timeout",
+   "ok": true,
+   "detail": "[{\"id\": 1672, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}, {\"id\": 1672, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}]"
+  },
+  {
+   "check": "P6B F1: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F1-retry\", \"id\": 1672, \"result\": \"partially_collected\", \"ms\": 37.1, \"lag_ms\": 1798006871328.8}"
+  },
+  {
+   "check": "P6B F1: the first collection applied",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F1-first-1672\", \"id\": 1672, \"result\": \"partially_collected\", \"ms\": 37.2, \"lag_ms\": 1798006848167.7}, {\"line\": 1672, \"version\": 1, \"fingerprint\": \"281f64c4d343c36a\", \"state\": \"partially_collected\"}]"
+  },
+  {
+   "check": "P6B F2: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc-fail-inj6\", \"result\": \"error:injected\", \"ms\": 36.5, \"lag_ms\": 1798006873318.8}"
+  },
+  {
+   "check": "P6B F2: no service line or event left behind",
+   "ok": true,
+   "detail": "{\"id\": 1752, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}"
+  },
+  {
+   "check": "P6B F2: the next attempt succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F2-retry\", \"id\": 1752, \"result\": \"collected\", \"ms\": 36.3, \"lag_ms\": 1798006873989.8}"
+  },
+  {
+   "check": "p6b-r7-overlapping-bulk-collections: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r7-overlapping-bulk-collections: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"not_applied\": 6, \"collected\": 6}"
+  },
+  {
+   "check": "p6b-r7-overlapping-bulk-collections: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"not_applied\": 6, \"collected\": 6}"
+  },
+  {
+   "check": "p6b-r7-overlapping-bulk-collections: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r7-overlapping-bulk-collections: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R7: exactly one bulk request applied per overlapping set (all or nothing), no item collected twice",
+   "ok": true,
+   "detail": "{\"applied\": {\"kc6-R7-0-sim_runner2\": 2, \"kc6-R7-1-sim_runner2\": 2, \"kc6-R7-2-sim_waiter\": 2}, \"state\": {\"1748\": {\"id\": 1748, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"1736\": {\"id\": 1736, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 2}}, \"1727\": {\"id\": 1727, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 1}}, \"1724\": {\"id\": 1724, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"1721\": {\"id\": 1721, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 2}}, \"1706\": {\"id\": 1706, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 2}}, \"1700\": {\"id\": 1700, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_waiter\": 2}}, \"1688\": {\"id\": 1688, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"1676\": {\"id\": 1676, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_waiter\": 2}}}}"
+  },
+  {
+   "check": "p6b-r8-collection-during-cancellation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r8-collection-during-cancellation: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"voided\": 1}"
+  },
+  {
+   "check": "p6b-r8-collection-during-cancellation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"voided\": 1}"
+  },
+  {
+   "check": "p6b-r8-collection-during-cancellation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r8-collection-during-cancellation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R8: each collection either refused (cancellation, uncertain source or stale screen) or applied and then held for a supervisor; never more than sent",
+   "ok": true,
+   "detail": "{\"results\": {\"1670\": [\"stale\"], \"1663\": [\"stale\"], \"1661\": [\"stale\"], \"1657\": [\"stale\"], \"1654\": [\"stale\"], \"1652\": [\"stale\"]}, \"after\": {\"1670\": {\"line\": 1670, \"version\": 0, \"fingerprint\": \"e6ca44383ce39134\", \"state\": \"not_ready\"}, \"1663\": {\"line\": 1663, \"version\": 0, \"fingerprint\": \"42132b64926b72cd\", \"state\": \"not_ready\"}, \"1661\": {\"line\": 1661, \"version\": 0, \"fingerprint\": \"70f54fd8554ebb95\", \"state\": \"not_ready\"}, \"1657\": {\"line\": 1657, \"version\": 0, \"fingerprint\": \"511d361845f38e42\", \"state\": \"not_ready\"}, \"1654\": {\"line\": 1654, \"version\": 0, \"fingerprint\": \"8d2548eb8d77fdbc\", \"state\": \"not_ready\"}, \"1652\": {\"line\": 1652, \"version\": 0, \"fingerprint\": \"426d2b091582c839\", \"state\": \"not_ready\"}}}"
+  },
+  {
+   "check": "p6b-r9-collection-during-table-transfer: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r9-collection-during-table-transfer: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"transferred\": 6}"
+  },
+  {
+   "check": "p6b-r9-collection-during-table-transfer: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"transferred\": 6}"
+  },
+  {
+   "check": "p6b-r9-collection-during-table-transfer: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r9-collection-during-table-transfer: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R9: each item collected once during the transfer; served at the table named (the current one); both tables kept on the events",
+   "ok": true,
+   "detail": "{\"results\": {\"1667\": [\"collected\"], \"1649\": [\"collected\"], \"1646\": [\"collected\"], \"1643\": [\"collected\"], \"1640\": [\"collected\"], \"1637\": [\"collected\"]}, \"served\": {\"1667\": \"served\", \"1649\": \"served\", \"1646\": \"served\", \"1643\": \"served\", \"1640\": \"served\", \"1637\": \"served\"}, \"events\": {\"1667\": [[\"collected\", 1, null, \"TX667\"], [\"served\", 1, null, \"TX667\"]], \"1649\": [[\"collected\", 2, null, \"TX649\"], [\"served\", 2, null, \"TX649\"]], \"1646\": [[\"collected\", 1, null, \"TX646\"], [\"served\", 1, null, \"TX646\"]], \"1643\": [[\"collected\", 3, null, \"TX643\"], [\"served\", 3, null, \"TX643\"]], \"1640\": [[\"collected\", 3, null, \"TX640\"], [\"served\", 3, null, \"TX640\"]], \"1637\": [[\"collected\", 1, null, \"TX637\"], [\"served\", 1, null, \"TX637\"]]}}"
+  },
+  {
+   "check": "p6b-r10-retry-after-response-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r10-retry-after-response-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 1, \"duplicate\": 1}"
+  },
+  {
+   "check": "p6b-r10-retry-after-response-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 1, \"duplicate\": 1}"
+  },
+  {
+   "check": "p6b-r10-retry-after-response-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "P6B R10: the retried request applied once (the other attempt and the late retry are duplicates)",
+   "ok": true,
+   "detail": "{\"rows\": [{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R10-1634\", \"id\": 1634, \"result\": \"collected\", \"ms\": 1020.3, \"lag_ms\": 15.2}, {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R10-1634\", \"id\": 1634, \"result\": \"duplicate\", \"ms\": 1021.5, \"lag_ms\": 15.2}], \"late\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R10-1634\", \"id\": 1634, \"result\": \"duplicate\", \"ms\": 12, \"lag_ms\": 1798006938603.7}, \"state\": {\"id\": 1634, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 2}}}"
+  },
+  {
+   "check": "p6b-r11-stale-browser-selection: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r11-stale-browser-selection: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"partially_collected\": 2, \"collected\": 4}"
+  },
+  {
+   "check": "p6b-r11-stale-browser-selection: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"partially_collected\": 2, \"collected\": 4}"
+  },
+  {
+   "check": "p6b-r11-stale-browser-selection: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r11-stale-browser-selection: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R11: the stale selection is refused as stale, the fresh one applies; nothing is collected from the old screen",
+   "ok": true,
+   "detail": "{\"old\": {\"1628\": \"stale\", \"1625\": \"stale\", \"1622\": \"stale\", \"1618\": \"stale\", \"1616\": \"stale\", \"1612\": \"stale\"}, \"new\": {\"1628\": \"partially_collected\", \"1625\": \"collected\", \"1622\": \"collected\", \"1618\": \"collected\", \"1616\": \"collected\", \"1612\": \"partially_collected\"}}"
+  },
+  {
+   "check": "p6b-r12-collector-outage-during-collection: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r12-collector-outage-during-collection: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"collector_stale\": 1}"
+  },
+  {
+   "check": "p6b-r12-collector-outage-during-collection: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"collector_stale\": 1}"
+  },
+  {
+   "check": "p6b-r12-collector-outage-during-collection: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r12-collector-outage-during-collection: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R12: during the outage each collection was applied or refused (no checkbox passes it); food already taken is recorded as provisional only",
+   "ok": true,
+   "detail": "{\"results\": {\"1631\": [\"collected\"], \"1610\": [\"collected\"], \"1607\": [\"collected\"], \"1604\": [\"collected\"], \"1601\": [\"collected\"], \"1598\": [\"collected\"]}, \"blocked\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R12-blocked-1595\", \"id\": 1595, \"result\": \"source_stale\", \"ms\": 23.8, \"lag_ms\": 1798006978538.1}, \"taken\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R12-taken-1595\", \"id\": 1595, \"result\": \"collected\", \"provisional\": true, \"ms\": 37.5, \"lag_ms\": 1798006978885.9}, \"events\": {\"1631\": [[\"collected\", 1, null, \"T30\"]], \"1610\": [[\"collected\", 1, null, \"T10\"]], \"1607\": [[\"collected\", 1, null, \"T04\"]], \"1604\": [[\"collected\", 2, null, \"T10\"]], \"1601\": [[\"collected\", 3, null, \"T01\"]], \"1598\": [[\"collected\", 3, null, \"T05\"]], \"1595\": [[\"collected\", 3, \"provisional\", \"T15\"]]}}"
+  },
+  {
+   "check": "p6b-r13-conflicting-workflow-policies: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r13-conflicting-workflow-policies: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"changed\": 1}"
+  },
+  {
+   "check": "p6b-r13-conflicting-workflow-policies: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"changed\": 1}"
+  },
+  {
+   "check": "p6b-r13-conflicting-workflow-policies: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r13-conflicting-workflow-policies: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R13: every collection applied with the workflow recorded on the work items (full); the change applies to new work only",
+   "ok": true,
+   "detail": "{\"results\": {\"1592\": [\"collected\"], \"1589\": [\"collected\"], \"1586\": [\"collected\"], \"1583\": [\"collected\"], \"1580\": [\"collected\"], \"1577\": [\"collected\"]}, \"modes\": {\"1592\": {\"id\": 1592, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}, \"1589\": {\"id\": 1589, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}, \"1586\": {\"id\": 1586, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}, \"1583\": {\"id\": 1583, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}, \"1580\": {\"id\": 1580, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}, \"1577\": {\"id\": 1577, \"service_mode\": \"full\", \"work_item_modes\": [\"full\"]}}}"
+  },
+  {
+   "check": "p6b-r14-returned-release-and-withdraw: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r14-returned-release-and-withdraw: every worker completed",
+   "ok": true,
+   "detail": "{\"nothing_returned\": 6, \"return_withdrawn\": 5, \"return_released\": 1}"
+  },
+  {
+   "check": "p6b-r14-returned-release-and-withdraw: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"nothing_returned\": 6, \"return_withdrawn\": 5, \"return_released\": 1}"
+  },
+  {
+   "check": "p6b-r14-returned-release-and-withdraw: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r14-returned-release-and-withdraw: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R14: exactly one decision per returned portion (released or withdrawn); released plus withdrawn equals returned",
+   "ok": true,
+   "detail": "{\"results\": {\"1574\": [\"nothing_returned\", \"return_withdrawn\"], \"1570\": [\"return_released\", \"nothing_returned\"], \"1567\": [\"nothing_returned\", \"return_withdrawn\"], \"1564\": [\"nothing_returned\", \"return_withdrawn\"], \"1561\": [\"nothing_returned\", \"return_withdrawn\"], \"1559\": [\"nothing_returned\", \"return_withdrawn\"]}, \"state\": {\"1574\": {\"id\": 1574, \"exists\": true, \"version\": 3, \"collected\": 2, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 1}}, \"1570\": {\"id\": 1570, \"exists\": true, \"version\": 3, \"collected\": 2, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 1}}, \"1567\": {\"id\": 1567, \"exists\": true, \"version\": 3, \"collected\": 2, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 1}}, \"1564\": {\"id\": 1564, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 2}}, \"1561\": {\"id\": 1561, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 2}}, \"1559\": {\"id\": 1559, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 1, \"events\": 3, \"holdings\": {\"sim_runner\": 2}}}}"
+  },
+  {
+   "check": "p6b-r15-direct-and-takeaway: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r15-direct-and-takeaway: every worker completed",
+   "ok": true,
+   "detail": "{\"served_direct\": 3, \"nothing_to_collect\": 3, \"stale\": 3, \"handed_over\": 3}"
+  },
+  {
+   "check": "p6b-r15-direct-and-takeaway: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"served_direct\": 3, \"nothing_to_collect\": 3, \"stale\": 3, \"handed_over\": 3}"
+  },
+  {
+   "check": "p6b-r15-direct-and-takeaway: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r15-direct-and-takeaway: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R15: direct service recorded once (no collection step); takeaway handed over once (never \"served\"); the wrong action for a workflow is refused",
+   "ok": true,
+   "detail": "{\"results\": {\"1556\": [\"served_direct\", \"nothing_to_collect\"], \"1553\": [\"served_direct\", \"nothing_to_collect\"], \"1550\": [\"served_direct\", \"nothing_to_collect\"], \"1547\": [\"stale\", \"handed_over\"], \"1544\": [\"handed_over\", \"stale\"], \"1541\": [\"stale\", \"handed_over\"]}, \"wrong\": [\"wrong_workflow\", \"wrong_workflow\", \"wrong_workflow\", \"wrong_workflow\"], \"state\": {\"1556\": {\"id\": 1556, \"exists\": true, \"version\": 1, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": []}, \"1553\": {\"id\": 1553, \"exists\": true, \"version\": 1, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": []}, \"1550\": {\"id\": 1550, \"exists\": true, \"version\": 1, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": []}, \"1547\": {\"id\": 1547, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 2, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1544\": {\"id\": 1544, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 2, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"1541\": {\"id\": 1541, \"exists\": true, \"version\": 2, \"collected\": 1, \"served\": 1, \"returned\": 0, \"events\": 2, \"holdings\": []}}}"
+  },
+  {
+   "check": "p6b-r16-shared-station-item: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r16-shared-station-item: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "p6b-r16-shared-station-item: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "p6b-r16-shared-station-item: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r16-shared-station-item: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R16: a shared-station item is collected once, at its logical quantity (not once per station)",
+   "ok": true,
+   "detail": "{\"results\": {\"1793\": [\"collected\", \"stale\"], \"1792\": [\"collected\", \"stale\"], \"1791\": [\"stale\", \"collected\"]}, \"state\": {\"1793\": {\"id\": 1793, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 2}}, \"1792\": {\"id\": 1792, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"1791\": {\"id\": 1791, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 1}}}}"
+  },
+  {
+   "check": "P6B F3: the halfway failure is reported for the request",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc-fail-inj6b-bulk\", \"result\": \"error:injected\", \"ms\": 46, \"lag_ms\": 1798007044480.7}]"
+  },
+  {
+   "check": "P6B F3: nothing left of the failed bulk request (no service line, no event, for any item)",
+   "ok": true,
+   "detail": "{\"1538\": {\"id\": 1538, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"1535\": {\"id\": 1535, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"1532\": {\"id\": 1532, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}}"
+  },
+  {
+   "check": "P6B F3: the retry applies to every item",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F3-retry\", \"id\": 1532, \"result\": \"collected\", \"ms\": 46.6, \"lag_ms\": 1798007045188.7}, {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F3-retry\", \"id\": 1535, \"result\": \"collected\", \"ms\": 46.7, \"lag_ms\": 1798007045188.7}, {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F3-retry\", \"id\": 1538, \"result\": \"collected\", \"ms\": 46.7, \"lag_ms\": 1798007045188.7}]"
+  },
+  {
+   "check": "p6b-s1-session-restored-on-every-path: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-s1-session-restored-on-every-path: every worker completed",
+   "ok": true,
+   "detail": "{\"applied\": 2, \"refused\": 1, \"error:injected\": 1, \"busy:lock_timeout\": 1, \"unknown_outcome\": 1, \"checked\": 1}"
+  },
+  {
+   "check": "p6b-s1-session-restored-on-every-path: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"applied\": 2, \"refused\": 1, \"error:injected\": 1, \"busy:lock_timeout\": 1, \"unknown_outcome\": 1, \"checked\": 1}"
+  },
+  {
+   "check": "p6b-s1-session-restored-on-every-path: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "P6B S1: every path gave its expected result",
+   "ok": true,
+   "detail": "{\"paths\": {\"success\": {\"path\": \"success\", \"result\": \"applied\", \"ms\": 38.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"refusal\": {\"path\": \"refusal\", \"result\": \"refused\", \"ms\": 14.6, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"exception\": {\"path\": \"exception\", \"result\": \"error:injected\", \"ms\": 14.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"busy\": {\"path\": \"busy\", \"result\": \"busy:lock_timeout\", \"ms\": 3036.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"unknown_outcome\": {\"path\": \"unknown_outcome\", \"result\": \"unknown_outcome\", \"ms\": 15.1, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"reuse_after_all\": {\"path\": \"reuse_after_all\", \"result\": \"applied\", \"ms\": 13.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"global\": {\"path\": \"global\", \"result\": \"checked\", \"global_before\": 50, \"global_after\": 50, \"same_connection\": true}}, \"first\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-S1-pre-1526\", \"id\": 1526, \"result\": \"partially_collected\", \"ms\": 37.9, \"lag_ms\": 1798007048789.6}}"
+  },
+  {
+   "check": "P6B S1: the session lock wait was 7 before and after every path (success, refusal, exception, busy, unknown outcome)",
+   "ok": true,
+   "detail": "{\"success\": {\"path\": \"success\", \"result\": \"applied\", \"ms\": 38.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"refusal\": {\"path\": \"refusal\", \"result\": \"refused\", \"ms\": 14.6, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"exception\": {\"path\": \"exception\", \"result\": \"error:injected\", \"ms\": 14.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"busy\": {\"path\": \"busy\", \"result\": \"busy:lock_timeout\", \"ms\": 3036.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"unknown_outcome\": {\"path\": \"unknown_outcome\", \"result\": \"unknown_outcome\", \"ms\": 15.1, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"reuse_after_all\": {\"path\": \"reuse_after_all\", \"result\": \"applied\", \"ms\": 13.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"global\": {\"path\": \"global\", \"result\": \"checked\", \"global_before\": 50, \"global_after\": 50, \"same_connection\": true}}"
+  },
+  {
+   "check": "P6B S1: each action set its own 2 s wait before every attempt (two attempts when busy), and nothing else",
+   "ok": false,
+   "detail": "{\"success\": [2, 7], \"refusal\": [2, 7], \"exception\": [2, 7], \"busy\": [2, 7], \"unknown_outcome\": [2, 7], \"reuse_after_all\": [2, 7]}"
+  },
+  {
+   "check": "P6B S1: busy gave up inside the 5 s budget",
+   "ok": false,
+   "detail": "3036.2"
+  },
+  {
+   "check": "P6B S1: no transaction left open after any path",
+   "ok": true,
+   "detail": "{\"success\": {\"path\": \"success\", \"result\": \"applied\", \"ms\": 38.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"refusal\": {\"path\": \"refusal\", \"result\": \"refused\", \"ms\": 14.6, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"exception\": {\"path\": \"exception\", \"result\": \"error:injected\", \"ms\": 14.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"busy\": {\"path\": \"busy\", \"result\": \"busy:lock_timeout\", \"ms\": 3036.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"unknown_outcome\": {\"path\": \"unknown_outcome\", \"result\": \"unknown_outcome\", \"ms\": 15.1, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"reuse_after_all\": {\"path\": \"reuse_after_all\", \"result\": \"applied\", \"ms\": 13.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"global\": {\"path\": \"global\", \"result\": \"checked\", \"global_before\": 50, \"global_after\": 50, \"same_connection\": true}}"
+  },
+  {
+   "check": "P6B S1: the global lock wait was only read, never changed",
+   "ok": true,
+   "detail": "{\"path\": \"global\", \"result\": \"checked\", \"global_before\": 50, \"global_after\": 50, \"same_connection\": true}"
+  },
+  {
+   "check": "P6B S1: exactly the two successful collections were saved (refusal, exception and unknown outcome saved nothing); busy saved nothing",
+   "ok": true,
+   "detail": "{\"1529\": {\"id\": 1529, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 2}}, \"1526\": {\"id\": 1526, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}}"
+  },
+  {
+   "check": "P6B S2: all six actions ran on one reused connection, and the action after all of them started from the session value again",
+   "ok": true,
+   "detail": "{\"success\": {\"path\": \"success\", \"result\": \"applied\", \"ms\": 38.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"refusal\": {\"path\": \"refusal\", \"result\": \"refused\", \"ms\": 14.6, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"exception\": {\"path\": \"exception\", \"result\": \"error:injected\", \"ms\": 14.3, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"busy\": {\"path\": \"busy\", \"result\": \"busy:lock_timeout\", \"ms\": 3036.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"unknown_outcome\": {\"path\": \"unknown_outcome\", \"result\": \"unknown_outcome\", \"ms\": 15.1, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"reuse_after_all\": {\"path\": \"reuse_after_all\", \"result\": \"applied\", \"ms\": 13.2, \"session_before\": 7, \"session_after\": 7, \"set_during\": [2, 7], \"same_connection\": true, \"open_transactions\": 0, \"lag_ms\": 1.1}, \"global\": {\"path\": \"global\", \"result\": \"checked\", \"global_before\": 50, \"global_after\": 50, \"same_connection\": true}}"
+  },
+  {
+   "check": "p6b-r17-first-collections-different-items: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r17-first-collections-different-items: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 12}"
+  },
+  {
+   "check": "p6b-r17-first-collections-different-items: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 12}"
+  },
+  {
+   "check": "p6b-r17-first-collections-different-items: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r17-first-collections-different-items: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R17: every first collection applied once, at its ready quantity",
+   "ok": true,
+   "detail": "{\"results\": {\"1523\": [\"collected\"], \"1520\": [\"collected\"], \"1517\": [\"collected\"], \"1514\": [\"collected\"], \"1511\": [\"collected\"], \"1508\": [\"collected\"], \"1505\": [\"collected\"], \"1502\": [\"collected\"], \"1499\": [\"collected\"], \"1496\": [\"collected\"], \"1493\": [\"collected\"], \"1490\": [\"collected\"]}, \"state\": {\"1523\": {\"id\": 1523, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"1520\": {\"id\": 1520, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}, \"1517\": {\"id\": 1517, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"1514\": {\"id\": 1514, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}, \"1511\": {\"id\": 1511, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"1508\": {\"id\": 1508, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"1505\": {\"id\": 1505, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 2}}, \"1502\": {\"id\": 1502, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 2}}, \"1499\": {\"id\": 1499, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 2}}, \"1496\": {\"id\": 1496, \"exists\": true, \"version\": 1, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 2}}, \"1493\": {\"id\": 1493, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 1}}, \"1490\": {\"id\": 1490, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}}}"
+  },
+  {
+   "check": "p6b-r18-first-collection-same-item: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r18-first-collection-same-item: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"nothing_to_collect\": 9, \"partially_collected\": 9}"
+  },
+  {
+   "check": "p6b-r18-first-collection-same-item: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 6, \"nothing_to_collect\": 9, \"partially_collected\": 9}"
+  },
+  {
+   "check": "p6b-r18-first-collection-same-item: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r18-first-collection-same-item: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R18: the same new item, collected four times at once: exactly its ready quantity collected, the rest refused, one service line",
+   "ok": true,
+   "detail": "{\"results\": {\"1487\": [\"collected\", \"nothing_to_collect\", \"partially_collected\", \"nothing_to_collect\"], \"1484\": [\"collected\", \"nothing_to_collect\", \"partially_collected\", \"nothing_to_collect\"], \"1479\": [\"collected\", \"partially_collected\", \"nothing_to_collect\", \"partially_collected\"], \"1476\": [\"partially_collected\", \"collected\", \"partially_collected\", \"nothing_to_collect\"], \"1475\": [\"nothing_to_collect\", \"partially_collected\", \"nothing_to_collect\", \"collected\"], \"1472\": [\"partially_collected\", \"partially_collected\", \"nothing_to_collect\", \"collected\"]}, \"state\": {\"1487\": {\"id\": 1487, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_waiter\": 1, \"sim_runner\": 1}}, \"1484\": {\"id\": 1484, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_waiter\": 1, \"sim_runner\": 1}}, \"1479\": {\"id\": 1479, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 2}}, \"1476\": {\"id\": 1476, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 1, \"sim_waiter\": 1, \"sim_runner2\": 1}}, \"1475\": {\"id\": 1475, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 1}}, \"1472\": {\"id\": 1472, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 2}}}}"
+  },
+  {
+   "check": "p6b-r19-partial-overlapping-bulk: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r19-partial-overlapping-bulk: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_collected\": 11, \"collected\": 8, \"not_applied\": 1, \"nothing_to_collect\": 1}"
+  },
+  {
+   "check": "p6b-r19-partial-overlapping-bulk: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_collected\": 11, \"collected\": 8, \"not_applied\": 1, \"nothing_to_collect\": 1}"
+  },
+  {
+   "check": "p6b-r19-partial-overlapping-bulk: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r19-partial-overlapping-bulk: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R19: each bulk request all or nothing; no item over its ready quantity; one event per portion",
+   "ok": true,
+   "detail": "{\"requests\": {\"kc6-R19-0-sim_runner\": [1464, 1469], \"kc6-R19-0-sim_runner2\": [1463, 1464], \"kc6-R19-0-sim_waiter\": [1463, 1464, 1469], \"kc6-R19-1-sim_runner\": [1457, 1460], \"kc6-R19-1-sim_runner2\": [1454, 1457], \"kc6-R19-1-sim_waiter\": [1454, 1457, 1460], \"kc6-R19-2-sim_runner\": [1448, 1451], \"kc6-R19-2-sim_runner2\": [1444, 1448], \"kc6-R19-2-sim_waiter\": [1444, 1448, 1451]}, \"state\": {\"1469\": {\"id\": 1469, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 1, \"sim_waiter\": 1}}, \"1464\": {\"id\": 1464, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 1, \"sim_waiter\": 1}}, \"1463\": {\"id\": 1463, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner2\": 1, \"sim_waiter\": 1}}, \"1460\": {\"id\": 1460, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 1, \"sim_waiter\": 1}}, \"1457\": {\"id\": 1457, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 1, \"sim_waiter\": 1}}, \"1454\": {\"id\": 1454, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner2\": 1, \"sim_waiter\": 1}}, \"1451\": {\"id\": 1451, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 1, \"sim_waiter\": 1}}, \"1448\": {\"id\": 1448, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 1, \"sim_waiter\": 1}}, \"1444\": {\"id\": 1444, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_waiter\": 1}}}}"
+  },
+  {
+   "check": "p6b-r20-duplicate-after-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r20-duplicate-after-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"busy\": 1}"
+  },
+  {
+   "check": "p6b-r20-duplicate-after-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"busy\": 1}"
+  },
+  {
+   "check": "p6b-r20-duplicate-after-lock-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r20b-repeats-after-save: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r20b-repeats-after-save: every worker completed",
+   "ok": true,
+   "detail": "{\"duplicate\": 2}"
+  },
+  {
+   "check": "p6b-r20b-repeats-after-save: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"duplicate\": 2}"
+  },
+  {
+   "check": "p6b-r20b-repeats-after-save: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "p6b-r20b-repeats-after-save: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "P6B R20: the first send gave up as busy inside the budget and saved nothing",
+   "ok": true,
+   "detail": "{\"busy\": [{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R20-1442\", \"id\": 1442, \"result\": \"busy\", \"busy_reason\": \"lock_timeout\", \"attempts\": 1, \"waited_ms\": 3028, \"ms\": 3036.3, \"lag_ms\": 9}], \"before\": {\"id\": 1442, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}, \"after\": {\"id\": 1442, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}}"
+  },
+  {
+   "check": "P6B R20: the same request id sent again saved once; its repeats are duplicates",
+   "ok": true,
+   "detail": "{\"again\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R20-1442\", \"id\": 1442, \"result\": \"collected\", \"ms\": 48.3, \"lag_ms\": 1798007133794.2}, \"repeats\": [{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R20-1442\", \"id\": 1442, \"result\": \"duplicate\", \"ms\": 12.8, \"lag_ms\": 2.3}, {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-R20-1442\", \"id\": 1442, \"result\": \"duplicate\", \"ms\": 15.1, \"lag_ms\": 2.3}], \"state\": {\"id\": 1442, \"exists\": true, \"version\": 2, \"collected\": 2, \"served\": 0, \"returned\": 0, \"events\": 2, \"holdings\": {\"sim_runner\": 2}}}"
+  },
+  {
+   "check": "P6B F4: a failure before the commit is an unknown outcome, nothing saved; checked read-only (not saved), then sent again: saved once, then duplicate",
+   "ok": true,
+   "detail": "{\"first\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F4-1439\", \"id\": 1439, \"result\": \"unknown_outcome\", \"ms\": 40.1, \"lag_ms\": 1798007139215.6}, \"after_failure\": {\"id\": 1439, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}, \"check\": {\"rid\": \"kc6-F4-1439\", \"result\": \"not_saved\", \"lines\": [1439]}, \"again\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F4-1439\", \"id\": 1439, \"result\": \"collected\", \"ms\": 38.2, \"lag_ms\": 1798007140203}, \"dup\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F4-1439\", \"id\": 1439, \"result\": \"duplicate\", \"ms\": 11.7, \"lag_ms\": 1798007140563.7}, \"check2\": {\"rid\": \"kc6-F4-1439\", \"result\": \"applied\", \"lines\": [1439]}, \"state\": {\"id\": 1439, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}}"
+  },
+  {
+   "check": "P6B F5: a failure after the commit is reconciled as saved (one event, one audit entry); the repeat is a duplicate",
+   "ok": true,
+   "detail": "{\"first\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F5-1436\", \"id\": 1436, \"result\": \"applied\", \"reconciled\": true, \"ms\": 36.2, \"lag_ms\": 1798007143196}, \"dup\": {\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F5-1436\", \"id\": 1436, \"result\": \"duplicate\", \"ms\": 11.6, \"lag_ms\": 1798007143549.5}, \"state\": {\"id\": 1436, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}}"
+  },
+  {
+   "check": "audit: recovery_cases_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_request_ids_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_active_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_delivered_attempts_without_repeat = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: recovery_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: case_attempt_count_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempts_without_lines = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: cases_without_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_item_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_injected_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: self_authorised_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_events_without_audit = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_audit_without_event = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: copies_inside_cooldown_without_override = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: picked_items_mode_changed = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_counter_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_over_collected_or_served = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_lines_without_events = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_negative_remaining = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_audit_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_mode_conflicts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_lock_timeout_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: no lost work-item updates",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "check": ".env unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "application and Quinos databases unchanged",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "nl_r1_ms": [
+  17.1,
+  32.4,
+  48.5,
+  64.2,
+  79.7,
+  95.9,
+  112.2
+ ],
+ "fixture_capacity": {
+  "per_round": {
+   "p6b-r1..r6 + f1": [
+    18,
+    3,
+    "full"
+   ],
+   "p6b-f2": [
+    1,
+    1,
+    "full"
+   ],
+   "p6b-r7": [
+    9,
+    1,
+    "full"
+   ],
+   "p6b-r8": [
+    6,
+    2,
+    "full"
+   ],
+   "p6b-r9": [
+    6,
+    1,
+    "full"
+   ],
+   "p6b-r10": [
+    1,
+    2,
+    "full"
+   ],
+   "p6b-r11": [
+    6,
+    2,
+    "full"
+   ],
+   "p6b-r12": [
+    7,
+    1,
+    "full"
+   ],
+   "p6b-r13": [
+    6,
+    1,
+    "full"
+   ],
+   "p6b-r14": [
+    6,
+    2,
+    "full"
+   ],
+   "p6b-r15 direct": [
+    3,
+    1,
+    "direct"
+   ],
+   "p6b-r15 takeaway": [
+    3,
+    1,
+    "takeaway"
+   ],
+   "p6b-r16": [
+    3,
+    1,
+    "shared"
+   ],
+   "p6b-f3": [
+    3,
+    1,
+    "full"
+   ],
+   "p6b-s1/s2": [
+    2,
+    3,
+    "full"
+   ],
+   "p6b-r17": [
+    12,
+    1,
+    "full"
+   ],
+   "p6b-r18": [
+    6,
+    2,
+    "full"
+   ],
+   "p6b-r19": [
+    9,
+    2,
+    "full"
+   ],
+   "p6b-r20": [
+    1,
+    2,
+    "full"
+   ],
+   "p6b-f4": [
+    1,
+    1,
+    "full"
+   ],
+   "p6b-f5": [
+    1,
+    1,
+    "full"
+   ]
+  },
+  "needed": {
+   "hot_min3": 20,
+   "hot_min2": 55,
+   "hot_min1": 107,
+   "shared": 3
+  },
+  "margin": 1.25,
+  "available": {
+   "hot_min3": 371,
+   "hot_min2": 519,
+   "hot_min1": 546,
+   "shared": 43
+  }
+ },
+ "audit": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "service_events_duplicated": 0,
+  "service_version_mismatch": 0,
+  "service_counter_mismatch": 0,
+  "service_over_collected_or_served": 0,
+  "service_lines_without_events": 0,
+  "service_negative_remaining": 0,
+  "service_audit_mismatch": 0,
+  "service_mode_conflicts": 0,
+  "work_items_checked": 348,
+  "work_item_lost_updates": [],
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0,
+  "self_authorised_attempts": 0,
+  "override_events_duplicated": 0,
+  "override_events_without_audit": 0,
+  "override_audit_without_event": 0,
+  "copies_inside_cooldown_without_override": 0,
+  "picked_items_mode_changed": 0
+ },
+ "server_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 33716,
+  "Innodb_row_lock_waits": 276
+ },
+ "existing_data": {
+  "env_unchanged": true,
+  "schemas": {
+   "db_gfs_dashboard": 72,
+   "db_gundaling": 133,
+   "test": 0
+  },
+  "tables_changed": []
+ },
+ "drop_check": {
+  "database": "gfs_kitchen_conc_disposable",
+  "tables": 71,
+  "note": "kept: drop it by hand after review"
+ },
+ "completed": true,
+ "stopped": null,
+ "totals": {
+  "calls": 511,
+  "deadlocks": 0,
+  "lock_timeouts": 3,
+  "db_errors": 3,
+  "worker_failures": 0
+ },
+ "expectations_failed": [
+  "P6B F1: the call gave up as busy (lock timeout), after exactly two attempts, inside the 5 s budget",
+  "P6B S1: each action set its own 2 s wait before every attempt (two attempts when busy), and nothing else",
+  "P6B S1: busy gave up inside the 5 s budget"
+ ],
+ "result": "FAIL",
+ "finished_at": "2026-12-23 14:25:48"
+}

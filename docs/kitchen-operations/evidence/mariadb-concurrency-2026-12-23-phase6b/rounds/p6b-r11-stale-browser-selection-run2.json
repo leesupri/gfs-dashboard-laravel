@@ -1,0 +1,116 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-518",
+  "id": 518,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 35.3,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-518",
+  "id": 518,
+  "result": "partially_collected",
+  "ms": 71.8,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-515",
+  "id": 515,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 34.9,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-515",
+  "id": 515,
+  "result": "partially_collected",
+  "ms": 70.4,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-512",
+  "id": 512,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 71.5,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-512",
+  "id": 512,
+  "result": "collected",
+  "ms": 48.4,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-509",
+  "id": 509,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 71.6,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-509",
+  "id": 509,
+  "result": "partially_collected",
+  "ms": 48.5,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-506",
+  "id": 506,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 71.7,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-506",
+  "id": 506,
+  "result": "collected",
+  "ms": 48.5,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-503",
+  "id": 503,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 35.4,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-503",
+  "id": 503,
+  "result": "partially_collected",
+  "ms": 71.8,
+  "lag_ms": 13.3
+ }
+]

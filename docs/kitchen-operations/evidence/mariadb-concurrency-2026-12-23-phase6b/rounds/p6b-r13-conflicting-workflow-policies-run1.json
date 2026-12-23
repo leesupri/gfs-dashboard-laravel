@@ -1,0 +1,64 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-712",
+  "id": 712,
+  "result": "collected",
+  "ms": 52.2,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-709",
+  "id": 709,
+  "result": "collected",
+  "ms": 53.6,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-706",
+  "id": 706,
+  "result": "collected",
+  "ms": 53.6,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-703",
+  "id": 703,
+  "result": "collected",
+  "ms": 53.8,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-700",
+  "id": 700,
+  "result": "collected",
+  "ms": 53.8,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R13-697",
+  "id": 697,
+  "result": "collected",
+  "ms": 53.3,
+  "lag_ms": 13.3
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "service_workflow",
+  "rid": "kc6-R13-wf",
+  "result": "changed",
+  "ms": 20.8,
+  "lag_ms": 13.3
+ }
+]

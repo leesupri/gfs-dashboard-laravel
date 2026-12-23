@@ -219,22 +219,39 @@ return [
     'service' => [
         // Per station (Monitor settings): 1 full service, 2 direct service, 3 takeaway. Recorded on each work item at creation.
         'workflow' => 1,
-        // Order type (Quinos tbl_sales.type as collected) => service mode, e.g. ['Take Away' => 'takeaway']. EMPTY by
-        // default: no order type is assumed to be takeaway until the business confirms the mapping (open decision).
+        // Full service is the default. Order type => service mode, e.g. ['TAKE AWAY' => 'takeaway']. EMPTY by default.
+        // Keys must be VERIFIED Quinos order types: compared exactly (trimmed, case-sensitive) with the type Quinos recorded
+        // on the order; kitchen:check lists mapped types never seen in collected orders (decision 2026-12-23).
         'order_type_modes' => [],
+        // Independent release of ready items of a partly ready order: only for stations given 1 explicitly (station-level
+        // setting in Monitor settings). This default is never applied system-wide (decision 2026-12-23).
         'release_partial_groups' => 0,
+        // Supervisor direct-service override (direct service of a full-service or takeaway item): OFF. When enabled it
+        // still needs kitchen.service.direct_override (granted by hand), a personal sign-in and a reason (decision 2026-12-23).
+        'direct_override_enabled' => false,
         'collected_visible_minutes' => 5,
-        // Visual delivery thresholds (PROPOSED, not approved).
+        // Visual delivery thresholds: 5 and 10 minutes, configurable (decision 2026-12-23). Visual only.
         'delivery_waiting_minutes' => 5,
         'delivery_overdue_minutes' => 10,
-        // Time-based exceptions: 0 = off until thresholds are approved.
+        // Time-based exceptions: 0 = off (decision 2026-12-23: they remain disabled).
         'collection_exception_minutes' => 0,
         'delivery_exception_minutes' => 0,
+        // Fixed rules, not settings (decisions recorded 2026-12-23, phase6b-implementation.md 21.7): a shared screen may name only
+        // authorised staff assigned to every station of the item (that choice is recorded as "selected on a shared screen",
+        // not a verified identity); withdrawn food never returns to service by itself; nothing here adjusts inventory or
+        // records waste.
         // Runner page: recent history shown (hours) and items per section.
         'recent_hours' => 4,
         'max_items' => 200,
         'feed_per_minute' => (int) env('KITCHEN_SERVICE_FEED_PER_MINUTE', 240),
         'action_per_minute' => (int) env('KITCHEN_SERVICE_ACTION_PER_MINUTE', 120),
+        // Contention policy for collection and serving actions (phase6b-implementation.md, 21.1): each attempt waits at most
+        // this long for a row lock (SESSION setting on MySQL/MariaDB, restored afterwards; never a global variable), at most
+        // this many attempts in total, and a retry starts only if it can still finish inside the overall budget. Past that the
+        // screen says "busy, nothing was saved, try again" and keeps the same request id, so a retry never saves twice.
+        'lock_wait_seconds' => 2,
+        'max_attempts' => 2,
+        'contention_budget_seconds' => 5,
     ],
 
     'investigation' => [

@@ -19,6 +19,11 @@
 
   @include('kitchen.service._status')
 
+  {{-- Never hide open deliveries silently (section 21.6): the oldest are loaded first, and the page says when the bound was reached --}}
+  <template x-if="data && data.truncated">
+    <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">More orders have food out for delivery than this page loads: the oldest are shown first. Open Pass collection with a station filter, or ask a supervisor, to see the rest.</div>
+  </template>
+
   {{-- ── My collected items ─────────────────────────────────────────── --}}
   <section aria-labelledby="kr-mine" class="space-y-2">
     <h2 id="kr-mine" class="text-lg font-semibold" style="color:var(--text-primary)">
@@ -103,9 +108,10 @@
             <div class="min-w-0 flex-1">
               <div class="text-base font-bold" x-text="'Table ' + tableLabel(i.group) + ' · ' + qty(i.service.waiting) + '× ' + i.description"></div>
               <div class="text-xs opacity-80" x-text="'Ready ' + fmtTime(i.ready_since) + ' · ' + minutes(i.ready_since) + ' min' + (Number(i.service.not_ready) > 0 ? ' · ' + qty(i.service.not_ready) + ' not ready yet' : '')"></div>
-              <div x-show="i.service.confirm" class="text-xs font-medium" x-text="i.service.gate === 'unverified' ? 'Not verified (collection stale)' : i.service.gate_label" :title="i.service.gate_label"></div>
+              <div x-show="i.service.confirm || i.actions.provisional_only" class="text-xs font-medium" x-text="i.actions.provisional_only ? 'Collection stale: new collection blocked' : i.service.gate_label" :title="i.service.gate_label"></div>
             </div>
-            <button type="button" x-show="i.actions.collect" class="{{ $btn }} shrink-0 bg-green-600 text-white" @click="open('collect', i)">Collect</button>
+            <button type="button" x-show="i.actions.collect && !i.actions.provisional_only" class="{{ $btn }} shrink-0 bg-green-600 text-white" @click="open('collect', i)">Collect</button>
+            <button type="button" x-show="i.actions.collect && i.actions.provisional_only" class="{{ $btn }} shrink-0 border border-amber-500 bg-white text-amber-900" @click="open('collect', i, { alreadyTaken: true })">Already taken…</button>
             <button type="button" x-show="i.actions.serve_direct" class="{{ $btn }} shrink-0 bg-green-700 text-white" @click="open('serve_direct', i)">Served directly</button>
           </article>
         </template>

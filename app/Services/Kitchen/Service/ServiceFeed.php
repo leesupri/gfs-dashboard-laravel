@@ -97,7 +97,7 @@ final class ServiceFeed
             return [$rank($a), $a['ready_since'] ?? $a['eligible_at'] ?? ''] <=> [$rank($b), $b['ready_since'] ?? $b['eligible_at'] ?? ''];
         });
         $max = (int) config('kitchen.service.max_items', 200);
-        $content = ['groups' => array_slice($out, 0, $max), 'truncated' => count($out) > $max, 'totals' => $totals, 'provisional' => $ctx['provisional']];
+        $content = ['groups' => array_slice($out, 0, $max), 'truncated' => count($out) > $max || $this->outstandingTruncated, 'totals' => $totals, 'provisional' => $ctx['provisional']];
 
         return $this->wrap($content, $ctx, $now);
     }
@@ -161,7 +161,7 @@ final class ServiceFeed
             'mine' => $mine, 'others' => $others, 'others_count' => $othersCount, 'others_visible' => $access->seesOthers(),
             'ready' => $readyOut, 'returns' => $returns, 'reviews' => $reviews,
             'history' => $this->history($access, $now),
-            'provisional' => $ctx['provisional'],
+            'provisional' => $ctx['provisional'], 'truncated' => $this->outstandingTruncated,
         ];
 
         return $this->wrap($content, $ctx, $now);
@@ -215,13 +215,15 @@ final class ServiceFeed
         $service = ServiceLedger::lines($lineIds);
         $inHand = array_values(array_map(static fn ($l) => (int) $l->id, array_filter($service, static fn ($l) => Quantity::milli($l->qty_collected - $l->qty_served - $l->qty_returned) > 0)));
         $holdings = ServiceLedger::holdings($inHand);
+        $provisionalRecords = ServiceLedger::provisionalRecords(array_values(array_map(static fn ($l) => (int) $l->id, $service)));
         $scope = $access->allStations() ? null : $access->stationIds();
         $current = $this->ledger->currentMode();
         $positions = [];
         foreach ($groups as $g) {
             foreach ($g['items'] as $i) {
                 $line = $service[$i['source_line_id']] ?? null;
-                $positions[$i['source_line_id']] = $this->ledger->position($g, $i, $line, $scope, $provisional, $current, $line ? ($holdings[$line->id] ?? []) : []);
+                $positions[$i['source_line_id']] = $this->ledger->position($g, $i, $line, $scope, $provisional, $current, $line ? ($holdings[$line->id] ?? []) : [],
+                    $line ? ($provisionalRecords[$line->id] ?? 0) : 0);
             }
         }
         // Latest collection (time, table, collector) and open problem reports of items in hand.
@@ -254,16 +256,27 @@ final class ServiceFeed
                 'delivery_overdue' => max((int) $this->settings->get('service.delivery_waiting_minutes'), (int) $this->settings->get('service.delivery_overdue_minutes'))]];
     }
 
-    /** Sends with portions still in hand, returned awaiting a decision, or under review (inside the monitor window). */
+    /**
+     * Sends with portions still in hand (collected, not yet served, handed over or returned), returned awaiting a decision,
+     * or under review: OUTSTANDING until genuinely completed or resolved, with no time limit (a delivery is never dropped
+     * because it is old). Bounded by count, oldest kept first; the feed says when the bound was reached.
+     */
     private function openServiceSends(string $now): array
     {
-        $from = Carbon::parse($now)->subHours($this->settings->get('monitor.window_hours'))->format('Y-m-d H:i:s');
-
-        return ServiceLine::query()->where('last_event_at', '>=', $from)
+        $max = self::OUTSTANDING_SENDS;
+        $ids = ServiceLine::query()
             ->where(fn ($q) => $q->whereRaw('qty_collected - qty_served - qty_returned > 0.0005')->orWhereRaw('qty_returned - qty_released - qty_withdrawn > 0.0005')
                 ->orWhere('needs_review', true))
-            ->distinct()->pluck('source_order_id')->map(fn ($id) => (int) $id)->all();
+            ->groupBy('source_order_id')->orderByRaw('MIN(last_event_at)')->limit($max + 1)->pluck('source_order_id')->map(fn ($id) => (int) $id)->all();
+        $this->outstandingTruncated = count($ids) > $max;
+
+        return array_slice($ids, 0, $max);
     }
+
+    /** At most this many sends with outstanding service are loaded per feed (the oldest first). */
+    public const OUTSTANDING_SENDS = 300;
+
+    private bool $outstandingTruncated = false;
 
     private function itemView(array $g, array $i, array $p, array $ctx, string $now): array
     {
@@ -296,7 +309,8 @@ final class ServiceFeed
             'stations' => array_values(array_map(static fn ($r) => ['id' => $r['station']['id'] ?? null, 'code' => $r['station']['code'] ?? null, 'name' => $r['station']['name'] ?? null,
                 'state' => $r['state'], 'label' => $r['label'], 'ready' => $r['ready'], 'cancel' => $r['cancel']], $reqs)),
             'service' => array_intersect_key($p, array_flip(['state', 'label', 'mode', 'mode_label', 'mode_basis', 'mode_fixed', 'waiting', 'in_hand', 'return_pending', 'served_total',
-                'releasable', 'not_ready', 'gate', 'gate_label', 'confirm', 'cancel_after', 'cancel_excess', 'issues', 'review_reason', 'version', 'fingerprint', 'counters'])),
+                'releasable', 'not_ready', 'gate', 'gate_label', 'confirm', 'cancel_after', 'cancel_excess', 'issues', 'review_reason', 'version', 'fingerprint', 'counters',
+                'source_evidence', 'provisional_records'])),
             'holders' => $holders,
             'ready_since' => $since, 'waiting_minutes' => $minutes, 'collection_level' => $level,
             'collected_at' => $coll?->created_at?->toIso8601String(), 'in_hand_minutes' => $inHandMin, 'delivery_level' => $deliveryLevel,
@@ -316,19 +330,24 @@ final class ServiceFeed
         $inHand = Quantity::milli($p['in_hand']) > 0;
         $review = $p['cancel_after'] !== null || $p['issues'] !== [];
         $mineOrOthers = $inHand && (isset($p['holdings'][(int) $access->staff()->id]) || $access->seesOthers());
+        $stale = $p['gate'] === 'source_stale';
+        $blocked = $p['gate'] !== null && isset(ServiceLedger::GATE_RESULTS[$p['gate']]) && ! $stale;
+        $decide = $p['source_evidence'] !== 'stale';
 
         return [
-            'collect' => $waiting && ! $direct && ! $review && $access->can('collect'),
-            'serve_direct' => $waiting && ! $review && $access->can('serve_direct') && ($direct || $access->supervisor()),
+            // While collection from Quinos is stale, "collect" only records food ALREADY taken, as provisional (the sheet says so).
+            'collect' => $waiting && ! $direct && ! $review && ! $blocked && $access->can('collect'),
+            'serve_direct' => $waiting && ! $review && ! $blocked && $access->can('serve_direct') && ($direct || $access->canDirectOverride()),
+            'provisional_only' => $stale,
             'serve' => $mineOrOthers && ! $take && ! $review && $access->can('serve'),
             'handover' => $mineOrOthers && $take && ! $review && $access->can('handover'),
             'return' => $mineOrOthers && $access->can('return'),
             'problem' => ($inHand || $waiting) && $access->can('problem'),
             'incorrect_delivery' => Quantity::milli($p['served_total']) > 0 && $access->can('incorrect_delivery'),
             'complaint' => Quantity::milli($p['served_total']) > 0 && $access->can('complaint'),
-            'release' => Quantity::milli($p['return_pending']) > 0 && $access->can('release') && ! $access->sharedScreen(),
+            'release' => Quantity::milli($p['return_pending']) > 0 && $decide && $access->can('release') && ! $access->sharedScreen(),
             'withdraw' => Quantity::milli($p['return_pending']) > 0 && $access->can('withdraw') && ! $access->sharedScreen(),
-            'resolve' => $p['state'] === 'supervisor_review' && $access->can('resolve') && ! $access->sharedScreen(),
+            'resolve' => $p['state'] === 'supervisor_review' && $decide && $access->can('resolve') && ! $access->sharedScreen(),
             'correct' => $p['service_line_id'] !== null && $access->can('correct') && ! $access->sharedScreen(),
         ];
     }
@@ -344,7 +363,7 @@ final class ServiceFeed
             $s['served'] = Quantity::add($s['served'], $sv['served_total']);
             $s['not_ready'] = Quantity::add($s['not_ready'], $sv['not_ready']);
             $s['review'] += (int) ($sv['state'] === 'supervisor_review');
-            $s['collectible'] += (int) ($i['actions']['collect'] || $i['actions']['serve_direct']);
+            $s['collectible'] += (int) (($i['actions']['collect'] || $i['actions']['serve_direct']) && ! $i['actions']['provisional_only']);
         }
 
         return $s;

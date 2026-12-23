@@ -1,0 +1,113 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1556-sim_runner",
+  "id": 1556,
+  "result": "served_direct",
+  "ms": 51.2,
+  "lag_ms": 0
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1556-sim_runner2",
+  "id": 1556,
+  "result": "nothing_to_collect",
+  "ms": 73.5,
+  "lag_ms": 0.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1553-sim_runner",
+  "id": 1553,
+  "result": "served_direct",
+  "ms": 52.1,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1553-sim_runner2",
+  "id": 1553,
+  "result": "nothing_to_collect",
+  "ms": 74.4,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1550-sim_runner",
+  "id": 1550,
+  "result": "served_direct",
+  "ms": 52.2,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1550-sim_runner2",
+  "id": 1550,
+  "result": "nothing_to_collect",
+  "ms": 74,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1547",
+  "id": 1547,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 74.6,
+  "lag_ms": 0.2
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1547",
+  "id": 1547,
+  "result": "handed_over",
+  "ms": 50,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1544",
+  "id": 1544,
+  "result": "handed_over",
+  "ms": 47.7,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1544",
+  "id": 1544,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 71.9,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1541",
+  "id": 1541,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 72,
+  "lag_ms": 0.1
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1541",
+  "id": 1541,
+  "result": "handed_over",
+  "ms": 49,
+  "lag_ms": 0
+ }
+]

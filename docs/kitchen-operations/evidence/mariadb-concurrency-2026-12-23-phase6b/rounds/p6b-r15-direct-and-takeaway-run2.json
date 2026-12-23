@@ -1,0 +1,113 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-443-sim_runner",
+  "id": 443,
+  "result": "served_direct",
+  "ms": 49.2,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-443-sim_runner2",
+  "id": 443,
+  "result": "nothing_to_collect",
+  "ms": 69.5,
+  "lag_ms": 1.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-440-sim_runner",
+  "id": 440,
+  "result": "served_direct",
+  "ms": 49.2,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-440-sim_runner2",
+  "id": 440,
+  "result": "nothing_to_collect",
+  "ms": 70.4,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-437-sim_runner",
+  "id": 437,
+  "result": "served_direct",
+  "ms": 48,
+  "lag_ms": 1.7
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-437-sim_runner2",
+  "id": 437,
+  "result": "nothing_to_collect",
+  "ms": 68.5,
+  "lag_ms": 1.7
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-434",
+  "id": 434,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 66.8,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-434",
+  "id": 434,
+  "result": "handed_over",
+  "ms": 47,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-431",
+  "id": 431,
+  "result": "handed_over",
+  "ms": 45.4,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-431",
+  "id": 431,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 67.7,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-428",
+  "id": 428,
+  "result": "handed_over",
+  "ms": 47,
+  "lag_ms": 1.5
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-428",
+  "id": 428,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 68.1,
+  "lag_ms": 1.5
+ }
+]

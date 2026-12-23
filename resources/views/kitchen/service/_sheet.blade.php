@@ -38,7 +38,20 @@
               </template>
             </div>
             <div x-show="it.max !== null" class="mt-1 text-xs" style="color:var(--text-muted)" x-text="'Available: ' + qty(it.max)"></div>
+            <div x-show="it.changed" class="mt-1 text-xs font-semibold text-amber-800">Changed since you opened this: check the quantity again.</div>
             <div x-show="resultText(it.line)" class="mt-1 text-sm font-medium text-red-800" x-text="resultText(it.line)"></div>
+            {{-- After a table change: the table it was served at, named for this item (never a bare checkbox) --}}
+            <template x-if="it.needDest">
+              <div class="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">
+                <template x-if="it.destFree">
+                  <label class="block"><span class="font-medium">Served at table</span>
+                    <input type="text" maxlength="40" x-model="it.destTable" class="mt-1 min-h-11 w-full rounded-lg border bg-white px-3 text-base" style="border-color:var(--card-border); color:var(--text-primary)">
+                  </label>
+                </template>
+                <label class="mt-1 flex min-h-11 items-start gap-2"><input type="checkbox" class="mt-0.5 h-5 w-5" x-model="it.destConfirmed">
+                  <span x-text="it.destFree ? 'Supervisor: I record that it was served at the table named (the bill movement is uncertain; reason required).' : 'Served at table ' + it.destTable + ' (the bill moved there after collection).'"></span></label>
+              </div>
+            </template>
           </li>
         </template>
       </ul>
@@ -52,7 +65,7 @@
             <option value="">Choose a staff member</option>
             <template x-for="h in handlers()" :key="h.id"><option :value="String(h.id)" x-text="h.name"></option></template>
           </select>
-          <p class="mt-1 text-xs" style="color:var(--text-muted)">Recorded as selected on a shared screen (not verified). Only staff who hold this permission are listed.</p>
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">Recorded as selected on a shared screen (not verified). Only staff with this permission who are assigned to the item's station(s) are listed.</p>
         </div>
       </template>
 
@@ -75,11 +88,18 @@
           </select>
         </div>
       </template>
-      <template x-if="needsReason() || sheet.action === 'return' || sheet.action === 'problem' || sheet.action === 'serve_direct'">
+      <template x-if="needsReason() || sheet.action === 'return' || sheet.action === 'problem' || sheet.action === 'serve_direct' || sheet.items.some((it) => it.destFree)">
         <div class="mt-3">
           <label for="ks-reason" class="text-sm font-medium" x-text="needsReason() || (sheet.action === 'return' && sheet.kind === 'other') ? 'Reason (required)' : 'Note (optional)'"></label>
           <textarea id="ks-reason" x-model="sheet.reason" rows="2" maxlength="255" class="mt-1 w-full rounded-xl border bg-white px-3 py-2 text-base" style="border-color:var(--card-border); color:var(--text-primary)"></textarea>
         </div>
+      </template>
+      {{-- Collection stale: no normal collection. Food that already left the pass is recorded as provisional, for a supervisor. --}}
+      <template x-if="sheet.offerTaken && (sheet.action === 'collect' || sheet.action === 'serve_direct')">
+        <label class="mt-3 flex min-h-11 items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+          <input type="checkbox" class="mt-0.5 h-5 w-5" x-model="sheet.alreadyTaken">
+          <span>Collection from Quinos is stale, so new collection is blocked. Tick only if the food <strong>has already left the pass</strong>: it is recorded as PROVISIONAL with your note, and a supervisor checks it against Quinos.</span>
+        </label>
       </template>
       <template x-if="sheet.action === 'resolve'">
         <label class="mt-3 flex min-h-11 items-start gap-2 text-sm"><input type="checkbox" class="mt-1 h-5 w-5" x-model="sheet.settle"> <span x-text="confirmText('settle_excess') + ' (needed when a cancellation came after collection or service)'"></span></label>

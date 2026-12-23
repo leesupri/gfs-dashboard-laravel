@@ -1,0 +1,381 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable - targeted rerun of the Phase 6B rounds after the lock-order fix (no reset)",
+ "started_at": "2026-12-23 12:38:49",
+ "rounds": [
+  {
+   "round": "p6b-r1-two-runners-same-portions",
+   "calls": 18,
+   "results": {
+    "stale": 10,
+    "collected": 6,
+    "duplicate": 2
+   },
+   "max_ms": 102.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r2-overlapping-partial-collections",
+   "calls": 30,
+   "results": {
+    "nothing_to_collect": 12,
+    "collected": 6,
+    "partially_collected": 12
+   },
+   "max_ms": 179,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r3-simultaneous-serve",
+   "calls": 12,
+   "results": {
+    "stale": 6,
+    "served": 6
+   },
+   "max_ms": 77.7,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r4-serve-during-return",
+   "calls": 24,
+   "results": {
+    "nothing_in_hand": 11,
+    "returned": 8,
+    "partially_served": 4,
+    "not_yours": 1
+   },
+   "max_ms": 132.4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r5-repeated-mobile-requests",
+   "calls": 15,
+   "results": {
+    "duplicate": 12,
+    "partially_collected": 3
+   },
+   "max_ms": 59.6,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-r6-correction-during-delivery",
+   "calls": 6,
+   "results": {
+    "partially_served": 3,
+    "stale": 3
+   },
+   "max_ms": 58,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "p6b-f1-lock-timeout",
+   "calls": 1,
+   "results": {
+    "error:lock_timeout": 1
+   },
+   "max_ms": 9091.2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "worker_failures": 0,
+   "db_errors": 1
+  },
+  {
+   "round": "p6b-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "collected": 1
+   }
+  }
+ ],
+ "expectations": [
+  {
+   "check": "p6b-r1-two-runners-same-portions: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 10, \"collected\": 6, \"duplicate\": 2}"
+  },
+  {
+   "check": "p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 10, \"collected\": 6, \"duplicate\": 2}"
+  },
+  {
+   "check": "P6B R1: each item collected exactly once",
+   "ok": true,
+   "detail": "{\"415\": [\"stale\", \"stale\", \"collected\"], \"412\": [\"duplicate\", \"collected\", \"stale\"], \"410\": [\"stale\", \"stale\", \"collected\"], \"407\": [\"collected\", \"duplicate\", \"stale\"], \"396\": [\"stale\", \"stale\", \"collected\"], \"392\": [\"stale\", \"stale\", \"collected\"]}"
+  },
+  {
+   "check": "P6B R1: every other call refused as duplicate or stale",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "P6B R1: collected equals the ready quantity, one event per item",
+   "ok": true,
+   "detail": "{\"415\": {\"id\": 415, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"412\": {\"id\": 412, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"410\": {\"id\": 410, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"407\": {\"id\": 407, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 3}}, \"396\": {\"id\": 396, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}, \"392\": {\"id\": 392, \"exists\": true, \"version\": 1, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner2\": 3}}}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: every worker completed",
+   "ok": true,
+   "detail": "{\"nothing_to_collect\": 12, \"collected\": 6, \"partially_collected\": 12}"
+  },
+  {
+   "check": "p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"nothing_to_collect\": 12, \"collected\": 6, \"partially_collected\": 12}"
+  },
+  {
+   "check": "P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)",
+   "ok": true,
+   "detail": "{\"state\": {\"383\": {\"id\": 383, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"380\": {\"id\": 380, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"377\": {\"id\": 377, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 1, \"sim_runner2\": 2}}, \"374\": {\"id\": 374, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 2}}, \"370\": {\"id\": 370, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"367\": {\"id\": 367, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}}, \"results\": {\"383\": [\"nothing_to_collect\", \"collected\", \"partially_collected\", \"nothing_to_collect\", \"partially_collected\"], \"380\": [\"nothing_to_collect\", \"nothing_to_collect\", \"partially_collected\", \"collected\", \"partially_collected\"], \"377\": [\"nothing_to_collect\", \"partially_collected\", \"collected\", \"nothing_to_collect\", \"partially_collected\"], \"374\": [\"nothing_to_collect\", \"collected\", \"partially_collected\", \"partially_collected\", \"nothing_to_collect\"], \"370\": [\"partially_collected\", \"nothing_to_collect\", \"partially_collected\", \"collected\", \"nothing_to_collect\"], \"367\": [\"nothing_to_collect\", \"partially_collected\", \"collected\", \"nothing_to_collect\", \"partially_collected\"]}}"
+  },
+  {
+   "check": "P6B R2: the holdings add up to the collected quantity",
+   "ok": true,
+   "detail": "{\"383\": {\"id\": 383, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"380\": {\"id\": 380, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"377\": {\"id\": 377, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner\": 1, \"sim_runner2\": 2}}, \"374\": {\"id\": 374, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 1, \"sim_runner\": 2}}, \"370\": {\"id\": 370, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}, \"367\": {\"id\": 367, \"exists\": true, \"version\": 3, \"collected\": 3, \"served\": 0, \"returned\": 0, \"events\": 3, \"holdings\": {\"sim_runner2\": 2, \"sim_runner\": 1}}}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: every worker completed",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"served\": 6}"
+  },
+  {
+   "check": "p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"stale\": 6, \"served\": 6}"
+  },
+  {
+   "check": "P6B R3: each item served once, the other call stale; served equals collected",
+   "ok": true,
+   "detail": "{\"state\": {\"415\": {\"id\": 415, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"412\": {\"id\": 412, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"410\": {\"id\": 410, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"407\": {\"id\": 407, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"396\": {\"id\": 396, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}, \"392\": {\"id\": 392, \"exists\": true, \"version\": 2, \"collected\": 3, \"served\": 3, \"returned\": 0, \"events\": 2, \"holdings\": []}}, \"results\": {\"415\": [\"stale\", \"served\"], \"412\": [\"served\", \"stale\"], \"410\": [\"served\", \"stale\"], \"407\": [\"served\", \"stale\"], \"396\": [\"served\", \"stale\"], \"392\": [\"served\", \"stale\"]}}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: every worker completed",
+   "ok": true,
+   "detail": "{\"nothing_in_hand\": 11, \"returned\": 8, \"partially_served\": 4, \"not_yours\": 1}"
+  },
+  {
+   "check": "p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"nothing_in_hand\": 11, \"returned\": 8, \"partially_served\": 4, \"not_yours\": 1}"
+  },
+  {
+   "check": "P6B R4: served plus returned equals collected for every item (one of each pair applied)",
+   "ok": true,
+   "detail": "{\"383\": {\"id\": 383, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 0, \"returned\": 3, \"events\": 5, \"holdings\": []}, \"380\": {\"id\": 380, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 2, \"returned\": 1, \"events\": 5, \"holdings\": []}, \"377\": {\"id\": 377, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 0, \"returned\": 3, \"events\": 5, \"holdings\": []}, \"374\": {\"id\": 374, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 2, \"returned\": 1, \"events\": 5, \"holdings\": []}, \"370\": {\"id\": 370, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 1, \"returned\": 2, \"events\": 5, \"holdings\": []}, \"367\": {\"id\": 367, \"exists\": true, \"version\": 5, \"collected\": 3, \"served\": 2, \"returned\": 1, \"events\": 5, \"holdings\": []}}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: every worker completed",
+   "ok": true,
+   "detail": "{\"duplicate\": 12, \"partially_collected\": 3}"
+  },
+  {
+   "check": "p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"duplicate\": 12, \"partially_collected\": 3}"
+  },
+  {
+   "check": "P6B R5: one application per request id, the repeats recognised as duplicates",
+   "ok": true,
+   "detail": "{\"365\": [\"duplicate\", \"duplicate\", \"duplicate\", \"duplicate\", \"partially_collected\"], \"360\": [\"duplicate\", \"duplicate\", \"partially_collected\", \"duplicate\", \"duplicate\"], \"359\": [\"duplicate\", \"duplicate\", \"duplicate\", \"partially_collected\", \"duplicate\"]}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: every worker completed",
+   "ok": true,
+   "detail": "{\"partially_served\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"partially_served\": 3, \"stale\": 3}"
+  },
+  {
+   "check": "P6B R6: exactly one of serve and correction applied per item",
+   "ok": true,
+   "detail": "{\"365\": [\"partially_served\", \"stale\"], \"360\": [\"partially_served\", \"stale\"], \"359\": [\"partially_served\", \"stale\"]}"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 1}"
+  },
+  {
+   "check": "p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:lock_timeout\": 1}"
+  },
+  {
+   "check": "P6B F1: the call hit the lock timeout",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc-fail-lt6r-1\", \"result\": \"error:lock_timeout\", \"ms\": 9091.2, \"lag_ms\": 2.4}]"
+  },
+  {
+   "check": "P6B F1: the service line is unchanged after the timeout",
+   "ok": true,
+   "detail": "[{\"id\": 335, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}, {\"id\": 335, \"exists\": true, \"version\": 1, \"collected\": 1, \"served\": 0, \"returned\": 0, \"events\": 1, \"holdings\": {\"sim_runner\": 1}}]"
+  },
+  {
+   "check": "P6B F1: a retry after the lock is released succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F1-retry\", \"id\": 335, \"result\": \"partially_collected\", \"ms\": 35, \"lag_ms\": 1798000817776.8}"
+  },
+  {
+   "check": "P6B F1: the first collection applied",
+   "ok": true,
+   "detail": "[{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F1-first-335\", \"id\": 335, \"result\": \"partially_collected\", \"ms\": 35.2, \"lag_ms\": 1798000795184.7}, {\"line\": 335, \"version\": 1, \"fingerprint\": \"cbc3ef8fb8a1b37b\", \"state\": \"partially_collected\"}]"
+  },
+  {
+   "check": "P6B F2: injected failure reported",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc-fail-inj6\", \"result\": \"error:injected\", \"ms\": 34.5, \"lag_ms\": 1798000819249.3}"
+  },
+  {
+   "check": "P6B F2: no service line or event left behind",
+   "ok": true,
+   "detail": "{\"id\": 404, \"exists\": false, \"version\": 0, \"collected\": 0, \"served\": 0, \"returned\": 0, \"events\": 0, \"holdings\": []}"
+  },
+  {
+   "check": "P6B F2: the next attempt succeeds",
+   "ok": true,
+   "detail": "{\"user\": \"sim_runner\", \"action\": \"collect\", \"rid\": \"kc6-F2-retry\", \"id\": 404, \"result\": \"collected\", \"ms\": 35.9, \"lag_ms\": 1798000819891.3}"
+  },
+  {
+   "check": "required round p6b-r7-overlapping-bulk-collections completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r8-collection-during-cancellation completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r9-collection-during-table-transfer completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r10-retry-after-response-timeout completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r11-stale-browser-selection completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r12-collector-outage-during-collection completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r13-conflicting-workflow-policies completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r14-returned-release-and-withdraw completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r15-direct-and-takeaway completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-r16-shared-station-item completed",
+   "ok": false,
+   "detail": "missing"
+  },
+  {
+   "check": "required round p6b-f3-bulk-failure-halfway completed",
+   "ok": false,
+   "detail": "missing"
+  }
+ ],
+ "completed": false,
+ "stopped": "stopped: not enough ready items for R7",
+ "totals": {
+  "calls": 108,
+  "deadlocks": 0,
+  "lock_timeouts": 1,
+  "db_errors": 1,
+  "worker_failures": 0
+ },
+ "expectations_failed": [
+  "required round p6b-r7-overlapping-bulk-collections completed",
+  "required round p6b-r8-collection-during-cancellation completed",
+  "required round p6b-r9-collection-during-table-transfer completed",
+  "required round p6b-r10-retry-after-response-timeout completed",
+  "required round p6b-r11-stale-browser-selection completed",
+  "required round p6b-r12-collector-outage-during-collection completed",
+  "required round p6b-r13-conflicting-workflow-policies completed",
+  "required round p6b-r14-returned-release-and-withdraw completed",
+  "required round p6b-r15-direct-and-takeaway completed",
+  "required round p6b-r16-shared-station-item completed",
+  "required round p6b-f3-bulk-failure-halfway completed"
+ ],
+ "result": "FAIL",
+ "finished_at": "2026-12-23 12:40:34"
+}

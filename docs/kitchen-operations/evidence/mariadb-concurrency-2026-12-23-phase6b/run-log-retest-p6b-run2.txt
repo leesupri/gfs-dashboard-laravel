@@ -1,0 +1,133 @@
+check: {"server": {"hostname_is_dev": true, "port": 3306, "version": "10.5.6-MariaDB", "isolation": "REPEATABLE-READ", "lock_wait_timeout": 50, "same_as_dev_app_server": true}, "database": "gfs_kitchen_conc_disposable", "account": {"separate_from_app_and_quinos": true, "grant_lines": 2, "global_usage_only": true, "grant_on_disposable_db": true, "grants_elsewhere": 0, "grant_option": false, "missing_privileges": [], "other_databases_visible": 0, "default_test_schema_visible": true, "unescaped_pattern_grant": false}, "objects": {"tables_and_views": 71, "routines": 0, "triggers": 0, "events": 0}, "prepared": true, "ready": true}
+available pending HOT items: {"available": 557}
+Phase 6B: collection and service
+  p6b-r1-two-runners-same-portions: 18 calls {'collected': 6, 'duplicate': 4, 'stale': 8} | max 107.2 ms | late 0
+    [ok] p6b-r1-two-runners-same-portions: the round ran
+    [ok] p6b-r1-two-runners-same-portions: every worker completed
+    [ok] p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R1: each item collected exactly once
+    [ok] P6B R1: every other call refused as duplicate or stale
+    [ok] P6B R1: collected equals the ready quantity, one event per item
+  p6b-r2-overlapping-partial-collections: 30 calls {'nothing_to_collect': 12, 'collected': 6, 'partially_collected': 12} | max 171.9 ms | late 0
+    [ok] p6b-r2-overlapping-partial-collections: the round ran
+    [ok] p6b-r2-overlapping-partial-collections: every worker completed
+    [ok] p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)
+    [ok] P6B R2: the holdings add up to the collected quantity
+  p6b-r3-simultaneous-serve: 12 calls {'served': 6, 'stale': 6} | max 73.8 ms | late 0
+    [ok] p6b-r3-simultaneous-serve: the round ran
+    [ok] p6b-r3-simultaneous-serve: every worker completed
+    [ok] p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R3: each item served once, the other call stale; served equals collected
+  p6b-r4-serve-during-return: 20 calls {'partially_served': 3, 'not_yours': 2, 'nothing_in_hand': 8, 'returned': 6, 'served': 1} | max 219.4 ms | late 0
+    [ok] p6b-r4-serve-during-return: the round ran
+    [ok] p6b-r4-serve-during-return: every worker completed
+    [ok] p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R4: served plus returned equals collected for every item (one of each pair applied)
+  p6b-r5-repeated-mobile-requests: 15 calls {'duplicate': 12, 'partially_collected': 3} | max 57 ms | late 0
+    [ok] p6b-r5-repeated-mobile-requests: the round ran
+    [ok] p6b-r5-repeated-mobile-requests: every worker completed
+    [ok] p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R5: one application per request id, the repeats recognised as duplicates
+  p6b-r6-correction-during-delivery: 6 calls {'partially_served': 3, 'stale': 3} | max 56.8 ms | late 0
+    [ok] p6b-r6-correction-during-delivery: the round ran
+    [ok] p6b-r6-correction-during-delivery: every worker completed
+    [ok] p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R6: exactly one of serve and correction applied per item
+  p6b-f1-lock-timeout: 1 calls {'error:lock_timeout': 1} | max 9092.3 ms | late 0
+    [ok] p6b-f1-lock-timeout: the round ran
+    [ok] p6b-f1-lock-timeout: every worker completed
+    [ok] p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B F1: the call hit the lock timeout
+    [ok] P6B F1: the service line is unchanged after the timeout
+    [ok] P6B F1: a retry after the lock is released succeeds
+    [ok] P6B F1: the first collection applied
+    [ok] P6B F2: injected failure reported
+    [ok] P6B F2: no service line or event left behind
+    [ok] P6B F2: the next attempt succeeds
+Phase 6B acceptance: additional cases
+  p6b-r7-overlapping-bulk-collections: 9 calls {'stale': 6, 'not_applied': 6, 'collected': 6} | max 99.4 ms | late 0
+    [ok] p6b-r7-overlapping-bulk-collections: the round ran
+    [ok] p6b-r7-overlapping-bulk-collections: every worker completed
+    [ok] p6b-r7-overlapping-bulk-collections: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R7: exactly one bulk request applied per overlapping set (all or nothing), no item collected twice
+  p6b-r8-collection-during-cancellation: 7 calls {'stale': 6, 'voided': 1} | max 286.6 ms | late 0
+    [ok] p6b-r8-collection-during-cancellation: the round ran
+    [ok] p6b-r8-collection-during-cancellation: every worker completed
+    [ok] p6b-r8-collection-during-cancellation: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R8: each collection either refused (cancellation, uncertain source or stale screen) or applied and then held for a supervisor; never more than sent
+  p6b-r9-collection-during-table-transfer: 12 calls {'collected': 6, 'transferred': 6} | max 57.4 ms | late 0
+    [ok] p6b-r9-collection-during-table-transfer: the round ran
+    [ok] p6b-r9-collection-during-table-transfer: every worker completed
+    [ok] p6b-r9-collection-during-table-transfer: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R9: each item collected once during the transfer; served at the table named (the current one); both tables kept on the events
+  p6b-r10-retry-after-response-timeout: 2 calls {'duplicate': 1, 'partially_collected': 1} | max 1033.3 ms | late 0
+    [ok] p6b-r10-retry-after-response-timeout: the round ran
+    [ok] p6b-r10-retry-after-response-timeout: every worker completed
+    [ok] p6b-r10-retry-after-response-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R10: the retried request applied once (the other attempt and the late retry are duplicates)
+  p6b-r11-stale-browser-selection: 12 calls {'stale': 6, 'partially_collected': 4, 'collected': 2} | max 71.8 ms | late 0
+    [ok] p6b-r11-stale-browser-selection: the round ran
+    [ok] p6b-r11-stale-browser-selection: every worker completed
+    [ok] p6b-r11-stale-browser-selection: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R11: the stale selection is refused as stale, the fresh one applies; nothing is collected from the old screen
+  p6b-r12-collector-outage-during-collection: 7 calls {'collected': 6, 'collector_stale': 1} | max 61.6 ms | late 0
+    [ok] p6b-r12-collector-outage-during-collection: the round ran
+    [ok] p6b-r12-collector-outage-during-collection: every worker completed
+    [ok] p6b-r12-collector-outage-during-collection: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R12: during the outage each collection was applied or refused (no checkbox passes it); food already taken is recorded as provisional only
+  p6b-r13-conflicting-workflow-policies: 7 calls {'collected': 6, 'changed': 1} | max 51.6 ms | late 0
+    [ok] p6b-r13-conflicting-workflow-policies: the round ran
+    [ok] p6b-r13-conflicting-workflow-policies: every worker completed
+    [ok] p6b-r13-conflicting-workflow-policies: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R13: every collection applied with the workflow recorded on the work items (full); the change applies to new work only
+  p6b-r14-returned-release-and-withdraw: 12 calls {'return_released': 1, 'nothing_returned': 6, 'return_withdrawn': 5} | max 68.9 ms | late 0
+    [ok] p6b-r14-returned-release-and-withdraw: the round ran
+    [ok] p6b-r14-returned-release-and-withdraw: every worker completed
+    [ok] p6b-r14-returned-release-and-withdraw: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R14: exactly one decision per returned portion (released or withdrawn); released plus withdrawn equals returned
+  p6b-r15-direct-and-takeaway: 12 calls {'served_direct': 3, 'nothing_to_collect': 3, 'stale': 3, 'handed_over': 3} | max 70.4 ms | late 0
+    [ok] p6b-r15-direct-and-takeaway: the round ran
+    [ok] p6b-r15-direct-and-takeaway: every worker completed
+    [ok] p6b-r15-direct-and-takeaway: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R15: direct service recorded once (no collection step); takeaway handed over once (never "served"); the wrong action for a workflow is refused
+  p6b-r16-shared-station-item: 6 calls {'collected': 3, 'stale': 3} | max 60.3 ms | late 0
+    [ok] p6b-r16-shared-station-item: the round ran
+    [ok] p6b-r16-shared-station-item: every worker completed
+    [ok] p6b-r16-shared-station-item: no unexpected database errors (deadlocks, other errors)
+    [ok] P6B R16: a shared-station item is collected once, at its logical quantity (not once per station)
+    [ok] P6B F3: the halfway failure is reported for the request
+    [ok] P6B F3: nothing left of the failed bulk request (no service line, no event, for any item)
+    [ok] P6B F3: the retry applies to every item
+    [ok] audit: recovery_cases_duplicated = 0
+    [ok] audit: attempt_request_ids_duplicated = 0
+    [ok] audit: work_items_in_two_active_attempts = 0
+    [ok] audit: work_items_in_two_delivered_attempts_without_repeat = 0
+    [ok] audit: recovery_events_duplicated = 0
+    [ok] audit: attempt_version_mismatch = 0
+    [ok] audit: case_attempt_count_mismatch = 0
+    [ok] audit: attempts_without_lines = 0
+    [ok] audit: cases_without_attempts = 0
+    [ok] audit: work_item_events_duplicated = 0
+    [ok] audit: rows_left_by_injected_failures = 0
+    [ok] audit: self_authorised_attempts = 0
+    [ok] audit: override_events_duplicated = 0
+    [ok] audit: override_events_without_audit = 0
+    [ok] audit: override_audit_without_event = 0
+    [ok] audit: copies_inside_cooldown_without_override = 0
+    [ok] audit: picked_items_mode_changed = 0
+    [ok] audit: service_events_duplicated = 0
+    [ok] audit: service_version_mismatch = 0
+    [ok] audit: service_counter_mismatch = 0
+    [ok] audit: service_over_collected_or_served = 0
+    [ok] audit: service_lines_without_events = 0
+    [ok] audit: service_negative_remaining = 0
+    [FAIL] audit: service_audit_mismatch = 0 - 5
+    [ok] audit: service_mode_conflicts = 0
+    [ok] audit: rows_left_by_lock_timeout_failures = 0
+    [ok] audit: no lost work-item updates
+    [ok] .env unchanged
+    [ok] application and Quinos databases unchanged
+totals: {"calls": 192, "deadlocks": 0, "lock_timeouts": 1, "db_errors": 1, "worker_failures": 0} | server status delta: {"Innodb_deadlocks": 0, "Innodb_row_lock_current_waits": 0, "Innodb_row_lock_time": 16827, "Innodb_row_lock_waits": 105}
+expectations failed: ['audit: service_audit_mismatch = 0']
+RESULT: FAIL

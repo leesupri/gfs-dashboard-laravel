@@ -1,0 +1,62 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-748",
+  "id": 748,
+  "result": "collected",
+  "ms": 56,
+  "lag_ms": 7.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-730",
+  "id": 730,
+  "result": "collected",
+  "ms": 56.1,
+  "lag_ms": 7.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-727",
+  "id": 727,
+  "result": "collected",
+  "ms": 56.1,
+  "lag_ms": 7.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-724",
+  "id": 724,
+  "result": "collected",
+  "ms": 54.8,
+  "lag_ms": 7.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-721",
+  "id": 721,
+  "result": "collected",
+  "ms": 56.1,
+  "lag_ms": 7.9
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R12-718",
+  "id": 718,
+  "result": "collected",
+  "ms": 55.9,
+  "lag_ms": 7.9
+ },
+ {
+  "action": "collector_stale",
+  "result": "collector_stale",
+  "ms": 7.4,
+  "lag_ms": 7.9
+ }
+]

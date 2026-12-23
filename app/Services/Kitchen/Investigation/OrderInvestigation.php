@@ -585,8 +585,13 @@ final class OrderInvestigation
                     $se->quantity !== null ? ' (' . self::qty($se->quantity) . ')' : '', $se->table_at_action ? ' — table ' . $se->table_at_action : '',
                     ' — ' . ($se->handler?->name ?? 'staff #' . $se->handler_staff_id) . ($se->handler_basis !== 'self_reported' ? ' (' . (\App\Models\Kitchen\ServiceEvent::BASIS_LABELS[$se->handler_basis] ?? $se->handler_basis) . ($se->actor && (int) $se->actor_staff_id !== (int) $se->handler_staff_id ? ', recorded by ' . $se->actor->name : '') . ')' : ''),
                     $se->reason ? ' — reason: ' . $se->reason : '');
-                $add(Carbon::parse($se->created_at), 'portal', $label, self::ev('confirmed', 'kitchen_service_events #' . $se->id, null, Carbon::parse($se->created_at),
-                    'Portal record of a staff action (portal clock). Not inferred from payment, bill closure, time or Quinos.'), null, false);
+                $provisional = ($se->details['evidence'] ?? null) === 'provisional';
+                if ($provisional) {
+                    $label .= ' — PROVISIONAL' . (! empty($se->details['already_taken']) ? ' (recorded as already taken; supervisor review)' : '');
+                }
+                $add(Carbon::parse($se->created_at), 'portal', $label, self::ev($provisional ? 'uncertain' : 'confirmed', 'kitchen_service_events #' . $se->id, null, Carbon::parse($se->created_at),
+                    $provisional ? 'Portal record of a staff action made while collection from Quinos was stale: cancellations and bill movements at that time were not known. Provisional, not verified.'
+                        : 'Portal record of a staff action (portal clock). Not inferred from payment, bill closure, time or Quinos.'), null, false);
             }
         }
         foreach ($activity as $a) {

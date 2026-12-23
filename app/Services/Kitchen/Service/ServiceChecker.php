@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
  *  SERVICE_INCORRECT_DELIVERY          incorrect delivery or guest complaint reported (never cleared automatically)
  *  SERVICE_RETURN_REVIEW               returned food awaiting a decision
  *  SERVICE_QUANTITY_INCONSISTENT       recorded service quantities that do not add up
+ *  SERVICE_PROVISIONAL_RECORD          food recorded as already taken or served while collection was stale (open review)
  *
  * The cancellation and destination findings need current Quinos evidence and are suspended (not
  * raised) while collection is stale. A missing-kitchen-record exception (TXN_*) is never touched
@@ -36,7 +37,7 @@ use Illuminate\Support\Facades\DB;
 final class ServiceChecker
 {
     public const CODES = ['SERVICE_AWAITING_COLLECTION', 'SERVICE_AWAITING_DELIVERY', 'SERVICE_CANCELLED_AFTER_COLLECTION', 'SERVICE_CANCELLED_AFTER_SERVICE',
-        'SERVICE_DESTINATION_CONFLICT', 'SERVICE_INCORRECT_DELIVERY', 'SERVICE_RETURN_REVIEW', 'SERVICE_QUANTITY_INCONSISTENT'];
+        'SERVICE_DESTINATION_CONFLICT', 'SERVICE_INCORRECT_DELIVERY', 'SERVICE_RETURN_REVIEW', 'SERVICE_QUANTITY_INCONSISTENT', 'SERVICE_PROVISIONAL_RECORD'];
 
     public const SOURCE_CODES = ['SERVICE_CANCELLED_AFTER_COLLECTION', 'SERVICE_CANCELLED_AFTER_SERVICE', 'SERVICE_DESTINATION_CONFLICT'];
 
@@ -130,8 +131,25 @@ final class ServiceChecker
 
             return ['detections' => count($detections), 'by_code' => array_count_values(array_map(static fn ($d) => $d['code'], $detections))] + $results
                 + ['cleared' => $cleared, 'grouped_in_bursts' => $bursts, 'source_evidence' => $stale ? 'stale' : 'current', 'suspended' => $stale ? self::SOURCE_CODES : [],
-                    'time_based' => ['collection_minutes' => $collectAfter ?: 'off', 'delivery_minutes' => $deliverAfter ?: 'off']];
+                    'time_based' => ['collection_minutes' => $collectAfter ?: 'off', 'delivery_minutes' => $deliverAfter ?: 'off'],
+                    'order_type_mapping' => self::orderTypeMappingReport()];
         });
+    }
+
+    /**
+     * The order-type mapping against what Quinos actually recorded: a mapped type never seen on a collected order is not a
+     * verified Quinos order type (it may be misspelt or differ in case). Read-only; empty mapping = nothing to verify.
+     *
+     * @return array{entries: int, invalid: int, verified: list<string>, not_seen_in_collected_orders: list<string>}
+     */
+    public static function orderTypeMappingReport(): array
+    {
+        $raw = (array) config('kitchen.service.order_type_modes', []);
+        $map = ServicePolicy::orderTypeModes();
+        $seen = $map === [] ? [] : \App\Models\Kitchen\SourceOrder::query()->whereIn('type', array_keys($map))->distinct()->pluck('type')->map(fn ($t) => (string) $t)->all();
+
+        return ['entries' => count($raw), 'invalid' => count($raw) - count($map), 'verified' => array_values(array_intersect(array_keys($map), $seen)),
+            'not_seen_in_collected_orders' => array_values(array_diff(array_keys($map), $seen))];
     }
 
     private function item(array $g, array $i, array $p, ?ServiceLine $line, array $lastCollected, array $reports, bool $stale, int $collectAfter, int $deliverAfter,
@@ -204,6 +222,12 @@ final class ServiceChecker
             $out[$fp($code)] = $this->base($g, $code, $fp($code), 'Returned to the pass: ' . $desc, $lid, $line->last_event_at?->format('Y-m-d H:i:s') ?? $now,
                 ['return_pending' => $p['return_pending']], ['finding_code' => 'RETURN_PENDING', 'summary' => Quantity::show($p['return_pending']) . ' returned portion(s) await a decision at the pass.',
                     'source_table' => 'kitchen_service_lines'], $now);
+        }
+        $code = 'SERVICE_PROVISIONAL_RECORD';
+        $evaluated[$fp($code)] = 'A supervisor resolved the review of the provisional record.';
+        if ($line->needs_review && str_starts_with((string) $line->review_reason, 'Provisional:')) {
+            $out[$fp($code)] = $this->base($g, $code, $fp($code), 'Provisional service record: ' . $desc, $lid, $line->last_event_at?->format('Y-m-d H:i:s') ?? $now,
+                ['review_reason' => $line->review_reason], ['finding_code' => 'RECORDED_WHILE_SOURCE_STALE', 'summary' => (string) $line->review_reason, 'source_table' => 'kitchen_service_events'], $now);
         }
         $code = 'SERVICE_QUANTITY_INCONSISTENT';
         $evaluated[$fp($code)] = 'The service record was corrected.';

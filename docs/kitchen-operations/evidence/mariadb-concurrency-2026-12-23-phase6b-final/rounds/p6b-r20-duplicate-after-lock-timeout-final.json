@@ -1,0 +1,14 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R20-1442",
+  "id": 1442,
+  "result": "busy",
+  "busy_reason": "lock_timeout",
+  "attempts": 1,
+  "waited_ms": 3028,
+  "ms": 3036.3,
+  "lag_ms": 9
+ }
+]

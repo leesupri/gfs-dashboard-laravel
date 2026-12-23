@@ -1,0 +1,86 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "setting",
+  "rid": "kc-nl1-HOT-0",
+  "station": "HOT",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 48.4,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_lead1",
+  "action": "setting",
+  "rid": "kc-nl1-HOT-1",
+  "station": "HOT",
+  "key": "monitor.ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 108.7,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_lead1",
+  "action": "setting",
+  "rid": "kc-nl1-BAR-0",
+  "station": "BAR",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 93.5,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_lead2",
+  "action": "setting",
+  "rid": "kc-nl1-BAR-1",
+  "station": "BAR",
+  "key": "monitor.ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 16.8,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_lead2",
+  "action": "setting",
+  "rid": "kc-nl1-PASTRY-0",
+  "station": "PASTRY",
+  "key": "monitor.cancel_ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 33.2,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "setting",
+  "rid": "kc-nl1-PASTRY-1",
+  "station": "PASTRY",
+  "key": "monitor.ack_overdue_seconds",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 78.4,
+  "lag_ms": 2.2
+ },
+ {
+  "user": "sim_lead2",
+  "action": "setting",
+  "rid": "kc-nl1-system",
+  "station": "-",
+  "key": "monitor.window_hours",
+  "result": "changed",
+  "holds_lock_after": false,
+  "same_connection": true,
+  "ms": 63.4,
+  "lag_ms": 2.2
+ }
+]
