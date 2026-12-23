@@ -54,7 +54,7 @@
     Outstanding <span class="ml-1 tabular-nums" x-text="scope === 'outstanding' ? total : outstandingCount()"></span>
   </button>
   <span x-show="scope === 'outstanding'" class="{{ $t['meta'] }}" style="color:var(--text-muted)">
-    Ready work past the display boundary and records imported outside monitoring coverage. Collection is not recorded yet: nothing here has been confirmed collected or served.
+    Ready work past the display boundary and records imported outside monitoring coverage, not yet collected. Work leaves this view only when its collection or service is recorded (Pass collection, Runner), never because of its age or payment.
   </span>
 </div>
 
@@ -152,6 +152,9 @@
               x-text="'◷ Waiting for collection · ' + Math.floor(elapsed(g.collection?.since) / 60) + ' min'"></span>
             <span x-show="collectionLevel(g) === 'overdue'" class="{{ $chip }} bg-red-600 text-white ring-red-600"
               x-text="'⚠ Collection overdue · ' + Math.floor(elapsed(g.collection?.since) / 60) + ' min'"></span>
+            {{-- Phase 6B: recorded collection and service (staff actions only; never inferred) --}}
+            <span x-show="g.service && g.service.label" class="{{ $chip }} bg-white/60 ring-current/30"
+              x-text="g.service ? (g.service.label === 'Served' ? '✓✓ ' : '⇢ ') + g.service.label + (g.service.label === 'Partially collected' ? ' · ' + g.service.dispatched_items + ' of ' + g.service.items + ' item(s) left the pass' : '') : ''"></span>
             <span x-show="g.historical" class="{{ $chip }} bg-white/60 ring-current/30">Imported outside coverage: not live work</span>
             <span x-show="g.flags.missing_record" class="{{ $chip }} bg-red-50 text-red-800 ring-red-300">! Kitchen record missing for a line on this bill</span>
             <span x-show="g.bill.closed" class="{{ $chip }} bg-white/60 ring-current/30">Bill closed in Quinos — not a collection confirmation</span>
@@ -220,6 +223,16 @@
             </template>
           </ul>
           <div x-show="g.review_reason" class="{{ $t['meta'] }} font-medium text-red-800" x-text="g.review_reason"></div>
+          {{-- Phase 6B refinement: why the send is held, with the blocking exception(s) where the viewer may open them --}}
+          <div x-show="(g.missing || []).length" class="{{ $t['meta'] }} flex flex-wrap gap-x-3 text-red-800">
+            <span>Blocking:</span>
+            <template x-for="m in (g.missing || [])" :key="m.reference">
+              <span>
+                <a x-show="m.url" :href="m.url" class="font-semibold underline" x-text="m.reference + ' (kitchen record missing)'"></a>
+                <span x-show="!m.url" class="font-semibold" x-text="m.reference + ' (kitchen record missing; ask a supervisor)'"></span>
+              </span>
+            </template>
+          </div>
           <div x-show="g.state === 'awaiting_confirmation'" class="{{ $t['meta'] }} text-green-900">Every required portion is recorded ready; the station has not confirmed Ready yet. Not released until it does.</div>
           <div x-show="g.counts.hidden" class="{{ $t['meta'] }} text-amber-800" x-text="g.counts.hidden + ' more item(s) at stations outside your view'"></div>
 

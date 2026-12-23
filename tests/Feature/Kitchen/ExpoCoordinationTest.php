@@ -883,7 +883,7 @@ class ExpoCoordinationTest extends TestCase
         $this->advance(20);
         $feed = $this->feed();
         $this->assertSame([], $this->sendGroups(911), 'past the boundary: off the main board');
-        $this->assertSame(1, $feed['outstanding']['beyond_boundary_sends'], 'and counted as outstanding');
+        $this->assertSame(1, $feed['outstanding']['total'], 'and counted as outstanding');
         $out = $this->sendGroups(911, null, ['scope' => 'outstanding']);
         $this->assertCount(1, $out);
         $this->assertSame(['ready', 'overdue', true, false], [$out[0]['state'], $out[0]['collection']['level'], $out[0]['bill']['closed'], $out[0]['historical']]);
@@ -970,7 +970,7 @@ class ExpoCoordinationTest extends TestCase
     {
         $this->single(6200, 9800, 800, 900, 1);
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 1, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 2, '--force' => true]);
             $this->fail('rollback must be refused while recorded coordination policies exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

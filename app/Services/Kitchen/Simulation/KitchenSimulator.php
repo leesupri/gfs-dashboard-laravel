@@ -8,6 +8,8 @@ use App\Models\Kitchen\ExceptionFinding;
 use App\Models\Kitchen\ActivityEvent;
 use App\Models\Kitchen\RecoveryAttempt;
 use App\Models\Kitchen\RecoveryEvent;
+use App\Models\Kitchen\ServiceEvent;
+use App\Models\Kitchen\ServiceLine;
 use App\Models\Kitchen\SourceOrder;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\Station;
@@ -34,6 +36,11 @@ use App\Services\Kitchen\Recovery\RecoveryEvidence;
 use App\Services\Kitchen\Recovery\RecoveryRefused;
 use App\Services\Kitchen\Recovery\RecoveryService;
 use App\Services\Kitchen\Routing\StationService;
+use App\Services\Kitchen\Service\ServiceAccess;
+use App\Services\Kitchen\Service\ServiceActions;
+use App\Services\Kitchen\Service\ServiceChecker;
+use App\Services\Kitchen\Service\ServiceFeed;
+use App\Services\Kitchen\Service\ServiceLedger;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +52,8 @@ use RuntimeException;
 /**
  * Development simulation of the Live Kitchen Monitor (phase3-implementation.md, 9; Phase 4 preparation
  * workflow scenarios S11-S22, phase4-implementation.md, 11; Phase 5 recovery scenarios S23-S30,
- * phase5-implementation.md, 10; Phase 6A Expo coordination S31-S44, phase6a-implementation.md, 10). Writes synthetic
+ * phase5-implementation.md, 10; Phase 6A Expo coordination S31-S44, phase6a-implementation.md, 10; Phase 6B collection and service S45-S56,
+ * phase6b-implementation.md, 10). Writes synthetic
  * Quinos rows into the simulation's own SQLite "Quinos" and runs the real collector, work-item
  * builder, feed, acknowledgement and checks against the simulation's own application database.
  * Every public entry point calls SimulationMode::assertIsolated() first.
@@ -92,7 +100,8 @@ final class KitchenSimulator
 
     /** username => [name, permissions, stations] (simulation accounts only: real permissions are assigned by hand) */
     public const STAFF = [
-        'sim_supervisor' => ['Sim Supervisor', [...self::MONITOR_ALL, ...self::KITCHEN_SUPERVISOR, ...self::RECOVERY_SUPERVISOR, 'kitchen.expo.supervise'], []],
+        'sim_supervisor' => ['Sim Supervisor', [...self::MONITOR_ALL, ...self::KITCHEN_SUPERVISOR, ...self::RECOVERY_SUPERVISOR, 'kitchen.expo.supervise',
+            'kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.history'], []],
         'sim_manager' => ['Sim Duty Manager', [...self::RECOVERY_SUPERVISOR, 'kitchen.exceptions.view', 'kitchen.investigation.view'], []],   // a second supervisor
         'sim_hot' => ['Sim Hot Cook', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],
         'sim_hot2' => ['Sim Hot Cook 2', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],               // a second cook on the same orders
@@ -101,7 +110,17 @@ final class KitchenSimulator
         'sim_restricted' => ['Sim Ack Only', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['HOT']],
         'sim_viewer' => ['Sim Viewer', ['kitchen.monitor.station', 'kitchen.recovery.view'], ['HOT']],   // display only; may read recovery pages
         'sim_expo_bar' => ['Sim Bar Runner', ['kitchen.expo.view'], ['BAR']],   // Phase 6A: Expo limited to the bar (partial view)
+        // Phase 6B: collection, runner and serving.
+        'sim_runner' => ['Sim Runner', self::SERVICE_RUNNER, ['HOT', 'BAR', 'PASTRY']],
+        'sim_runner2' => ['Sim Runner 2', self::SERVICE_RUNNER, ['HOT', 'BAR', 'PASTRY']],
+        'sim_waiter' => ['Sim Head Waiter', [...self::SERVICE_RUNNER, 'kitchen.service.view_all', 'kitchen.service.history'], ['HOT', 'BAR', 'PASTRY']],
+        'sim_pass_screen' => ['Sim Pass Screen', ['kitchen.service.view', 'kitchen.service.collect', 'kitchen.service.serve', 'kitchen.service.shared_screen'], ['HOT', 'BAR', 'PASTRY']],
+        'sim_service_viewer' => ['Sim Service Display', ['kitchen.service.view'], ['HOT', 'BAR']],   // display only
+        'sim_runner_bar' => ['Sim Bar Server', self::SERVICE_RUNNER, ['BAR']],
     ];
+
+    /** Phase 6B: a runner or waiter collects, serves, hands over and returns (decisions stay with supervisors). */
+    public const SERVICE_RUNNER = ['kitchen.service.view', 'kitchen.service.collect', 'kitchen.service.serve', 'kitchen.service.handover', 'kitchen.service.return'];
 
     /** @var list<array{scenario: string, check: string, pass: bool, detail: string}> */
     private array $checks = [];
@@ -118,6 +137,11 @@ final class KitchenSimulator
     private int $recoveryForeign = 0;
 
     private bool $inRecovery = false;
+
+    /** Queries on any connection other than the application database while a service feed or action runs (must stay 0). */
+    private int $serviceForeign = 0;
+
+    private bool $inService = false;
 
     public function __construct()
     {
@@ -312,6 +336,15 @@ final class KitchenSimulator
             $this->expoOutage();                 // S39
             $this->expoRestrictedAndConcurrent(); // S40
             $this->expoRefinements();            // S41-S44 (Phase 6A refinements)
+            // Phase 6B: collection, runner and serving.
+            $this->serviceWatch();
+            $this->serviceBasicAndPartial();     // S45, S46
+            $this->serviceRunnersAndWorkflows(); // S47-S49
+            $this->serviceSharedAndAdditional(); // S50
+            $this->serviceReturns();             // S51
+            $this->serviceCancellationsAndMovements(); // S52, S53
+            $this->serviceOutageAndConcurrency(); // S54, S55
+            $this->serviceAccountsAndEvidence(); // S56
         } finally {
             Carbon::setTestNow();
         }
@@ -1667,6 +1700,517 @@ final class KitchenSimulator
             $stale['provisional'] && $readyNow === 0 && collect($stale['groups'])->where('state', 'ready_unverified')->isNotEmpty(),
             "{$readyNow} fully ready, " . collect($stale['groups'])->where('state', 'ready_unverified')->count() . ' not verified');
         $this->collect(0);
+        $this->advance(30);
+    }
+
+    // ── Phase 6B: collection, runner and serving (S45-S56) ───────────────────────────
+
+    private function serviceWatch(): void
+    {
+        $app = (string) config('kitchen.app_connection');
+        DB::listen(function ($q) use ($app) {
+            if ($this->inService && $q->connectionName !== $app) {
+                $this->serviceForeign++;
+            }
+        });
+    }
+
+    private function lineOf(int $kitchenLine): int
+    {
+        return (int) SourceLine::query()->where('quinos_kitchen_order_line_id', $kitchenLine)->value('id');
+    }
+
+    /** The collection view as one account sees it. */
+    private function passView(string $username = 'sim_supervisor', array $opt = []): array
+    {
+        $this->inService = true;
+        try {
+            return app(ServiceFeed::class)->collection(new ServiceAccess($this->staff[$username]), $opt, $this->now());
+        } finally {
+            $this->inService = false;
+        }
+    }
+
+    /** One item of the collection view (with its group under _group), or null when the account is not shown it. */
+    private function passItem(int $kitchenLine, string $username = 'sim_supervisor'): ?array
+    {
+        $id = $this->lineOf($kitchenLine);
+        foreach ($this->passView($username)['groups'] as $g) {
+            foreach ($g['items'] as $i) {
+                if ($i['line'] === $id) {
+                    return $i + ['_group' => $g];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function runnerView(string $username): array
+    {
+        $this->inService = true;
+        try {
+            return app(ServiceFeed::class)->runner(new ServiceAccess($this->staff[$username]), $this->now());
+        } finally {
+            $this->inService = false;
+        }
+    }
+
+    /**
+     * A service action on kitchen lines (kitchen line => quantity, null = all available), with the version and
+     * fingerprint the collection view shows now unless $views gives the (possibly stale) ones a screen holds.
+     */
+    private function svc(string $username, string $action, array $lines, array $opt = [], ?string $requestId = null, array $views = []): array
+    {
+        $items = [];
+        foreach ($lines as $kl => $qty) {
+            $v = $views[$kl] ?? $this->passItem($kl);
+            $items[] = ['line' => $this->lineOf($kl), 'version' => $v['service']['version'] ?? 0, 'fingerprint' => $v['service']['fingerprint'] ?? null, 'quantity' => $qty];
+        }
+        $u = $this->staff[$username];
+        $this->inService = true;
+        try {
+            return app(ServiceActions::class)->act($u, new ServiceAccess($u), $action, $items, $opt, $requestId ?? $this->rid(), 'runner', $this->now());
+        } finally {
+            $this->inService = false;
+        }
+    }
+
+    private function svcLine(int $kitchenLine): ?ServiceLine
+    {
+        return ServiceLine::query()->where('source_line_id', $this->lineOf($kitchenLine))->first();
+    }
+
+    /** @return array{0: float, 1: float, 2: float} waiting, in hand, served (as the collection view shows them) */
+    private function wis(int $kitchenLine): array
+    {
+        $s = $this->passItem($kitchenLine)['service'] ?? [];
+
+        return [(float) ($s['waiting'] ?? -1), (float) ($s['in_hand'] ?? -1), (float) ($s['served_total'] ?? -1)];
+    }
+
+    private function serviceCheck(): array
+    {
+        $this->inService = true;
+        try {
+            return app(ServiceChecker::class)->run($this->now());
+        } finally {
+            $this->inService = false;
+        }
+    }
+
+    /** A one-line order at one station, made ready there. */
+    private function readyOrder(int $bill, int $salesLine, int $order, int $line, int $item, float $qty, string $cook = 'sim_hot', string $printer = 'HOT-KDS'): WorkItem
+    {
+        $this->bill($bill, 'T' . ($bill % 100));
+        $this->salesLine($salesLine, $bill, $item, self::ITEMS[$item][0], $qty);
+        $this->kitchenOrder($order, $bill, $printer, 'T' . ($bill % 100));
+        $this->kitchenLine($line, $order, self::ITEMS[$item][0], $qty, $printer);
+        $this->collect(10);
+        $w = $this->work($line)->sole();
+        $this->act($cook, 'ack_start', [$w]);
+        $this->act($cook, 'ready', [$w]);
+
+        return $w->refresh();
+    }
+
+    private function serviceBasicAndPartial(): void
+    {
+        $s = 'S45 full service: ready, collected, served by the same runner';
+        $this->advance(20);
+        $eventsBefore = ServiceEvent::query()->count();
+        $notReady = null;
+        $this->bill(9070, 'T70');
+        $this->salesLine(50700, 9070, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7700, 9070, 'HOT-KDS', 'T70');
+        $this->kitchenLine(80700, 7700, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $notReady = $this->passItem(80700);
+        $w = $this->work(80700)->sole();
+        $this->act('sim_hot', 'ack_start', [$w]);
+        $this->act('sim_hot', 'ready', [$w]);
+        $i = $this->passItem(80700, 'sim_runner');
+        $this->check($s, 'not on the pass before the station says ready; then Ready for collection, full workflow recorded at creation',
+            $notReady === null && ($i['service']['state'] ?? null) === 'ready_for_collection' && ($i['service']['mode'] ?? null) === 'full'
+            && ($i['service']['mode_basis'] ?? null) === 'recorded_at_creation' && ($i['actions']['collect'] ?? false) && $w->service_mode === 'full',
+            ($notReady === null ? 'hidden' : 'shown') . ' before ready; ' . ($i['service']['state'] ?? '?') . ', ' . ($i['service']['mode'] ?? '?') . ' (' . ($i['service']['mode_basis'] ?? '?') . ')');
+        $c = $this->svc('sim_runner', 'collect', [80700 => null]);
+        $sv = $this->svc('sim_runner', 'serve', [80700 => null]);
+        $l = $this->svcLine(80700);
+        $events = ServiceEvent::query()->where('service_line_id', $l?->id)->orderBy('id')->get();
+        $this->check($s, 'collect then serve: two append-only events, the runner as actor and handler (self reported), bill, send and table kept',
+            $this->res($c) === 'collected' && $this->res($sv) === 'served' && $events->pluck('event')->all() === ['collected', 'served']
+            && $events->every(fn ($e) => (int) $e->actor_staff_id === $this->staff['sim_runner']->id && (int) $e->handler_staff_id === $this->staff['sim_runner']->id
+                && $e->handler_basis === 'self_reported' && (int) $e->bill_at_send === 9070 && $e->table_at_action === 'T70' && $e->service_mode === 'full')
+            && ServiceEvent::query()->count() === $eventsBefore + 2,
+            $this->res($c) . ' / ' . $this->res($sv) . ', events ' . $events->pluck('event')->implode(', '));
+        $board = $this->expoGroups(7700)[0] ?? [];
+        $this->check($s, 'the Expo shows the order as served (Served label), never inferred from the bill: the bill is still open and unpaid',
+            ($board['service']['dispatched'] ?? false) && str_contains((string) ($board['service']['label'] ?? ''), 'erved')
+            && (int) $this->q()->table('tbl_sales')->where('id', 9070)->value('closed') === 0,
+            ($board['service']['label'] ?? 'no service summary') . ', bill closed ' . $this->q()->table('tbl_sales')->where('id', 9070)->value('closed'));
+
+        $s = 'S46 partial collection and partial service keep every quantity apart';
+        $this->readyOrder(9071, 50710, 7710, 80710, 101, 5);
+        $c3 = $this->svc('sim_runner', 'collect', [80710 => 3]);
+        $s2 = $this->svc('sim_runner', 'serve', [80710 => 2]);
+        [$wait, $hand, $served] = $this->wis(80710);
+        $this->check($s, '5 ready, 3 collected, 2 served: 2 waiting for collection, 1 collected not served, 2 served',
+            $this->res($c3) === 'partially_collected' && $this->res($s2) === 'partially_served' && [$wait, $hand, $served] === [2.0, 1.0, 2.0]
+            && ($this->passItem(80710)['service']['state'] ?? null) === 'partially_served',
+            "waiting {$wait}, in hand {$hand}, served {$served}");
+        $over = $this->svc('sim_runner', 'collect', [80710 => 3]);
+        $overServe = $this->svc('sim_runner', 'serve', [80710 => 2]);
+        $neg = $this->svc('sim_runner', 'collect', [80710 => -1]);
+        $l = $this->svcLine(80710);
+        $this->check($s, 'never more than the releasable quantity collected, never more served than collected, never a negative quantity; nothing changed',
+            $this->res($over) === 'quantity_exceeds' && $this->res($overServe) === 'quantity_exceeds' && $this->res($neg) === 'invalid'
+            && (float) $l->qty_collected === 3.0 && (float) $l->qty_served === 2.0,
+            $this->res($over) . ' / ' . $this->res($overServe) . ' / ' . $this->res($neg) . ", collected {$l->qty_collected}, served {$l->qty_served}");
+        $half = $this->svc('sim_runner', 'collect', [80710 => 0.5]);
+        $this->check($s, 'logical portions: decimal quantities are accepted to the gram of a portion (0.5 collected), exactly',
+            $this->res($half) === 'partially_collected' && (float) $this->svcLine(80710)->qty_collected === 3.5, $this->res($half) . ', collected ' . $this->svcLine(80710)->qty_collected);
+    }
+
+    private function serviceRunnersAndWorkflows(): void
+    {
+        $s = 'S47 several runners, different collector and server, shared pass screen';
+        $this->readyOrder(9072, 50720, 7720, 80720, 106, 3);
+        $a = $this->svc('sim_runner', 'collect', [80720 => 2]);
+        $b = $this->svc('sim_runner2', 'collect', [80720 => 1]);
+        $notMine = $this->svc('sim_runner2', 'serve', [80720 => 2]);
+        $own = $this->svc('sim_runner2', 'serve', [80720 => 1]);
+        $other = $this->svc('sim_waiter', 'serve', [80720 => 1], ['from_holder' => $this->staff['sim_runner']->id]);
+        $h = ServiceLedger::holdings([$this->svcLine(80720)->id])[$this->svcLine(80720)->id] ?? [];
+        $served = ServiceEvent::query()->where('service_line_id', $this->svcLine(80720)->id)->where('event', 'served')->orderBy('id')->get();
+        $this->check($s, 'two runners hold their own portions; one cannot serve the other\'s; a head waiter may serve a runner\'s portion, recorded as theirs',
+            $this->res($a) === 'partially_collected' && $this->res($b) === 'collected' && in_array($this->res($notMine), ['quantity_exceeds', 'not_yours'], true)
+            && $this->res($own) === 'partially_served' && $this->res($other) === 'partially_served'
+            && (float) ($h[$this->staff['sim_runner']->id] ?? 0) === 1.0 && ! isset($h[$this->staff['sim_runner2']->id])
+            && (int) $served->last()->handler_staff_id === $this->staff['sim_waiter']->id,
+            $this->res($notMine) . '; holdings ' . json_encode($h));
+        $runnerPage = $this->runnerView('sim_runner');
+        $runner2Page = $this->runnerView('sim_runner2');
+        $mine = collect($runnerPage['mine'] ?? [])->firstWhere('line', $this->lineOf(80720));
+        $this->check($s, 'the runner page lists my collected portions; a runner without "view others" sees only a count of others\' deliveries',
+            $mine !== null && (float) ($mine['my_quantity'] ?? 0) === 1.0 && ($runner2Page['others'] ?? []) === [],
+            ($mine === null ? 'not listed' : 'listed') . ', runner 2 sees ' . count($runner2Page['others'] ?? []) . ' other deliveries');
+
+        $this->readyOrder(9073, 50730, 7730, 80730, 106, 1);
+        $noHandler = $this->svc('sim_pass_screen', 'collect', [80730 => null]);
+        $self = $this->svc('sim_pass_screen', 'collect', [80730 => null], ['handler_id' => $this->staff['sim_pass_screen']->id]);
+        $picked = $this->svc('sim_pass_screen', 'collect', [80730 => null], ['handler_id' => $this->staff['sim_runner2']->id]);
+        $e = ServiceEvent::query()->where('service_line_id', $this->svcLine(80730)?->id)->first();
+        $decide = $this->svc('sim_pass_screen', 'release', [80730 => 1], ['confirm' => ['fit_to_deliver' => true]]);
+        $this->check($s, 'a shared pass screen is never the handler: the person is chosen from staff with the permission, recorded as "selected on shared screen"; no decisions there',
+            $this->res($noHandler) === 'handler_required' && $this->res($self) === 'handler_required' && $this->res($picked) === 'collected'
+            && $e !== null && (int) $e->handler_staff_id === $this->staff['sim_runner2']->id && (int) $e->actor_staff_id === $this->staff['sim_pass_screen']->id
+            && $e->handler_basis === 'selected_on_shared_screen' && in_array($this->res($decide), ['not_on_shared_screen', 'not_permitted'], true),
+            $this->res($noHandler) . ' / ' . $this->res($picked) . ' (' . ($e?->handler_basis ?? '?') . ') / decision ' . $this->res($decide));
+
+        $s = 'S48 direct service needs explicit evidence';
+        $this->setting('service.workflow', 2, 'BAR');
+        $this->readyOrder(9074, 50740, 7740, 80740, 102, 2, 'sim_bar', 'BAR-KDS');
+        $this->setting('service.workflow', null, 'BAR');
+        $i = $this->passItem(80740, 'sim_runner');
+        $col = $this->svc('sim_runner', 'collect', [80740 => null]);
+        $unconfirmed = $this->svc('sim_runner', 'serve_direct', [80740 => null]);
+        $direct = $this->svc('sim_runner', 'serve_direct', [80740 => null], ['confirm' => ['direct_confirmed' => true]]);
+        $l = $this->svcLine(80740);
+        $this->check($s, 'the station\'s workflow (direct) is fixed on the item at creation; collection is refused; direct service needs its confirmation, then counts as served',
+            ($i['service']['mode'] ?? null) === 'direct' && $this->res($col) === 'wrong_workflow' && $this->res($unconfirmed) === 'confirmation_required'
+            && $this->res($direct) === 'served_direct' && (float) $l->qty_direct === 2.0 && (float) $l->qty_collected === 0.0
+            && ($this->passItem(80740)['service']['mode'] ?? null) === 'direct',
+            ($i['service']['mode'] ?? '?') . ': ' . $this->res($col) . ' / ' . $this->res($unconfirmed) . ' / ' . $this->res($direct) . ', setting changed back afterwards');
+        $this->readyOrder(9075, 50750, 7750, 80750, 106, 1);
+        $runnerDirect = $this->svc('sim_runner', 'serve_direct', [80750 => null], ['confirm' => ['direct_confirmed' => true]]);
+        $supDirect = $this->svc('sim_supervisor', 'serve_direct', [80750 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Chef took it to the table']);
+        $this->check($s, 'in the full workflow only a supervisor may record a direct service, with a reason (authorised direct service)',
+            $this->res($runnerDirect) === 'wrong_workflow' && $this->res($supDirect) === 'served_direct'
+            && ServiceEvent::query()->where('service_line_id', $this->svcLine(80750)?->id)->value('reason') !== null,
+            $this->res($runnerDirect) . ' / ' . $this->res($supDirect));
+
+        $s = 'S49 takeaway: collected, then handed over';
+        $this->setting('service.workflow', 3, 'BAR');
+        $this->readyOrder(9076, 50760, 7760, 80760, 107, 1, 'sim_bar', 'BAR-KDS');
+        $this->setting('service.workflow', null, 'BAR');
+        $c = $this->svc('sim_runner', 'collect', [80760 => null]);
+        $wrong = $this->svc('sim_runner', 'serve', [80760 => null]);
+        $hand = $this->svc('sim_runner', 'handover', [80760 => null]);
+        $this->check($s, 'takeaway items are collected and handed over (never "served"); state Handed over',
+            $this->res($c) === 'collected' && $this->res($wrong) === 'wrong_workflow' && $this->res($hand) === 'handed_over'
+            && ($this->passItem(80760)['service']['state'] ?? null) === 'handed_over',
+            $this->res($c) . ' / ' . $this->res($wrong) . ' / ' . $this->res($hand) . ', ' . ($this->passItem(80760)['service']['state'] ?? 'not shown'));
+        $this->readyOrder(9077, 50770, 7770, 80770, 106, 1);
+        $this->check($s, 'a later order at another station keeps its own workflow (full): no station is hardcoded, historical items keep theirs',
+            ($this->passItem(80770)['service']['mode'] ?? null) === 'full' && $this->work(80760)->sole()->service_mode === 'takeaway',
+            ($this->passItem(80770)['service']['mode'] ?? '?') . ' / ' . $this->work(80760)->sole()->service_mode);
+        $this->svc('sim_runner', 'collect', [80770 => null]);
+        $this->svc('sim_runner', 'serve', [80770 => null]);
+    }
+
+    private function serviceSharedAndAdditional(): void
+    {
+        $s = 'S50 shared item, additional order and scheduled dessert';
+        $this->bill(9078, 'T78');
+        $this->salesLine(50780, 9078, 103, 'Mixed Platter', 2);
+        $this->kitchenOrder(7780, 9078, 'HOT-KDSBAR-KDS', 'T78');
+        $this->kitchenLine(80780, 7780, 'Mixed Platter', 2, 'HOT-KDSBAR-KDS');
+        $this->collect(10);
+        [$hot, $bar] = [$this->work(80780)->firstWhere('station_key', $this->stations['HOT']->id), $this->work(80780)->firstWhere('station_key', $this->stations['BAR']->id)];
+        $this->act('sim_hot', 'ack_start', [$hot]);
+        $this->act('sim_hot', 'ready', [$hot]);
+        $partly = $this->passItem(80780);
+        $early = $this->svc('sim_runner', 'collect', [80780 => null]);
+        $this->act('sim_bar', 'ack_start', [$bar]);
+        $this->act('sim_bar', 'ready', [$bar]);
+        $both = $this->passItem(80780);
+        $c = $this->svc('sim_runner', 'collect', [80780 => null]);
+        $this->check($s, 'one item at two stations is collected once, only when both are ready, and counts its quantity once (2, not 4)',
+            (float) ($partly['service']['waiting'] ?? -1) === 0.0 && $this->res($early) === 'nothing_to_collect' && (float) ($both['service']['waiting'] ?? -1) === 2.0
+            && $this->res($c) === 'collected' && (float) $this->svcLine(80780)->qty_collected === 2.0 && ServiceLine::query()->where('source_line_id', $this->lineOf(80780))->count() === 1,
+            'waiting ' . ($partly['service']['waiting'] ?? '?') . ' → ' . ($both['service']['waiting'] ?? '?') . ', ' . $this->res($early) . ' / ' . $this->res($c) . ', collected ' . $this->svcLine(80780)->qty_collected);
+        // An additional send on the same bill: its own group, its own collection.
+        $this->salesLine(50781, 9078, 106, 'Sop Buntut', 1);
+        $this->kitchenOrder(7781, 9078, 'HOT-KDS', 'T78');
+        $this->kitchenLine(80781, 7781, 'Sop Buntut', 1, 'HOT-KDS');
+        // A dessert sent now with a preparation time: shown to the station later.
+        $this->salesLine(50782, 9078, 104, 'Butter Croissant', 1);
+        $this->kitchenOrder(7782, 9078, 'PASTRY-KDS', 'T78');
+        $this->kitchenLine(80782, 7782, 'Butter Croissant', 1, 'PASTRY-KDS', 600);
+        $this->collect(10);
+        $add = $this->work(80781)->sole();
+        $this->act('sim_hot', 'ack_start', [$add]);
+        $this->act('sim_hot', 'ready', [$add]);
+        $extra = $this->passItem(80781);
+        $this->check($s, 'the additional send is its own order on the pass (ready, waiting 1); the earlier collection is not touched; the scheduled dessert is not on the pass',
+            ($extra['service']['state'] ?? null) === 'ready_for_collection' && ($extra['_group']['key'] ?? null) !== ($both['_group']['key'] ?? null)
+            && (float) $this->svcLine(80780)->qty_collected === 2.0 && $this->passItem(80782) === null,
+            ($extra['service']['state'] ?? 'not shown') . ', dessert ' . ($this->passItem(80782) === null ? 'not on the pass' : 'on the pass'));
+        $this->svc('sim_runner', 'serve', [80780 => null]);
+        $this->svc('sim_runner', 'collect', [80781 => null]);
+        $this->svc('sim_runner', 'serve', [80781 => null]);
+    }
+
+    private function serviceReturns(): void
+    {
+        $s = 'S51 returns, redelivery and incorrect delivery';
+        $this->readyOrder(9079, 50790, 7790, 80790, 106, 2);
+        $this->svc('sim_runner', 'collect', [80790 => null]);
+        $noKind = $this->svc('sim_runner', 'return', [80790 => 1]);
+        $ret = $this->svc('sim_runner', 'return', [80790 => 1], ['kind' => 'guest_absent']);
+        $i = $this->passItem(80790);
+        $this->serviceCheck();
+        $raised = ExceptionCase::query()->where('code', 'SERVICE_RETURN_REVIEW')->where('quinos_sales_id', 9079)->whereNull('condition_cleared_at')->exists();
+        $recollect = $this->svc('sim_runner2', 'collect', [80790 => 1]);
+        $unconfirmed = $this->svc('sim_supervisor', 'release', [80790 => 1]);
+        $release = $this->svc('sim_supervisor', 'release', [80790 => 1], ['confirm' => ['fit_to_deliver' => true]]);
+        $again = $this->svc('sim_runner2', 'collect', [80790 => 1]);
+        $this->check($s, 'a return needs a reason and is its own event; returned food is not collected again until a supervisor confirms it fit to deliver',
+            $this->res($noKind) === 'reason_required' && $this->res($ret) === 'returned' && ($i['service']['state'] ?? null) === 'returned_to_pass' && $raised
+            && $this->res($recollect) === 'nothing_to_collect' && $this->res($unconfirmed) === 'confirmation_required' && $this->res($release) === 'return_released'
+            && in_array($this->res($again), ['collected', 'partially_collected'], true),
+            implode(' / ', [$this->res($noKind), $this->res($ret), $i['service']['state'] ?? '?', $this->res($recollect), $this->res($release), $this->res($again)]) . ($raised ? ', return finding open' : ', no finding'));
+        $this->svc('sim_runner', 'serve', [80790 => 1]);
+        $this->svc('sim_runner2', 'serve', [80790 => 1]);
+        $this->serviceCheck();
+        $cleared = ExceptionCase::query()->where('code', 'SERVICE_RETURN_REVIEW')->where('quinos_sales_id', 9079)->whereNotNull('condition_cleared_at')->exists();
+        $wrong = $this->svc('sim_runner', 'incorrect_delivery', [80790 => 1], ['reason' => 'Went to T80 instead of T79']);
+        $this->serviceCheck();
+        $this->serviceCheck();
+        $inc = ExceptionCase::query()->where('code', 'SERVICE_INCORRECT_DELIVERY')->where('quinos_sales_id', 9079)->first();
+        $l = $this->svcLine(80790);
+        $this->check($s, 'an incorrect delivery is reported as a new event, puts the item under supervisor review and raises an exception that is never cleared automatically',
+            $cleared && $this->res($wrong) === 'incorrect_delivery' && (bool) $l->needs_review && $inc !== null && $inc->condition_cleared_at === null
+            && (float) $l->qty_served === 2.0,
+            ($cleared ? 'return finding cleared' : 'return finding open') . ', ' . $this->res($wrong) . ', ' . ($inc ? 'incorrect-delivery exception ' . $inc->status : 'no exception'));
+        $resolve = $this->svc('sim_supervisor', 'resolve', [80790 => null], ['reason' => 'Replaced at T79 by the kitchen']);
+        $this->serviceCheck();
+        $this->check($s, 'the supervisor resolves the review (a new event); the incorrect-delivery exception still stays for the Exception Centre to close',
+            $this->res($resolve) === 'review_resolved' && ! (bool) $this->svcLine(80790)->needs_review && $inc->refresh()->condition_cleared_at === null,
+            $this->res($resolve) . ', exception ' . ($inc->condition_cleared_at === null ? 'still open' : 'cleared'));
+    }
+
+    private function serviceCancellationsAndMovements(): void
+    {
+        $s = 'S52 cancellation at every stage';
+        // Before collection: ready, then cancelled.
+        $this->readyOrder(9080, 50800, 7800, 80800, 106, 1);
+        $view = $this->passItem(80800);
+        $this->q()->table('tbl_sales_lines')->where('id', 50800)->update(['voidQuantity' => 1, 'voidReason' => 'Guest changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9080, []);
+        $this->collect(10);
+        $stale = $this->svc('sim_runner', 'collect', [80800 => null], [], null, [80800 => $view]);
+        $fresh = $this->svc('sim_runner', 'collect', [80800 => null]);
+        $this->check($s, 'cancelled after ready: a stale screen never collects it, nor a fresh one; nothing is recorded',
+            $this->res($stale) === 'stale' && in_array($this->res($fresh), ['not_releasable', 'nothing_to_collect'], true) && $this->svcLine(80800) === null,
+            $this->res($stale) . ' / ' . $this->res($fresh));
+        // After collection.
+        $this->readyOrder(9081, 50810, 7810, 80810, 106, 2);
+        $this->svc('sim_runner', 'collect', [80810 => null]);
+        $this->q()->table('tbl_sales_lines')->where('id', 50810)->update(['voidQuantity' => 1, 'voidReason' => 'Guest changed order', 'voidTime' => $this->now()]);
+        $this->updateBill(9081, []);
+        $this->collect(10);
+        $i = $this->passItem(80810);
+        $blocked = $this->svc('sim_runner', 'serve', [80810 => 2]);
+        $this->serviceCheck();
+        $ex = ExceptionCase::query()->where('code', 'SERVICE_CANCELLED_AFTER_COLLECTION')->where('quinos_sales_id', 9081)->first();
+        $this->svc('sim_runner', 'return', [80810 => 1], ['kind' => 'cancelled']);
+        $this->svc('sim_supervisor', 'withdraw', [80810 => 1], ['reason' => 'Cancelled by the guest']);
+        $rest = $this->svc('sim_runner', 'serve', [80810 => 1]);
+        $this->serviceCheck();
+        $this->check($s, 'cancelled after collection: supervisor review, service blocked, an exception; once returned and withdrawn the rest is served and the finding clears',
+            ($i['service']['cancel_after'] ?? null) === 'collection' && $this->res($blocked) === 'supervisor_review' && $ex !== null
+            && $this->res($rest) === 'served' && $ex->refresh()->condition_cleared_at !== null,
+            ($i['service']['cancel_after'] ?? '?') . ', ' . $this->res($blocked) . ', ' . $this->res($rest) . ', exception ' . ($ex?->condition_cleared_at ? 'cleared' : 'open'));
+        // After service.
+        $this->readyOrder(9082, 50820, 7820, 80820, 106, 1);
+        $this->svc('sim_runner', 'collect', [80820 => null]);
+        $this->svc('sim_runner', 'serve', [80820 => null]);
+        $this->q()->table('tbl_sales_lines')->where('id', 50820)->update(['voidQuantity' => 1, 'voidReason' => 'Complaint', 'voidTime' => $this->now()]);
+        $this->updateBill(9082, []);
+        $this->collect(10);
+        $i = $this->passItem(80820);
+        $this->serviceCheck();
+        $ex = ExceptionCase::query()->where('code', 'SERVICE_CANCELLED_AFTER_SERVICE')->where('quinos_sales_id', 9082)->first();
+        $noSettle = $this->svc('sim_supervisor', 'resolve', [80820 => null], ['reason' => 'Comped after a complaint']);
+        $settle = $this->svc('sim_supervisor', 'resolve', [80820 => null], ['reason' => 'Comped after a complaint', 'confirm' => ['settle_excess' => true]]);
+        $this->serviceCheck();
+        $l = $this->svcLine(80820);
+        $this->check($s, 'cancelled after service: reviewed and settled by a supervisor; the served record is never rewritten (served stays 1), no waste or stock entry',
+            ($i['service']['cancel_after'] ?? null) === 'service' && $ex !== null && $this->res($noSettle) === 'confirmation_required' && $this->res($settle) === 'review_resolved'
+            && (float) $l->qty_served === 1.0 && (float) $l->qty_settled_excess === 1.0 && $ex->refresh()->condition_cleared_at !== null,
+            ($i['service']['cancel_after'] ?? '?') . ', ' . $this->res($noSettle) . ' → ' . $this->res($settle) . ", served {$l->qty_served}, settled {$l->qty_settled_excess}");
+
+        $s = 'S53 table changes and transfers after collection';
+        $this->readyOrder(9083, 50830, 7830, 80830, 106, 1);
+        $this->svc('sim_runner', 'collect', [80830 => null]);
+        $this->updateBill(9083, ['tableName' => 'T84']);
+        $this->collect(10);
+        $i = $this->passItem(80830);
+        $ask = $this->svc('sim_runner', 'serve', [80830 => null]);
+        $ok = $this->svc('sim_runner', 'serve', [80830 => null], ['confirm' => ['destination_confirmed' => true]]);
+        $e = ServiceEvent::query()->where('service_line_id', $this->svcLine(80830)->id)->where('event', 'served')->first();
+        $this->check($s, 'a table change after collection shows both tables and asks where it was served (never redirected automatically); both tables are recorded',
+            ($i['destination_changed'] ?? false) && ($i['table_at_collection'] ?? null) === 'T83' && $this->res($ask) === 'destination_changed' && $this->res($ok) === 'served'
+            && $e?->table_at_action === 'T84' && ($e?->details['table_at_collection'] ?? null) === 'T83',
+            ($i['table_at_collection'] ?? '?') . ' → ' . ($i['_group']['table']['now'] ?? '?') . ': ' . $this->res($ask) . ' / ' . $this->res($ok));
+        $this->readyOrder(9085, 50850, 7850, 80850, 106, 2);
+        $this->svc('sim_runner', 'collect', [80850 => null]);
+        $this->q()->table('tbl_sales_lines')->where('id', 50850)->update(['quantity' => 1]);   // the quantity falls without a void: an uncertain movement
+        $this->updateBill(9085, []);
+        $this->collect(10);
+        $this->collect(10);
+        $unsure = $this->svc('sim_runner', 'serve', [80850 => 1]);
+        $this->check($s, 'an uncertain bill movement (split or partial transfer not provable) blocks service for review instead of guessing the destination',
+            in_array($this->res($unsure), ['destination_uncertain', 'supervisor_review'], true) && (float) $this->svcLine(80850)->qty_served === 0.0,
+            $this->res($unsure));
+    }
+
+    private function serviceOutageAndConcurrency(): void
+    {
+        $s = 'S54 collector interruption: food at the pass is not verified';
+        $this->readyOrder(9086, 50860, 7860, 80860, 106, 1);
+        $this->tick(420);   // no collection for seven minutes: the collector is stale
+        $i = $this->passItem(80860);
+        $plain = $this->svc('sim_runner', 'collect', [80860 => null]);
+        $accept = $this->svc('sim_runner', 'collect', [80860 => null], ['confirm' => ['accept_unverified' => true]]);
+        $e = ServiceEvent::query()->where('service_line_id', $this->svcLine(80860)?->id)->first();
+        $this->check($s, 'while collection is stale items are "ready, not verified": collecting needs an explicit acknowledgement, recorded on the event',
+            ($i['service']['gate'] ?? null) === 'unverified' && $this->res($plain) === 'confirmation_required' && $this->res($accept) === 'collected'
+            && (bool) ($e?->details['confirmations']['accept_unverified'] ?? false),
+            ($i['service']['gate'] ?? '?') . ': ' . $this->res($plain) . ' / ' . $this->res($accept));
+        $this->collect(0);
+        $this->svc('sim_runner', 'serve', [80860 => null]);
+
+        $s = 'S55 duplicate, overlapping and concurrent submissions';
+        $this->readyOrder(9087, 50870, 7870, 80870, 106, 3);
+        $view = $this->passItem(80870);
+        $rid = 'sim-svc-tap-' . Str::random(6);
+        $first = $this->svc('sim_runner', 'collect', [80870 => 2], [], $rid, [80870 => $view]);
+        $repeat = $this->svc('sim_runner', 'collect', [80870 => 2], [], $rid, [80870 => $view]);
+        $overlap = $this->svc('sim_runner2', 'collect', [80870 => 2], [], null, [80870 => $view]);
+        $l = $this->svcLine(80870);
+        $this->check($s, 'a repeated request (double tap, mobile retry) is a duplicate, never a second collection; a second runner on the same old screen is stale and names who collected',
+            $this->res($first) === 'partially_collected' && $this->res($repeat) === 'duplicate' && $this->res($overlap) === 'stale'
+            && str_contains((string) ($overlap['results'][0]['message'] ?? ''), 'Sim Runner') && (float) $l->qty_collected === 2.0
+            && ServiceEvent::query()->where('service_line_id', $l->id)->count() === 1,
+            $this->res($first) . ' / ' . $this->res($repeat) . ' / ' . $this->res($overlap) . ', collected ' . $l->qty_collected);
+        $this->readyOrder(9088, 50880, 7880, 80880, 106, 1);
+        $v1 = $this->passItem(80870);
+        $v2 = $this->passItem(80880);
+        $this->q()->table('tbl_sales_lines')->where('id', 50880)->update(['voidQuantity' => 1, 'voidReason' => 'x', 'voidTime' => $this->now()]);
+        $this->updateBill(9088, []);
+        $this->collect(10);
+        $eventsBefore = ServiceEvent::query()->count();
+        $bulk = $this->svc('sim_runner2', 'collect', [80870 => null, 80880 => null], [], null, [80870 => $v1, 80880 => $v2]);
+        $res = collect($bulk['results'])->sortBy('line')->pluck('result')->all();
+        $this->check($s, 'a bulk collection with one item cancelled meanwhile saves nothing at all (all or nothing) and says why per item',
+            $bulk['applied'] === 0 && $res === ['not_applied', 'stale'] && ServiceEvent::query()->count() === $eventsBefore,
+            implode(', ', $res));
+        $retry = $this->svc('sim_runner2', 'collect', [80870 => null]);
+        $serveA = $this->svc('sim_runner', 'serve', [80870 => 2], [], null, [80870 => $this->passItem(80870)]);
+        $this->check($s, 'after a refresh the remaining portion is collected; serving and collecting in parallel never double count',
+            $this->res($retry) === 'collected' && $this->res($serveA) === 'partially_served' && (float) $this->svcLine(80870)->qty_collected === 3.0,
+            $this->res($retry) . ' / ' . $this->res($serveA));
+        $this->svc('sim_runner2', 'serve', [80870 => null]);
+    }
+
+    private function serviceAccountsAndEvidence(): void
+    {
+        $s = 'S56 restricted and display-only accounts; missing or uncertain evidence; investigation timeline';
+        $this->readyOrder(9089, 50890, 7890, 80890, 106, 1);
+        $display = $this->passItem(80890, 'sim_service_viewer');
+        $dTry = $this->svc('sim_service_viewer', 'collect', [80890 => null]);
+        $barOnly = $this->passItem(80890, 'sim_runner_bar');
+        $bTry = $this->svc('sim_runner_bar', 'collect', [80890 => null]);
+        $noService = (new ServiceAccess($this->staff['sim_viewer']))->canView();
+        $other = $this->svc('sim_runner', 'collect', [80890 => null], ['handler_id' => $this->staff['sim_runner2']->id]);
+        $this->check($s, 'display-only: shown, no action, refused; a BAR-only runner is not shown a HOT item and is refused; a station viewer has no service access; nobody records for someone else but a supervisor',
+            $display !== null && collect($display['actions'])->every(fn ($a) => $a === false) && $this->res($dTry) === 'not_permitted'
+            && $barOnly === null && $this->res($bTry) === 'outside_scope' && ! $noService && $this->res($other) === 'handler_not_self' && $this->svcLine(80890) === null,
+            implode(' / ', [$this->res($dTry), $barOnly === null ? 'hidden' : 'shown', $this->res($bTry), $noService ? 'viewer has access' : 'viewer: no access', $this->res($other)]));
+        $this->svc('sim_runner', 'collect', [80890 => null]);
+        $this->svc('sim_runner', 'serve', [80890 => null]);
+
+        // A sales line with no kitchen record: the order stays in review, nothing is collected, serving never resolves the exception.
+        $this->bill(9090, 'T90');
+        $this->salesLine(50900, 9090, 106, 'Sop Buntut', 1);
+        $this->salesLine(50901, 9090, 101, 'Nasi Goreng Kampung', 1);   // never sent to the kitchen
+        $this->kitchenOrder(7900, 9090, 'HOT-KDS', 'T90');
+        $this->kitchenLine(80900, 7900, 'Sop Buntut', 1, 'HOT-KDS');
+        $this->collect(10);
+        $m = $this->work(80900)->sole();
+        $this->act('sim_hot', 'ack_start', [$m]);
+        $this->act('sim_hot', 'ready', [$m]);
+        $this->advance(400, 60);
+        app(IntegrityChecker::class)->run($this->now());
+        $i = $this->passItem(80900);
+        $try = $this->svc('sim_runner', 'collect', [80900 => null]);
+        $missing = ExceptionCase::query()->where('code', 'TXN_EXPECTED_NOT_OBSERVED')->where('quinos_sales_id', 9090)->whereNull('condition_cleared_at')->first();
+        $sup = $this->svc('sim_supervisor', 'serve_direct', [80900 => null], ['confirm' => ['direct_confirmed' => true], 'reason' => 'Served from the pass']);
+        app(IntegrityChecker::class)->run($this->now());
+        $this->serviceCheck();
+        $this->check($s, 'a missing kitchen record holds the order (blocking exception linked); nothing is collected; the missing-record exception is never resolved by service',
+            ($i['service']['gate'] ?? null) === 'group_review' && ($i['_group']['coordination']['missing'][0]['url'] ?? null) !== null
+            && in_array($this->res($try), ['not_releasable', 'nothing_to_collect'], true) && $missing !== null && $missing->refresh()->condition_cleared_at === null && $missing->status !== 'resolved'
+            && in_array($this->res($sup), ['not_releasable', 'nothing_to_collect'], true),
+            ($i['service']['gate'] ?? '?') . ', ' . $this->res($try) . ', supervisor ' . $this->res($sup) . ', exception ' . ($missing ? $missing->status : 'none'));
+
+        $inv = app(OrderInvestigation::class)->build(9071);
+        $svc = collect($inv['kitchen'] ?? [])->flatMap(fn ($k) => $k['lines'])->map(fn ($l) => $l['service'] ?? null)->filter()->first();
+        $d = $svc['durations'] ?? [];
+        $this->check($s, 'Order Investigation lists the collection and service events with their handlers and durations; unobserved spans say so, never invented',
+            $svc !== null && collect($svc['events'])->pluck('event')->contains('collected') && collect($svc['events'])->pluck('event')->contains('served')
+            && ($d['Ready → collection']['seconds'] ?? null) !== null && ($d['Overall (send → fully served)']['note'] ?? null) === 'Not observed'
+            && ($d['Ready → direct service']['note'] ?? null) === 'Not observed',
+            count($svc['events'] ?? []) . ' event(s); overall ' . ($d['Overall (send → fully served)']['note'] ?? json_encode($d['Overall (send → fully served)'] ?? null)));
+
+        $sum = $this->serviceCheck();
+        $this->check($s, 'time-based service findings stay off until thresholds are approved; no service call queried Quinos; nothing written to Quinos',
+            ($sum['time_based']['collection_minutes'] ?? null) === 'off' && ($sum['time_based']['delivery_minutes'] ?? null) === 'off'
+            && ExceptionCase::query()->whereIn('code', ['SERVICE_AWAITING_COLLECTION', 'SERVICE_AWAITING_DELIVERY'])->count() === 0 && $this->serviceForeign === 0,
+            json_encode($sum['time_based'] ?? null) . ', ' . $this->serviceForeign . ' foreign quer(ies)');
         $this->advance(30);
     }
 

@@ -60,7 +60,7 @@ export default function registerKitchenExpo(Alpine) {
         groups: [],
         counts: {},
         scope: 'active',        // active (main board) | outstanding (beyond the display boundary, imported records)
-        outstanding: { on_board: 0, historical: 0, beyond_boundary_sends: 0 },
+        outstanding: { on_board: 0, historical: 0, total: 0 },
         collectionCfg: { waiting_minutes: 5, overdue_minutes: 10 },
         attention: null,
         health: null,
@@ -179,7 +179,8 @@ export default function registerKitchenExpo(Alpine) {
         apply() { this.version = null; this.poll(true); },
         setState(s) { this.filters.state = this.filters.state === s ? '' : s; this.apply(); },
         setScope(s) { if (this.scope === s) return; this.scope = s; this.groups = []; this.loaded = false; this.apply(); },
-        outstandingCount() { const o = this.outstanding || {}; return (o.on_board || 0) + (o.historical || 0) + (o.beyond_boundary_sends || 0); },
+        // Exactly the groups the Outstanding view lists (one server computation; fully cancelled or dispatched groups excluded).
+        outstandingCount() { const o = this.outstanding || {}; return o.total || 0; },
         // Visual collection timing, live from the time the group became complete (proposed thresholds; display only).
         collectionLevel(g) {
             if (!g.collection) return null;

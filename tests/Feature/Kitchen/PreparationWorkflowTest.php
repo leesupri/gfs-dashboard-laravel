@@ -741,7 +741,7 @@ class PreparationWorkflowTest extends TestCase
         $this->ack($this->cook, [$w->id])->assertOk();
         $this->act($this->cook, 'start', [$w])->assertOk();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 3, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 4, '--force' => true]);
             $this->fail('rollback must be refused while preparation progress exists');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

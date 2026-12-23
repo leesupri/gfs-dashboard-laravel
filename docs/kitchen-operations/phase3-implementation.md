@@ -324,6 +324,17 @@ cd public && KITCHEN_SIMULATION=1 php -S 127.0.0.1:8095 ../vendor/laravel/framew
 | S9 | Cancelled and partially voided items | Void sends never work items; partial void shows 3 → 2 and stays acknowledgeable; full void cancelled |
 | S10 | Supervisor investigation | One `WF_ACK_OVERDUE` per send and station; findings distinguish missing acknowledgement from missing record; investigation shows work items; resolved decision kept on re-observation; acknowledging clears; `MONITOR_CAUSE` group |
 
+**Later scenarios** are described in their own phase documents. They all run with the same `verify` command, which now has **154 checks**:
+
+| Scenarios | Phase | Document |
+|---|---|---|
+| S11–S22 | Preparation workflow | [phase4-implementation.md](phase4-implementation.md), section 11 |
+| S23–S30 | Recovery | [phase5-implementation.md](phase5-implementation.md), section 10 |
+| S31–S44 | Expo coordination and refinements | [phase6a-implementation.md](phase6a-implementation.md), sections 10 and 16.7 |
+| S45–S56 | Collection, runner and serving | [phase6b-implementation.md](phase6b-implementation.md), section 14 |
+
+Phase 6B added the synthetic service accounts `sim_runner`, `sim_runner2`, `sim_waiter` (sees others), `sim_pass_screen` (shared screen), `sim_service_viewer` (display only) and `sim_runner_bar` (BAR only).
+
 `KitchenSimulationTest` runs the same scenarios in PHPUnit (in-memory SQLite) and checks the refusals:
 - MySQL as the synthetic Quinos;
 - production;

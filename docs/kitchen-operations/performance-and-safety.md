@@ -170,6 +170,16 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Outstanding view.** Completed work past the display boundary is counted with one extra query per poll; the groups are built only when the Outstanding view is open.
 - **Permissions.** `kitchen.expo.view` (assigned stations, or every station with `kitchen.monitor.all`) and `kitchen.expo.supervise` (every station and the coordination mode). Station scope is applied in the derivation itself, so a restricted viewer never receives another station's details. Nothing is granted automatically.
 
+## 4F. Phase 6B status
+
+- **No Quinos load.** Collection view, runner page, feeds, actions and the service checker read and write the application database only; tests, simulation S56 and every measurement recorded 0 queries on any other connection. Nothing is written to Quinos.
+- **Measured on the local simulation** (in process, median of 15, 52 orders on the pass): collection feed 103 ms / 40 queries (141 KB full, 0.6 KB unchanged), runner feed 99 ms / 48 queries (71 KB), pages 7–27 ms; collect 20 ms, serve 96 ms, bulk collect of 5 items 23 ms; service check 63 ms. Eight concurrent screens (6 displays, 2 phones): median 134–145 ms ([phase6b-implementation.md](phase6b-implementation.md), section 15).
+- **Storage:** about 0.9 KB per event (one per item per action) and 0.5 KB per service line; one audit row per request.
+- **Rate limits** (per staff member): `kitchen-service-feed` 240 a minute and `kitchen-service-action` 120 a minute. The Phase 6A Expo limit is unchanged. No caching was added.
+- **Concurrency:** one transaction per request (all or nothing), lock order service lines then work items, optimistic version plus fingerprint, unique (line, request id). The MariaDB harness rounds are defined but **not run** (needs a disposable database re-preparation, which needs approval).
+- **Outages:** while collection is stale every ready item is "not verified" and collecting needs an explicit acknowledgement recorded on the event; source-based service findings are suspended.
+- **Permissions:** nine `kitchen.service.*` permissions, none granted; station scope enforced in feeds and again inside each action; display-only accounts take no action.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

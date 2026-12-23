@@ -1,6 +1,6 @@
 # Workflow and statuses
 
-Status: **Phase 0, design; Phase 3, Phase 4, Phase 5 and Phase 6A implementation notes added.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
+Status: **Phase 0, design; Phase 3, Phase 4, Phase 5, Phase 6A and Phase 6B implementation notes added.** Markers are defined in [architecture.md](architecture.md#1-evidence-markers).
 
 Workflow is tracked **per station work item**: one source kitchen line at one station (see [station-routing.md](station-routing.md), section 4). An item routed to two stations has two independent workflows.
 
@@ -28,7 +28,14 @@ Source changes **never move the local status forward**. A bump on a Quinos scree
   - An item still Preparing whose remaining portions are all ready after a **reduction** is "Required quantity reached: station confirmation outstanding" on both screens; the Expo shows **Station to confirm Ready** and does not release it. The station's **Confirm ready** (a normal ready action without a quantity, event `confirmed_after_reduction`) completes it. Nothing closes station work automatically; quantities and cancellation evidence are kept.
   - The same record without a reduction is a supervisor review.
 - While collection is stale, no send is shown as fully Ready ("Ready at stations: not verified"). An open missing-kitchen-record exception on the bill holds its sends in review.
-- **Collected** and **Served** (statuses 7 and 8 below) are still not built (out of scope for Phase 6A). Ageing, bill closure or leaving the Expo board is never treated as collection: completed work past the display boundary moves to the Outstanding view (section 16.2 of the Phase 6A document).
+- Ageing, bill closure or leaving the Expo board is never treated as collection: completed work past the display boundary moves to the Outstanding view (section 16.2 of the Phase 6A document).
+
+**Phase 6B: collection and service are a fourth axis, kept on the logical item, not on the station work item** ([phase6b-implementation.md](phase6b-implementation.md), section 4). Statuses 7 and 8 below are built as staff actions on a service line per kitchen line; the station work item stays Ready.
+
+- **Workflows**, per station setting (`service.workflow`) or order type mapping, recorded on each work item at creation: **Full** (Ready → Collected → Served), **Direct** (Ready → Served directly, with explicit confirmation), **Takeaway** (Ready → Collected → Handed over).
+- **States** per item and per order: Ready for collection, Partially collected, Collected, Partially served, Served, Handed over, Returned to pass, Supervisor review, Not ready, Cancelled. Partial quantities are decimal and kept apart (5 ready, 3 collected, 2 served → 2 waiting, 1 in hand, 2 served).
+- **Never inferred** from payment, bill closure, elapsed time, cleanup or a Quinos bump. A return is a new event and is not redeliverable until a supervisor confirms it fit to deliver. A cancellation after collection or service puts the item in supervisor review; the served record is never rewritten.
+- The Phase 0 undo rule below is replaced for service by append-only supervisor corrections (with a reason and `corrects_event_id`); nothing is undone or deleted.
 
 ---
 

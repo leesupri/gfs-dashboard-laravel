@@ -117,6 +117,11 @@ final class NavigationMenu
             // Phase 6A: Expo Display (derived from station progress; application database only).
             ['label' => 'Expo Display',        'route' => 'kitchen.expo',          'icon' => 'bag', 'short' => 'Expo',
                 'permission' => ['kitchen.expo.view', 'kitchen.expo.supervise'], 'also' => ['kitchen.expo.coordination']],
+            // Phase 6B: collection at the pass and the runner page (portal records only; nothing inferred).
+            ['label' => 'Pass Collection',     'route' => 'kitchen.expo.collection', 'icon' => 'list', 'short' => 'Collect',
+                'permission' => ['kitchen.service.view', 'kitchen.service.correct']],
+            ['label' => 'Runner',              'route' => 'kitchen.service',       'icon' => 'repeat', 'short' => 'Runner',
+                'permission' => ['kitchen.service.view', 'kitchen.service.correct']],
             ['label' => 'Exception Centre',    'route' => 'kitchen.exceptions',    'icon' => 'alert', 'short' => 'Exception', 'permission' => 'kitchen.exceptions.view',
                 'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview']],
             ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',

@@ -6,6 +6,7 @@ import registerRecipeBoardPage from "./pages/recipe-board";
 import registerStockCountsPage from "./pages/stock-counts";
 import registerKitchenMonitor from "./pages/kitchen-monitor";
 import registerKitchenExpo from "./pages/kitchen-expo";
+import registerKitchenService from "./pages/kitchen-service";
 import registerFilterLoading from "./loading";
 import registerNavigation from "./navigation";
 import { fitKpiValues, glideNavIndicator, playCardEntrance, playCountUp } from "./theme";   // also sets window.gfsTheme
@@ -20,6 +21,7 @@ registerRecipeBoardPage(Alpine);
 registerStockCountsPage(Alpine);
 registerKitchenMonitor(Alpine);   // Live Kitchen Monitor: polls the portal's own database only
 registerKitchenExpo(Alpine);      // Expo Display (Phase 6A): derived from station progress, portal database only
+registerKitchenService(Alpine);   // Pass collection and runner (Phase 6B): portal service records only
 registerNavigation(Alpine);   // sidebar layouts, menu button, appearance panel
  
 Alpine.start();

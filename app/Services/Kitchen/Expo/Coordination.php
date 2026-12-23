@@ -360,6 +360,7 @@ final class Coordination
             'eligible_at' => $w->eligible_at?->toIso8601String(), 'prep_delay_seconds' => (int) ($w->prep_delay_seconds ?? 0),
             'readiness' => $hidden ? null : ['phase' => $rd['phase'], 'excess' => $rd['excess'], 'confirmation_outstanding' => $rd['confirmation_outstanding']],
             'timing_basis' => $w->timing_basis, 'touched' => $w->status !== 'pending',
+            'service_mode' => $w->getAttribute('service_mode'), 'ready_at' => $hidden ? null : $w->ready_at?->toIso8601String(),
             'done_at' => $hidden ? null : match ($state) {
                 'ready' => $w->ready_at?->toIso8601String(),
                 'complete_ack', 'not_tracked' => $w->acknowledged_at?->toIso8601String(),
@@ -460,7 +461,7 @@ final class Coordination
      * @param list<array<string, mixed>> $members logical items
      * @return array<string, mixed>
      */
-    /** @param list<string> $missing references of open missing-kitchen-record exceptions that may concern this send */
+    /** @param list<array{id: int, reference: string, code: string}> $missing open missing-kitchen-record exceptions that may concern this send */
     private function group(SourceOrder $order, string $key, array $members, ?int $seq, int $count, Collection $bills, Collection $openExceptions, Carbon $now, array $links, bool $recoveryOn,
         array $missing = []): array
     {
@@ -557,7 +558,11 @@ final class Coordination
             // Imported outside monitoring coverage, already older than the display boundary when first seen, and never
             // touched by staff: a historical record, not live work. A late line seen minutes after its send stays live.
             'historical' => $this->historical($order, $countedReqs),
-            'review_reason' => $missing !== [] ? 'A sales line on this bill has no kitchen record (' . implode(', ', $missing) . '): the order cannot be confirmed complete.' : null,
+            'review_reason' => $missing !== [] ? 'Held: a sales line on this bill has no kitchen record (' . implode(', ', array_column($missing, 'reference'))
+                . '). Which send would have carried it cannot be told, so no send of the bill made since is confirmed complete until the exception is resolved.' : null,
+            // Phase 6B refinement: the blocking exceptions, linked where the viewer may open the Exception Centre.
+            'missing' => array_map(static fn ($m) => ['reference' => $m['reference'], 'code' => $m['code'],
+                'url' => ($links['exceptions'] ?? false) ? route('kitchen.exceptions.show', $m['id']) : null], $missing),
             'done_at' => in_array($state, ['ready', 'check_at_pass', 'all_excluded'], true) ? ($done[0] ?? null) : null,
             // Last staff completion on a group still at the stations' side (awaiting confirmation): the board keeps it while open.
             'last_done_at' => $done[0] ?? null,
@@ -604,7 +609,7 @@ final class Coordination
      *
      * @param Collection<int|string, Collection<int, SourceOrder>> $sends sends per original bill
      * @param list<int> $billIds
-     * @return array<int, list<string>> send id => exception references
+     * @return array<int, list<array{id: int, reference: string, code: string}>> send id => exceptions
      */
     private function missingRecords(Collection $sends, array $billIds): array
     {
@@ -613,7 +618,7 @@ final class Coordination
         }
         $open = \App\Models\Kitchen\ExceptionCase::query()->whereIn('code', self::MISSING_RECORD_CODES)->whereIn('quinos_sales_id', $billIds)
             ->whereIn('status', ['open', 'investigating', 'confirmed'])->whereNull('merged_into_id')->whereNull('condition_cleared_at')
-            ->get(['id', 'reference', 'quinos_sales_id', 'subject_at']);
+            ->get(['id', 'reference', 'quinos_sales_id', 'subject_at', 'code']);
         $out = [];
         foreach ($open as $ex) {
             $billSends = $sends->get((int) $ex->quinos_sales_id) ?? collect();
@@ -626,7 +631,7 @@ final class Coordination
                 $hit = collect([$billSends->last()]);
             }
             foreach ($hit as $o) {
-                $out[(int) $o->id][] = (string) ($ex->reference ?: ('#' . $ex->id));
+                $out[(int) $o->id][] = ['id' => (int) $ex->id, 'reference' => (string) ($ex->reference ?: ('#' . $ex->id)), 'code' => (string) $ex->code];
             }
         }
 

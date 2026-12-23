@@ -44,6 +44,12 @@ Route permissions follow the portal's existing `SecurityPermission` / `CheckRout
 | `kitchen.monitor.configure` | (Phase 3) Monitor Settings: thresholds, refresh, configuration windows, station staff |
 | `kitchen.expo.view` | (Phase 6A) Expo Display, operational and full-screen, for the user's assigned stations (every station with `kitchen.monitor.all`); read only |
 | `kitchen.expo.supervise` | (Phase 6A) Everything in `expo.view` for every active station, plus Supervisor Coordination Mode |
+| `kitchen.service.view` | (Phase 6B) Collection view and runner page for the user's stations; display only on its own |
+| `kitchen.service.collect` / `serve` / `handover` / `return` | (Phase 6B) Collect from the pass; confirm served (and direct service where the workflow is direct); confirm a takeaway handover; return to the pass, report a problem, an incorrect delivery or a complaint |
+| `kitchen.service.history` | (Phase 6B) Everyone's service history at the stations in scope |
+| `kitchen.service.view_all` | (Phase 6B) See and serve portions collected by other people |
+| `kitchen.service.correct` | (Phase 6B) Supervisor: decide on returns, correct records, resolve service reviews, record on behalf of someone (reason required); every station |
+| `kitchen.service.shared_screen` | (Phase 6B) Marks a shared pass sign-in: every action names the handler (recorded as selected, not verified); no decisions |
 
 Every decision and every live lookup is also written to `staff_audit_logs`.
 
@@ -216,6 +222,7 @@ Phrases such as "printed successfully", "ticket delivered" or "kitchen received 
 | Workflow | `WF_*` codes in [workflow-and-statuses.md](workflow-and-statuses.md) |
 | Collector | `COL_COVERAGE_GAP` (collector down longer than the grace period), `COL_SOURCE_REMOVED_UNEXPECTEDLY` |
 | Expo coordination (Phase 6A) | `EXPO_PROGRESS_UNAVAILABLE`, `EXPO_READINESS_CONFLICT`, `EXPO_COORDINATION_INCOMPLETE` ([phase6a-implementation.md](phase6a-implementation.md), section 7) |
+| Collection and service (Phase 6B) | `SERVICE_AWAITING_COLLECTION`, `SERVICE_AWAITING_DELIVERY`, `SERVICE_CANCELLED_AFTER_COLLECTION`, `SERVICE_CANCELLED_AFTER_SERVICE`, `SERVICE_DESTINATION_CONFLICT`, `SERVICE_INCORRECT_DELIVERY`, `SERVICE_RETURN_REVIEW`, `SERVICE_QUANTITY_INCONSISTENT` ([phase6b-implementation.md](phase6b-implementation.md), section 12) |
 | **Manual incident** | Reported by staff (section 8) |
 
 ### 7.2 Lifecycle
@@ -265,8 +272,13 @@ Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening 
 - **As implemented (Phase 6A): Expo coordination findings** ([phase6a-implementation.md](phase6a-implementation.md), section 7). `CoordinationChecker` runs in `kitchen:check` after the workflow checks and reuses fingerprints, deduplication, burst grouping and the decision flow.
   - `EXPO_PROGRESS_UNAVAILABLE` (per send: a counted line with no station or an inactive one) and `EXPO_READINESS_CONFLICT` (per kitchen line: portions ready while the line is under review) rest on portal records. They clear only when their own cause is gone.
   - `EXPO_COORDINATION_INCOMPLETE` (per send: bill closed in Quinos with kitchen work open) is **informational** (severity `info`). It needs current Quinos evidence, so it is suspended while collection is stale. It is off by default (`expo.closed_bill_check`), waits for a grace period (`expo.closed_bill_grace_minutes`, 15), ignores closures first seen when collection started or resumed and imported historical records, and is never cleared automatically. Payment and closure never mark anything ready, collected or served ([phase6a-implementation.md](phase6a-implementation.md), section 16.3).
-  - **No collection-overdue finding exists.** The Expo's collection timing is visual only, from proposed thresholds, until collection tracking (Phase 6B) and the thresholds are approved.
+  - **No collection-overdue finding is raised by default.** Phase 6B adds collection tracking and the `SERVICE_AWAITING_COLLECTION` / `SERVICE_AWAITING_DELIVERY` findings, but both stay off (threshold 0) until thresholds are approved.
   - **No incident is resolved because an order became ready.** Cancellations needing attention stay the existing `WF_CANCEL_NOTICE_UNACKNOWLEDGED` and `WF_VOID_AFTER_PREP_START` findings. No timing alert exists, because no Expo standard is approved.
+- **As implemented (Phase 6B): service findings** ([phase6b-implementation.md](phase6b-implementation.md), section 12). `ServiceChecker` runs in `kitchen:check` and reuses fingerprints (`CODE|source_line:ID`), deduplication, burst grouping, assignment, evidence and the decision flow.
+  - The two time-based findings are off until `service.collection_exception_minutes` / `service.delivery_exception_minutes` are set above 0.
+  - Cancellation-after-collection, cancellation-after-service and destination findings need current Quinos evidence and are suspended while collection is stale.
+  - `SERVICE_INCORRECT_DELIVERY` (incorrect delivery or guest complaint) is **never cleared automatically**.
+  - **Serving food never resolves a missing-kitchen-record (`TXN_*`) exception**: service is not proof that the kitchen record existed.
 - **Suggested investigation steps** (Phase 2). Every finding stores its steps (`suggested_steps`), defaulting per code; the exception page lists them with links to the printer, station and routing pages.
 - **Burst grouping.** More than N exceptions of one code in M minutes (configurable, default 10 in 15 min) are folded under a `BURST` parent ("27 lines not observed between 12:05 and 12:20"). This usually means a collector or Quinos problem, not 27 separate failures.
 - **Recurrence after closing.** If a Resolved or Rejected exception's condition is observed again, the exception is **not** reopened automatically and no duplicate is created. It gets `recurred_at` and appears in the "Recurred" queue for a supervisor, who may reopen it. An exception resolved as `config_intended` or `not_required` records recurrences silently.

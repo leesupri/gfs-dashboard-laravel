@@ -356,6 +356,17 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/expo/coordination', [$xc, 'coordination'])->middleware('kitchen.permission:kitchen.expo.supervise')->name('expo.coordination');
     Route::get('/expo/feed', [$xc, 'feed'])->middleware([$xv, 'throttle:kitchen-expo-feed'])->name('expo.feed');
 
+    // Phase 6B (docs/kitchen-operations/phase6b-implementation.md): collection, runner and serving. Portal records only:
+    // nothing is written to Quinos or printed. Every action checks its permission, the handler and station scope again
+    // (ServiceAccess, ServiceActions); one request is one all-or-nothing transaction.
+    $sv6 = 'kitchen.permission:kitchen.service.view,kitchen.service.correct';
+    $svc = App\Http\Controllers\Kitchen\ServiceController::class;
+    Route::get('/expo/collection', [$svc, 'collection'])->middleware($sv6)->name('expo.collection');
+    Route::get('/expo/collection/feed', [$svc, 'collectionFeed'])->middleware([$sv6, 'throttle:kitchen-service-feed'])->name('expo.collection.feed');
+    Route::get('/service', [$svc, 'runner'])->middleware($sv6)->name('service');
+    Route::get('/service/feed', [$svc, 'runnerFeed'])->middleware([$sv6, 'throttle:kitchen-service-feed'])->name('service.feed');
+    Route::post('/service/actions', [$svc, 'act'])->middleware([$sv6, 'throttle:kitchen-service-action'])->name('service.act');
+
     // Phase 5 (docs/kitchen-operations/phase5-implementation.md): Recovery Management Centre. Application database
     // only: no route invokes Quinos or sends anything to a printer. Each action checks its own permission and
     // station scope again (RecoveryService); kitchen.recovery.view opens the pages.

@@ -25,7 +25,7 @@ class KitchenCheck extends Command
     protected $description = 'Kitchen integrity checks over local snapshots: create, group, recur and auto-clear exceptions';
 
     public function handle(IntegrityChecker $checker, ConfigIntegrityChecker $config, AcknowledgementChecker $ack, WorkflowChecker $workflow, RecoveryService $recovery,
-        \App\Services\Kitchen\Expo\CoordinationChecker $expo): int
+        \App\Services\Kitchen\Expo\CoordinationChecker $expo, \App\Services\Kitchen\Service\ServiceChecker $service): int
     {
         if ($this->option('scheduled') && ! config('kitchen.exceptions.detection_enabled')) {
             $this->line('Exception detection is disabled (KITCHEN_EXCEPTION_DETECTION_ENABLED=false).');
@@ -50,8 +50,10 @@ class KitchenCheck extends Command
         $w['recovery_outcome_unknown'] = $recovery->expireHandoffs($now);
         // Expo coordination (Phase 6A): after the workflow check, on the same reconciled work items.
         $x = $expo->run($now);
+        // Collection and service (Phase 6B): recorded staff actions compared with the same reconciled work items.
+        $s = $service->run($now);
         if ($this->option('json')) {
-            $this->line(json_encode(['transactions' => $r, 'configuration' => $c, 'monitor' => $m, 'workflow' => $w, 'expo' => $x], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            $this->line(json_encode(['transactions' => $r, 'configuration' => $c, 'monitor' => $m, 'workflow' => $w, 'expo' => $x, 'service' => $s], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
             return self::SUCCESS;
         }
@@ -61,6 +63,7 @@ class KitchenCheck extends Command
         $this->table(['Acknowledgement', 'Value'], collect($m)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
         $this->table(['Preparation workflow', 'Value'], collect($w)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
         $this->table(['Expo coordination', 'Value'], collect($x)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
+        $this->table(['Collection and service', 'Value'], collect($s)->map(fn ($v, $k) => [$k, is_array($v) ? json_encode($v) : $v])->values()->all());
 
         return self::SUCCESS;
     }

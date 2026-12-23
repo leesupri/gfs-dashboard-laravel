@@ -822,7 +822,7 @@ class RecoveryCentreTest extends TestCase
     {
         $x = $this->authorised();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 2, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 3, '--force' => true]);
             $this->fail('rollback must be refused while recovery records exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

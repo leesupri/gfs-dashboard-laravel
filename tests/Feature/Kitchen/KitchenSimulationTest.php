@@ -31,7 +31,7 @@ class KitchenSimulationTest extends TestCase
     {
         $checks = (new KitchenSimulator())->verify(Carbon::parse('2026-12-20 11:00:00'));
 
-        $this->assertGreaterThanOrEqual(120, count($checks));   // Phase 3: S1-S10; Phase 4: S11-S22; Phase 5: S23-S30; Phase 6A: S31-S44
+        $this->assertGreaterThanOrEqual(140, count($checks));   // Phase 3: S1-S10; Phase 4: S11-S22; Phase 5: S23-S30; Phase 6A: S31-S44; Phase 6B: S45-S56
         $failed = array_filter($checks, fn ($c) => ! $c['pass']);
         $this->assertSame([], array_values(array_map(fn ($c) => "{$c['scenario']}: {$c['check']} ({$c['detail']})", $failed)));
         $this->assertContains('S9 cancelled and partially voided items', array_column($checks, 'scenario'));
@@ -40,7 +40,12 @@ class KitchenSimulationTest extends TestCase
             'S31 single-station and multi-station orders, one item at two stations', 'S35 acknowledgement-only station and mixed tracking modes',
             'S39 collector outage and recovery on the Expo', 'S40 restricted staff, concurrent station updates while Expo refreshes, no Quinos queries',
             'S41 confirm after a reduction: station and Expo read the same readiness', 'S42 ready orders past ten minutes and past the display boundary; imported records',
-            'S43 closed bill with open kitchen work: informational, after the grace period', 'S44 no full Ready while a kitchen record is missing or collection is stale'] as $scenario) {
+            'S43 closed bill with open kitchen work: informational, after the grace period', 'S44 no full Ready while a kitchen record is missing or collection is stale',
+            'S45 full service: ready, collected, served by the same runner', 'S46 partial collection and partial service keep every quantity apart',
+            'S47 several runners, different collector and server, shared pass screen', 'S48 direct service needs explicit evidence', 'S49 takeaway: collected, then handed over',
+            'S50 shared item, additional order and scheduled dessert', 'S51 returns, redelivery and incorrect delivery', 'S52 cancellation at every stage',
+            'S53 table changes and transfers after collection', 'S54 collector interruption: food at the pass is not verified', 'S55 duplicate, overlapping and concurrent submissions',
+            'S56 restricted and display-only accounts; missing or uncertain evidence; investigation timeline'] as $scenario) {
             $this->assertContains($scenario, array_column($checks, 'scenario'));
         }
         $this->assertGreaterThan(5, WorkItem::query()->count());

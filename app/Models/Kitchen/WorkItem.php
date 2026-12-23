@@ -84,6 +84,13 @@ class WorkItem extends KitchenModel
         return \Illuminate\Support\Facades\Schema::connection((string) config('kitchen.app_connection'))->hasColumn('kitchen_work_items', 'coord_role');
     }
 
+    /** Phase 6B: the service workflow is stored per item and the service tables exist (2026_12_30_000001). Call once per request. */
+    public static function serviceReady(): bool
+    {
+        return \Illuminate\Support\Facades\Schema::connection((string) config('kitchen.app_connection'))->hasColumn('kitchen_work_items', 'service_mode')
+            && \App\Models\Kitchen\ServiceLine::tablesReady();
+    }
+
     /**
      * The Expo coordination policy of this item (phase6a-implementation.md, section 4). A recorded policy is kept
      * whatever the settings are now; without one the current settings apply, and the result says so.

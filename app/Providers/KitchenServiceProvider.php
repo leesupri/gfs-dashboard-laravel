@@ -91,6 +91,15 @@ class KitchenServiceProvider extends ServiceProvider
             $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), $app->make(MonitorFeed::class)));
         $this->app->bind(\App\Services\Kitchen\Expo\CoordinationChecker::class, fn (Application $app) => new \App\Services\Kitchen\Expo\CoordinationChecker(
             $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), self::kitchenConfig($app)));
+        // Phase 6B: collection, runner and serving (application database only).
+        $this->app->bind(\App\Services\Kitchen\Service\ServiceLedger::class, fn (Application $app) => new \App\Services\Kitchen\Service\ServiceLedger($app->make(KitchenSettings::class)));
+        $this->app->bind(\App\Services\Kitchen\Service\ServiceActions::class, fn (Application $app) => new \App\Services\Kitchen\Service\ServiceActions(
+            $app->make(\App\Services\Kitchen\Service\ServiceLedger::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), $app->make(MonitorFeed::class)));
+        $this->app->bind(\App\Services\Kitchen\Service\ServiceFeed::class, fn (Application $app) => new \App\Services\Kitchen\Service\ServiceFeed(
+            $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class), $app->make(\App\Services\Kitchen\Service\ServiceLedger::class), $app->make(MonitorFeed::class)));
+        $this->app->bind(\App\Services\Kitchen\Service\ServiceChecker::class, fn (Application $app) => new \App\Services\Kitchen\Service\ServiceChecker(
+            $app->make(ExceptionRecorder::class), $app->make(KitchenSettings::class), $app->make(\App\Services\Kitchen\Expo\Coordination::class),
+            $app->make(\App\Services\Kitchen\Service\ServiceLedger::class), self::kitchenConfig($app)));
         $this->app->bind(OrderSearch::class, fn () => new OrderSearch((array) config('kitchen.investigation')));
         $this->app->bind(OrderInvestigation::class, fn (Application $app) => new OrderInvestigation(self::kitchenConfig($app)));
 
@@ -160,6 +169,9 @@ class KitchenServiceProvider extends ServiceProvider
         // Phase 6A: Expo feed, its own counter (an Expo screen and a station screen on one login do not share one).
         RateLimiter::for('kitchen-expo-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.expo.feed_per_minute', 240)))->by($staffKey('kxf')($r)));
         RateLimiter::for('kitchen-recovery', fn (Request $r) => Limit::perMinute(30)->by($staffKey('krc')($r)));
+        // Phase 6B: collection and runner feeds share one counter per staff member (krf); service actions have their own (ksa).
+        RateLimiter::for('kitchen-service-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.feed_per_minute', 240)))->by($staffKey('krf')($r)));
+        RateLimiter::for('kitchen-service-action', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.action_per_minute', 120)))->by($staffKey('ksa')($r)));
 
         // Never let a migrate command touch Quinos (it would create Laravel's migrations table there).
         Event::listen(CommandStarting::class, function (CommandStarting $e) {

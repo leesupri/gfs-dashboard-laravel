@@ -1,0 +1,172 @@
+<?php
+
+namespace App\Http\Controllers\Kitchen;
+
+use App\Models\Kitchen\Station;
+use App\Services\Kitchen\Monitor\KitchenSettings;
+use App\Services\Kitchen\Service\ServiceAccess;
+use App\Services\Kitchen\Service\ServiceActions;
+use App\Services\Kitchen\Service\ServiceChecker;
+use App\Services\Kitchen\Service\ServiceFeed;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
+
+/**
+ * Expo collection view and the runner page (phase6b-implementation.md, sections 6-7). Pages and
+ * feeds read the application database only; actions write portal service records only (never
+ * Quinos, never a printer). Every action is checked again in ServiceActions: permission, the person
+ * handling the food, station scope, the item's current state and the fingerprint the screen showed.
+ */
+class ServiceController extends KitchenController
+{
+    private function access(): ServiceAccess
+    {
+        return new ServiceAccess($this->staff());
+    }
+
+    private function notReadyService(string $title)
+    {
+        if ($view = $this->notReady($title)) {
+            return $view;
+        }
+
+        return ServiceChecker::ready() && KitchenSettings::tablesReady() ? null : view('kitchen.not-migrated', ['title' => $title]);
+    }
+
+    /** Expo collection view: what is ready at the pass, what was collected, what remains. ?display=1 is the full-screen touch display. */
+    public function collection(Request $request)
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        if ($view = $this->notReadyService('Pass collection')) {
+            return $view;
+        }
+
+        return view($request->boolean('display') ? 'kitchen.service.collection-display' : 'kitchen.service.collection',
+            $this->pageData($access, route('kitchen.expo.collection.feed'), 'collection_view') + ['title' => 'Pass collection']);
+    }
+
+    /** Runner page: my collected items, items awaiting delivery, ready items per station, returns and recent history. Mobile first. */
+    public function runner()
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        if ($view = $this->notReadyService('Runner')) {
+            return $view;
+        }
+
+        return view('kitchen.service.runner', $this->pageData($access, route('kitchen.service.feed'), 'runner') + ['title' => 'Runner']);
+    }
+
+    public function collectionFeed(Request $request, ServiceFeed $feed): JsonResponse
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        abort_unless(ServiceChecker::ready(), 503);
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:80'],
+            'station' => ['nullable', 'integer', 'min:1'],
+            'filter' => ['nullable', Rule::in(ServiceFeed::FILTERS)],
+            'since' => ['nullable', 'string', 'max:40'],
+        ]);
+        $station = isset($data['station']) ? (int) $data['station'] : null;
+        abort_if($station !== null && ! $access->allStations() && ! in_array($station, $access->stationIds(), true), 403);
+
+        return $this->reply($feed->collection($access, ['q' => $data['q'] ?? null, 'station' => $station, 'filter' => $data['filter'] ?? 'all'], $this->now()), $data['since'] ?? null);
+    }
+
+    public function runnerFeed(Request $request, ServiceFeed $feed): JsonResponse
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        abort_unless(ServiceChecker::ready(), 503);
+        $data = $request->validate(['since' => ['nullable', 'string', 'max:40']]);
+
+        return $this->reply($feed->runner($access, $this->now()), $data['since'] ?? null);
+    }
+
+    /** One service action on one or more items: all or nothing. */
+    public function act(Request $request, ServiceActions $actions): JsonResponse
+    {
+        $access = $this->access();
+        abort_unless($access->canView(), 403);
+        abort_unless(ServiceChecker::ready(), 503);
+        $data = $request->validate([
+            'action' => ['required', Rule::in(ServiceActions::ACTIONS)],
+            'items' => ['required', 'array', 'min:1', 'max:60'],
+            'items.*.line' => ['required', 'integer', 'min:1'],
+            'items.*.version' => ['nullable', 'integer', 'min:0'],
+            'items.*.fingerprint' => ['nullable', 'string', 'max:32'],
+            'items.*.quantity' => ['nullable', 'numeric', 'min:0.001', 'max:9999'],
+            'handler_id' => ['nullable', 'integer', 'min:1'],
+            'from_holder' => ['nullable', 'integer', 'min:1'],
+            'holder_id' => ['nullable', 'integer', 'min:1'],
+            'reason' => ['nullable', 'string', 'max:255'],
+            'kind' => ['nullable', 'string', 'max:40'],
+            'confirm' => ['nullable', 'array'],
+            'confirm.*' => ['boolean'],
+            'target' => ['nullable', 'array'],
+            'target.*' => ['numeric', 'min:0', 'max:9999'],
+            'resolve_review' => ['nullable', 'boolean'],
+            'settle_excess' => ['nullable', 'boolean'],
+            'request_id' => ['required', 'string', 'min:8', 'max:64'],
+            'via' => ['nullable', Rule::in(['collection_view', 'collection_display', 'runner', 'supervisor'])],
+        ]);
+        $items = array_map(static fn ($i) => ['line' => (int) $i['line'], 'version' => isset($i['version']) ? (int) $i['version'] : null,
+            'fingerprint' => $i['fingerprint'] ?? null, 'quantity' => isset($i['quantity']) ? (float) $i['quantity'] : null], $data['items']);
+        $opt = array_intersect_key($data, array_flip(['handler_id', 'from_holder', 'holder_id', 'reason', 'kind', 'target', 'resolve_review', 'settle_excess']))
+            + ['confirm' => array_filter((array) ($data['confirm'] ?? []))];
+
+        $r = $actions->act($this->staff(), $access, $data['action'], $items, $opt, $data['request_id'], $data['via'] ?? 'runner', $this->now());
+        $status = match ($r['result']) {
+            'applied', 'duplicate' => 200,
+            default => in_array($r['results'][0]['result'] ?? '', ['not_permitted', 'handler_not_self', 'not_on_shared_screen', 'outside_scope'], true) ? 403 : 409,
+        };
+
+        return response()->json($r, $status, ['Cache-Control' => 'no-store, private']);
+    }
+
+    private function now(): string
+    {
+        return Carbon::now()->format('Y-m-d H:i:s');
+    }
+
+    private function reply(array $result, ?string $since): JsonResponse
+    {
+        $headers = ['Cache-Control' => 'no-store, private', 'X-Kitchen-Source' => 'application-database'];
+        if ($since !== null && hash_equals($result['version'], $since)) {
+            return response()->json(['unchanged' => true, 'version' => $result['version'], 'server_time' => $result['server_time'], 'health' => $result['health'],
+                'settings' => $result['settings'], 'provisional' => $result['provisional']], 200, $headers);
+        }
+
+        return response()->json($result, 200, $headers);
+    }
+
+    /** @return array<string, mixed> */
+    private function pageData(ServiceAccess $access, string $feedUrl, string $via): array
+    {
+        $shared = $access->sharedScreen();
+        $can = [];
+        foreach (array_keys(ServiceAccess::ACTION_PERMISSIONS) as $a) {
+            $can[$a] = $access->can($a);
+        }
+
+        return [
+            'stations' => Station::query()->whereIn('id', $access->stationIds())->orderBy('sort_order')->orderBy('name')->get(['id', 'code', 'name', 'kind']),
+            'allStations' => $access->allStations(),
+            'cfg' => [
+                'feedUrl' => $feedUrl, 'actUrl' => route('kitchen.service.act'), 'via' => $via, 'csrf' => csrf_token(),
+                'refresh' => app(KitchenSettings::class)->get('monitor.refresh_seconds'),
+                'tz' => config('app.timezone'), 'me' => ['id' => (int) $access->staff()->id, 'name' => (string) $access->staff()->name],
+                'shared' => $shared, 'supervisor' => $access->supervisor(), 'seesOthers' => $access->seesOthers(), 'can' => $can,
+                'displayOnly' => ! in_array(true, $can, true),
+                // Shared screen: the people who may be named for each action (they hold the permission themselves).
+                'handlers' => $shared ? ['collect' => ServiceAccess::handlers('collect'), 'serve' => ServiceAccess::handlers('serve'),
+                    'handover' => ServiceAccess::handlers('handover'), 'return' => ServiceAccess::handlers('return')] : null,
+                'returnReasons' => ServiceActions::RETURN_REASONS, 'problemKinds' => ServiceActions::PROBLEM_KINDS,
+            ],
+        ];
+    }
+}

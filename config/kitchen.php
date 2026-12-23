@@ -213,6 +213,30 @@ return [
         'feed_per_minute' => (int) env('KITCHEN_EXPO_FEED_PER_MINUTE', 240),
     ],
 
+    // ── Phase 6B: collection, runner and serving (phase6b-implementation.md) ──
+    // Portal records only: nothing is written to Quinos, and collection or service is never inferred from payment,
+    // bill closure, elapsed time, source cleanup or a Quinos bump.
+    'service' => [
+        // Per station (Monitor settings): 1 full service, 2 direct service, 3 takeaway. Recorded on each work item at creation.
+        'workflow' => 1,
+        // Order type (Quinos tbl_sales.type as collected) => service mode, e.g. ['Take Away' => 'takeaway']. EMPTY by
+        // default: no order type is assumed to be takeaway until the business confirms the mapping (open decision).
+        'order_type_modes' => [],
+        'release_partial_groups' => 0,
+        'collected_visible_minutes' => 5,
+        // Visual delivery thresholds (PROPOSED, not approved).
+        'delivery_waiting_minutes' => 5,
+        'delivery_overdue_minutes' => 10,
+        // Time-based exceptions: 0 = off until thresholds are approved.
+        'collection_exception_minutes' => 0,
+        'delivery_exception_minutes' => 0,
+        // Runner page: recent history shown (hours) and items per section.
+        'recent_hours' => 4,
+        'max_items' => 200,
+        'feed_per_minute' => (int) env('KITCHEN_SERVICE_FEED_PER_MINUTE', 240),
+        'action_per_minute' => (int) env('KITCHEN_SERVICE_ACTION_PER_MINUTE', 120),
+    ],
+
     'investigation' => [
         // Bounded live Quinos lookup (exception-management.md, 9.2): not available in Phase 1A.
         'live_lookup_enabled' => false,

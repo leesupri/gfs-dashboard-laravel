@@ -91,9 +91,11 @@ final class OrderInvestigation
             : collect();
         $workEvents = $work->isEmpty() ? collect() : WorkItemEvent::query()->with('actor:id,name')->whereIn('work_item_id', $work->pluck('id'))->orderBy('id')->get()->groupBy('work_item_id');
         $span = $this->span($bills, $lines, $orders);
+        // Collection and service (Phase 6B): portal service records of these kitchen lines.
+        $service = $this->service($kitchenLines, $work);
 
         $items = $this->items($lines, $links, $kitchenLines);
-        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span, $work, $workEvents);
+        $timelineAll = $this->timeline($bills, $billHistory, $lines, $lineHistory, $orders, $kitchenLines, $activity, $relations, $exceptions, $span, $work, $workEvents, $service);
         $perPage = (int) $this->cfg['investigation']['timeline_per_page'];
 
         return [
@@ -103,7 +105,7 @@ final class OrderInvestigation
             'identity' => $this->identity($salesId, $billIds, $bills, $billHistory, $lines, $relations),
             'items' => $items,
             'routing' => $this->routing($lines, $links, $kitchenLines),
-            'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines, $work, $workEvents),
+            'kitchen' => $this->kitchen($orders, $kitchenLines, $links, $lines, $work, $workEvents, $service),
             'prints' => $this->prints($activity),
             'movements' => $this->movements($relations, $activity, $billHistory, $bills, $lines, $links, $kitchenLines, $orders),
             'cancellations' => $this->cancellations($lines, $lineHistory, $activity, $bills, $billHistory),
@@ -351,7 +353,7 @@ final class OrderInvestigation
 
     // ── D. Kitchen records ───────────────────────────────────────────────────────────
 
-    private function kitchen(Collection $orders, Collection $kitchenLines, Collection $links, Collection $lines, Collection $work, Collection $workEvents): array
+    private function kitchen(Collection $orders, Collection $kitchenLines, Collection $links, Collection $lines, Collection $work, Collection $workEvents, array $service = []): array
     {
         $salesById = $lines->keyBy('id');
         $byOrder = $kitchenLines->groupBy('source_order_id');
@@ -365,6 +367,7 @@ final class OrderInvestigation
                 'links' => $links->where('source_line_id', $k->id)->map(fn ($l) => ['link' => $l, 'sales' => $salesById->get($l->sales_line_snapshot_id)])->values()->all(),
                 'evidence' => self::ev('confirmed', 'tbl_kitchen_order_lines #' . $k->quinos_kitchen_order_line_id, $k->source_created_at, $k->first_seen_at,
                     $k->presence === 'removed' ? 'Removed from Quinos; local copy kept.' : null, ['source_line', $k->id]),
+                'service' => $service[$k->id] ?? null,
                 'monitor' => ($workByLine[$k->id] ?? collect())->map(fn (WorkItem $w) => ['work' => $w,
                     'events' => ($workEvents[$w->id] ?? collect())->values()->all(),
                     'evidence' => $w->status !== 'pending'
@@ -493,7 +496,8 @@ final class OrderInvestigation
     // ── H. Evidence timeline ─────────────────────────────────────────────────────────
 
     private function timeline(Collection $bills, Collection $billHistory, Collection $lines, Collection $lineHistory, Collection $orders,
-        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span, ?Collection $work = null, ?Collection $workEvents = null): array
+        Collection $kitchenLines, Collection $activity, Collection $relations, array $exceptions, array $span, ?Collection $work = null, ?Collection $workEvents = null,
+        array $service = []): array
     {
         $offsets = $this->offsets();
         $ev = [];
@@ -573,6 +577,18 @@ final class OrderInvestigation
                 self::ev($system ? 'inferred' : 'confirmed', 'kitchen_work_item_events #' . $we->id, null, Carbon::parse($we->created_at),
                     $system ? 'Portal observation of a source change. The work item was not changed by staff.' : 'Portal record (portal clock). Quinos unchanged; not proof of printing.'), null, false);
         }
+        // Collection and service (Phase 6B): who collected, served, handed over or returned, and on what basis.
+        foreach ($service as $lineId => $sv) {
+            $k = $kLines->get($lineId);
+            foreach ($sv['events'] as $se) {
+                $label = sprintf('Kitchen line %d: %s%s%s%s%s', $k?->quinos_kitchen_order_line_id, \App\Models\Kitchen\ServiceEvent::LABELS[$se->event] ?? $se->event,
+                    $se->quantity !== null ? ' (' . self::qty($se->quantity) . ')' : '', $se->table_at_action ? ' — table ' . $se->table_at_action : '',
+                    ' — ' . ($se->handler?->name ?? 'staff #' . $se->handler_staff_id) . ($se->handler_basis !== 'self_reported' ? ' (' . (\App\Models\Kitchen\ServiceEvent::BASIS_LABELS[$se->handler_basis] ?? $se->handler_basis) . ($se->actor && (int) $se->actor_staff_id !== (int) $se->handler_staff_id ? ', recorded by ' . $se->actor->name : '') . ')' : ''),
+                    $se->reason ? ' — reason: ' . $se->reason : '');
+                $add(Carbon::parse($se->created_at), 'portal', $label, self::ev('confirmed', 'kitchen_service_events #' . $se->id, null, Carbon::parse($se->created_at),
+                    'Portal record of a staff action (portal clock). Not inferred from payment, bill closure, time or Quinos.'), null, false);
+            }
+        }
         foreach ($activity as $a) {
             $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));
             $add($a->source_at, isset(self::PRINT_EVENTS[$a->event_type]) ? 'print' : 'activity', $label . ': ' . mb_strimwidth((string) $a->description_raw, 0, 120, '…'),
@@ -606,6 +622,68 @@ final class OrderInvestigation
         }
 
         return $ev;
+    }
+
+    /**
+     * Collection and service of each top-level kitchen line (Phase 6B), with the observed durations between steps.
+     * A step that was not observed has no duration: nothing is estimated. "Send → acknowledgement" and "Overall" start at
+     * the display time Quinos recorded (terminal clock) and end on the portal clock: indicative, never exact.
+     *
+     * @return array<int, array<string, mixed>> source_line_id => service record
+     */
+    private function service(Collection $kitchenLines, Collection $work): array
+    {
+        if ($work->isEmpty() || ! \App\Models\Kitchen\ServiceLine::tablesReady()) {
+            return [];
+        }
+        $lines = \App\Models\Kitchen\ServiceLine::query()->whereIn('source_line_id', $kitchenLines->pluck('id'))->get()->keyBy('source_line_id');
+        $events = $lines->isEmpty() ? collect() : \App\Models\Kitchen\ServiceEvent::query()->with(['handler:id,name', 'actor:id,name'])
+            ->whereIn('service_line_id', $lines->pluck('id'))->orderBy('id')->get()->groupBy('service_line_id');
+        $out = [];
+        foreach ($work->groupBy('source_line_id') as $lineId => $items) {
+            $k = $kitchenLines->firstWhere('id', $lineId);
+            if ($k === null || $k->quinos_parent_line_id !== null) {
+                continue;
+            }
+            $sl = $lines->get($lineId);
+            $ev = $sl ? ($events[$sl->id] ?? collect()) : collect();
+            $counted = $items->filter(fn ($w) => (int) $w->station_key > 0 && $w->assignment !== 'ignored' && $w->coord_role !== 'observer');
+            $min = static fn ($c) => $c->filter()->sort()->first();
+            $eligible = $min($counted->pluck('eligible_at'));
+            $ack = $min($counted->pluck('acknowledged_at'));
+            $prep = $min($counted->pluck('prep_started_at'));
+            $ready = $counted->isNotEmpty() && $counted->every(fn ($w) => $w->status === 'ready') ? $counted->pluck('ready_at')->filter()->sort()->last() : null;
+            $collected = $ev->firstWhere('event', 'collected')?->created_at;
+            $served = $ev->first(fn ($e) => in_array($e->event, ['served', 'handed_over'], true))?->created_at;
+            $direct = $ev->firstWhere('event', 'served_direct')?->created_at;
+            $fully = $sl && \App\Services\Kitchen\Monitor\Quantity::cmp($sl->qty_served + $sl->qty_direct, (float) ($k->quantity_sent ?? 0)) >= 0
+                ? $ev->filter(fn ($e) => in_array($e->event, ['served', 'handed_over', 'served_direct'], true))->last()?->created_at : null;
+            $span = static function ($from, $to, bool $crossClock = false) {
+                if ($from === null || $to === null) {
+                    return ['seconds' => null, 'note' => 'Not observed'];
+                }
+                $secs = (int) Carbon::parse($from)->diffInSeconds(Carbon::parse($to), false);
+                if ($secs < 0) {
+                    return ['seconds' => null, 'note' => 'Clock order uncertain'];
+                }
+
+                return ['seconds' => $secs, 'note' => $crossClock ? 'Quinos display time to portal clock: indicative' : null];
+            };
+            $out[(int) $lineId] = [
+                'line' => $sl, 'events' => $ev->values()->all(),
+                'durations' => [
+                    'Send → acknowledgement' => $span($eligible, $ack, true),
+                    'Acknowledgement → preparation' => $span($ack, $prep),
+                    'Preparation → ready' => $span($prep, $ready),
+                    'Ready → collection' => $span($ready, $collected),
+                    'Collection → service' => $span($collected, $served),
+                    'Ready → direct service' => $direct !== null ? $span($ready, $direct) : ['seconds' => null, 'note' => 'Not observed'],
+                    'Overall (send → fully served)' => $span($eligible, $fully, true),
+                ],
+            ];
+        }
+
+        return $out;
     }
 
     /** @return array<string, int> terminal => seconds its clock runs ahead (known offsets only) */

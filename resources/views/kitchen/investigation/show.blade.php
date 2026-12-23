@@ -214,6 +214,28 @@
                   @endforeach
                   @if ($line->match_status === 'ambiguous')<div class="mt-0.5 text-[11px] text-amber-700">Candidates: {{ implode(', ', (array) $line->match_candidates) }}</div>@endif
                   <x-kitchen.evidence class="mt-1" :ev="$kl['evidence']" :raw="$raw" :compact="true" />
+                  @if (! empty($kl['service']))
+                    @php $sv = $kl['service']; $sl = $sv['line']; @endphp
+                    <div class="mt-1 rounded-md border px-2 py-1 text-[11px]" style="border-color:var(--card-border); color:var(--text-secondary)">
+                      <span class="font-medium" style="color:var(--text-primary)">Collection and service:</span>
+                      @if ($sl)
+                        {{ \App\Services\Kitchen\Service\ServicePolicy::LABELS[$sl->service_mode] ?? $sl->service_mode }} ({{ str_replace('_', ' ', $sl->service_basis) }}, workflow v{{ $sl->workflow_version }})
+                        · collected {{ $q($sl->qty_collected) }} · served {{ $q($sl->qty_served + $sl->qty_direct) }}{{ $sl->qty_direct > 0 ? ' (' . $q($sl->qty_direct) . ' directly)' : '' }}
+                        @if ($sl->qty_returned > 0) · returned {{ $q($sl->qty_returned) }} (fit again {{ $q($sl->qty_released) }}, withdrawn {{ $q($sl->qty_withdrawn) }})@endif
+                        @if ($sl->needs_review) · <span class="text-amber-700">supervisor review: {{ $sl->review_reason }}</span>@endif
+                      @else
+                        no collection or service recorded
+                      @endif
+                      <div class="mt-0.5 flex flex-wrap gap-x-3">
+                        @foreach ($sv['durations'] as $label => $dur)
+                          <span>{{ $label }}: <span class="tabular-nums" style="color:var(--text-primary)">{{ $dur['seconds'] === null ? $dur['note'] : (intdiv($dur['seconds'], 60) . ' min ' . str_pad((string) ($dur['seconds'] % 60), 2, '0', STR_PAD_LEFT) . ' s') }}</span>@if ($dur['seconds'] !== null && $dur['note']) <span style="color:var(--text-muted)">({{ $dur['note'] }})</span>@endif</span>
+                        @endforeach
+                      </div>
+                      @foreach ($sv['events'] as $se)
+                        <div class="pl-3" style="color:var(--text-muted)">{{ $t($se->created_at) }} · {{ \App\Models\Kitchen\ServiceEvent::LABELS[$se->event] ?? $se->event }}{{ $se->quantity !== null ? ' ' . $q($se->quantity) : '' }} · {{ $se->handler?->name ?? 'staff #' . $se->handler_staff_id }} ({{ \App\Models\Kitchen\ServiceEvent::BASIS_LABELS[$se->handler_basis] ?? $se->handler_basis }}){{ $se->actor && (int) $se->actor_staff_id !== (int) $se->handler_staff_id ? ' · recorded by ' . $se->actor->name : '' }} · table {{ $se->table_at_action ?? '—' }}{{ $se->table_at_send && $se->table_at_send !== $se->table_at_action ? ' (at send ' . $se->table_at_send . ')' : '' }}{{ $se->reason ? ' · reason: ' . $se->reason : '' }} · request {{ \Illuminate\Support\Str::limit((string) $se->request_id, 14, '…') }}</div>
+                      @endforeach
+                    </div>
+                  @endif
                   @foreach ($kl['monitor'] ?? [] as $mw)
                     @php $w = $mw['work']; @endphp
                     <div class="mt-1 rounded-md border px-2 py-1 text-[11px]" style="border-color:var(--card-border); color:var(--text-secondary)">

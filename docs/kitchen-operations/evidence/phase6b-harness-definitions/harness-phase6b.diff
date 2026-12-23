@@ -1,0 +1,287 @@
+--- a/kconc.php
++++ b/kconc.php
+@@ -827,9 +827,92 @@
+ }
+ 
+ // ── Faults ────────────────────────────────────────────────────────────────────────────
++// ── Phase 6B: collection and service (definitions; run only with the user's approval) ──
++function p6bLine(int $line): ?array
++{
++    $sup = staff('sim_supervisor');
++    foreach (app(App\Services\Kitchen\Service\ServiceFeed::class)->collection(new App\Services\Kitchen\Service\ServiceAccess($sup), [], nowStr())['groups'] as $g) {
++        foreach ($g['items'] as $i) {
++            if ($i['line'] === $line) {
++                return $i;
++            }
++        }
++    }
++
++    return null;
++}
++if ($cmd === 'p6bsetup') {   // N pending top-level HOT items with at least MINQTY portions, made ready by sim_hot: [[line, version, fingerprint, qty], ...]
++    [$n, $min] = [(int) $argv[2], (float) ($argv[3] ?? 1)];
++    $lines = App\Models\Kitchen\SourceLine::query()->whereNull('quinos_parent_line_id')->where('quantity_sent', '>=', $min)->pluck('id');
++    $taken = DB::connection('mysql')->table('zz_kconc_picks')->pluck('work_item_id');
++    $hasService = DB::connection('mysql')->table('kitchen_service_lines')->pluck('source_line_id');
++    // Only items whose order has no other HOT work open (released together: the rest of the order must be ready too).
++    $items = App\Models\Kitchen\WorkItem::query()->where('station_key', hot())->where('status', 'pending')->whereNull('cancel_notice')
++        ->whereIn('source_line_id', $lines)->whereNotIn('id', $taken)->whereNotIn('source_line_id', $hasService)->orderByDesc('id')->limit($n * 3)->get();
++    $cook = staff('sim_hot');
++    $prep = app(App\Services\Kitchen\Monitor\Preparation::class);
++    $rows = [];
++    foreach ($items as $w) {
++        if (count($rows) >= $n) {
++            break;
++        }
++        $order = App\Models\Kitchen\WorkItem::query()->where('source_order_id', $w->source_order_id)->where('status', '<>', 'cancelled')->get();
++        foreach ($order as $o) {   // every item of the send ready, so the whole order is released
++            DB::connection('mysql')->table('zz_kconc_picks')->insertOrIgnore(['work_item_id' => $o->id, 'version' => (int) $o->version, 'qty_started' => (float) $o->qty_started,
++                'qty_ready' => (float) $o->qty_ready, 'picked_at' => nowStr(), 'workflow_mode' => $o->workflow_mode, 'workflow_mode_basis' => $o->workflow_mode_basis]);
++            foreach (['ack_start', 'ready'] as $a) {
++                $prep->act($cook, new App\Services\Kitchen\Monitor\StationAccess($cook), $a, [['id' => $o->id, 'version' => (int) $o->refresh()->version]], null, 'kc6-prep-' . $a . '-' . $o->id, 'item', nowStr());
++            }
++        }
++        $v = p6bLine((int) $w->source_line_id);
++        if ($v !== null && (float) $v['service']['waiting'] >= $min) {
++            $rows[] = [(int) $w->source_line_id, (int) $v['service']['version'], (string) $v['service']['fingerprint'], (float) $v['service']['waiting']];
++        }
++    }
++    out(['picked' => $rows]);
++    exit;
++}
++if ($cmd === 'p6bview') {   // LINE -> the version and fingerprint the collection view shows now
++    $v = p6bLine((int) $argv[2]);
++    out(['line' => (int) $argv[2], 'version' => (int) ($v['service']['version'] ?? 0), 'fingerprint' => $v['service']['fingerprint'] ?? null, 'state' => $v['service']['state'] ?? null]);
++    exit;
++}
++if ($cmd === 'p6bact') {   // USER ACTION LINE VERSION|- FINGERPRINT|- QTY|- RID OPTIONS(json|-) START
++    [, , $u, $action, $line, $version, $fp, $qty, $rid, $optJson, $start] = $argv;
++    $staff = staff($u);
++    $access = new App\Services\Kitchen\Service\ServiceAccess($staff);
++    $svc = app(App\Services\Kitchen\Service\ServiceActions::class);
++    $item = ['line' => (int) $line, 'version' => $version === '-' ? null : (int) $version, 'fingerprint' => $fp === '-' ? null : $fp, 'quantity' => $qty === '-' ? null : (float) $qty];
++    $opt = $optJson === '-' ? [] : (array) json_decode($optJson, true);
++    if (isset($opt['from_holder_user'])) {
++        $opt['from_holder'] = staff((string) $opt['from_holder_user'])->id;
++        unset($opt['from_holder_user']);
++    }
++    injectFailure();
++    $sab = sabotage();
++    waitUntil($start);
++    timed(['user' => $u, 'action' => $action, 'rid' => $rid], fn () => array_map(fn ($r) => ['id' => $r['line'], 'result' => $r['result']],
++        $svc->act($staff, $access, $action, [$item], $opt, $rid, 'runner', nowStr())['results']));
++    exit;
++}
++if ($cmd === 'p6bsl') {   // LINE -> its service line id (for the lock holder)
++    out(['id' => (int) App\Models\Kitchen\ServiceLine::query()->where('source_line_id', (int) $argv[2])->value('id')]);
++    exit;
++}
++if ($cmd === 'p6bstate') {   // LINES -> counters, version, events and holdings
++    foreach (array_map('intval', explode(',', $argv[2])) as $id) {
++        $l = App\Models\Kitchen\ServiceLine::query()->where('source_line_id', $id)->first();
++        $h = $l ? (App\Services\Kitchen\Service\ServiceLedger::holdings([$l->id])[$l->id] ?? []) : [];
++        out(['id' => $id, 'exists' => $l !== null, 'version' => (int) ($l?->version ?? 0), 'collected' => (float) ($l?->qty_collected ?? 0), 'served' => (float) ($l?->qty_served ?? 0),
++            'returned' => (float) ($l?->qty_returned ?? 0), 'events' => $l ? App\Models\Kitchen\ServiceEvent::query()->where('service_line_id', $l->id)->count() : 0,
++            'holdings' => array_combine(array_map(fn ($sid) => (string) App\Models\StaffUser::query()->whereKey($sid)->value('username'), array_keys($h)), array_values($h)) ?: []]);
++    }
++    exit;
++}
++
+ if ($cmd === 'hold') {   // TABLE ID SECONDS: hold a row lock, then roll back (nothing changes)
+     [, , $table, $id, $secs] = $argv;
+-    if (! in_array($table, ['kitchen_work_items', 'kitchen_recovery_attempts'], true)) {
++    if (! in_array($table, ['kitchen_work_items', 'kitchen_recovery_attempts', 'kitchen_service_lines'], true)) {
+         refuse('hold: unknown table');
+     }
+     $db = DB::connection('mysql');
+@@ -1044,6 +1127,31 @@
+     $a['attempts_without_lines'] = count($db->select('SELECT x.id FROM kitchen_recovery_attempts x WHERE NOT EXISTS (SELECT 1 FROM kitchen_recovery_attempt_lines l WHERE l.attempt_id = x.id)'));
+     $a['cases_without_attempts'] = count($db->select('SELECT c.id FROM kitchen_recovery_cases c WHERE NOT EXISTS (SELECT 1 FROM kitchen_recovery_attempts x WHERE x.case_id = c.id)'));
+     $a['work_item_events_duplicated'] = count($db->select('SELECT work_item_id, request_id FROM kitchen_work_item_events WHERE request_id IS NOT NULL GROUP BY work_item_id, request_id HAVING COUNT(*) > 1'));
++    // Phase 6B: service ledger. One event per (line, request id); counters equal the events' sums; never more collected than sent, served than collected.
++    $svcReady = $db->getSchemaBuilder()->hasTable('kitchen_service_events');
++    $a['service_events_duplicated'] = $svcReady ? count($db->select('SELECT service_line_id, request_id FROM kitchen_service_events GROUP BY service_line_id, request_id HAVING COUNT(*) > 1')) : 0;
++    $a['service_version_mismatch'] = $svcReady ? count($db->select('SELECT l.id FROM kitchen_service_lines l LEFT JOIN kitchen_service_events e ON e.service_line_id = l.id
++        GROUP BY l.id, l.version HAVING l.version <> COUNT(e.id)')) : 0;
++    $mismatch = 0;
++    $over = 0;
++    if ($svcReady) {
++        foreach ($db->table('kitchen_service_lines')->get() as $l) {
++            $ev = $db->table('kitchen_service_events')->where('service_line_id', $l->id)->get();
++            $sum = fn (string $e) => $ev->where('event', $e)->sum(fn ($x) => (float) $x->quantity);
++            $corrected = $ev->where('event', 'corrected')->isNotEmpty();
++            if (! $corrected && (abs((float) $l->qty_collected - $sum('collected')) > 0.0005 || abs((float) $l->qty_served - $sum('served') - $sum('handed_over')) > 0.0005
++                || abs((float) $l->qty_returned - $sum('returned')) > 0.0005 || abs((float) $l->qty_direct - $sum('served_direct')) > 0.0005)) {
++                $mismatch++;
++            }
++            $sent = (float) $db->table('kitchen_source_lines')->where('id', $l->source_line_id)->value('quantity_sent');
++            if ((float) $l->qty_collected - (float) $l->qty_released > $sent + 0.0005 || (float) $l->qty_served + (float) $l->qty_returned > (float) $l->qty_collected + 0.0005
++                || min((float) $l->qty_collected, (float) $l->qty_served, (float) $l->qty_returned, (float) $l->qty_direct) < 0) {
++                $over++;
++            }
++        }
++    }
++    $a['service_counter_mismatch'] = $mismatch;
++    $a['service_over_collected_or_served'] = $over;
+     // Lost updates: for each picked item, the version moved once per event and the quantities equal the events' sums.
+     $lost = [];
+     foreach ($db->table('zz_kconc_picks')->get() as $p) {
+@@ -1062,7 +1170,8 @@
+         $a["rows_left_by_{$k}_failures"] = $db->table('staff_audit_logs')->where('description', 'like', "%{$prefix}%")->count()
+             + $db->table('kitchen_recovery_events')->where('request_id', 'like', "{$prefix}%")->count()
+             + $db->table('kitchen_recovery_attempts')->where('request_id', 'like', "{$prefix}%")->count()
+-            + $db->table('kitchen_work_item_events')->where('request_id', 'like', "{$prefix}%")->count();
++            + $db->table('kitchen_work_item_events')->where('request_id', 'like', "{$prefix}%")->count()
++            + ($db->getSchemaBuilder()->hasTable('kitchen_service_events') ? $db->table('kitchen_service_events')->where('request_id', 'like', "{$prefix}%")->count() : 0);
+     }
+     // Phase 5A refinements.
+     $a['self_authorised_attempts'] = (int) $db->table('kitchen_recovery_attempts')->whereNotNull('authorised_by')->whereColumn('authorised_by', 'requested_by')->count();
+--- a/run.py
++++ b/run.py
+@@ -1,4 +1,4 @@
+-"""Isolated MariaDB concurrency test: Phase 4 preparation and Phase 5 recovery (orchestrator).
++"""Isolated MariaDB concurrency test: Phase 4 preparation, Phase 5 recovery and Phase 6B service (orchestrator).
+ 
+     python run.py check            verify server, database, emptiness and account privileges only (read-only)
+     python run.py all [N]          check, fingerprint, seed, prepare, rounds, faults, audit, fingerprint, compare
+@@ -42,6 +42,10 @@
+ # Final Phase 5A verification: the named settings lock. nl-r1 also runs in the self-test; the others need MariaDB named locks.
+ NL_ROUNDS = ['nl-r1-first-changes-at-different-stations', 'nl-r2-lock-held-elsewhere', 'nl-r3-other-namespace-does-not-block', 'nl-s1-every-path-one-connection']
+ REQUIRED_ROUNDS += NL_ROUNDS if not SELFTEST else NL_ROUNDS[:1]
++# Phase 6B collection and service (defined 2026-12-23, not yet run: needs the service migration on a re-prepared database).
++P6B_ROUNDS = ['p6b-r1-two-runners-same-portions', 'p6b-r2-overlapping-partial-collections', 'p6b-r3-simultaneous-serve', 'p6b-r4-serve-during-return',
++              'p6b-r5-repeated-mobile-requests', 'p6b-r6-correction-during-delivery', 'p6b-f1-lock-timeout', 'p6b-f2-injected-failure']
++REQUIRED_ROUNDS += P6B_ROUNDS
+ 
+ 
+ def process_env(command, extra=None):
+@@ -501,6 +505,112 @@
+     REPORT['rounds'].append({'round': 'p5-f4-f5-injected-failures', 'calls': 4, 'results': {'error:injected': 2, 'requested': 1, 'authorised': 1}})
+ 
+ 
++def phase6b(n):
++    """Phase 6B collection and service (definitions written 2026-12-23; not run: the disposable database needs the
++    2026_12_30_000001 migration and a re-preparation first, which needs the user's approval)."""
++    print('Phase 6B: collection and service')
++    php('freshen')
++    items = php('p6bsetup', 3 * n, 3)['picked']   # [[line, version, fingerprint, qty]]
++    if len(items) < 3 * n:
++        raise SystemExit('stopped: not enough ready multi-portion HOT items for the service rounds')
++    a, b, c = items[:n], items[n:2 * n], items[2 * n:]
++    o = lambda d: json.dumps(d, separators=(',', ':'))
++
++    # R1: two runners collect the same portions from the same screen, plus a repeated tap: one collection per item.
++    calls = []
++    for line, v, fp, q in a:
++        calls += [(['p6bact', 'sim_runner', 'collect', line, v, fp, '-', f'kc6-A-{line}', '-'], None),
++                  (['p6bact', 'sim_runner', 'collect', line, v, fp, '-', f'kc6-A-{line}', '-'], None),
++                  (['p6bact', 'sim_runner2', 'collect', line, v, fp, '-', f'kc6-B-{line}', '-'], None)]
++    g = by(concurrent('p6b-r1-two-runners-same-portions', calls), 'id')
++    expect('P6B R1: each item collected exactly once', all(g[line].count('collected') == 1 for line, _, _, _ in a), json.dumps(g))
++    expect('P6B R1: every other call refused as duplicate or stale', all(set(g[line]) - {'collected'} <= {'duplicate', 'stale'} for line, _, _, _ in a))
++    st = {r['id']: r for r in php('p6bstate', ','.join(str(x[0]) for x in a), many=True)}
++    expect('P6B R1: collected equals the ready quantity, one event per item', all(st[line]['collected'] == q and st[line]['events'] == 1 for line, _, _, q in a), json.dumps(st))
++
++    # R2: overlapping partial collections without a version: every portion collected once, never more than were ready.
++    calls = []
++    for line, _, _, q in b:
++        calls += [(['p6bact', 'sim_runner' if k % 2 else 'sim_runner2', 'collect', line, '-', '-', 1, f'kc6-R2-{line}-{k}', '-'], None) for k in range(int(q) + 2)]
++    g = by(concurrent('p6b-r2-overlapping-partial-collections', calls), 'id')
++    st = {r['id']: r for r in php('p6bstate', ','.join(str(x[0]) for x in b), many=True)}
++    expect('P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)',
++           all(st[line]['collected'] == q and g[line].count('quantity_exceeds') + g[line].count('nothing_to_collect') == 2
++               and g[line].count('partially_collected') + g[line].count('collected') == int(q) for line, _, _, q in b), json.dumps({'state': st, 'results': g}))
++    expect('P6B R2: the holdings add up to the collected quantity', all(abs(sum(st[line]['holdings'].values()) - q) < 0.0005 for line, _, _, q in b), json.dumps(st))
++
++    # R3: simultaneous serve of the same portions (the collector and a head waiter, same version): served once.
++    calls = []
++    for line, _, _, q in a:
++        s = php('p6bstate', line)
++        holder_user = next(iter(s['holdings']), None)
++        if holder_user is None:
++            continue
++        calls += [(['p6bact', holder_user, 'serve', line, s['version'], '-', '-', f'kc6-R3a-{line}', '-'], None),
++                  (['p6bact', 'sim_waiter', 'serve', line, s['version'], '-', '-', f'kc6-R3b-{line}', o({'from_holder_user': holder_user})], None)]
++    g = by(concurrent('p6b-r3-simultaneous-serve', calls), 'id')
++    st = {r['id']: r for r in php('p6bstate', ','.join(str(x[0]) for x in a), many=True)}
++    expect('P6B R3: each item served once, the other call stale; served equals collected', all(sorted(g[line]) == ['served', 'stale'] and st[line]['served'] == st[line]['collected']
++           for line, _, _, _ in a), json.dumps({'state': st, 'results': g}))
++
++    # R4: serve and return the same portions at the same moment, no version: never more served plus returned than collected.
++    calls = []
++    for line, _, _, q in b:
++        holders = php('p6bstate', line)['holdings']
++        for k, (u, h) in enumerate(holders.items()):
++            calls += [(['p6bact', u, 'serve', line, '-', '-', h, f'kc6-R4s-{line}-{k}', '-'], None),
++                      (['p6bact', u, 'return', line, '-', '-', h, f'kc6-R4r-{line}-{k}', o({'kind': 'item_problem'})], None)]
++    concurrent('p6b-r4-serve-during-return', calls)
++    st = {r['id']: r for r in php('p6bstate', ','.join(str(x[0]) for x in b), many=True)}
++    expect('P6B R4: served plus returned equals collected for every item (one of each pair applied)', all(abs(st[line]['served'] + st[line]['returned'] - st[line]['collected']) < 0.0005
++           for line, _, _, _ in b), json.dumps(st))
++
++    # R5: a mobile retry storm: the same request id five times at once.
++    calls = []
++    for line, v, fp, q in c[:max(1, n // 2)]:
++        calls += [(['p6bact', 'sim_runner', 'collect', line, v, fp, 1, f'kc6-R5-{line}', '-'], None) for _ in range(5)]
++    g = by(concurrent('p6b-r5-repeated-mobile-requests', calls), 'id')
++    expect('P6B R5: one application per request id, the repeats recognised as duplicates',
++           all(g[line].count('partially_collected') == 1 and g[line].count('duplicate') == 4 for line, _, _, _ in c[:max(1, n // 2)]), json.dumps(g))
++
++    # R6: a supervisor correction while the runner serves (same version): one wins, the other is stale.
++    calls = []
++    for line, _, _, _ in c[:max(1, n // 2)]:
++        s = php('p6bstate', line)
++        calls += [(['p6bact', 'sim_runner', 'serve', line, s['version'], '-', '-', f'kc6-R6s-{line}', '-'], None),
++                  (['p6bact', 'sim_supervisor', 'correct', line, s['version'], '-', '-', f'kc6-R6c-{line}', o({'reason': 'Recount at the pass', 'target': {'collected': 0}})], None)]
++    g = by(concurrent('p6b-r6-correction-during-delivery', calls), 'id')
++    expect('P6B R6: exactly one of serve and correction applied per item', all(len([r for r in g[line] if r in ('served', 'corrected')]) == 1 and 'stale' in g[line]
++           for line, _, _, _ in c[:max(1, n // 2)]), json.dumps(g))
++
++    # F1: lock timeout while another transaction holds the service line; nothing saved; a retry succeeds.
++    line, v, fp, q = c[-1]
++    first = php('p6bact', 'sim_runner', 'collect', line, v, fp, 1, f'kc6-F1-first-{line}', '-', 0)
++    s0 = php('p6bstate', line)
++    sid = php('p6bview', line)
++    h = holder('kitchen_service_lines', php('p6bsl', line)['id'], 12) if not SELFTEST else None
++    rows = concurrent('p6b-f1-lock-timeout', [(['p6bact', 'sim_runner', 'collect', line, '-', '-', 1, 'kc-fail-lt6-1', '-'], {'KCONC_LOCK_WAIT': '2'})], delay=4)
++    if h:
++        h.communicate()
++    s1 = php('p6bstate', line)
++    if not SELFTEST:
++        expect('P6B F1: the call hit the lock timeout', all(r['result'] == 'error:lock_timeout' for r in rows), json.dumps(rows))
++        expect('P6B F1: the service line is unchanged after the timeout', s1 == s0, json.dumps([s0, s1]))
++        retry = php('p6bact', 'sim_runner', 'collect', line, '-', '-', 1, 'kc6-F1-retry', '-', 0)
++        expect('P6B F1: a retry after the lock is released succeeds', retry.get('result') in ('partially_collected', 'collected'), json.dumps(retry))
++    expect('P6B F1: the first collection applied', first.get('result') in ('partially_collected', 'collected'), json.dumps([first, sid]))
++
++    # F2: injected failure after the service line is written, before its event: nothing is left (not even the new line).
++    [[fl, fv, ffp, fq]] = php('p6bsetup', 1, 1)['picked']
++    r = php('p6bact', 'sim_runner', 'collect', fl, fv, ffp, '-', 'kc-fail-inj6', '-', 0, env={'KCONC_FAIL_ON': 'kitchen_service_events'}, check=False)
++    s = php('p6bstate', fl)
++    expect('P6B F2: injected failure reported', isinstance(r, dict) and r.get('result') == 'error:injected', json.dumps(r))
++    expect('P6B F2: no service line or event left behind', not s['exists'] and s['events'] == 0, json.dumps(s))
++    r = php('p6bact', 'sim_runner', 'collect', fl, fv, ffp, '-', 'kc6-F2-retry', '-', 0)
++    expect('P6B F2: the next attempt succeeds', r.get('result') == 'collected', json.dumps(r))
++    REPORT['rounds'].append({'round': 'p6b-f2-injected-failure', 'calls': 2, 'results': {'error:injected': 1, 'collected': 1}})
++
++
+ def finish(completed, stopped=None):
+     ran = {r['round'] for r in REPORT['rounds']}
+     if completed is not None:
+@@ -574,13 +684,15 @@
+     phase4(n)
+     phase5(n)
+     phase_nl(n)
++    phase6b(n)
+     s2 = php('status')
+     audit = php('audit')
+     REPORT['audit'] = audit
+     for k in (('recovery_cases_duplicated', 'attempt_request_ids_duplicated', 'work_items_in_two_active_attempts', 'work_items_in_two_delivered_attempts_without_repeat',
+               'recovery_events_duplicated', 'attempt_version_mismatch', 'case_attempt_count_mismatch', 'attempts_without_lines', 'cases_without_attempts',
+               'work_item_events_duplicated', 'rows_left_by_injected_failures', 'self_authorised_attempts', 'override_events_duplicated',
+-              'override_events_without_audit', 'override_audit_without_event', 'copies_inside_cooldown_without_override', 'picked_items_mode_changed')
++              'override_events_without_audit', 'override_audit_without_event', 'copies_inside_cooldown_without_override', 'picked_items_mode_changed',
++              'service_events_duplicated', 'service_version_mismatch', 'service_counter_mismatch', 'service_over_collected_or_served')
+               + (() if SELFTEST else ('rows_left_by_lock_timeout_failures',))):
+         expect(f'audit: {k} = 0', audit[k] == 0, str(audit[k]))
+     expect('audit: no lost work-item updates', audit['work_item_lost_updates'] == [], json.dumps(audit['work_item_lost_updates']))

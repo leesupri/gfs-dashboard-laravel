@@ -4,6 +4,7 @@ namespace App\Services\Kitchen\Expo;
 
 use App\Services\Kitchen\Monitor\KitchenSettings;
 use App\Services\Kitchen\Monitor\MonitorFeed;
+use App\Services\Kitchen\Monitor\Quantity;
 use Illuminate\Support\Carbon;
 
 /**
@@ -71,24 +72,28 @@ final class ExpoFeed
         $provisional = in_array($health['collector']['state'], ['stale', 'unavailable'], true);
         $thresholds = $this->collectionThresholds();
 
+        // Phase 6B refinement (phase6b-implementation.md, section 2): the board and the Outstanding view come from ONE
+        // computation over the sends on the board and the sends with completed work beyond the boundary, so the Outstanding
+        // count is exactly the groups the Outstanding view lists. Fully cancelled groups and groups whose every portion has
+        // left the pass (recorded collection or service) are not outstanding. No caching.
         $activeIds = $this->coordination->activeSends($now);
+        $beyondIds = $this->coordination->outstandingSends($now, $activeIds, $visible);
+        $onBoard = array_flip($activeIds);
+        $serviceOn = \App\Models\Kitchen\WorkItem::serviceReady();
+        $recentFrom = $serviceOn ? $nowC->copy()->subMinutes($this->settings->get('service.collected_visible_minutes')) : null;
         $main = [];
         $outstanding = [];
-        foreach ($this->prepare($this->coordination->groups($activeIds, $now, $visible, $groupOpt), $visible, $provisional, $nowC, $thresholds) as $g) {
-            match ($this->place($g, $boundary, $cancelStart)) {
+        $groups = $this->prepare($this->coordination->groups(array_values(array_unique([...$activeIds, ...$beyondIds])), $now, $visible, $groupOpt), $visible, $provisional, $nowC, $thresholds);
+        if ($serviceOn) {
+            $groups = $this->withService($groups);
+        }
+        foreach ($groups as $g) {
+            $where = isset($onBoard[$g['send']['id']]) ? $this->place($g, $boundary, $cancelStart, $recentFrom) : $this->beyond($g);
+            match ($where) {
                 'main' => $main[] = $g,
                 'outstanding' => $outstanding[] = $g,
                 default => null,
             };
-        }
-        // Completed work beyond the boundary on sends no longer on the board: counted cheaply, listed in full only when asked.
-        $beyondIds = $this->coordination->outstandingSends($now, $activeIds, $visible);
-        if ($scope === 'outstanding') {
-            foreach ($this->prepare($this->coordination->groups($beyondIds, $now, $visible, $groupOpt), $visible, $provisional, $nowC, $thresholds) as $g) {
-                if ($g['state'] !== 'all_excluded') {
-                    $outstanding[] = $g;
-                }
-            }
         }
         $shown = $scope === 'outstanding' ? $outstanding : $main;
 
@@ -116,7 +121,7 @@ final class ExpoFeed
             'outstanding' => [
                 'on_board' => count(array_filter($outstanding, static fn ($g) => ! $g['historical'])),
                 'historical' => count(array_filter($outstanding, static fn ($g) => $g['historical'])),
-                'beyond_boundary_sends' => count($beyondIds),
+                'total' => count($outstanding),
             ],
             'attention' => ($opt['supervisor'] ?? false) ? $this->attention($scope === 'outstanding' ? $outstanding : $main, $nowC) : null,
             'provisional' => $provisional,
@@ -204,11 +209,83 @@ final class ExpoFeed
             'label' => ['ready' => 'Ready', 'waiting' => 'Waiting for collection', 'overdue' => 'Collection overdue'][$level], 'proposed' => true];
     }
 
+    /** A send no longer on the board: listed under Outstanding unless nothing is left to collect. */
+    private function beyond(array $g): string
+    {
+        if ($g['state'] === 'all_excluded' || ($g['service']['dispatched'] ?? false)) {
+            return 'none';
+        }
+
+        return 'outstanding';
+    }
+
+    /**
+     * Phase 6B: what was collected or served of each group (recorded staff actions only). Dispatched = every counted
+     * item's portions have left the pass (collected or served directly) and no return awaits a decision.
+     *
+     * @param list<array<string, mixed>> $groups
+     * @return list<array<string, mixed>>
+     */
+    private function withService(array $groups): array
+    {
+        $ids = [];
+        foreach ($groups as $g) {
+            foreach ($g['items'] as $i) {
+                $ids[] = (int) $i['source_line_id'];
+            }
+        }
+        $lines = \App\Services\Kitchen\Service\ServiceLedger::lines($ids);
+        foreach ($groups as &$g) {
+            $s = ['items' => 0, 'dispatched_items' => 0, 'collected' => 0.0, 'in_hand' => 0.0, 'served' => 0.0, 'returned' => 0.0, 'last_event_at' => null];
+            foreach ($g['items'] as $i) {
+                if ($i['state'] === 'excluded') {
+                    continue;
+                }
+                $s['items']++;
+                $l = $lines[$i['source_line_id']] ?? null;
+                if ($l === null) {
+                    continue;
+                }
+                $left = Quantity::add(Quantity::sub($l->qty_collected, $l->qty_released), $l->qty_direct);
+                $pending = Quantity::sub(Quantity::sub($l->qty_returned, $l->qty_released), $l->qty_withdrawn);
+                $s['collected'] = Quantity::add($s['collected'], $l->qty_collected);
+                $s['in_hand'] = Quantity::add($s['in_hand'], Quantity::sub(Quantity::sub($l->qty_collected, $l->qty_served), $l->qty_returned));
+                $s['served'] = Quantity::add($s['served'], Quantity::add($l->qty_served, $l->qty_direct));
+                $s['returned'] = Quantity::add($s['returned'], $pending);
+                $s['dispatched_items'] += (int) (Quantity::milli((float) $i['effective']) > 0 && Quantity::cmp($left, (float) $i['effective']) >= 0 && Quantity::milli($pending) <= 0);
+                $at = $l->last_event_at?->toIso8601String();
+                if ($at !== null && ($s['last_event_at'] === null || $at > $s['last_event_at'])) {
+                    $s['last_event_at'] = $at;
+                }
+            }
+            $s['dispatched'] = $s['items'] > 0 && $s['dispatched_items'] === $s['items'];
+            $s['label'] = match (true) {
+                Quantity::milli($s['returned']) > 0 => 'Returned to pass',
+                $s['dispatched'] && Quantity::cmp($s['served'], 0) > 0 && Quantity::milli($s['in_hand']) <= 0 => 'Served',
+                $s['dispatched'] => 'Collected',
+                Quantity::milli($s['collected']) > 0 || Quantity::milli($s['served']) > 0 => 'Partially collected',
+                default => null,
+            };
+            $g['service'] = $s;
+            if ($s['dispatched'] || Quantity::milli($s['collected']) > 0 || Quantity::milli($s['served']) > 0) {
+                // Collection is recorded now: the waiting-for-collection timer stops once everything has left the pass.
+                $g['collection'] = $s['dispatched'] ? null : $g['collection'];
+            }
+        }
+        unset($g);
+
+        return $groups;
+    }
+
     /** main board, outstanding view, or neither (fully cancelled beyond its window). Judged on what the viewer may see. */
-    private function place(array $g, Carbon $boundary, Carbon $cancelStart): string
+    private function place(array $g, Carbon $boundary, Carbon $cancelStart, ?Carbon $recentFrom = null): string
     {
         if ($g['historical']) {
-            return 'outstanding';
+            return ($g['service']['dispatched'] ?? false) ? 'none' : 'outstanding';
+        }
+        // Phase 6B: every portion has left the pass (recorded): kept briefly on the board, then not outstanding.
+        if (($g['service']['dispatched'] ?? false) && $recentFrom !== null) {
+            return $g['service']['last_event_at'] !== null && Carbon::parse($g['service']['last_event_at'])->gte($recentFrom) ? 'main' : 'none';
         }
         if ($g['state'] === 'all_excluded') {
             return $g['done_at'] === null || Carbon::parse($g['done_at'])->gte($cancelStart) ? 'main' : 'none';

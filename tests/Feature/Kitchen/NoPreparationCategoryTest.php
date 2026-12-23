@@ -79,6 +79,6 @@ class NoPreparationCategoryTest extends TestCase
     {
         NoPreparationRule::query()->create(['match_type' => 'category_id', 'match_value' => '40', 'effect' => 'exclude', 'reason' => 'Drinks', 'active' => true, 'created_by' => 1]);
         $this->expectExceptionMessage('rollback refused');
-        \Illuminate\Support\Facades\Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 7, '--force' => true]);   // Phase 5A and Phase 6A each added one migration after it
+        \Illuminate\Support\Facades\Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 8, '--force' => true]);   // Phase 5A, Phase 6A and Phase 6B each added one migration after it
     }
 }

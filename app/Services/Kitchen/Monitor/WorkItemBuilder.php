@@ -90,8 +90,10 @@ final class WorkItemBuilder
         $expected = $this->expectedKds($lines->pluck('id')->all());
         $modes = WorkItem::modeReady() && Acknowledgement::phase4();
         $coordination = $modes && WorkItem::coordinationReady();
+        $service = $coordination && WorkItem::serviceReady();
         $settings = $modes ? app(KitchenSettings::class) : null;
         $policy = [];
+        $servicePolicy = [];
         $kinds = $coordination ? \App\Models\Kitchen\Station::query()->pluck('kind', 'id')->all() : [];
         $tracks = [];
         $rows = [];
@@ -110,6 +112,10 @@ final class WorkItemBuilder
                     $sid = (int) $p['station_key'];
                     $p += $sid > 0 ? ($policy[$sid] ??= self::coordinationAtCreation($settings, $sid, $kinds[$sid] ?? null))
                         : ['coord_role' => null, 'release_mode' => null, 'ack_completes' => null, 'coordination_basis' => null];
+                }
+                if ($service) {
+                    $sid = (int) $p['station_key'];
+                    $p += $sid > 0 ? ($servicePolicy[$sid] ??= self::serviceAtCreation($settings, $sid)) : ['service_mode' => null, 'service_basis' => null];
                 }
                 $rows[] = $base + $p;
                 $unassigned += (int) ($p['station_key'] === WorkItem::UNASSIGNED);
@@ -136,6 +142,19 @@ final class WorkItemBuilder
             'release_mode' => $settings->get('expo.release_independently', $stationId) === 1 ? WorkItem::RELEASE_INDEPENDENT : WorkItem::RELEASE_TOGETHER,
             'ack_completes' => $settings->get('expo.ack_completes_station', $stationId) === 1,
             'coordination_basis' => 'configured_at_creation'];
+    }
+
+    /**
+     * Phase 6B: the service workflow in force for a station now (recorded on new work). Station setting
+     * service.workflow: 1 full service (collected, then served), 2 direct service, 3 takeaway. Never
+     * inferred from the station's name or kind.
+     *
+     * @return array{service_mode: string, service_basis: string}
+     */
+    public static function serviceAtCreation(KitchenSettings $settings, int $stationId): array
+    {
+        return ['service_mode' => \App\Services\Kitchen\Service\ServicePolicy::modeOfSetting($settings->get('service.workflow', $stationId)),
+            'service_basis' => 'configured_at_creation'];
     }
 
     /** @return list<array<string, mixed>> one entry per station (or one unassigned entry) */

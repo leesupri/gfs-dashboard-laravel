@@ -216,6 +216,13 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 > - **No Expo status is stored.** Readiness and coordination groups are derived at read time from the work items, so they cannot drift from station progress.
 > - `down()` refuses while recorded policies exist.
 
+> **As implemented in Phase 6B** ([phase6b-implementation.md](phase6b-implementation.md), section 10), migration `2026_12_30_000001`:
+>
+> - `kitchen_work_items` gains `service_mode` (`full` / `direct` / `takeaway`) and `service_basis` (`configured_at_creation`; null on older work), recorded when the work is created.
+> - `kitchen_service_lines`: one per logical item (unique `source_line_id`), with `source_order_id`, `quinos_sales_id_at_send`, the workflow and its basis, `workflow_version`, decimal(10,3) counters `qty_collected`, `qty_served`, `qty_direct`, `qty_returned`, `qty_released`, `qty_withdrawn`, `qty_settled_excess`, `needs_review`, `review_reason`, `first_collected_at`, `last_event_at` and `version`.
+> - `kitchen_service_events`: append-only, one per item per action: event, quantity, actor and handler staff ids, handler basis, stations, send and bill at send and at the action, tables at send and at the action, workflow and source versions, `request_id`, reason, `corrects_event_id`, `details` (json). Unique (`service_line_id`, `request_id`).
+> - Holdings per person are replayed from the events, not stored. The longest identifier is 51 characters. `down()` refuses while any service event or recorded service workflow exists.
+
 ### 2.4 Exceptions and incidents
 
 These tables serve the Exception Management Centre. Rules: [exception-management.md](exception-management.md), section 7.
