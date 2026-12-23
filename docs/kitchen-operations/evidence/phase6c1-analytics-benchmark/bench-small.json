@@ -1,0 +1,110 @@
+{
+    "as_of": "2026-12-23 06:00:00",
+    "php": "8.5.2",
+    "driver": "sqlite (file)",
+    "repeats": 3,
+    "windows": [
+        {
+            "days": 1,
+            "first": "2026-12-22",
+            "last": "2026-12-22",
+            "cohort": {
+                "median_ms": 275.6,
+                "min_ms": 271.8,
+                "queries": 14,
+                "peak_mem_mb": 16.3,
+                "sends": 300,
+                "order_lines": 751,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 766,
+                "T12_n": 681,
+                "T12_median": 917,
+                "json_bytes": 41364
+            },
+            "oversight": {
+                "median_ms": 3.3,
+                "min_ms": 3,
+                "queries": 9,
+                "peak_mem_mb": 0.4
+            },
+            "activity": {
+                "median_ms": 1201.8,
+                "min_ms": 1199,
+                "queries": 7,
+                "peak_mem_mb": 1.1
+            }
+        },
+        {
+            "days": 7,
+            "first": "2026-12-16",
+            "last": "2026-12-22",
+            "cohort": {
+                "median_ms": 1979.2,
+                "min_ms": 1973.5,
+                "queries": 58,
+                "peak_mem_mb": 32.7,
+                "sends": 2100,
+                "order_lines": 5282,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 5441,
+                "T12_n": 4931,
+                "T12_median": 924,
+                "json_bytes": 42307
+            },
+            "oversight": {
+                "median_ms": 3.8,
+                "min_ms": 3.6,
+                "queries": 9,
+                "peak_mem_mb": 0
+            },
+            "activity": {
+                "median_ms": 1274.4,
+                "min_ms": 1255.1,
+                "queries": 12,
+                "peak_mem_mb": 6.2
+            }
+        },
+        {
+            "days": 30,
+            "first": "2026-11-23",
+            "last": "2026-12-22",
+            "cohort": {
+                "median_ms": 8746.5,
+                "min_ms": 8644.9,
+                "queries": 201,
+                "peak_mem_mb": 39.5,
+                "sends": 9000,
+                "order_lines": 22525,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 23350,
+                "T12_n": 21162,
+                "T12_median": 928,
+                "json_bytes": 43411
+            },
+            "oversight": {
+                "median_ms": 9.1,
+                "min_ms": 8.9,
+                "queries": 9,
+                "peak_mem_mb": 0.1
+            },
+            "activity": {
+                "median_ms": 1446.4,
+                "min_ms": 1430,
+                "queries": 28,
+                "peak_mem_mb": 23.9
+            }
+        }
+    ]
+}

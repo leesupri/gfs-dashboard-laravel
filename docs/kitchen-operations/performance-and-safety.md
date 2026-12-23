@@ -182,6 +182,13 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Realistic workload at the configured limits** (acceptance, 2026-12-23; nothing overridden): 8 screens (normal) and 14 screens (busy), with stations, Expo, supervisor coordination, pass collection and mobile runners collecting and serving. Feeds median 112 / 175 ms, p95 218 / 262 ms; actions median 14 / 11 ms; **0 HTTP 429s, 0 DB errors, 0 non-application queries**; CPU 10 % average and 22 % peak. Deliberate rate-limit test (four clients flooding one account): 267 of 3,831 requests answered, 3,564 refused with 429. With several hundred open items (the heavy-pass stress run), feeds take about 0.7 s and 0.5–0.8 MB: feeds are not paged ([phase6b-implementation.md](phase6b-implementation.md), section 20.7).
 - **Permissions:** ten `kitchen.service.*` permissions (the tenth, `direct_override`, added in the acceptance refinements), none granted; station scope enforced in feeds and again inside each action; display-only accounts take no action.
 
+## 4G. Phase 6C.1 status
+
+- **No Quinos load.** The Welcome section and the analytics foundation read the application database only. Tests assert an unchanged Welcome query count (4, all application) for 0, 1 and 13 cards, and `SELECT`-only, application-only queries for every analytics calculation.
+- **Welcome page** (in process, simulation databases, median of 40): supervisor 30.0 → 34.4 ms with 13 cards (HTML +22 KB, +1.4 KB gzipped); kitchen staff, runner and restricted accounts +1 ms. No polling, live count or per-card query ([phase6c1-implementation.md](phase6c1-implementation.md), section 2.5).
+- **Analytics** (benchmark on a generated SQLite file, 300 sends a day): one day 276 ms, 14 queries, 16 MB; 30 days 8.7 s; 400 days 118 s and 170 MB. Linear at about 0.95 ms per send, memory bounded by the 500-send chunk. Activity figures scan `kitchen_work_items` until the proposed timestamp indexes exist (1.2 s → 9 ms for one day on the benchmark). No index, cache or summary was added: they are Phase 6D proposals ([analytics-architecture.md](analytics-architecture.md), sections 11–12). Smart Report Cache settings untouched and not used.
+- **No writes, locks or transactions** in analytics; no MariaDB concurrency run was needed or made, and no reset.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

@@ -51,6 +51,11 @@ final class NavigationMenu
      * routes (detail pages) on which the entry is shown as active. 'short' is
      * the label shown on the phone shortcut bar, chosen to fit five across on a
      * 320 px screen; the bar keeps the full name as the accessible name.
+     * 'desc' is the one-line description on the Welcome page cards (the Welcome page
+     * renders its Kitchen Operations section from this definition, see group()).
+     * 'feature' names a boolean config value that must be true for the entry to be
+     * listed at all (a destination behind a feature flag); it never grants access:
+     * the permission is still required.
      */
     private const GROUPS = [
         ['key' => 'overview', 'label' => 'Overview', 'icon' => 'home', 'items' => [
@@ -110,34 +115,47 @@ final class NavigationMenu
         ]],
         // Kitchen Operations (Phase 1A): local snapshots only. 'permission' may list several (any one opens the page).
         ['key' => 'kitchen-ops', 'label' => 'Kitchen Operations', 'icon' => 'pot', 'items' => [
-            ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view'],
+            ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view',
+                'desc' => 'Open exceptions, monitoring coverage and collector status'],
             // Phase 3: Live Kitchen Monitor (application database only).
             ['label' => 'Live Kitchen Monitor', 'route' => 'kitchen.monitor',      'icon' => 'grid', 'short' => 'Monitor',
-                'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station', 'kitchen.monitor.history']],
+                'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station', 'kitchen.monitor.history'],
+                'desc' => 'Station queues: acknowledge, prepare and mark ready'],
             // Phase 6A: Expo Display (derived from station progress; application database only).
             ['label' => 'Expo Display',        'route' => 'kitchen.expo',          'icon' => 'bag', 'short' => 'Expo',
-                'permission' => ['kitchen.expo.view', 'kitchen.expo.supervise'], 'also' => ['kitchen.expo.coordination']],
+                'permission' => ['kitchen.expo.view', 'kitchen.expo.supervise'], 'also' => ['kitchen.expo.coordination'],
+                'desc' => 'Order readiness across stations before release'],
             // Phase 6B: collection at the pass and the runner page (portal records only; nothing inferred).
             ['label' => 'Pass Collection',     'route' => 'kitchen.expo.collection', 'icon' => 'list', 'short' => 'Collect',
-                'permission' => ['kitchen.service.view', 'kitchen.service.correct']],
+                'permission' => ['kitchen.service.view', 'kitchen.service.correct'],
+                'desc' => 'Ready food at the pass, recorded as it is collected'],
             ['label' => 'Runner',              'route' => 'kitchen.service',       'icon' => 'repeat', 'short' => 'Runner',
-                'permission' => ['kitchen.service.view', 'kitchen.service.correct']],
+                'permission' => ['kitchen.service.view', 'kitchen.service.correct'],
+                'desc' => 'Food in hand: served, handed over or returned'],
             ['label' => 'Exception Centre',    'route' => 'kitchen.exceptions',    'icon' => 'alert', 'short' => 'Exception', 'permission' => 'kitchen.exceptions.view',
-                'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview']],
+                'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview'],
+                'desc' => 'Missing records, routing and workflow exceptions'],
             ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',
-                'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw']],
+                'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw'],
+                'desc' => 'One bill end to end: sends, stations, service, evidence'],
             // Phase 5: Recovery Management Centre (application database only; no printing from the server).
             ['label' => 'Recovery Centre',     'route' => 'kitchen.recovery',      'icon' => 'printer', 'short' => 'Recovery', 'permission' => 'kitchen.recovery.view',
-                'also' => ['kitchen.recovery.show', 'kitchen.recovery.attempt', 'kitchen.recovery.preview', 'kitchen.recovery.document']],
+                'also' => ['kitchen.recovery.show', 'kitchen.recovery.attempt', 'kitchen.recovery.preview', 'kitchen.recovery.document'],
+                'desc' => 'Recovery requests, authorisation and reported outcomes'],
             ['label' => 'Incident Reports',    'route' => 'kitchen.incidents',     'icon' => 'clipboard', 'short' => 'Incidents',
-                'permission' => ['kitchen.incidents.create', 'kitchen.exceptions.view'], 'also' => ['kitchen.incidents.create']],
-            ['label' => 'System Health',       'route' => 'kitchen.health',        'icon' => 'activity', 'short' => 'Health', 'permission' => 'kitchen.health.view'],
+                'permission' => ['kitchen.incidents.create', 'kitchen.exceptions.view'], 'also' => ['kitchen.incidents.create'],
+                'desc' => 'Kitchen incidents reported by staff'],
+            ['label' => 'System Health',       'route' => 'kitchen.health',        'icon' => 'activity', 'short' => 'Health', 'permission' => 'kitchen.health.view',
+                'desc' => 'Collector runs, coverage periods and terminal clocks'],
             // Phase 2: portal station configuration and routing diagnostics.
             ['label' => 'Stations',            'route' => 'kitchen.stations',      'icon' => 'layers', 'short' => 'Stations',
-                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.stations.show', 'kitchen.stations.preview']],
-            ['label' => 'Printers & Routing',  'route' => 'kitchen.routing',       'icon' => 'printer', 'short' => 'Routing',
-                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show']],
-            ['label' => 'Monitor Settings',    'route' => 'kitchen.monitor.settings', 'icon' => 'sliders', 'short' => 'Mon. set', 'permission' => 'kitchen.monitor.configure'],
+                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.stations.show', 'kitchen.stations.preview'],
+                'desc' => 'Portal stations and their printer assignments'],
+            ['label' => 'Printers & Routing',  'route' => 'kitchen.routing',       'icon' => 'route', 'short' => 'Routing',
+                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show'],
+                'desc' => 'Kitchen printer inventory and routing diagnostics'],
+            ['label' => 'Monitor Settings',    'route' => 'kitchen.monitor.settings', 'icon' => 'sliders', 'short' => 'Mon. set', 'permission' => 'kitchen.monitor.configure',
+                'desc' => 'Thresholds, refresh and station staff'],
         ]],
         ['key' => 'support-nav', 'label' => 'Support', 'icon' => 'ticket', 'items' => [
             ['label' => 'Support Tickets', 'route' => 'support.tickets.index', 'icon' => 'ticket', 'short' => 'Tickets', 'also' => ['support.tickets.show']],
@@ -170,9 +188,11 @@ final class NavigationMenu
     private ?array $groups = null;
     private ?array $settings = null;
 
+    /** @param list<array<string, mixed>>|null $definitions groups in the GROUPS format; null = GROUPS (tests pass their own) */
     public function __construct(
         private readonly ?StaffUser $user,
         private readonly string $routeName,
+        private readonly ?array $definitions = null,
     ) {}
 
     /** The menu for the current request's staff member, built once per request. */
@@ -201,9 +221,12 @@ final class NavigationMenu
         }
 
         $groups = [];
-        foreach (self::GROUPS as $group) {
+        foreach ($this->definitions ?? self::GROUPS as $group) {
             $items = [];
             foreach ($group['items'] as $item) {
+                if (isset($item['feature']) && ! config($item['feature'])) {
+                    continue;
+                }
                 if (! $this->can($item['permission'] ?? $item['route'])) {
                     continue;
                 }
@@ -213,6 +236,7 @@ final class NavigationMenu
                     'route'  => $item['route'],
                     'href'   => route($item['route']),
                     'icon'   => $item['icon'],
+                    'desc'   => $item['desc'] ?? null,
                     'bar_icon' => $item['bar_icon'] ?? $item['icon'],   // mobile bar, where Home has the house
                     'active' => $this->routeName === $item['route'] || in_array($this->routeName, $item['also'] ?? [], true),
                 ];
@@ -230,6 +254,22 @@ final class NavigationMenu
         }
 
         return $this->groups = $groups;
+    }
+
+    /**
+     * One permitted group by key, or null when the staff member may open none of its pages.
+     * The Welcome page's Kitchen Operations section renders from it, so its cards are this
+     * menu's entries: the same routes, permissions, feature flags, names, icons and order.
+     */
+    public function group(string $key): ?array
+    {
+        foreach ($this->groups() as $group) {
+            if ($group['key'] === $key) {
+                return $group;
+            }
+        }
+
+        return null;
     }
 
     /** Settings the staff member can open; Change Password is always there. */

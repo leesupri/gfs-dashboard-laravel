@@ -59,6 +59,35 @@ final class SourceEvidence
         return $out;
     }
 
+    /**
+     * The active quantity rule on plain values, the one rule behind one() and the kitchen analytics (which reads rows,
+     * not models): 0 for a voided bill; as sent without a sales-line link; otherwise the sales line's quantity less its
+     * void quantity, never below 0 and never more than was sent.
+     */
+    public static function activeQuantity(float $sent, ?float $salesQuantity, ?float $salesVoid, bool $billVoid): float
+    {
+        return match (true) {
+            $billVoid => 0.0,
+            $salesQuantity === null => $sent,
+            default => Quantity::of(min($sent, max(0.0, $salesQuantity - (float) $salesVoid))),
+        };
+    }
+
+    /**
+     * Movement state of a kitchen line's sales line (the identity rules above), on plain values:
+     * none, uncertain (removed, or moved with a weak link), reliable (moved, same line, firm link) or weak (not moved, weak link).
+     */
+    public static function movedState(bool $linked, ?string $presence, ?int $billNow, ?int $billFirstSeen, ?string $confidence): string
+    {
+        return match (true) {
+            ! $linked => 'none',
+            $presence === 'removed' => 'uncertain',
+            $billFirstSeen !== null && $billNow !== $billFirstSeen => $confidence === 'high' || $confidence === 'medium' ? 'reliable' : 'uncertain',
+            $confidence === 'low' => 'weak',
+            default => 'none',
+        };
+    }
+
     /** @param Collection<int|string, BillSnapshot> $bills keyed by Quinos bill id */
     public static function one(SourceLine $l, ?SalesLineSnapshot $s, ?string $confidence, Collection $bills, int $billAtSend): array
     {
@@ -67,18 +96,16 @@ final class SourceEvidence
         $bill = $bills->get($billNow) ?? $bills->get($billAtSend);
         $void = MonitorFeed::voidState($l, $s, $bill, $s !== null);
 
-        $active = match (true) {
-            $void['state'] === 'bill_void' => 0.0,
-            $s === null => $sent,
-            default => Quantity::of(min($sent, max(0.0, $s->effectiveQuantity()))),
-        };
+        $active = self::activeQuantity($sent, $s === null ? null : (float) $s->quantity, $s === null ? null : (float) $s->void_quantity, $void['state'] === 'bill_void');
+        $state = self::movedState($s !== null, $s?->presence, $s === null ? null : (int) $s->quinos_sales_id,
+            $s?->quinos_sales_id_first_seen === null ? null : (int) $s->quinos_sales_id_first_seen, $confidence);
 
         $moved = ['state' => 'none', 'note' => null, 'bill' => $billNow ?: null, 'table' => $bill?->table_name];
-        if ($s !== null && $s->presence === 'removed') {
+        if ($state === 'uncertain' && $s->presence === 'removed') {
             $moved = ['state' => 'uncertain', 'note' => 'The sales line is no longer on the bill in Quinos (removed, merged or split): which bill it belongs to now cannot be told.',
                 'bill' => $billNow ?: null, 'table' => $bill?->table_name];
-        } elseif ($s !== null && $s->quinos_sales_id_first_seen !== null && (int) $s->quinos_sales_id !== (int) $s->quinos_sales_id_first_seen) {
-            $reliable = $confidence === 'high' || $confidence === 'medium';
+        } elseif ($state === 'reliable' || $state === 'uncertain') {
+            $reliable = $state === 'reliable';
             $table = trim((string) ($bills->get((int) $s->quinos_sales_id)?->table_name ?? ''));
             $moved = ['state' => $reliable ? 'reliable' : 'uncertain', 'bill' => (int) $s->quinos_sales_id, 'table' => $table !== '' ? $table : null,
                 'note' => $reliable
@@ -86,7 +113,7 @@ final class SourceEvidence
                         (int) $s->quinos_sales_id_first_seen, (int) $s->quinos_sales_id, $table !== '' ? " ({$table})" : '')
                     : sprintf('The sales line moved from bill %d to bill %d, and this kitchen line was matched to it only by table: identity uncertain.',
                         (int) $s->quinos_sales_id_first_seen, (int) $s->quinos_sales_id)];
-        } elseif ($s !== null && $confidence === 'low') {
+        } elseif ($state === 'weak') {
             // Not a movement: the link was weak from the start. Voids on it are recorded as uncertain cancellations.
             $moved = ['state' => 'weak', 'note' => 'This kitchen line was matched to its sales line only by table and time (low confidence): cancellations cannot be attributed with certainty.',
                 'bill' => $billNow ?: null, 'table' => $bill?->table_name];

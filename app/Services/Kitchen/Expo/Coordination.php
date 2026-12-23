@@ -236,39 +236,8 @@ final class Coordination
             if ($order === null) {
                 continue;
             }
-            $byQuinos = [];
-            $itemBySales = [];
-            foreach ($orderLines as $l) {
-                $byQuinos[(int) $l->quinos_kitchen_order_line_id] = $l->id;
-                $remark = $links->get($l->id)?->firstWhere('link_kind', 'remark');
-                $item = $links->get($l->id)?->firstWhere('link_kind', 'item');
-                if ($remark === null && $item !== null && $l->quinos_parent_line_id === null) {
-                    $itemBySales[$item->sales_line_snapshot_id] ??= $l->id;
-                }
-            }
-            $parentOf = [];
-            foreach ($orderLines as $l) {
-                $parent = $l->quinos_parent_line_id !== null ? ($byQuinos[(int) $l->quinos_parent_line_id] ?? null) : null;
-                $remark = $links->get($l->id)?->firstWhere('link_kind', 'remark');
-                if ($parent === null && $remark !== null) {
-                    $parent = $itemBySales[$remark->sales_line_snapshot_id] ?? null;
-                }
-                if ($parent !== null && $parent !== $l->id) {
-                    $parentOf[$l->id] = [$parent, $remark !== null ? 'instruction' : 'child'];
-                }
-            }
-            $logical = [];
-            foreach ($orderLines as $l) {
-                if (isset($parentOf[$l->id]) && ! isset($parentOf[$parentOf[$l->id][0]])) {
-                    continue;   // follows its item
-                }
-                $logical[$l->id] = ['line' => $l, 'children' => [], 'instructions' => []];
-            }
-            foreach ($orderLines as $l) {
-                if (isset($parentOf[$l->id]) && isset($logical[$parentOf[$l->id][0]]) && ! isset($logical[$l->id])) {
-                    $logical[$parentOf[$l->id][0]][$parentOf[$l->id][1] === 'instruction' ? 'instructions' : 'children'][] = $l;
-                }
-            }
+            // One rule for what a customer-facing item is, shared with the kitchen analytics (LogicalItems).
+            $logical = LogicalItems::partition($orderLines, $links);
 
             $views = [];
             foreach ($logical as $lineId => $x) {

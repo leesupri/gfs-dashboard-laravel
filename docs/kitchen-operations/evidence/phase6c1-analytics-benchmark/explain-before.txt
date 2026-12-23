@@ -1,0 +1,9 @@
+﻿cohort sends                SEARCH kitchen_source_orders USING INDEX kitchen_source_orders_source_created_at_index (source_created_at>? AND source_created_at<?) | USE TEMP B-TREE FOR ORDER BY
+work items of sends         SEARCH kitchen_work_items USING INDEX kitchen_work_items_source_order_id_index (source_order_id=?)
+service events of lines     SEARCH kitchen_service_events USING INDEX kitchen_service_events_service_line_id_index (service_line_id=?) | USE TEMP B-TREE FOR ORDER BY
+activity acknowledgements   SCAN kitchen_work_items USING INDEX kitchen_work_items_station_ready_index
+activity full readiness     SCAN kitchen_work_items USING COVERING INDEX kitchen_work_items_station_ready_index
+activity service events     SEARCH kitchen_service_events USING INDEX kitchen_service_events_created_at_index (created_at>? AND created_at<?) | USE TEMP B-TREE FOR GROUP BY
+exceptions first observed   SCAN kitchen_exceptions USING COVERING INDEX kitchen_exceptions_code_first_observed_at_index
+incidents reported          SEARCH kitchen_exceptions USING INDEX kitchen_exceptions_origin_status_index (origin=?) | USE TEMP B-TREE FOR GROUP BY
+recovery requested          SCAN kitchen_recovery_attempts USING COVERING INDEX kitchen_recovery_attempts_status_index

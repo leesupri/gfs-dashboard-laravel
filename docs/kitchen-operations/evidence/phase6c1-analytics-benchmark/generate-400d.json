@@ -1,0 +1,25 @@
+﻿day 340/400, 1973225 rows, 47 s
+day 360/400, 2092864 rows, 49 s
+day 380/400, 2213463 rows, 53 s
+day 400/400, 2332886 rows, 56 s
+{
+    "days": 400,
+    "sends_per_day": 300,
+    "first_day": "2025-11-18",
+    "last_day": "2026-12-22",
+    "seconds": 55.7,
+    "file_bytes": 673771520,
+    "rows": {
+        "kitchen_source_orders": 120000,
+        "kitchen_source_lines": 336873,
+        "kitchen_sales_line_snapshots": 300691,
+        "kitchen_line_links": 300691,
+        "kitchen_work_items": 325871,
+        "kitchen_service_lines": 269525,
+        "kitchen_service_events": 534726,
+        "kitchen_exceptions": 2134,
+        "kitchen_coverage_periods": 2155,
+        "kitchen_terminal_clocks": 1200,
+        "kitchen_recovery_attempts": 467
+    }
+}

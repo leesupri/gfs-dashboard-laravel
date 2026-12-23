@@ -20,8 +20,9 @@ class QuinosKitchenSource
     private const SALES_LINE_COLUMNS = 'id, sales_id, item_id, parent_id, type, quantity, voidQuantity, voidReason, voidTime, '
         . 'remark, arRemark, department, description, created, createdAt, employee_id';
 
+    // `date` is the bill's business date as the portal's sales reports read it (DATE(tbl_sales.date)); G1 check P11.
     private const BILL_COLUMNS = 'id, closed+0 AS closed, voidCheck+0 AS voidCheck, voidReason, version, tableName, type, pax, '
-        . 'created, createdAt, invoice_id';
+        . 'created, createdAt, invoice_id, date';
 
     private const ACTIVITY_COLUMNS = 'id, date, description, salesId, employee_id, location, type';
 

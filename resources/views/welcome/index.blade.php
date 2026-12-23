@@ -62,6 +62,11 @@
         return $staffUser && $staffUser->hasAccess($item['permission'] ?? $item['route']);
     })->values()->groupBy('group');
 
+    // Kitchen Operations: the navigation menu's own group (NavigationMenu, one definition for routes, permissions,
+    // feature flags, names and icons), filtered on the server from the permissions already loaded for this request.
+    // Null when the staff member may open no kitchen page: the section is then not rendered at all.
+    $kitchen = \App\Services\Navigation\NavigationMenu::forRequest()->group('kitchen-ops');
+
     // Icon class per group for card icons
     $groupIconClass = [
         'Overview'  => 'bg-green-50 text-green-600 group-hover:bg-green-100',
@@ -70,9 +75,10 @@
         'Void Reports' => 'bg-red-50 text-red-600 group-hover:bg-red-100',
         'Settings'  => 'bg-slate-100 text-slate-600 group-hover:bg-slate-200',
         'Support'   => 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100',
+        'Kitchen Operations' => 'bg-orange-50 text-orange-600 group-hover:bg-orange-100',
     ];
 
-    $groupOrder = ['Overview', 'Reports', 'Void Reports', 'Inventory', 'Settings', 'Support'];
+    $groupOrder = ['Overview', 'Kitchen Operations', 'Reports', 'Void Reports', 'Inventory', 'Settings', 'Support'];
 
     $groupMeta = [
         'Overview' => [
@@ -195,7 +201,7 @@
   </div>
 
   {{-- ── No access state ── --}}
-  @if($shortcuts->flatten(1)->isEmpty())
+  @if($shortcuts->flatten(1)->isEmpty() && $kitchen === null)
     <div class="flex flex-col items-center gap-3 rounded-2xl border bg-white p-12 text-center shadow-sm"
          style="border-color:var(--card-border)">
       <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50">
@@ -212,7 +218,29 @@
   @else
     {{-- ── Shortcut groups ── --}}
     @foreach ($groupOrder as $groupName)
-      @if($shortcuts->has($groupName))
+      @if($groupName === 'Kitchen Operations')
+        @if($kitchen !== null)
+          @php $kitchenCount = count($kitchen['items']); @endphp
+          <section class="space-y-3" id="welcome-kitchen-operations" aria-labelledby="welcome-kitchen-operations-title">
+            <div class="flex items-center gap-2.5">
+              <div class="flex h-6 w-6 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+                <x-nav-icon :name="$kitchen['icon']" plain class="h-3.5 w-3.5" />
+              </div>
+              <h2 id="welcome-kitchen-operations-title" class="text-sm font-semibold" style="color:var(--text-primary)">{{ $kitchen['label'] }}</h2>
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    style="background:var(--content-bg); color:var(--text-muted)">
+                {{ $kitchenCount }} module{{ $kitchenCount !== 1 ? 's' : '' }}
+              </span>
+            </div>
+            <div class="gfs-module-grid">
+              @foreach($kitchen['items'] as $item)
+                @include('welcome._module-card', ['href' => $item['href'], 'label' => $item['label'], 'desc' => $item['desc'],
+                    'navIcon' => $item['icon'], 'iconClass' => $groupIconClass['Kitchen Operations']])
+              @endforeach
+            </div>
+          </section>
+        @endif
+      @elseif($shortcuts->has($groupName))
         @php $groupItems = $shortcuts[$groupName]; $meta = $groupMeta[$groupName]; @endphp
 
         <div class="space-y-3">
@@ -234,39 +262,9 @@
           {{-- Cards grid: columns follow the available width (resources/css/navigation.css) --}}
           <div class="gfs-module-grid">
             @foreach($groupItems as $item)
-              @php
-                $iconPath  = $icons[$item['icon']] ?? $icons['receipt'];
-                $iconClass = $groupIconClass[$groupName] ?? 'bg-blue-50 text-blue-600 group-hover:bg-blue-100';
-              @endphp
-              <a
-                href="{{ route($item['route']) }}"
-                @click="loading = true"
-                class="group flex items-start gap-4 rounded-2xl border bg-white p-4 transition-all duration-150
-                       hover:-translate-y-0.5 hover:shadow-md"
-                style="border-color:var(--card-border); box-shadow:var(--card-shadow)"
-              >
-                <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors duration-150 {{ $iconClass }}">
-                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $iconPath }}"/>
-                  </svg>
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <p class="text-sm font-semibold truncate transition-colors duration-150 group-hover:text-green-700"
-                       style="color:var(--text-primary)">
-                      {{ $item['label'] }}
-                    </p>
-                    <svg class="h-3.5 w-3.5 shrink-0 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0.5"
-                         style="color:var(--text-muted)"
-                         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                    </svg>
-                  </div>
-                  <p class="mt-0.5 text-xs leading-relaxed" style="color:var(--text-muted)">
-                    {{ $item['desc'] }}
-                  </p>
-                </div>
-              </a>
+              @include('welcome._module-card', ['href' => route($item['route']), 'label' => $item['label'], 'desc' => $item['desc'],
+                  'iconPath' => $icons[$item['icon']] ?? $icons['receipt'],
+                  'iconClass' => $groupIconClass[$groupName] ?? 'bg-blue-50 text-blue-600 group-hover:bg-blue-100'])
             @endforeach
           </div>
 

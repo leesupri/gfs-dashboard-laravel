@@ -7,6 +7,7 @@ use App\Models\Kitchen\BillRelation;
 use App\Models\Kitchen\BillSnapshot;
 use App\Models\Kitchen\SalesLineHistory;
 use App\Models\Kitchen\SalesLineSnapshot;
+use App\Services\Kitchen\Support\KitchenSchema;
 use App\Services\Kitchen\Support\SourceValue;
 
 /**
@@ -16,7 +17,7 @@ class SalesSnapshotRepository
 {
     private const LINE_HISTORY_FIELDS = ['quinos_sales_id', 'quantity', 'void_quantity', 'void_reason', 'description', 'ar_remark', 'quinos_parent_id'];
 
-    private const BILL_HISTORY_FIELDS = ['table_name', 'type', 'pax', 'closed', 'void_check', 'quinos_invoice_id'];
+    private const BILL_HISTORY_FIELDS = ['table_name', 'type', 'pax', 'closed', 'void_check', 'quinos_invoice_id', 'source_business_date'];
 
     /** @return array<string, mixed> */
     public static function mapLine(array $r): array
@@ -107,6 +108,11 @@ class SalesSnapshotRepository
             'version' => SourceValue::int($r['version'] ?? null),
             'quinos_invoice_id' => SourceValue::id($r['invoice_id'] ?? null),
         ];
+        // Phase 6C.1A: the Quinos business date (DATE(tbl_sales.date)), only once its column exists (migration applied by hand).
+        $business = KitchenSchema::hasBusinessDate() && array_key_exists('date', $r);
+        if ($business) {
+            $attrs['source_business_date'] = SourceValue::date($r['date'] ?? null);
+        }
         $hash = SourceValue::hash($attrs);
         $model = BillSnapshot::query()->where('quinos_sales_id', (int) $r['id'])->first();
 
@@ -114,7 +120,7 @@ class SalesSnapshotRepository
             $model = BillSnapshot::query()->create($attrs + [
                 'quinos_sales_id' => (int) $r['id'], 'table_name_first_seen' => $attrs['table_name'], 'presence' => 'present',
                 'first_seen_at' => $now, 'last_seen_at' => $now, 'closed_seen_at' => $attrs['closed'] ? $now : null, 'row_hash' => $hash,
-            ]);
+            ] + ($business && $attrs['source_business_date'] !== null ? ['business_date_seen_at' => $now] : []));
 
             return ['model' => $model, 'new' => true, 'changes' => []];
         }
@@ -122,7 +128,19 @@ class SalesSnapshotRepository
         $changes = [];
         if ($model->row_hash !== $hash) {
             foreach (self::BILL_HISTORY_FIELDS as $field) {
+                if (! array_key_exists($field, $attrs)) {
+                    continue;
+                }
                 $old = $model->getAttribute($field);
+                if ($field === 'source_business_date') {
+                    $old = $old === null ? null : substr((string) $old, 0, 10);
+                    if ($old === null && $attrs[$field] !== null) {
+                        // First evidence (a bill stored before the column existed, or a date Quinos filled in later):
+                        // recorded with when it was learnt, not reported as a change.
+                        $model->business_date_seen_at = $now;
+                        continue;
+                    }
+                }
                 if (! self::same($old, $attrs[$field])) {
                     $changes[$field] = [$old, $attrs[$field]];
                 }

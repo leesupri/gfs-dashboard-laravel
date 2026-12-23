@@ -180,6 +180,13 @@ final class KitchenSimulator
         SimulationMode::assertIsolated();
         if (! Schema::connection('reports_mysql')->hasTable('tbl_sales')) {
             SyntheticQuinosSchema::create(Schema::connection('reports_mysql'));
+        } elseif (! Schema::connection('reports_mysql')->hasColumn('tbl_sales', 'date')) {
+            // Phase 6C.1A: a synthetic Quinos database created before the business date existed gains the column
+            // (additive; synthetic simulation database only, never a reset).
+            Schema::connection('reports_mysql')->table('tbl_sales', function (\Illuminate\Database\Schema\Blueprint $t) {
+                $t->dateTime('date')->nullable();
+                $t->bigInteger('dateIndex')->nullable();
+            });
         }
         $q = $this->q();
         $q->table('tbl_employees')->updateOrInsert(['id' => 7], ['name' => 'Sim Waiter', 'pin' => 'SIM-NEVER-READ', 'loginCard' => 'SIM-NEVER-READ']);
@@ -2538,8 +2545,10 @@ final class KitchenSimulator
 
     private function bill(int $id, string $table, array $extra = []): void
     {
+        $day = substr($this->now(), 0, 10);
         $this->q()->table('tbl_sales')->updateOrInsert(['id' => $id], $extra + ['tableName' => $table, 'type' => 'DINE IN', 'pax' => 2,
-            'created' => $this->now(), 'createdAt' => 'POS-1', 'closed' => 0, 'version' => 1]);
+            'created' => $this->now(), 'createdAt' => 'POS-1', 'closed' => 0, 'version' => 1,
+            'date' => "{$day} 00:00:00", 'dateIndex' => (int) str_replace('-', '', substr($day, 0, 7))]);
     }
 
     private function updateBill(int $id, array $values): void

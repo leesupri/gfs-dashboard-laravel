@@ -54,6 +54,8 @@ Route permissions follow the portal's existing `SecurityPermission` / `CheckRout
 
 Every decision and every live lookup is also written to `staff_audit_logs`.
 
+**Welcome page (Phase 6C.1).** The Welcome page shows a Kitchen Operations section with one card per kitchen page the staff member may open. It is built from the same navigation definition as the sidebar (`NavigationMenu`, group `kitchen-ops`), so a card exists exactly when the sidebar entry does: the same permissions (any one of a list), filtered on the server, never present in the HTML otherwise. An entry may carry a `feature` key: while that configuration value is off the entry is hidden, and a feature flag never grants access. With no kitchen permission the section is not rendered. The Welcome page grants nothing and changes no route protection: every kitchen URL still answers 403 without its permission ([phase6c1-implementation.md](phase6c1-implementation.md), section 2.3).
+
 ---
 
 ## 3. Order Investigation page

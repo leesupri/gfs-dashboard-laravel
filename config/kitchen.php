@@ -300,6 +300,14 @@ return [
         'search_days' => 14,
     ],
 
+    'analytics' => [
+        // Where a PORTAL operational day starts (HH:MM, Asia/Jakarta) for send-date and activity windows. 00:00 = calendar
+        // day. A cutoff such as 04:00 has been PROPOSED (orders and service after midnight counted with the previous day)
+        // but is NOT active: it needs verification first, and it is always labelled a portal-defined operational day,
+        // never the Quinos business date (analytics-architecture.md, section 4).
+        'operational_day_starts_at' => '00:00',
+    ],
+
     'migrations' => [
         // The kitchen migrations (database/migrations/kitchen) refuse APP_ENV=production unless set.
         'allow_production' => (bool) env('KITCHEN_ALLOW_PRODUCTION_MIGRATIONS', false),

@@ -79,6 +79,8 @@ final class SyntheticQuinosSchema
             $t->dateTime('created')->nullable();
             $t->string('createdAt')->nullable();
             $t->integer('invoice_id')->nullable();
+            $t->dateTime('date')->nullable();          // the business date (as the portal's sales reports read it)
+            $t->bigInteger('dateIndex')->nullable();
         });
         $s->create('tbl_sales_lines', function (Blueprint $t) {
             $t->integer('id')->primary();

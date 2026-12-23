@@ -31,6 +31,7 @@ trait KitchenQuinosFixture
         $this->isolateDatabases();
         config(['kitchen.app_connection' => 'mysql', 'kitchen.collector.source_connection' => 'reports_mysql']);
         Artisan::call('migrate', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--force' => true]);
+        \App\Services\Kitchen\Support\KitchenSchema::flush();
         $this->createQuinosTables();
         Carbon::setTestNow($now);
         $this->app->instance(Sleeper::class, new class implements Sleeper {
@@ -89,7 +90,7 @@ trait KitchenQuinosFixture
     {
         $this->quinos()->table('tbl_sales')->updateOrInsert(['id' => $id], $extra + [
             'tableName' => $table, 'type' => 'DINE IN', 'pax' => 2, 'created' => Carbon::now()->format('Y-m-d H:i:s'),
-            'createdAt' => 'POS-1', 'closed' => 0, 'version' => 1,
+            'createdAt' => 'POS-1', 'closed' => 0, 'version' => 1, 'date' => Carbon::now()->format('Y-m-d') . ' 00:00:00',
         ]);
     }
 

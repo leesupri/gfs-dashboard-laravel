@@ -40,6 +40,23 @@ final class SourceValue
         return str_replace('T', ' ', $s);
     }
 
+    /**
+     * The calendar date of a Quinos DATE or DATETIME (Y-m-d), or null when empty, zero or unparseable. Only the date part
+     * is kept, as the portal's sales reports read tbl_sales.date (DATE(date)); nothing is shifted or inferred.
+     */
+    public static function date(mixed $v): ?string
+    {
+        if ($v === null || $v === '') {
+            return null;
+        }
+        $s = substr((string) $v, 0, 10);
+        if (! preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $s, $m) || (int) $m[1] < 1971 || ! checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return null;
+        }
+
+        return $s;
+    }
+
     public static function int(mixed $v): ?int
     {
         return $v === null || $v === '' ? null : (int) $v;
