@@ -1,0 +1,184 @@
+{
+    "days": 30,
+    "total_ms_instrumented": 9100,
+    "peak_mem_mb": 46.6,
+    "queries": 201,
+    "sql_listener_ms": 556.5,
+    "pdo_replay_execute_ms": 148.5,
+    "pdo_replay_fetch_ms": 364.8,
+    "rows_returned": 185599,
+    "sends": 9000,
+    "items": 22525,
+    "stages": {
+        "build": {
+            "ms": 7630.2,
+            "calls": 18
+        },
+        "evidence": {
+            "ms": 1457,
+            "calls": 22525
+        },
+        "gen": {
+            "ms": 673.4,
+            "calls": 1
+        },
+        "m_T1": {
+            "ms": 28.7,
+            "calls": 9000
+        },
+        "m_clocks": {
+            "ms": 18.6,
+            "calls": 1
+        },
+        "m_itemtimes": {
+            "ms": 263.3,
+            "calls": 21798
+        },
+        "m_reconcile": {
+            "ms": 97.2,
+            "calls": 22525
+        },
+        "m_recovery": {
+            "ms": 20.5,
+            "calls": 18
+        },
+        "m_reqtimes": {
+            "ms": 198.5,
+            "calls": 23599
+        },
+        "m_stats": {
+            "ms": 85.5,
+            "calls": 1
+        },
+        "m_svcagg": {
+            "ms": 131.6,
+            "calls": 22525
+        },
+        "partition": {
+            "ms": 1183.5,
+            "calls": 9000
+        },
+        "q_bills": {
+            "ms": 166.8,
+            "calls": 18
+        },
+        "q_corrected": {
+            "ms": 40.2,
+            "calls": 18
+        },
+        "q_events": {
+            "ms": 157,
+            "calls": 18
+        },
+        "q_ids": {
+            "ms": 217.3,
+            "calls": 1
+        },
+        "q_later": {
+            "ms": 59.8,
+            "calls": 18
+        },
+        "q_lines": {
+            "ms": 614.9,
+            "calls": 18
+        },
+        "q_links": {
+            "ms": 505.8,
+            "calls": 18
+        },
+        "q_orders": {
+            "ms": 181.9,
+            "calls": 18
+        },
+        "q_sales": {
+            "ms": 658.6,
+            "calls": 18
+        },
+        "q_svclines": {
+            "ms": 87.4,
+            "calls": 18
+        },
+        "q_work": {
+            "ms": 144.9,
+            "calls": 18
+        },
+        "replay": {
+            "ms": 241.3,
+            "calls": 21840
+        },
+        "requirement": {
+            "ms": 103.4,
+            "calls": 24390
+        },
+        "x_billids": {
+            "ms": 269.4,
+            "calls": 18
+        },
+        "x_itemlinks": {
+            "ms": 153.2,
+            "calls": 18
+        },
+        "x_workids": {
+            "ms": 17.7,
+            "calls": 18
+        }
+    },
+    "sql_by_kind": {
+        "select \"id\", \"source_line_id\", \"source_order_id\", \"station_key\", \"assi": {
+            "ms": 103.5,
+            "n": 18
+        },
+        "select \"service_line_id\", \"event\", \"quantity\", \"handler_basis\", \"detai": {
+            "ms": 83.3,
+            "n": 18
+        },
+        "select \"source_line_id\", \"sales_line_snapshot_id\", \"link_kind\", \"confi": {
+            "ms": 61.8,
+            "n": 18
+        },
+        "select \"id\", \"source_line_id\", \"service_mode\", \"qty_collected\", \"qty_s": {
+            "ms": 60,
+            "n": 18
+        },
+        "select \"id\", \"quinos_sales_id\", \"quinos_sales_id_first_seen\", \"quinos_": {
+            "ms": 55.6,
+            "n": 18
+        },
+        "select \"id\", \"source_order_id\", \"quinos_kitchen_order_line_id\", \"quino": {
+            "ms": 48.1,
+            "n": 18
+        },
+        "select * from \"kitchen_source_orders\" where \"id\" in (...)": {
+            "ms": 39.6,
+            "n": 18
+        },
+        "select distinct \"service_line_id\" from \"kitchen_service_events\" where ": {
+            "ms": 34.8,
+            "n": 18
+        },
+        "select distinct \"work_item_id\" from \"kitchen_work_item_events\" where \"": {
+            "ms": 25.5,
+            "n": 18
+        },
+        "select \"quinos_sales_id\", \"table_name\", \"void_check\", \"void_reason\", \"": {
+            "ms": 19.8,
+            "n": 18
+        },
+        "select COUNT(*) AS n, SUM(CASE WHEN a.handed_off_at IS NOT NULL AND a.": {
+            "ms": 11.7,
+            "n": 18
+        },
+        "select \"id\" from \"kitchen_source_orders\" where \"source_created_at\" >= ": {
+            "ms": 9.5,
+            "n": 1
+        },
+        "select \"terminal\", \"sample_date\", \"offset_min_seconds\", \"offset_max_se": {
+            "ms": 3,
+            "n": 1
+        },
+        "select count(*) as aggregate from \"kitchen_source_orders\" where \"sourc": {
+            "ms": 0.2,
+            "n": 1
+        }
+    }
+}

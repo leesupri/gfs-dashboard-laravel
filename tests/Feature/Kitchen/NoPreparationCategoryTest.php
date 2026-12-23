@@ -78,7 +78,8 @@ class NoPreparationCategoryTest extends TestCase
     public function test_the_category_migration_refuses_to_roll_back_over_category_rules(): void
     {
         NoPreparationRule::query()->create(['match_type' => 'category_id', 'match_value' => '40', 'effect' => 'exclude', 'reason' => 'Drinks', 'active' => true, 'created_by' => 1]);
+        $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
         $this->expectExceptionMessage('rollback refused');
-        \Illuminate\Support\Facades\Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 8, '--force' => true]);   // Phase 5A, Phase 6A and Phase 6B each added one migration after it
+        \Illuminate\Support\Facades\Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 10, '--force' => true]);   // Phase 5A, 6A and 6B each added one migration after it, Phase 6C.1A two
     }
 }

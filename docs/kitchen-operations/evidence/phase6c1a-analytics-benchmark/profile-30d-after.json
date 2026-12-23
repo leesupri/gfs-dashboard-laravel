@@ -1,0 +1,18 @@
+{
+    "days": 30,
+    "sends": 9000,
+    "facts": 22525,
+    "queries": 181,
+    "facts_ms": 943.3,
+    "of_which_sql_ms": 464.5,
+    "facts_php_ms": 478.8,
+    "accumulate_ms": 510.7,
+    "figures_ms": 3.5,
+    "us_per_send": {
+        "sql": 51.6,
+        "fact_php": 53.2,
+        "accumulate": 56.7
+    },
+    "peak_mb_with_all_chunks_held": 163.1,
+    "note": "chunks held in memory only for this profile (the calculation streams them); clock evidence left out of the accumulation timing"
+}

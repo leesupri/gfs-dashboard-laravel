@@ -52,7 +52,7 @@ Indexes: **PK, `invoice_id`, `employee_id` only.** There is no index on `salesId
 
 ### 1.3 `tbl_sales` (columns used)
 
-Columns used: `id` (PK), `closed` bit NOT NULL, `created`, `date`, `tableName`, `type`, `pax`, `status`, **`version` int NOT NULL** (Hibernate version, changes on every save), `voidCheck` bit, `voidReason`, `invoice_id`, `dateIndex` bigint.
+Columns used: `id` (PK), `closed` bit NOT NULL, `created`, `date` (the business date; the collector reads it from Phase 6C.1A, production check P11 in [production-verification.md](production-verification.md)), `tableName`, `type`, `pax`, `status`, **`version` int NOT NULL** (Hibernate version, changes on every save), `voidCheck` bit, `voidReason`, `invoice_id`, `dateIndex` bigint.
 
 Indexes include PK, `dateIndex`, `closed`(`closed`, `tableName`) and FKs. 185,098 rows locally.
 
@@ -154,7 +154,15 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 
 `id`, `quinos_sales_id` (unique), `table_name` (current), `table_name_first_seen`, `type`, `pax`, `opening_terminal` (`createdAt`), `source_opened_at` (`created`), `closed`, `void_check`, `void_reason`, `version`, `quinos_invoice_id`, `invoice_no` (after closing), `first_seen_at`, `last_seen_at`, `closed_seen_at`.
 
-**`kitchen_bill_history`**: append-only changes to a bill snapshot (table, type, pax, closed, void check).
+Phase 6C.1A (migration `2026_12_31_000001`, applied by hand; not yet applied to the local application database) adds:
+
+- `source_business_date` (date, nullable): `DATE(tbl_sales.date)`, the Quinos business date. It is the field the portal's sales reports already group by (dashboard daily trend, Summary Sales, Daily Hour). It is never derived from `source_opened_at`, a send time or a closing time; `NULL` = not recorded.
+- `business_date_seen_at` (datetime, nullable): when the collector first recorded the date, so an as-of report does not use a date the portal did not know yet.
+- index `kitchen_bill_snapshots_business_date_index` (`source_business_date`), 42 characters.
+
+There is no backfill. Existing rows stay `NULL` until the collector reads the bill again, which happens on every cycle for open bills. Later changes go to `kitchen_bill_history` (field `source_business_date`). A date that was known, cleared and set again is a change. Only the first value is first evidence. `down()` refuses while any date is recorded ([phase6c1a-implementation.md](phase6c1a-implementation.md), section 3).
+
+**`kitchen_bill_history`**: append-only changes to a bill snapshot (table, type, pax, closed, void check, invoice id; Phase 6C.1A adds the Quinos business date).
 
 `id`, `bill_snapshot_id`, `field`, `old_value`, `new_value`, `observed_at`, `activity_event_id` (nullable: the activity entry that explains it, for example `Change table from … to …`).
 
@@ -222,6 +230,13 @@ All tables live in `db_gfs_dashboard`, with the prefix `kitchen_`. Quinos identi
 > - `kitchen_service_lines`: one per logical item (unique `source_line_id`), with `source_order_id`, `quinos_sales_id_at_send`, the workflow and its basis, `workflow_version`, decimal(10,3) counters `qty_collected`, `qty_served`, `qty_direct`, `qty_returned`, `qty_released`, `qty_withdrawn`, `qty_settled_excess`, `needs_review`, `review_reason`, `first_collected_at`, `last_event_at` and `version`.
 > - `kitchen_service_events`: append-only, one per item per action: event, quantity, actor and handler staff ids, handler basis, stations, send and bill at send and at the action, tables at send and at the action, workflow and source versions, `request_id`, reason, `corrects_event_id`, `details` (json). Unique (`service_line_id`, `request_id`).
 > - Holdings per person are replayed from the events, not stored. The longest identifier is 51 characters. `down()` refuses while any service event or recorded service workflow exists.
+
+> **Proposed in Phase 6C.1A** ([phase6c1a-implementation.md](phase6c1a-implementation.md), section 6), migration `2026_12_31_000002`, **not applied to the local application database**:
+>
+> - Four single-column indexes on `kitchen_work_items`: `kitchen_work_items_acknowledged_at_index`, `kitchen_work_items_prep_started_at_index`, `kitchen_work_items_first_ready_at_index` and `kitchen_work_items_ready_at_index` (at most 40 characters).
+> - They serve the analytics activity counts by event time (A1–A4), which otherwise scan the table. `(station_key, ready_at)` cannot serve a range on `ready_at` alone.
+> - Measured on SQLite with 325,871 rows: each count 340 → 17 ms for 30 days; about 9 MB per index; +15 µs per insert.
+> - Guarded by `KitchenMigrationGuard`. `down()` drops the four indexes; no data is involved.
 
 ### 2.4 Exceptions and incidents
 
@@ -375,6 +390,8 @@ erDiagram
         string table_name_first_seen
         string opening_terminal
         int version
+        date source_business_date "6C.1A, nullable"
+        datetime business_date_seen_at "6C.1A, nullable"
     }
     kitchen_sales_line_snapshots {
         bigint id PK

@@ -60,14 +60,17 @@ final class AnalyticsDataset
      *
      * @param list<int>|null $scope station ids the viewer may see (null: every station)
      * @return Generator<int, array{sends: list<array<string, mixed>>, items: list<array<string, mixed>>, followers: ?int, void_lines: ?int, counter_mismatches: int}>
+     *     each send also carries its own follower and void-send line counts and (business basis) its business date
      */
     public function cohort(AnalyticsWindow $w, ?array $scope = null): Generator
     {
         $db = $this->db();
-        foreach (array_chunk($this->cohortIds($w), max(1, $this->chunkSize)) as $chunk) {
+        $business = $w->basis === AnalyticsWindow::BUSINESS ? $this->businessSends($w) : null;
+        $ids = $business !== null ? array_keys($business) : $this->cohortIds($w);
+        foreach (array_chunk($ids, max(1, $this->chunkSize)) as $chunk) {
             $orders = $db->table('kitchen_source_orders')->whereIn('id', $chunk)->orderBy('id')
                 ->get(['id', 'quinos_sales_id_at_send', 'source_created_at', 'first_seen_at', 'observed_late'])->all();
-            yield $this->build($orders, $w, $scope);
+            yield $this->build($orders, $w, $scope, $business);
         }
     }
 
@@ -75,7 +78,7 @@ final class AnalyticsDataset
     public function cohortIds(AnalyticsWindow $w): array
     {
         if ($w->basis === AnalyticsWindow::BUSINESS) {
-            return $this->businessIds($w);
+            return array_keys($this->businessSends($w));
         }
 
         return array_map('intval', $this->db()->table('kitchen_source_orders')->where('source_created_at', '>=', $w->fromString())
@@ -90,9 +93,9 @@ final class AnalyticsDataset
     }
 
     /**
-     * Business basis, disclosure: sends whose Quinos send time is in the window's calendar days but whose bill at send has
-     * no Quinos business date recorded as of asOf. They are never placed on a business date (null when the column does not
-     * exist yet).
+     * Business basis, disclosure: sends whose Quinos send time is in the window's calendar days (00:00-24:00 WIB) but
+     * whose bill at send had no Quinos business date recorded as of asOf. They are never placed on a business date; null
+     * while the column does not exist yet (migration not applied).
      */
     public function sendsWithoutBusinessDate(AnalyticsWindow $w): ?int
     {
@@ -100,29 +103,25 @@ final class AnalyticsDataset
             return null;
         }
         $asOf = $w->asOfString();
-        $from = $w->firstDate . ' 00:00:00';
-        $to = AnalyticsWindow::days($w->firstDate, $w->lastDate, AnalyticsWindow::COHORT, $asOf)->toString();
         $rows = $this->db()->table('kitchen_source_orders as o')->leftJoin('kitchen_bill_snapshots as b', 'b.quinos_sales_id', '=', 'o.quinos_sales_id_at_send')
-            ->where('o.source_created_at', '>=', AnalyticsWindow::days($w->firstDate, $w->lastDate, AnalyticsWindow::COHORT, $asOf)->fromString())
-            ->where('o.source_created_at', '<', $to)->where('o.first_seen_at', '<=', $asOf)
-            ->get(['o.quinos_sales_id_at_send as bill', 'b.id as snapshot', 'b.source_business_date as date', 'b.business_date_seen_at as seen']);
-        $asOfDates = $this->businessDatesAsOf(array_values(array_unique(array_filter(array_map(fn ($r) => $r->snapshot === null ? null : (int) $r->snapshot, $rows->all())))), $asOf);
+            ->where('o.source_created_at', '>=', $w->fromString())->where('o.source_created_at', '<', $w->toString())->where('o.first_seen_at', '<=', $asOf)
+            ->get(['b.id as snapshot'])->all();
+        $snapshots = array_values(array_unique(array_map('intval', array_filter(array_map(static fn ($r) => $r->snapshot, $rows), static fn ($v) => $v !== null))));
+        $dates = $this->businessDatesAsOf($snapshots, $asOf);
         $n = 0;
         foreach ($rows as $r) {
-            $n += $r->snapshot === null || ($asOfDates[(int) $r->snapshot] ?? null) === null ? 1 : 0;
+            $n += $r->snapshot === null || ($dates[(int) $r->snapshot] ?? null) === null ? 1 : 0;
         }
-        unset($from);
 
         return $n;
     }
 
     /**
-     * Sends whose bill at send had, as of asOf, a business date inside the window. The value as of asOf is the current one
-     * unless the collector recorded it only after asOf (unknown then) or recorded a change after asOf (the earlier value).
+     * Sends whose bill at send had, as of asOf, a business date inside the window, with that date.
      *
-     * @return list<int>
+     * @return array<int, string> send id => business date, ascending by send id
      */
-    private function businessIds(AnalyticsWindow $w): array
+    private function businessSends(AnalyticsWindow $w): array
     {
         if (! KitchenSchema::hasBusinessDate()) {
             return [];
@@ -135,28 +134,27 @@ final class AnalyticsDataset
             ->whereBetween('old_value', [$w->firstDate, $w->lastDate])->distinct()->pluck('bill_snapshot_id')->all();
         $candidates = array_values(array_unique(array_map('intval', array_merge($current, $changed))));
         $dates = $this->businessDatesAsOf($candidates, $asOf);
-        $bills = [];
-        foreach (array_chunk($candidates, 1000) as $ids) {
-            foreach ($db->table('kitchen_bill_snapshots')->whereIn('id', $ids)->get(['id', 'quinos_sales_id']) as $b) {
-                $d = $dates[(int) $b->id] ?? null;
-                if ($d !== null && $d >= $w->firstDate && $d <= $w->lastDate) {
-                    $bills[] = (int) $b->quinos_sales_id;
-                }
+        $inWindow = array_keys(array_filter($dates, static fn ($d) => $d !== null && $d >= $w->firstDate && $d <= $w->lastDate));
+        $out = [];
+        foreach (array_chunk($inWindow, 1000) as $chunk) {
+            $billDate = [];
+            foreach ($db->table('kitchen_bill_snapshots')->whereIn('id', $chunk)->get(['id', 'quinos_sales_id']) as $b) {
+                $billDate[(int) $b->quinos_sales_id] = $dates[(int) $b->id];
+            }
+            foreach ($db->table('kitchen_source_orders')->whereIn('quinos_sales_id_at_send', array_keys($billDate))->where('first_seen_at', '<=', $asOf)
+                ->get(['id', 'quinos_sales_id_at_send']) as $o) {
+                $out[(int) $o->id] = $billDate[(int) $o->quinos_sales_id_at_send];
             }
         }
-        $ids = [];
-        foreach (array_chunk($bills, 1000) as $chunk) {
-            foreach ($db->table('kitchen_source_orders')->whereIn('quinos_sales_id_at_send', $chunk)->where('first_seen_at', '<=', $asOf)->pluck('id') as $id) {
-                $ids[] = (int) $id;
-            }
-        }
-        sort($ids);
+        ksort($out);
 
-        return $ids;
+        return $out;
     }
 
     /**
-     * The business date of each bill snapshot as of $asOf (null: not known then).
+     * The business date of each bill snapshot as of $asOf (null: not known then). Not known when the collector first
+     * recorded it after asOf; otherwise the current value, unless a change was recorded after asOf, in which case the
+     * value before the earliest such change (kitchen_bill_history keeps every change with when it was observed).
      *
      * @param list<int> $snapshotIds
      * @return array<int, ?string>
@@ -166,41 +164,33 @@ final class AnalyticsDataset
         $out = [];
         $db = $this->db();
         foreach (array_chunk($snapshotIds, 1000) as $ids) {
+            $known = [];
             foreach ($db->table('kitchen_bill_snapshots')->whereIn('id', $ids)->get(['id', 'source_business_date', 'business_date_seen_at']) as $b) {
                 $seen = $b->business_date_seen_at === null ? null : substr((string) $b->business_date_seen_at, 0, 19);
-                $out[(int) $b->id] = $seen === null || $seen > $asOf || $b->source_business_date === null ? null : substr((string) $b->source_business_date, 0, 10);
+                $known[(int) $b->id] = $seen !== null && $seen <= $asOf;
+                $out[(int) $b->id] = $known[(int) $b->id] && $b->source_business_date !== null ? substr((string) $b->source_business_date, 0, 10) : null;
             }
-            // A change recorded after asOf: the value before the earliest such change was in force at asOf.
             $later = $db->table('kitchen_bill_history')->where('field', 'source_business_date')->whereIn('bill_snapshot_id', $ids)->where('observed_at', '>', $asOf)
                 ->orderBy('observed_at')->orderBy('id')->get(['bill_snapshot_id', 'old_value']);
             $done = [];
             foreach ($later as $h) {
                 $id = (int) $h->bill_snapshot_id;
-                if (isset($done[$id])) {
+                if (isset($done[$id]) || ! ($known[$id] ?? false)) {
                     continue;
                 }
                 $done[$id] = true;
-                if ($out[$id] ?? null) {
-                    $out[$id] = $h->old_value === null ? null : substr((string) $h->old_value, 0, 10);
-                } elseif (array_key_exists($id, $out) && $h->old_value !== null) {
-                    // Recorded (seen) before asOf, cleared later: the earlier value.
-                    $out[$id] = $this->seenBy($id, $asOf) ? substr((string) $h->old_value, 0, 10) : null;
-                }
+                $out[$id] = $h->old_value === null || $h->old_value === '' ? null : substr((string) $h->old_value, 0, 10);
             }
         }
 
         return $out;
     }
 
-    private function seenBy(int $snapshotId, string $asOf): bool
-    {
-        $seen = $this->db()->table('kitchen_bill_snapshots')->where('id', $snapshotId)->value('business_date_seen_at');
-
-        return $seen !== null && substr((string) $seen, 0, 19) <= $asOf;
-    }
-
-    /** @param list<object> $orders */
-    private function build(array $orders, AnalyticsWindow $w, ?array $scope): array
+    /**
+     * @param list<object> $orders
+     * @param array<int, string>|null $business send id => business date (business basis)
+     */
+    private function build(array $orders, AnalyticsWindow $w, ?array $scope, ?array $business = null): array
     {
         $asOf = $w->asOfString();
         $at = static fn ($v) => $v === null ? null : (($s = substr((string) $v, 0, 19)) <= $asOf ? $s : null);
@@ -210,7 +200,8 @@ final class AnalyticsDataset
         foreach ($orders as $o) {
             $send[(int) $o->id] = ['id' => (int) $o->id, 'bill' => (int) $o->quinos_sales_id_at_send,
                 'send_at' => $o->source_created_at === null ? null : substr((string) $o->source_created_at, 0, 19),
-                'first_seen_at' => $o->first_seen_at === null ? null : substr((string) $o->first_seen_at, 0, 19), 'observed_late' => (bool) $o->observed_late];
+                'first_seen_at' => $o->first_seen_at === null ? null : substr((string) $o->first_seen_at, 0, 19), 'observed_late' => (bool) $o->observed_late,
+                'business_date' => $business[(int) $o->id] ?? null, 'followers' => 0, 'void_lines' => 0];
         }
         $orderIds = array_keys($send);
 
@@ -277,13 +268,15 @@ final class AnalyticsDataset
         $logical = [];
         $followers = 0;
         $voidLines = 0;
-        foreach ($bySend as $orderLines) {
+        foreach ($bySend as $orderId => $orderLines) {
             $kitchenLines = array_values(array_filter($orderLines, static fn ($l) => $l->quantity_sent === null || (float) $l->quantity_sent > 0));
-            $voidLines += count($orderLines) - count($kitchenLines);
+            $send[$orderId]['void_lines'] = count($orderLines) - count($kitchenLines);
+            $voidLines += $send[$orderId]['void_lines'];
             foreach (LogicalItems::partitionIndexed($kitchenLines, $itemOf, $remarkOf) as $lineId => $x) {
                 $logical[$lineId] = $x['line'];
-                $followers += count($x['children']) + count($x['instructions']);
+                $send[$orderId]['followers'] += count($x['children']) + count($x['instructions']);
             }
+            $followers += $send[$orderId]['followers'];
         }
 
         $serviceLines = [];
@@ -340,6 +333,7 @@ final class AnalyticsDataset
             }
 
             $svc = null;
+            $match = true;
             $sl = $serviceLines[$lineId] ?? null;
             if ($sl !== null) {
                 [$svc, $match] = $this->service($sl, $events[(int) $sl->id] ?? [], ! isset($later[(int) $sl->id]));
@@ -360,7 +354,7 @@ final class AnalyticsDataset
                     $s === null || $s->quinos_sales_id_first_seen === null ? null : (int) $s->quinos_sales_id_first_seen, $link?->confidence),
                 'sent_m' => $sentM, 'active_m' => $activeM, 'cancelled_m' => $sentM > $activeM ? $sentM - $activeM : 0,
                 'requirements' => $reqs, 'visibility' => $visibility,
-                'service_mode' => $recordedMode, 'service' => $svc,
+                'service_mode' => $recordedMode, 'service' => $svc, 'replay_mismatch' => ! $match,
             ];
         }
 

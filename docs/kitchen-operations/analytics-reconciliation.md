@@ -1,4 +1,4 @@
-# Kitchen analytics: reconciliation (Phase 6C.1)
+# Kitchen analytics: reconciliation (Phase 6C.1, extended in Phase 6C.1A)
 
 How the analytics figures are proven to add up, which synthetic scenarios prove it, and which figures cannot be calculated reliably. Definitions: [analytics-metric-dictionary.md](analytics-metric-dictionary.md). Architecture: [analytics-architecture.md](analytics-architecture.md).
 
@@ -12,7 +12,7 @@ How the analytics figures are proven to add up, which synthetic scenarios prove 
 - **The dataset runs in chunks of two sends**, so the chunk boundary is crossed in every multi-send scenario.
 - **Service records are written like the real actions write them:** an append-only event per action, and the stored counters moved by the same rule as `ServiceActions` (a correction sets them to its `after` values). The replay check (R3) therefore compares two independent paths.
 
-`tests/Feature/Kitchen/AnalyticsReconciliationTest.php`: **16 tests, 226 assertions, all passing.**
+`tests/Feature/Kitchen/AnalyticsReconciliationTest.php`: **16 tests, all passing**. From Phase 6C.1A every scenario in it is also compared with the frozen Phase 6C.1 calculation (section 6), which brings it to 260 assertions.
 
 ## 2. Identities
 
@@ -65,7 +65,7 @@ How the analytics figures are proven to add up, which synthetic scenarios prove 
 |---|---|---|
 | Kitchen ticket physically printed | The portal cannot see printers | Q6 (system-detected missing records), Q6b (staff reports), Q8 (staff statement) |
 | Send → observation without terminal clock evidence | Terminal clocks drift | T1 excluded `clock_unverified` |
-| Results by Quinos business date | Not stored locally | Send date with a day-start parameter |
+| Results by Quinos business date, for bills collected before migration `2026_12_31_000001` | Not recorded for them (no backfill without approval) | Disclosed as `V2c`; send date, labelled |
 | Preparation durations for acknowledgement-only work | Not recorded | T2 and Q1 only |
 | Readiness quantity at a past moment | `qty_ready` is a current value | Status from timestamps as of `asOf` |
 | Exception status at a past moment | No status history | Current status, labelled (Q6 filter, Q12) |
@@ -81,3 +81,53 @@ php artisan test --filter=AnalyticsReconciliationTest
 ```
 
 On the simulator database (records written by the real workflow code), the scratch script used in this phase printed R1 = R2 = R3 = 0 with V1 60, V2 75, V3 85, V3b 6, V3c 4, modes full 81, direct 1, takeaway 1, not recorded 2, and Q6 1/62. The simulator acts instantly, so its durations are 0 s and are not meaningful.
+
+## 6. Phase 6C.1A: the optimised calculation against the Phase 6C.1 calculation
+
+**Method.**
+
+- **The reference.** The Phase 6C.1 `AnalyticsDataset` and `KitchenMetrics` are kept unchanged in `tests/Support/AnalyticsReference` (namespace `Tests\Support\AnalyticsReference`, marked FROZEN).
+- **The comparison.** `Tests\Support\AnalyticsEquivalence` runs both on the same data and compares the complete results with `assertSame` after sorting keys: strict types, so `2.0` is not `2`, and every figure, exclusion reason and per-station breakdown is included. It also merges the per-day states of the same window and requires exactly the direct figures.
+
+| Where | What is compared | Result |
+|---|---|---|
+| `AnalyticsReconciliationTest` (all 16 scenarios) | Every `cohort()` result the tests compute, and its per-day merge | identical |
+| `AnalyticsEquivalenceTest` (seeded random history, 6 days, 132 sends) | 84 cohort comparisons: four windows (one day, another day, four days, six days); three as-of moments (mid-period, the next morning, weeks later); chunk sizes 1, 3 and 500; three station scopes; other parameters (acknowledgement threshold 120 s, clock tolerance 100 s). Also 12 activity and 12 oversight comparisons | identical |
+| `BusinessDateAnalyticsTest` | A 04:00 portal-operational-day cohort against the reference with the same day start | identical |
+| Benchmark (synthetic SQLite, 120,000 sends) | 1, 7, 30, 90 and 400 days: cohort, activity, per-day merge | identical in every window (`equal_to_reference: true`, `differences: []`) |
+
+A deliberate one-character defect, `>=` changed to `>` in Q3, failed the random comparison at once, so the comparison does detect differences. The file was restored.
+
+**Scenarios in the random history.** Each scenario is generated together with the others, so they also meet inside one chunk:
+
+- mixed station responsibilities: observers, ignored, unassigned, acknowledgement-only and unrecorded roles and modes;
+- partial quantities: half portions, partial sales voids, partial collection;
+- shared bills and lines: additional sends, modifiers, instructions, void-send lines;
+- direct service and takeaway handovers;
+- returns with release or withdrawal;
+- supervisor corrections and reopened work;
+- cancellations: line voids and voided bills;
+- missing data: unlinked lines, no eligibility time, no send time, no terminal, removed sales lines, weak links;
+- late-arriving evidence: sends first observed after every as-of moment, service events two days later;
+- negative intervals;
+- cross-midnight sends: 23:40–23:59, with work after midnight;
+- transfers;
+- coverage periods; exceptions and incidents;
+- clock evidence, one terminal within tolerance and one too wide;
+- recovery attempts;
+- a service record whose kitchen line is gone.
+
+The business-date scenarios are new behaviour with no 6C.1 counterpart. Their expected values are worked out by hand in `BusinessDateAnalyticsTest` (overnight sends, a missing date, a date learnt after `asOf`, a date changed after the send, a transferred item) and `BusinessDateCollectorTest`.
+
+**Intentional differences.** Each is listed; any other difference is a defect.
+
+| # | Difference | Effect on figures |
+|---|---|---|
+| 1 | `window.day_definition` added (the day label) | New key only; removed before comparing |
+| 2 | `V2c_sends_without_business_date` | Present only in business-basis results, which 6C.1 did not have |
+| 3 | V5 label and `linked` come from the item's lowest kitchen line id. 6C.1 used the first fact processed, which can depend on the chunk size when one item has lines with different descriptions | 0 differences observed in every comparison; now deterministic |
+| 4 | Item links are read ordered by link id. 6C.1 did not order them, so the database decided which of two active item links of one line came first | 0 differences (one active item link per line in all data); now deterministic |
+| 5 | Activity service quantities are summed in SQL as integer thousandths per event and item, instead of per service line in PHP | Identical for quantities stored in thousandths (the column is `decimal(12,3)`); 0 differences |
+| 6 | Recovery attempts are counted per send, in one grouped query per chunk | Same totals; makes per-day states possible |
+
+**Unexpected differences: 0.**

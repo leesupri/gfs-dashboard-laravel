@@ -134,9 +134,10 @@ class SalesSnapshotRepository
                 $old = $model->getAttribute($field);
                 if ($field === 'source_business_date') {
                     $old = $old === null ? null : substr((string) $old, 0, 10);
-                    if ($old === null && $attrs[$field] !== null) {
+                    if ($old === null && $attrs[$field] !== null && $model->business_date_seen_at === null) {
                         // First evidence (a bill stored before the column existed, or a date Quinos filled in later):
-                        // recorded with when it was learnt, not reported as a change.
+                        // recorded with when it was learnt, not reported as a change. A date that was known, cleared
+                        // and filled in again is a change like any other (history), so a past moment replays exactly.
                         $model->business_date_seen_at = $now;
                         continue;
                     }

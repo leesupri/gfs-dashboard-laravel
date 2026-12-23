@@ -1,0 +1,269 @@
+{
+    "as_of": "2026-12-23 06:00:00",
+    "php": "8.5.2",
+    "driver": "sqlite (file)",
+    "basis": "cohort",
+    "repeats": 5,
+    "windows": [
+        {
+            "days": 1,
+            "first": "2026-12-22",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 48,
+                "p95_ms": 66.8,
+                "min_ms": 47,
+                "max_ms": 66.8,
+                "queries": 14,
+                "rows": 6130,
+                "sql_ms": 19,
+                "peak_mb": 10.3,
+                "sends": 300,
+                "order_lines": 751,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 766,
+                "T12_n": 681,
+                "T12_median": 917
+            },
+            "per_day_states": {
+                "ms": 55.1,
+                "queries": 14,
+                "rows": 6130,
+                "sql_ms": 16.1,
+                "peak_mb": 8.6,
+                "merged_equals_direct": true
+            },
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 7.2,
+                "p95_ms": 7.8,
+                "min_ms": 7,
+                "max_ms": 7.8,
+                "queries": 6,
+                "rows": 338,
+                "sql_ms": 6.7,
+                "peak_mb": 0.3
+            },
+            "oversight_new": {
+                "ms": 6,
+                "queries": 9,
+                "rows": 17,
+                "sql_ms": 3.1,
+                "peak_mb": 0.5
+            }
+        },
+        {
+            "days": 7,
+            "first": "2026-12-16",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 351.4,
+                "p95_ms": 391.4,
+                "min_ms": 331.7,
+                "max_ms": 391.4,
+                "queries": 58,
+                "rows": 43435,
+                "sql_ms": 111.7,
+                "peak_mb": 22.9,
+                "sends": 2100,
+                "order_lines": 5282,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 5441,
+                "T12_n": 4931,
+                "T12_median": 924
+            },
+            "per_day_states": {
+                "ms": 400.1,
+                "queries": 58,
+                "rows": 43435,
+                "sql_ms": 119,
+                "peak_mb": 24.2,
+                "merged_equals_direct": true
+            },
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 51.4,
+                "p95_ms": 52.6,
+                "min_ms": 50.6,
+                "max_ms": 52.6,
+                "queries": 6,
+                "rows": 590,
+                "sql_ms": 50.3,
+                "peak_mb": 0.4
+            },
+            "oversight_new": {
+                "ms": 4.4,
+                "queries": 9,
+                "rows": 47,
+                "sql_ms": 3.6,
+                "peak_mb": 0
+            }
+        },
+        {
+            "days": 30,
+            "first": "2026-11-23",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 1611.4,
+                "p95_ms": 1627.4,
+                "min_ms": 1584.8,
+                "max_ms": 1627.4,
+                "queries": 201,
+                "rows": 185616,
+                "sql_ms": 524.8,
+                "peak_mb": 23.8,
+                "sends": 9000,
+                "order_lines": 22525,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 23350,
+                "T12_n": 21162,
+                "T12_median": 928
+            },
+            "per_day_states": {
+                "ms": 1833,
+                "queries": 201,
+                "rows": 185616,
+                "sql_ms": 538.9,
+                "peak_mb": 37,
+                "merged_equals_direct": true
+            },
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 250.5,
+                "p95_ms": 255.1,
+                "min_ms": 233,
+                "max_ms": 255.1,
+                "queries": 6,
+                "rows": 721,
+                "sql_ms": 248.1,
+                "peak_mb": 0.5
+            },
+            "oversight_new": {
+                "ms": 8.8,
+                "queries": 9,
+                "rows": 172,
+                "sql_ms": 7.3,
+                "peak_mb": 0.1
+            }
+        },
+        {
+            "days": 90,
+            "first": "2026-09-24",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 5017.7,
+                "p95_ms": 5122.5,
+                "min_ms": 4947.3,
+                "max_ms": 5122.5,
+                "queries": 597,
+                "rows": 556381,
+                "sql_ms": 1649,
+                "peak_mb": 25.6,
+                "sends": 27000,
+                "order_lines": 67524,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 70120,
+                "T12_n": 63464,
+                "T12_median": 928
+            },
+            "per_day_states": {
+                "ms": 5788.6,
+                "queries": 597,
+                "rows": 556381,
+                "sql_ms": 1723.7,
+                "peak_mb": 69.7,
+                "merged_equals_direct": true
+            },
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 699.1,
+                "p95_ms": 700.2,
+                "min_ms": 683.1,
+                "max_ms": 700.2,
+                "queries": 6,
+                "rows": 733,
+                "sql_ms": 697.7,
+                "peak_mb": 0.5
+            },
+            "oversight_new": {
+                "ms": 16.6,
+                "queries": 9,
+                "rows": 497,
+                "sql_ms": 14.4,
+                "peak_mb": 0.4
+            }
+        },
+        {
+            "days": 400,
+            "first": "2025-11-18",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 22030.8,
+                "p95_ms": 22787.1,
+                "min_ms": 21745.3,
+                "max_ms": 22787.1,
+                "queries": 2607,
+                "rows": 2410266,
+                "sql_ms": 7269.9,
+                "peak_mb": 56.9,
+                "sends": 120000,
+                "order_lines": 300691,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 311851,
+                "T12_n": 261066,
+                "T12_median": 929
+            },
+            "per_day_states": {
+                "ms": 24465.3,
+                "queries": 2607,
+                "rows": 2410266,
+                "sql_ms": 6992.9,
+                "peak_mb": 215.9,
+                "merged_equals_direct": true
+            },
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 2980.4,
+                "p95_ms": 3026.5,
+                "min_ms": 2962.1,
+                "max_ms": 3026.5,
+                "queries": 6,
+                "rows": 733,
+                "sql_ms": 3024.2,
+                "peak_mb": 0.5
+            },
+            "oversight_new": {
+                "ms": 58.4,
+                "queries": 9,
+                "rows": 2167,
+                "sql_ms": 51.6,
+                "peak_mb": 1.6
+            }
+        }
+    ]
+}

@@ -444,7 +444,8 @@ class KitchenMonitorTest extends TestCase
         $this->orders();
         $this->ack($this->cook, [$this->work(401)->sole()->id], 'order')->assertOk();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 6, '--force' => true]);
+            $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 8, '--force' => true]);
             $this->fail('rollback must be refused while acknowledgements exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

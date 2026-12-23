@@ -1,6 +1,15 @@
-# Kitchen analytics: architecture (Phase 6C.1)
+# Kitchen analytics: architecture (Phase 6C.1, revised in Phase 6C.1A)
 
 Status: **foundation implemented locally (2026-12-23), uncommitted, awaiting review.** Phase 6C.1 builds the calculation layer, the metric definitions, the reconciliation tests and the benchmark. **No page, export, migration, table, cache or scheduled job was added.** Reports are specified (section 10) and built in Phase 6C.2 or later, after review.
+
+**Phase 6C.1A (2026-12-23, local, uncommitted):**
+
+- the calculation was rewritten for speed with identical figures (section 13);
+- the Quinos business date was added as a collected field and a cohort basis (section 4);
+- analytics permissions were designed but not implemented (section 8.1);
+- indexes and daily summaries were evaluated (sections 11 and 14).
+
+Still no page, export, schedule, cache or summary table: [phase6c1a-implementation.md](phase6c1a-implementation.md).
 
 Related: [analytics-metric-dictionary.md](analytics-metric-dictionary.md) (every metric, formula and worked example), [analytics-reconciliation.md](analytics-reconciliation.md) (identities, fixtures, what cannot be calculated), [phase6c1-implementation.md](phase6c1-implementation.md) (what was built and measured).
 
@@ -33,22 +42,25 @@ flowchart LR
     D[AnalyticsDataset<br/>one fact per logical item]
     LI[LogicalItems<br/>shared with Expo]
     M[KitchenMetrics<br/>cohort / oversight / activity]
-    S[DurationStats<br/>nearest rank]
+    C[CohortState<br/>additive, mergeable]
+    S[DurationStats<br/>nearest rank, frequency maps]
     SO & SL & LL & SS & WI & SV --> D
     LI --> D
     W --> D --> M
     EX --> M
-    M --> S
+    M --> C --> S
     M --> OUT[(arrays keyed by metric id)]
 ```
 
 | Class | Responsibility |
 |---|---|
-| `App\Services\Kitchen\Analytics\AnalyticsWindow` | A reporting period of whole Asia/Jakarta days, its basis (cohort or activity), its `asOf` moment and its day start. Converts to stored (application timezone) bounds; validates input. |
-| `App\Services\Kitchen\Analytics\AnalyticsDataset` | Builds read-only facts in chunks of sends (500 by default): one fact per logical item with its send, quantities, station requirements as of `asOf`, and its service position replayed from events. About 10 queries per chunk, independent of the number of lines. |
+| `App\Services\Kitchen\Analytics\AnalyticsWindow` | A reporting period of whole Asia/Jakarta days, its basis (cohort, business or activity), its `asOf` moment and its day start. Converts to stored (application timezone) bounds; validates input; labels the day (`dayDefinition()`). |
+| `App\Services\Kitchen\Analytics\AnalyticsDataset` | Builds read-only facts in chunks of sends (500 by default): one fact per logical item with its send, quantities (integer thousandths), station requirements as of `asOf`, and its service position replayed from events. About 10 queries per chunk, independent of the number of lines. From 6C.1A it reads plain rows (selected columns, no models) and indexes the links once per chunk. It also selects business-date cohorts and their disclosure. |
+| `App\Services\Kitchen\Analytics\CohortState` | **6C.1A.** The additive state of a cohort: counts, integer quantity sums, the set of bills, and duration **frequency maps** (seconds → samples). Two states merge exactly. `figures()` gives the dictionary's figures. One state per day is what a daily summary would store (section 14). |
+| `App\Services\Kitchen\Support\KitchenSchema` | **6C.1A.** Whether the business-date column exists. The collector and the business basis work either way, before and after the migration. |
 | `App\Services\Kitchen\Expo\LogicalItems` | **Extracted in this phase** from `Expo\Coordination`, so analytics and the Expo apply one rule: which kitchen lines are customer-facing items and which follow an item (modifiers with their own kitchen line, preparation instructions). Behaviour unchanged; all 87 Expo, coordination and service tests passed after the extraction. |
-| `App\Services\Kitchen\Analytics\KitchenMetrics` | The calculations: `cohort()` (volume, time, quality and checks for the sends of a window), `oversight()` (exceptions, incidents, coverage), `activity()` (events in the window by their own timestamp). Returns plain arrays; renders nothing. |
-| `App\Services\Kitchen\Analytics\DurationStats` | n, average, median, P90, P95, minimum, maximum, excluded (by reason) and outstanding for one duration, with one percentile method (nearest rank). |
+| `App\Services\Kitchen\Analytics\KitchenMetrics` | The calculations: `cohort()` (volume, time, quality and checks for the sends of a window), `cohortByDay()` and `fromStates()` (the same figures from per-day states), `oversight()` (exceptions, incidents, coverage), `activity()` (events in the window by their own timestamp; service quantities aggregated in SQL from 6C.1A). Returns plain arrays; renders nothing. **The one calculation service** for every page, report, XLSX export and investigation view. None of them computes a figure of its own. |
+| `App\Services\Kitchen\Analytics\DurationStats` | n, average, median, P90, P95, minimum, maximum, excluded (by reason) and outstanding for one duration, with one percentile method (nearest rank). `ofCounts()` (6C.1A) gives the identical summary from a frequency map. |
 
 Nothing is registered in routes, the scheduler, the navigation or the cache. Phase 6C.2 adds pages that call these classes.
 
@@ -76,13 +88,13 @@ Not read: Quinos (any table), `kitchen_*_history` tables, staff identities (a ha
 
 ### 4.1 Timezone and day
 
-All dates are **Asia/Jakarta** calendar dates. A window covers whole days, from the first date at the day start up to, but not including, the day after the last date at the day start. The day start is **00:00**. A calculation may be given another day start explicitly (`dayStartsAt`, for example `04:00`), but **no business-day cut-off is assumed**, because none is recorded (section 4.3). Bounds are converted to the application timezone before they are compared with stored timestamps.
+All dates are **Asia/Jakarta** calendar dates. A window covers whole days, from the first date at the day start up to, but not including, the day after the last date at the day start. The day start is **00:00**. A calculation may be given another day start explicitly (`dayStartsAt`, for example `04:00`). That is a **portal operational day**, labelled as such. It is never the default (`kitchen.analytics.operational_day_starts_at` = `00:00`) and never presented as the Quinos business date (section 4.3; dictionary section 1.1). Bounds are converted to the application timezone before they are compared with stored timestamps.
 
 ### 4.2 The dates of an order
 
 | Date | Definition | Source | Clock |
 |---|---|---|---|
-| **Quinos business date** | The trading date Quinos assigns to a bill | **Not stored locally.** Quinos keeps it on the bill; the collector does not snapshot it. Any report that needs it must show the send date instead and say so (or the collector must add it in a later phase, after review). | Quinos |
+| **Quinos business date** | The trading date Quinos assigns to a bill: `DATE(tbl_sales.date)`, the field the portal's sales reports group by | **Phase 6C.1A:** `kitchen_bill_snapshots.source_business_date`, with `business_date_seen_at` and changes in `kitchen_bill_history`. Collected once migration `2026_12_31_000001` is applied (not yet on the local application database). `NULL` = not recorded, never inferred. | Quinos |
 | **Send date** | The operational date of the kitchen send | `kitchen_source_orders.source_created_at` | Terminal (Quinos) |
 | **Observation date** | When the portal first saw the send | `kitchen_source_orders.first_seen_at` | Portal |
 | **Preparation date** | When preparation started at a station | `kitchen_work_items.prep_started_at` | Portal |
@@ -100,13 +112,17 @@ An order sent at 23:50 and served at 00:20 the next day:
 - **cohort:** it is a send-date-D order. Its whole journey, including the service after midnight, belongs to day D (`T12` = 23:50 → 00:20).
 - **activity:** its acknowledgement and readiness count on day D, and its collection and service count on day D+1.
 
-Tested in `test_an_overnight_order_belongs_to_its_send_date_and_activity_to_each_event_date`. A business that trades past midnight and wants those sends on the previous day sets a day start (for example 04:00) **as a report parameter**. That is a business decision and is recorded with the report, not assumed.
+Tested in `test_an_overnight_order_belongs_to_its_send_date_and_activity_to_each_event_date`.
+
+- **Business basis (6C.1A):** the send goes to the business date of its bill at send, so a 00:30 send on a bill dated the 20th is a 20th send. This is the answer for "orders of the business day". Tested in `BusinessDateAnalyticsTest`.
+- **Portal operational day:** a business that wants sends on the previous day without relying on the Quinos date can set a day start (for example 04:00) **as a report parameter**. It is labelled as portal-defined, is a business decision, and is recorded with the report, not assumed.
 
 ### 4.4 Cohort and activity: never mixed
 
 | Basis | Population | Question it answers | Methods |
 |---|---|---|---|
 | **Cohort** (`AnalyticsWindow::COHORT`) | Sends whose Quinos send time is in the window, and observed by `asOf`. Everything that happened to them afterwards, even on a later day, up to `asOf`. | "How were the orders of these days handled?" | `cohort()` |
+| **Business cohort** (`AnalyticsWindow::BUSINESS`, 6C.1A) | Sends whose bill at send had, as recorded at `asOf`, a Quinos business date in the window, and observed by `asOf`. The same figures as the cohort. Sends without a business date are disclosed (`V2c`), never placed. | "How were the orders of these business days handled?" | `cohort()` |
 | **Activity** (`AnalyticsWindow::ACTIVITY`) | Each event in the window by its own timestamp, whichever day the order was sent. | "How much work did the kitchen do on these days?" | `activity()` |
 | **Window** (oversight) | Exceptions, incidents and coverage by their own dates (each figure states which). | "What went wrong, and were we watching?" | `oversight()` |
 
@@ -205,15 +221,51 @@ Durations are taken **within one clock**. The only duration that crosses clocks 
 | `partial` | Some, not all, counted requirements are in scope | Station figures for the visible stations only (V4, V6, V7, T2–T5). No customer quantity, no service, no item durations (T6–T12 count it as excluded `outside_scope`). |
 | `full` | Every counted requirement is in scope | Everything |
 
-Figures that describe the whole kitchen are `null` under a scope (`V2b`, `V3b`, `V3c`), never a partial count. `oversight()` and `activity()` take no scope. **Phase 6C.2 pages that show them must therefore be limited to supervisors** (`kitchen.monitor.all` or `kitchen.exceptions.view`, decided per report in section 10).
+Figures that describe the whole kitchen are `null` under a scope (`V2b`, `V2c`, `V3b`, `V3c`), never a partial count. `oversight()` and `activity()` take no scope. **Phase 6C.2 pages that show them must therefore be limited to supervisors** (`kitchen.monitor.all` or `kitchen.exceptions.view`, decided per report in section 10).
 
 Handlers are counted by **basis only** (`self_reported`, `selected_on_shared_screen`, `supervisor_recorded`, `not_recorded`). No metric ranks or names a staff member. A staff report needs its own review (privacy, works council) and is not specified here.
+
+### 8.1 Analytics permissions (Phase 6C.1A design; none implemented)
+
+Five permission keys are **approved for design**. **None exists in code yet.** Each is added only in the phase that builds the function it protects, as a route permission in `SecuritySettingController::$availableRoutes`. Each is granted manually, per staff user, never automatically, never by a migration or seeder, and never implied by another kitchen permission.
+
+| Permission | Responsibility | Never allows | Added in |
+|---|---|---|---|
+| `kitchen.analytics.view` | Open the analytics dashboard and reports. Cohort and business-cohort volumes, completion rates and cancellations for the stations in the viewer's **analytics scope** (below). | Durations by station or item (`.performance`); data-quality detail (`.diagnostics`); exports (`.export`); any person's figures (`.staff`); whole-kitchen figures without all-station scope | 6C.2 (first page) |
+| `kitchen.analytics.performance` | Duration distributions T2–T12 (median, P90, P95, outstanding, exclusions) by station and by item; Q1–Q4 by station; peak-hour tables. Requires `.view`. | T1 terminal latency and clock evidence (`.diagnostics`); any figure per person | With the first performance report |
+| `kitchen.analytics.diagnostics` | Data-quality figures: R1–R3 checks; Q10 coverage; Q11 matching confidence; T1 with its clock bands; exclusion and "not recorded" counts by reason; `V2b`/`V2c` disclosures; replay mismatches. Requires `.view`. | Opening a send, bill or line: that is Order Investigation (`kitchen.investigation.view`), with its own rules. Raw Quinos evidence | With Monitoring Health / diagnostics report |
+| `kitchen.analytics.export` | XLSX export (Item Engineering conventions) of a report the viewer can already open, with the same scope, filters and permissions. Requires `.view` and the report's own permissions. | A row, column or station the page would not show; CSV; an unscoped export | With the first export |
+| `kitchen.analytics.staff` | **Reserved.** Figures about named staff (handler-basis counts of a person's own recorded actions). Needs a privacy and works-council review before it is specified. | **Rankings, leaderboards, "best/worst" ordering or comparisons between people, in any report and with any permission.** Shared-screen selections presented as verified performance | Not scheduled |
+
+**Analytics scope.** The scope is computed on the server for every request, from the same rules as the monitor:
+
+- `kitchen.monitor.all` gives every station;
+- otherwise, the viewer's assigned stations (`kitchen_station_staff`).
+
+A request parameter can narrow the scope, never widen it. A station filter offers only stations in scope. Choosing one outside the scope answers 403, never an empty table.
+
+**No bypass.** Analytics never loosens a restriction that exists elsewhere:
+
+- **Order Investigation and raw evidence.** A drill-down to a send, bill or line goes to Order Investigation and needs `kitchen.investigation.view`. Analytics shows no Quinos raw fields: no employee PIN, card or image data, no item images.
+- **Station restrictions.** Items with no requirement in scope are not described at all (`visibility: none`). Partly visible items give station figures only (section 8).
+- **Operational restrictions.** The recorded service and workflow policies stand. A feature flag never grants analytics access. The Welcome card follows the navigation entry (exception-management.md, section 2).
+
+**No inference of unauthorised station information:**
+
+1. **Totals are computed over visible items only.** Every whole-kitchen figure is `null` under a scope (`V2b`, `V2c`, `V3b`, `V3c`). So "kitchen total minus my stations" can never be computed.
+2. **`activity()` and `oversight()` take no scope.** They are offered only to viewers with all-station scope.
+3. **Rates use visible denominators.** A rate (Q2–Q5, Q11) under a scope counts visible items in both numerator and denominator.
+4. **Exclusions under a scope never reveal other stations.** Item durations of partly visible items are counted as `outside_scope`, with no further detail.
+5. **Never cached across viewers.** Results are not cached. Any future cache or summary read must be keyed by scope as well as by window, `asOf`, parameters and calculation version.
+6. **No unscoped variant.** A scoped viewer cannot run the same report without its scope, or export more than it sees, so there is no difference between two runs to subtract.
+
+The tests already enforce rules 1–4 for the calculation (`test_mixed_units_and_restricted_station_visibility`, the scoped comparisons in `AnalyticsEquivalenceTest`, the `V2c` scope test in `BusinessDateAnalyticsTest`). Rules about pages, filters, exports and drill-downs become tests in the phase that builds them.
 
 ## 9. Known limitations
 
 | Limitation | Effect | Handling |
 |---|---|---|
-| Quinos business date not stored | Reports by business date are not possible | Send date is used and labelled; a collector change is a later decision |
+| Quinos business date: collected from 6C.1A, not yet applied locally, unverified on production | Business-date windows are empty until migration `2026_12_31_000001` is applied. Bills collected before it stay `NULL` (no backfill without approval). The production column type, time part and end-of-day behaviour are unverified (P11) | Sends without a date are disclosed (`V2c`), never placed. Send-date and portal-operational-day windows are labelled as such |
 | No-preparation rules have no history | Cannot tell whether a line was excluded from preparation by a rule at the time | Recorded `workflow_mode` is used; unrecorded mode → acknowledgement only, never assumed tracked |
 | Exception status keeps no history by time | `Q12` and Q6's status filter use today's status | Labelled `status_basis: current status` |
 | `qty_ready` and `status` on work items are current values | A partial readiness quantity as of a past moment is not reproducible | Status is derived from timestamps as of `asOf`; `qty_ready` is not used in any metric |
@@ -251,26 +303,70 @@ Every report below is **specified only**. None is built in Phase 6C.1. Common ru
 
 ## 11. Performance (benchmark summary)
 
-Measured on a synthetic SQLite file database (no MariaDB reset was allowed in this phase): 300 sends a day for 400 days (120,000 sends, 2.33 million rows). Full method and figures: [phase6c1-implementation.md](phase6c1-implementation.md), section 9; evidence in [evidence/phase6c1-analytics-benchmark/](evidence/phase6c1-analytics-benchmark/).
+Measured on a synthetic SQLite file database (no MariaDB reset was allowed): 300 sends a day for 400 days (120,000 sends, 2.33 million rows), PHP 8.5, uncached. **MariaDB not measured; production MySQL unverified.**
 
-| Window | Cohort (median) | Queries | Peak memory | Oversight | Activity (no index → candidate indexes) |
-|---|---|---|---|---|---|
-| 1 day | 276 ms | 14 | 16 MB | 3 ms | 1,202 → 9 ms |
-| 7 days | 1.98 s | 58 | 33 MB | 4 ms | 1,274 → 66 ms |
-| 30 days | 8.7 s | 201 | 40 MB | 9 ms | 1,446 → 287 ms |
-| 90 days | 26.1 s | 597 | 69 MB | 20 ms | 1,972 → 937 ms |
-| 400 days | 117.8 s | 2,607 | 170 MB | 70 ms | 4,364 ms (not re-measured) |
+- 6C.1 method and figures: [phase6c1-implementation.md](phase6c1-implementation.md), section 9.
+- 6C.1A method and figures: [phase6c1a-implementation.md](phase6c1a-implementation.md), sections 5–8.
+- Evidence: [evidence/phase6c1-analytics-benchmark/](evidence/phase6c1-analytics-benchmark/) and [evidence/phase6c1a-analytics-benchmark/](evidence/phase6c1a-analytics-benchmark/).
 
-- The cohort cost is **linear**, about 0.95 ms per send, and almost all of it is PHP object handling, not SQL (about 19 ms of 263 ms for one day). Queries grow at about 9 per 500-send chunk; memory is bounded by the chunk.
-- **A day or a week is fine on demand.** A month takes about 9 s, which is acceptable for an export but not for a page. 90 and 400 days need pre-aggregation.
-- Activity is dominated by full scans of `kitchen_work_items` on single timestamp columns. The candidate indexes fix it (section 12).
+| Window | Cohort, 6C.1 | Cohort, 6C.1A (with the four indexes) | Target | Peak memory 6C.1 → 6C.1A | Activity 6C.1 → 6C.1A + indexes | Oversight |
+|---|---|---|---|---|---|---|
+| 1 day | 310 ms | 48 ms | < 1 s, met | 16 → 10 MB | 1,215 → 7 ms | 6 ms |
+| 7 days | 2.1 s | 0.35 s | < 2 s, met | 33 → 23 MB | 1,496 → 51 ms | 4 ms |
+| 30 days | 9.4 s | 1.6 s | < 3 s, met | 40 → 24 MB | 1,446 → 251 ms | 9 ms |
+| 90 days | 27.3 s | 5.0 s (P95 5.1 s) | < 5 s, **missed by 0.02 s** | 64 → 26 MB | 2,018 → 699 ms | 17 ms |
+| 400 days | 121.8 s | 22.0 s | < 10 s, **missed** | 170 → 57 MB | 4,527 → 2,980 ms | 58 ms |
+
+- Every figure is identical to 6C.1 (section 13, [analytics-reconciliation.md](analytics-reconciliation.md), section 6).
+- The cost is still linear, about 0.18 ms per send against 0.95 ms before, and it is spread evenly: SQL, row-to-fact assembly and accumulation each take about a third. No single step remains to remove.
+- Queries are unchanged (about 9 per 500-send chunk). Memory is bounded by the chunk.
+- 90 and 400 days meet their targets only from per-day states: 0.22 s and 1.3 s, identical figures (section 14).
 - R1, R2 and R3 were 0 in every window.
 
-## 12. Phase 6D recommendations
+## 12. Phase 6D recommendations (revised in 6C.1A)
 
-1. **Indexes** (as a reviewed migration in 6D; none added now): `kitchen_work_items (acknowledged_at)`, `(prep_started_at)`, `(first_ready_at)`, `(ready_at)`; `kitchen_exceptions (first_observed_at)`, `(origin, reported_at)`; `kitchen_recovery_attempts (requested_at)`. Measured gain on the benchmark: activity 1.2 s → 9 ms for one day; building them on 2.33 million rows took 3 s (SQLite). Re-measure on MariaDB before deciding.
-2. **Daily summaries.** A per-day, per-station, per-item summary table built from these same classes for closed days only (as of the next day start plus a settling period), with the calculation version stored. Reports above 31 days read the summaries; today's figures are always computed live. Percentiles cannot be added up across days, so the summary keeps a duration histogram (fixed buckets) or the raw samples per day; this is a design decision for 6D.
-3. **Cheaper fact building.** Hydrate plain rows instead of models and give `SourceEvidence` a row-based entry point (same rule, one implementation), which removes most of the 0.95 ms per send.
-4. **Activity service events streamed or aggregated in SQL** to keep memory flat on long ranges (313 MB peak at 400 days).
-5. **No Smart Report Cache integration.** Kitchen analytics keeps its own correctness rules (as-of, recorded policy); the report cache settings were not changed and are not used.
-6. **Collector:** snapshot the Quinos business date with each bill, if reports by business date are wanted (requires its own review; Quinos remains read-only).
+1. **Indexes:** apply migration `2026_12_31_000002` (`kitchen_work_items` `acknowledged_at`, `prep_started_at`, `first_ready_at`, `ready_at`) after review. Activity for 30 days drops from about 340 to 17 ms per count. The cost is +15 µs per work-item insert and 9 MB per index per 326,000 rows. The other three 6C.1 candidates (exceptions ×2, recovery attempts) showed no measurable benefit and are not proposed. Re-measure on MariaDB first.
+2. **Business date:** apply migration `2026_12_31_000001` after production check P11. Do not backfill without approval.
+3. **Daily summaries** for closed days only, as designed in section 14, if 90-day and longer views are wanted on a page. Ranges up to 30 days stay live.
+4. **Done in 6C.1A:** cheaper fact building (rows, not models) and activity service quantities aggregated in SQL (313 MB → 0.5 MB peak at 400 days).
+5. **No Smart Report Cache integration.** Kitchen analytics keeps its own correctness rules (as-of replay, recorded policy). The report cache settings were not changed and are not used.
+
+## 13. One calculation service
+
+`KitchenMetrics` is the only place a kitchen figure is computed. It reads through `AnalyticsDataset` and accumulates in `CohortState`.
+
+- **Every consumer calls it:** the Phase 6C.2 dashboard, the reports, the XLSX exports and the investigation views. They read the arrays it returns and add no arithmetic of their own: no re-derived percentile, no total of a total, no local rounding before output.
+- **Exports** follow the Item Engineering workbook (`App\Helpers\ExcelExport`; section 10). There is no CSV.
+
+| Entry point | Returns | Used for |
+|---|---|---|
+| `cohort(AnalyticsWindow, options)` | Volume, durations T1–T12, quality, reconciliation and service figures for the sends of the window (cohort or business basis), as of `asOf` | Dashboard, performance reports, exports |
+| `cohortByDay(window, options)` | One `CohortState` per day (send date or business date) | Daily breakdowns; the source a daily summary would store |
+| `fromStates(window, options, states)` | The same figures as `cohort()` from merged states | Ranges built from per-day states (prototype) |
+| `activity(window)` | A1–A7 by each event's own time | Peak-hour and activity views |
+| `oversight(window)` | Exceptions, incidents, coverage | Missing-ticket, exception and health views |
+
+**Rules that keep it one service:**
+
+- Station scope is an option of the call, never a filter applied afterwards (section 8).
+- The same `SourceEvidence` and `LogicalItems` rules serve the operational screens and analytics.
+- `CohortState::merge()` is exact. The equivalence tests prove that merged days equal the direct window for every scenario.
+
+The frozen 6C.1 classes in `tests/Support/AnalyticsReference/` are the reference for any future rewrite.
+
+## 14. Daily summaries (evaluated in 6C.1A; not built)
+
+Full evaluation and design: [phase6c1a-implementation.md](phase6c1a-implementation.md), section 8. In short:
+
+- **Measured benefit:** 400 days 22 s → 1.3 s, 90 days 5.0 → 0.22 s, figures identical. The prototype table lived only in the benchmark copy.
+- **Stored per day:** the `CohortState`, holding exact duration frequency maps. Percentiles are therefore computed over the merged distribution and **never averaged across days**.
+- **Cost:** about 80 KB a day (JSON), 61 ms to rebuild one day.
+- **Rules:**
+  - closed, settled days only; today and provisional days are always live;
+  - keyed by basis, day, scope and `calc_version`, with its parameters;
+  - idempotent rebuilds;
+  - late events and corrections mark days stale, and stale days are computed live until rebuilt;
+  - coverage stored, so partial days are flagged;
+  - sampled reconciliation;
+  - no automatic schedule, no Smart Report Cache.
+- **Not built in 6C.1A.** No application table was added. It needs approval and a build job, proposed for Phase 6D.

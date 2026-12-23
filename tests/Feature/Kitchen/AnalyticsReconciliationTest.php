@@ -8,6 +8,7 @@ use App\Services\Kitchen\Analytics\DurationStats;
 use App\Services\Kitchen\Analytics\KitchenMetrics;
 use App\Services\Kitchen\Monitor\Quantity;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\AnalyticsEquivalence;
 use Tests\Support\KitchenAnalyticsFixture;
 use Tests\TestCase;
 
@@ -18,6 +19,7 @@ use Tests\TestCase;
  */
 class AnalyticsReconciliationTest extends TestCase
 {
+    use AnalyticsEquivalence;
     use KitchenAnalyticsFixture;
 
     private const D = '2026-12-20';
@@ -35,8 +37,11 @@ class AnalyticsReconciliationTest extends TestCase
 
     private function cohort(string $first = self::D, ?string $last = null, string $asOf = '2026-12-21 06:00:00', array $opt = []): array
     {
-        $r = $this->metrics()->cohort(AnalyticsWindow::days($first, $last ?? $first, AnalyticsWindow::COHORT, $asOf), $opt);
+        $w = AnalyticsWindow::days($first, $last ?? $first, AnalyticsWindow::COHORT, $asOf);
+        $r = $this->metrics()->cohort($w, $opt);
         $this->assertReconciles($r);
+        // Phase 6C.1A: every scenario here is also the optimised = reference comparison, and per-day states = direct.
+        $this->assertSameAsReference($w, $opt, $r);
 
         return $r;
     }

@@ -970,7 +970,8 @@ class ExpoCoordinationTest extends TestCase
     {
         $this->single(6200, 9800, 800, 900, 1);
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 2, '--force' => true]);
+            $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 4, '--force' => true]);
             $this->fail('rollback must be refused while recorded coordination policies exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

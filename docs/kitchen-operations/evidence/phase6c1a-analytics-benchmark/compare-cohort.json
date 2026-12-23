@@ -1,0 +1,354 @@
+{
+    "as_of": "2026-12-23 06:00:00",
+    "php": "8.5.2",
+    "driver": "sqlite (file)",
+    "basis": "cohort",
+    "repeats": 5,
+    "windows": [
+        {
+            "days": 1,
+            "first": "2026-12-22",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 49.6,
+                "p95_ms": 67.7,
+                "min_ms": 47.3,
+                "max_ms": 67.7,
+                "queries": 14,
+                "rows": 6130,
+                "sql_ms": 18.8,
+                "peak_mb": 10.3,
+                "sends": 300,
+                "order_lines": 751,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 766,
+                "T12_n": 681,
+                "T12_median": 917
+            },
+            "per_day_states": {
+                "ms": 55.2,
+                "queries": 14,
+                "rows": 6130,
+                "sql_ms": 15,
+                "peak_mb": 8.6,
+                "merged_equals_direct": true
+            },
+            "cohort_reference": {
+                "ms": 310.3,
+                "queries": 14,
+                "rows": 6130,
+                "sql_ms": 17.5,
+                "peak_mb": 14.8
+            },
+            "equal_to_reference": true,
+            "differences": [],
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 1250.2,
+                "p95_ms": 1300.5,
+                "min_ms": 1201.7,
+                "max_ms": 1300.5,
+                "queries": 6,
+                "rows": 338,
+                "sql_ms": 1200.4,
+                "peak_mb": 0.3
+            },
+            "activity_reference": {
+                "ms": 1214.9,
+                "queries": 7,
+                "rows": 2137,
+                "sql_ms": 1211.3,
+                "peak_mb": 1.1
+            },
+            "activity_equal_to_reference": true,
+            "oversight_new": {
+                "ms": 6.2,
+                "queries": 9,
+                "rows": 17,
+                "sql_ms": 3.6,
+                "peak_mb": 0.4
+            }
+        },
+        {
+            "days": 7,
+            "first": "2026-12-16",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 371.4,
+                "p95_ms": 385,
+                "min_ms": 358.4,
+                "max_ms": 385,
+                "queries": 58,
+                "rows": 43435,
+                "sql_ms": 116.9,
+                "peak_mb": 24.2,
+                "sends": 2100,
+                "order_lines": 5282,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 5441,
+                "T12_n": 4931,
+                "T12_median": 924
+            },
+            "per_day_states": {
+                "ms": 429.2,
+                "queries": 58,
+                "rows": 43435,
+                "sql_ms": 124.1,
+                "peak_mb": 25.8,
+                "merged_equals_direct": true
+            },
+            "cohort_reference": {
+                "ms": 2134.6,
+                "queries": 58,
+                "rows": 43430,
+                "sql_ms": 137.1,
+                "peak_mb": 32.5
+            },
+            "equal_to_reference": true,
+            "differences": [],
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 1287.3,
+                "p95_ms": 1324.6,
+                "min_ms": 1276.6,
+                "max_ms": 1324.6,
+                "queries": 6,
+                "rows": 590,
+                "sql_ms": 1279.5,
+                "peak_mb": 0.4
+            },
+            "activity_reference": {
+                "ms": 1496.3,
+                "queries": 12,
+                "rows": 15226,
+                "sql_ms": 1467.9,
+                "peak_mb": 6.2
+            },
+            "activity_equal_to_reference": true,
+            "oversight_new": {
+                "ms": 5.2,
+                "queries": 9,
+                "rows": 47,
+                "sql_ms": 4.3,
+                "peak_mb": 0
+            }
+        },
+        {
+            "days": 30,
+            "first": "2026-11-23",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 1715.6,
+                "p95_ms": 1788.9,
+                "min_ms": 1652.5,
+                "max_ms": 1788.9,
+                "queries": 201,
+                "rows": 185616,
+                "sql_ms": 524,
+                "peak_mb": 28.6,
+                "sends": 9000,
+                "order_lines": 22525,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 23350,
+                "T12_n": 21162,
+                "T12_median": 928
+            },
+            "per_day_states": {
+                "ms": 1867.1,
+                "queries": 201,
+                "rows": 185616,
+                "sql_ms": 527.6,
+                "peak_mb": 47.5,
+                "merged_equals_direct": true
+            },
+            "cohort_reference": {
+                "ms": 9393.2,
+                "queries": 201,
+                "rows": 185599,
+                "sql_ms": 586.5,
+                "peak_mb": 39.6
+            },
+            "equal_to_reference": true,
+            "differences": [],
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 1389.8,
+                "p95_ms": 1425.8,
+                "min_ms": 1368.1,
+                "max_ms": 1425.8,
+                "queries": 6,
+                "rows": 721,
+                "sql_ms": 1395.4,
+                "peak_mb": 0.5
+            },
+            "activity_reference": {
+                "ms": 1445.7,
+                "queries": 28,
+                "rows": 65184,
+                "sql_ms": 1348,
+                "peak_mb": 23.9
+            },
+            "activity_equal_to_reference": true,
+            "oversight_new": {
+                "ms": 9.3,
+                "queries": 9,
+                "rows": 172,
+                "sql_ms": 8,
+                "peak_mb": 0.1
+            }
+        },
+        {
+            "days": 90,
+            "first": "2026-09-24",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 5219.4,
+                "p95_ms": 5354.1,
+                "min_ms": 5211,
+                "max_ms": 5354.1,
+                "queries": 597,
+                "rows": 556381,
+                "sql_ms": 1612.7,
+                "peak_mb": 31.2,
+                "sends": 27000,
+                "order_lines": 67524,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 70120,
+                "T12_n": 63464,
+                "T12_median": 928
+            },
+            "per_day_states": {
+                "ms": 5792.4,
+                "queries": 597,
+                "rows": 556381,
+                "sql_ms": 1646.9,
+                "peak_mb": 102.5,
+                "merged_equals_direct": true
+            },
+            "cohort_reference": {
+                "ms": 27254.5,
+                "queries": 597,
+                "rows": 556327,
+                "sql_ms": 1784,
+                "peak_mb": 63.7
+            },
+            "equal_to_reference": true,
+            "differences": [],
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 1779.3,
+                "p95_ms": 1897.1,
+                "min_ms": 1772.1,
+                "max_ms": 1897.1,
+                "queries": 6,
+                "rows": 733,
+                "sql_ms": 1770.9,
+                "peak_mb": 0.5
+            },
+            "activity_reference": {
+                "ms": 2018,
+                "queries": 72,
+                "rows": 195470,
+                "sql_ms": 1688.4,
+                "peak_mb": 74.6
+            },
+            "activity_equal_to_reference": true,
+            "oversight_new": {
+                "ms": 18.8,
+                "queries": 9,
+                "rows": 497,
+                "sql_ms": 16.7,
+                "peak_mb": 0.4
+            }
+        },
+        {
+            "days": 400,
+            "first": "2025-11-18",
+            "last": "2026-12-22",
+            "cohort_new": {
+                "runs": 5,
+                "median_ms": 23318.4,
+                "p95_ms": 23601.2,
+                "min_ms": 22855.6,
+                "max_ms": 23601.2,
+                "queries": 2607,
+                "rows": 2410266,
+                "sql_ms": 7291.3,
+                "peak_mb": 56.2,
+                "sends": 120000,
+                "order_lines": 300691,
+                "checks": {
+                    "R1_stage_identity_breaks": 0,
+                    "R2_inconsistent_service_counters": 0,
+                    "R3_service_counter_replay_mismatches": 0
+                },
+                "T2_n": 311851,
+                "T12_n": 261066,
+                "T12_median": 929
+            },
+            "per_day_states": {
+                "ms": 25324.2,
+                "queries": 2607,
+                "rows": 2410266,
+                "sql_ms": 6969.8,
+                "peak_mb": 362.9,
+                "merged_equals_direct": true
+            },
+            "cohort_reference": {
+                "ms": 121762.7,
+                "queries": 2607,
+                "rows": 2410039,
+                "sql_ms": 7852.1,
+                "peak_mb": 169.6
+            },
+            "equal_to_reference": true,
+            "differences": [],
+            "activity_new": {
+                "runs": 5,
+                "median_ms": 3674.1,
+                "p95_ms": 3744.5,
+                "min_ms": 3659.5,
+                "max_ms": 3744.5,
+                "queries": 6,
+                "rows": 733,
+                "sql_ms": 3677.7,
+                "peak_mb": 0.5
+            },
+            "activity_reference": {
+                "ms": 4526.6,
+                "queries": 276,
+                "rows": 804264,
+                "sql_ms": 3254.1,
+                "peak_mb": 312.7
+            },
+            "activity_equal_to_reference": true,
+            "oversight_new": {
+                "ms": 66.8,
+                "queries": 9,
+                "rows": 2167,
+                "sql_ms": 60.1,
+                "peak_mb": 1.6
+            }
+        }
+    ]
+}

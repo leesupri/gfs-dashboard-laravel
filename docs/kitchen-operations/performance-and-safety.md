@@ -189,6 +189,23 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Analytics** (benchmark on a generated SQLite file, 300 sends a day): one day 276 ms, 14 queries, 16 MB; 30 days 8.7 s; 400 days 118 s and 170 MB. Linear at about 0.95 ms per send, memory bounded by the 500-send chunk. Activity figures scan `kitchen_work_items` until the proposed timestamp indexes exist (1.2 s → 9 ms for one day on the benchmark). No index, cache or summary was added: they are Phase 6D proposals ([analytics-architecture.md](analytics-architecture.md), sections 11–12). Smart Report Cache settings untouched and not used.
 - **No writes, locks or transactions** in analytics; no MariaDB concurrency run was needed or made, and no reset.
 
+## 4H. Phase 6C.1A status
+
+- **No Quinos connection in this phase.** The collector reads one more column, `tbl_sales.date`, in the bill query it already runs: no new Quinos query, index or write. Production type and behaviour are unverified (check P11).
+- **Analytics, rewritten for speed, with identical figures** (SQLite benchmark, 120,000 sends, uncached, median):
+  - 1 day 310 → 48 ms; 7 days 2.1 → 0.35 s; 30 days 9.4 → 1.6 s: targets met;
+  - 90 days 27.3 → 5.0 s: target missed by 0.02 s; 400 days 121.8 → 22.0 s: target missed;
+  - peak memory 170 → 57 MB at 400 days; activity peak 313 → 0.5 MB.
+  - Details: [phase6c1a-implementation.md](phase6c1a-implementation.md), sections 5–7.
+- **Indexes.** Migration `2026_12_31_000002` (four `kitchen_work_items` timestamp indexes) is guarded and **not applied to the local application database**.
+  - Write cost: +15 µs per work-item insert (27 → 41.5 µs); updates unchanged.
+  - Storage: about 28 bytes per row per index.
+  - Activity, 30 days: 1.4 s → 0.25 s.
+- **Business date.** Migration `2026_12_31_000001` (two nullable columns and one index on `kitchen_bill_snapshots`) is guarded, has no backfill, refuses rollback while any date is recorded, and is **not applied locally**. The collector behaves as before until it is.
+- **Daily summaries** were prototyped in the benchmark copy only: 400 days in 1.3 s, 90 days in 0.22 s, figures identical. **No application table, schedule or cache was added.** Smart Report Cache untouched.
+- **Welcome page:** a class change on the module card title only. No query, script or polling added.
+- **No reset** of the application, simulation or disposable concurrency database. The benchmark databases are throw-away SQLite files under `storage/app/kitchen-acceptance/`. The 6C.1 benchmark file is back to its original state, and every experiment ran on a copy.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

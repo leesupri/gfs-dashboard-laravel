@@ -182,6 +182,43 @@ SELECT id, code, name FROM tbl_categories ORDER BY id LIMIT 5;   -- as gfs_read:
 
 Record the row count (about 60 locally), the longest name and code (the snapshot columns hold 255 characters) and whether any name holds characters outside latin1. If the table or a column is missing, record it: category rules then fall back to category ids.
 
+### P11: Quinos business date (Phase 6C.1A addition)
+
+From Phase 6C.1A the collector reads `tbl_sales.date` with each bill and stores `DATE(date)` as the bill's business date (`kitchen_bill_snapshots.source_business_date`). The portal's sales reports already group by this field. The local copy (MariaDB 10.5) has it, and the synthetic tests assume a `datetime` whose time part is `00:00:00`. **Nothing here has been checked on production (MySQL 5.0.21).** Check before the business-date reports are used:
+
+```sql
+SHOW CREATE TABLE tbl_sales;   -- type of `date` (datetime expected), NULL allowed?, an index on date or dateIndex?
+
+-- Time part, NULLs and range on recent bills
+SELECT COUNT(*) AS n, SUM(date IS NULL) AS null_date, SUM(date IS NOT NULL AND TIME(date) <> '00:00:00') AS with_time_part,
+       MIN(date) AS first_date, MAX(date) AS last_date
+FROM tbl_sales WHERE id > (SELECT MAX(id) - 20000 FROM tbl_sales);
+
+-- Is the date set while a bill is open?
+SELECT closed, COUNT(*) AS n, SUM(date IS NULL) AS null_date
+FROM tbl_sales WHERE id > (SELECT MAX(id) - 2000 FROM tbl_sales) GROUP BY closed;
+
+-- Overnight trading: business date against creation time (days apart, hour of creation)
+SELECT DATEDIFF(created, date) AS days_after_business_date, HOUR(created) AS created_hour, COUNT(*) AS n
+FROM tbl_sales WHERE id > (SELECT MAX(id) - 20000 FROM tbl_sales) AND date IS NOT NULL
+GROUP BY DATEDIFF(created, date), HOUR(created) ORDER BY 1, 2;
+
+-- dateIndex consistency (yyyymm of date, as the Report Cache check 7.1 expects)
+SELECT COUNT(*) AS n, SUM(dateIndex <> DATE_FORMAT(date, '%Y%m') + 0) AS mismatched
+FROM tbl_sales WHERE id > (SELECT MAX(id) - 20000 FROM tbl_sales) AND date IS NOT NULL;
+```
+
+Record:
+
+1. the column type;
+2. how many recent bills have a time part, how many have NULL, and whether open bills have a date;
+3. the overnight distribution: bills created after midnight that still carry the previous date are the overnight service;
+4. any `dateIndex` mismatch.
+
+**Does the date change after end-of-day processing?** Note five bills that are open across midnight. Run `SELECT id, date, closed FROM tbl_sales WHERE id IN (…)` before the end-of-day procedure and again the next morning. The collector records every change in `kitchen_bill_history`, so a change is never lost, but the reports must say whether such changes are normal.
+
+Results that differ from these assumptions (a time part, NULL on open bills, routine changes after closing) must be written into [analytics-metric-dictionary.md](analytics-metric-dictionary.md), section 1.1, before the business basis is used. **The 04:00 portal operational day is not a substitute for this check** ([phase6c1a-implementation.md](phase6c1a-implementation.md), section 4).
+
 ---
 
 ## Part B: operator test checklist
@@ -234,7 +271,7 @@ After each step, record the new rows with read-only queries on the ids above the
 
 | Check | Result | By | Date |
 |---|---|---|---|
-| Part A (P1–P9) | | | |
+| Part A (P1–P11) | | | |
 | Part B (T1–T16) | | | |
 | Report Cache check 7.1 (`dateIndex`) | | | |
 | Documents updated | | | |

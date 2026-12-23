@@ -45,6 +45,18 @@ trait KitchenQuinosFixture
         });
     }
 
+    /**
+     * Before a rollback test of an OLDER kitchen migration: the Phase 6C.1A migration is the newest and refuses to roll back
+     * while business dates are recorded, so they are cleared first; it then rolls back cleanly and the older migration's
+     * own guard is what refuses. The schema cache is flushed (the column may be gone afterwards).
+     */
+    protected function clearBusinessDates(): void
+    {
+        DB::connection('mysql')->table('kitchen_bill_snapshots')->update(['source_business_date' => null, 'business_date_seen_at' => null]);
+        \App\Services\Kitchen\Support\KitchenSchema::flush();
+        $this->beforeApplicationDestroyed(fn () => \App\Services\Kitchen\Support\KitchenSchema::flush());
+    }
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();

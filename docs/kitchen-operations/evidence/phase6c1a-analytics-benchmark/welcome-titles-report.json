@@ -1,0 +1,1050 @@
+[
+ {
+  "name": "w6c1a-admin-320-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 320,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [176-368 y67] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 58,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-360-bottom-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 360,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/bottom",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [216-408 y66] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 58,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-390-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 390,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [246-438 y66] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 58,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-430-pill-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 430,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/pill",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [286-478 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 58,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-768-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 768,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [616-808 y60] ",
+   "DIV.flex shrink-0 items-center gap-3 [513-836 y288] Logged in as\n          Sim Administrator (6C.1 screenshots)",
+   "DIV.text-right [513-780 y292] Logged in as\n          Sim Administrator (6C.1 screenshots)",
+   "P.text-xs text-white/40 [513-780 y292] Logged in as",
+   "P.text-sm font-semibold text-white/90 [513-780 y308] Sim Administrator (6C.1 screenshots)"
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Recovery Centre",
+    "Incident Reports",
+    "Printers & Routing",
+    "Monitor Settings",
+    "Item Engineering",
+    "Production Summary",
+    "Production Card",
+    "Production Detail",
+    "Purchase Summary",
+    "Purchase By Partner",
+    "Consumption by Invoice",
+    "Consumption by WH",
+    "Physical Stock Count",
+    "No Sales Receipt",
+    "Daily Item Count",
+    "Void Check Detail",
+    "Security Settings",
+    "Change Password",
+    "Cost Alert Settings",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 32,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [
+     "2 line(s)"
+    ],
+    "Production Detail": [
+     "2 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "2 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-1024-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1024,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [864-1056 y60] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Recovery Centre",
+    "Incident Reports",
+    "Printers & Routing",
+    "Monitor Settings",
+    "Item Engineering",
+    "Production Summary",
+    "Production Card",
+    "Production Detail",
+    "Purchase Summary",
+    "Purchase By Partner",
+    "Consumption by Invoice",
+    "Consumption by WH",
+    "Physical Stock Count",
+    "No Sales Receipt",
+    "Daily Item Count",
+    "Void Check Detail",
+    "Security Settings",
+    "Change Password",
+    "Cost Alert Settings",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 23,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [
+     "2 line(s)"
+    ],
+    "Production Detail": [
+     "2 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "2 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-1280-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1280,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1120-1312 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Printers & Routing",
+    "Production Summary",
+    "Production Detail",
+    "Purchase Summary",
+    "Purchase By Partner",
+    "Consumption by Invoice",
+    "Consumption by WH",
+    "Physical Stock Count",
+    "Void Check Detail",
+    "Security Settings",
+    "Change Password",
+    "Cost Alert Settings",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [
+     "2 line(s)"
+    ],
+    "Production Detail": [
+     "2 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "2 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-1280-hover-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1280,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1120-1312 y-1004] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Printers & Routing",
+    "Production Summary",
+    "Production Detail",
+    "Purchase Summary",
+    "Purchase By Partner",
+    "Consumption by Invoice",
+    "Consumption by WH",
+    "Physical Stock Count",
+    "Void Check Detail",
+    "Security Settings",
+    "Change Password",
+    "Cost Alert Settings",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 19,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [
+     "2 line(s)"
+    ],
+    "Production Detail": [
+     "2 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "2 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-1440-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1440,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1280-1472 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Consumption by Invoice",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-1920-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1920,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1760-1952 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 15,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-2560x1440-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 2560,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [2400-2592 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 14,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-3440-ultrawide-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 3440,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [3280-3472 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 14,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-windows125-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1536,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1376-1568 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "1 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-windows150-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1280,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1120-1312 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Printers & Routing",
+    "Production Summary",
+    "Production Detail",
+    "Purchase Summary",
+    "Purchase By Partner",
+    "Consumption by Invoice",
+    "Consumption by WH",
+    "Physical Stock Count",
+    "Void Check Detail",
+    "Security Settings",
+    "Change Password",
+    "Cost Alert Settings",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [
+     "2 line(s)"
+    ],
+    "Production Detail": [
+     "2 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "2 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-rail-1280-light",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1280,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "rail/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1120-1312 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Consumption by Invoice",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-admin-floating-1440-dark",
+  "user": "sim_admin_6c1",
+  "path": "/welcome",
+  "w": 1440,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "floating/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [1280-1472 y50] "
+  ],
+  "h1": "Good afternoon, Sim Administrator (6C.1 screenshots)",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 58,
+   "max_lines": 2,
+   "two_line": [
+    "Consumption by Invoice",
+    "Scheduled Report Emails"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 18,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [
+     "1 line(s)"
+    ],
+    "Production Detail": [
+     "1 line(s)"
+    ],
+    "Consumption by": [
+     "2 line(s)",
+     "1 line(s)"
+    ]
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-supervisor-1024-light",
+  "user": "sim_supervisor",
+  "path": "/welcome",
+  "w": 1024,
+  "title": "Welcome — GFS Portal",
+  "theme": "light",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [864-1056 y50] "
+  ],
+  "h1": "Good afternoon, Sim Supervisor",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 13,
+   "max_lines": 2,
+   "two_line": [
+    "Operations Overview",
+    "Live Kitchen Monitor",
+    "Exception Centre",
+    "Order Investigation",
+    "Recovery Centre",
+    "Incident Reports",
+    "Printers & Routing",
+    "Monitor Settings"
+   ],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 5,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "2 line(s)"
+    ],
+    "Exception Centre": [
+     "2 line(s)"
+    ],
+    "Order Investigation": [
+     "2 line(s)"
+    ],
+    "Production Summary": [],
+    "Production Detail": [],
+    "Consumption by": []
+   }
+  },
+  "errors": []
+ },
+ {
+  "name": "w6c1a-supervisor-390-dark",
+  "user": "sim_supervisor",
+  "path": "/welcome",
+  "w": 390,
+  "title": "Welcome — GFS Portal",
+  "theme": "dark",
+  "nav": "classic/drawer",
+  "hscroll": false,
+  "overflow": [
+   "DIV.absolute -right-16 -top-16 h-48 w-48 rou [246-438 y66] "
+  ],
+  "h1": "Good afternoon, Sim Supervisor",
+  "kitchen": {
+   "cards": 13,
+   "badge": "13 modules"
+  },
+  "kitchenLinksInMain": 13,
+  "titles": {
+   "count": 13,
+   "max_lines": 1,
+   "two_line": [],
+   "clipped": [],
+   "fonts": [
+    "14px"
+   ],
+   "rows": 13,
+   "uneven_rows": 0,
+   "long_names": {
+    "Operations Overview": [
+     "1 line(s)"
+    ],
+    "Exception Centre": [
+     "1 line(s)"
+    ],
+    "Order Investigation": [
+     "1 line(s)"
+    ],
+    "Production Summary": [],
+    "Production Detail": [],
+    "Consumption by": []
+   }
+  },
+  "errors": []
+ }
+]

@@ -288,6 +288,11 @@ Legend: ✓ = suggested; (✓) = optional, by decision; – = not suggested.
 | `kitchen.recovery.override` | Override the two-minute cooldown (refinement; reason and audit required) | – | – | – | (✓) | (✓) | – | – |
 | `kitchen.expo.view` | (Phase 6A) Expo Display, operational and full-screen, read only; assigned stations, or all with `monitor.all` | (✓) | (✓) | – | – | – | – | ✓ |
 | `kitchen.expo.supervise` | (Phase 6A) Expo for every station plus Supervisor Coordination Mode | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.view` | (Phase 6C.1A design, **not implemented**) Analytics reports for the viewer's station scope | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.performance` | (6C.1A design, not implemented) Duration distributions by station and item | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.diagnostics` | (6C.1A design, not implemented) Data-quality figures: checks, coverage, matching, clock evidence, exclusions | – | – | – | (✓) | ✓ | ✓ | – |
+| `kitchen.analytics.export` | (6C.1A design, not implemented) XLSX export of what the viewer can open | – | – | – | (✓) | ✓ | – | – |
+| `kitchen.analytics.staff` | (6C.1A, **reserved**) Figures about named staff; privacy review first; never rankings | – | – | – | – | – | – | – |
 
 Notes:
 

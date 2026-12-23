@@ -776,7 +776,8 @@ class ServiceWorkflowTest extends TestCase
         $this->ready(1010, $this->hot);
         $this->serve($this->runner, 'collect', [1010 => null])->assertOk();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 1, '--force' => true]);
+            $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 3, '--force' => true]);
             $this->fail('rollback must be refused while service events exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

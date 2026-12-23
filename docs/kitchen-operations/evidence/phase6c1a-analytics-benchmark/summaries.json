@@ -1,0 +1,96 @@
+{
+    "driver": "sqlite (file)",
+    "as_of": "2026-12-23 06:00:00",
+    "note": "bench-only table; not an application table",
+    "build_400_days": {
+        "ms": 23749.4,
+        "queries": 2606,
+        "rows": 2410265,
+        "sql_ms": 6929.3,
+        "peak_mb": 221.1,
+        "days": 400
+    },
+    "store_ms": 866.5,
+    "state_json_bytes": {
+        "total": 32176223,
+        "per_day_avg": 80441
+    },
+    "table_bytes": 32579584,
+    "rebuild_one_day": {
+        "ms": 61.4,
+        "queries": 13,
+        "rows": 6115,
+        "sql_ms": 18.6,
+        "peak_mb": 8.5
+    },
+    "read_1_days": {
+        "runs": 5,
+        "median_ms": 4.8,
+        "p95_ms": 5.4,
+        "min_ms": 4.4,
+        "max_ms": 5.4,
+        "queries": 2,
+        "rows": 1,
+        "sql_ms": 0.4,
+        "peak_mb": 1.2,
+        "direct_ms": 56.4,
+        "equal_to_direct": true,
+        "differences": []
+    },
+    "read_7_days": {
+        "runs": 5,
+        "median_ms": 19.7,
+        "p95_ms": 20.1,
+        "min_ms": 18.8,
+        "max_ms": 20.1,
+        "queries": 2,
+        "rows": 1,
+        "sql_ms": 0.3,
+        "peak_mb": 2.2,
+        "direct_ms": 388.2,
+        "equal_to_direct": true,
+        "differences": []
+    },
+    "read_30_days": {
+        "runs": 5,
+        "median_ms": 72,
+        "p95_ms": 78.5,
+        "min_ms": 71,
+        "max_ms": 78.5,
+        "queries": 2,
+        "rows": 1,
+        "sql_ms": 0.3,
+        "peak_mb": 2.5,
+        "direct_ms": 1668.8,
+        "equal_to_direct": true,
+        "differences": []
+    },
+    "read_90_days": {
+        "runs": 5,
+        "median_ms": 222.2,
+        "p95_ms": 239.2,
+        "min_ms": 213.1,
+        "max_ms": 239.2,
+        "queries": 2,
+        "rows": 1,
+        "sql_ms": 0.4,
+        "peak_mb": 3.9,
+        "direct_ms": 5527.4,
+        "equal_to_direct": true,
+        "differences": []
+    },
+    "read_400_days": {
+        "runs": 5,
+        "median_ms": 1269.9,
+        "p95_ms": 1609.3,
+        "min_ms": 1246.8,
+        "max_ms": 1609.3,
+        "queries": 2,
+        "rows": 1,
+        "sql_ms": 0.4,
+        "peak_mb": 15.4,
+        "direct_ms": 24569.7,
+        "equal_to_direct": true,
+        "differences": []
+    }
+}

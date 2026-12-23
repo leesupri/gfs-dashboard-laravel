@@ -16,18 +16,19 @@
     @endisset
   </div>
   <div class="min-w-0 flex-1">
-    <div class="flex items-center justify-between gap-2">
-      <p class="text-sm font-semibold truncate transition-colors duration-150 group-hover:text-green-700"
+    {{-- The title wraps to at most two lines (never cut to one); the full text stays in the link's accessible name. --}}
+    <div class="flex items-start justify-between gap-2">
+      <p class="gfs-module-title text-sm font-semibold leading-snug line-clamp-2 wrap-break-word transition-colors duration-150 group-hover:text-green-700"
          style="color:var(--text-primary)">
         {{ $label }}
       </p>
-      <svg class="h-3.5 w-3.5 shrink-0 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0.5"
+      <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-0 transition-all duration-150 group-hover:opacity-100 group-hover:translate-x-0.5"
            style="color:var(--text-muted)"
            fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
       </svg>
     </div>
-    <p class="mt-0.5 text-xs leading-relaxed" style="color:var(--text-muted)">
+    <p class="mt-1 text-xs leading-relaxed" style="color:var(--text-muted)">
       {{ $desc }}
     </p>
   </div>

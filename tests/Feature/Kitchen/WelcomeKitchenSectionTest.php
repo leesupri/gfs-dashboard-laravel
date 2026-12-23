@@ -59,7 +59,7 @@ class WelcomeKitchenSectionTest extends TestCase
     /** @return list<string> card labels in page order */
     private function cards(string $section): array
     {
-        preg_match_all('#<p class="text-sm font-semibold truncate[^"]*"\s+style="[^"]*">\s*(.*?)\s*</p>#s', $section, $m);
+        preg_match_all('#<p class="gfs-module-title[^"]*"\s+style="[^"]*">\s*(.*?)\s*</p>#s', $section, $m);
 
         return array_map(fn ($l) => html_entity_decode($l), $m[1]);
     }

@@ -1,4 +1,4 @@
-# Kitchen analytics: metric dictionary (Phase 6C.1)
+# Kitchen analytics: metric dictionary (Phase 6C.1, date bases Phase 6C.1A)
 
 Every figure produced by `App\Services\Kitchen\Analytics\KitchenMetrics`, with its definition and its rules. The output key of each figure starts with its id (V = volume, T = time, Q = quality, A = activity, R = reconciliation check), so a report cell can always be traced here.
 
@@ -18,7 +18,8 @@ Architecture, sources, windows and scope: [analytics-architecture.md](analytics-
 | Topic | Rule |
 |---|---|
 | **Timezone** | Asia/Jakarta. Windows are whole days from the day start (00:00 unless given as a report parameter). |
-| **Basis** | V, T, Q1–Q5, Q7, Q8, Q11, Q13: **cohort** (sends by Quinos send time, everything after them up to `asOf`). A: **activity** (each event's own timestamp). Q6, Q6b, Q9, Q10, Q12: **window** by the date named in their definition. Never mixed. |
+| **Basis** | V, T, Q1–Q5, Q7, Q8, Q11, Q13: **cohort**, either by Quinos send time (calendar day) or by the Quinos business date of the bill at send (section 1.1). In both cases everything after the send counts, up to `asOf`. A: **activity** (each event's own timestamp). Q6, Q6b, Q9, Q10, Q12: **window** by the date named in their definition. Never mixed. |
+| **Day label** | Every result carries `window.day_definition`, the plain-language meaning of "a day" in it (section 1.1). Reports print it in their heading and in the export's Definitions sheet. |
 | **As of** | A timestamp after `asOf` has not happened. Service is replayed from events up to `asOf`. |
 | **Logical item** | A customer-facing kitchen line (`LogicalItems`, the Expo rule). Modifiers with their own line and preparation instructions follow their item and are never counted as items or quantities. |
 | **Quantities** | Per item key only (`item:{quinos_item_id}` or `text:{description}`). **Never a total across items** (no unit is recorded: portions, kg and litres would be added). Compared in thousandths. |
@@ -30,6 +31,29 @@ Architecture, sources, windows and scope: [analytics-architecture.md](analytics-
 | **Scope** | Station scope (list of station ids) applies to the cohort. Items are `full`, `partial` (station figures only) or `none` (not described). Whole-kitchen figures are `null` under a scope. |
 | **Clocks** | Portal with portal. A terminal (Quinos) time is compared with a portal time only in T1, with a verified clock offset. |
 | **Staff** | Handlers are counted by basis only. No metric names or ranks staff. |
+
+## 1.1 Date bases (Phase 6C.1A)
+
+Five dates answer different questions. A figure uses exactly one, and its `window.day_definition` names it.
+
+| Date basis | Definition | How a window selects | Status |
+|---|---|---|---|
+| **Quinos business date** | `DATE(tbl_sales.date)` of the bill **at send**, as the collector recorded it at `asOf` (`kitchen_bill_snapshots.source_business_date`). This is the trading date Quinos gives the bill, the one the portal's sales reports use. | `AnalyticsWindow::BUSINESS`: sends whose bill at send had a business date in the window. No day start applies (the date is Quinos's own). | **Built** (cohort). Needs migration `2026_12_31_000001` and production check P11. |
+| **Calendar date** | The Asia/Jakarta date of a timestamp, 00:00–24:00 WIB. Label: `calendar day (00:00-24:00 WIB)`. | The day start of every send-date or activity window. Default. | Built |
+| **Kitchen send date** | The calendar date of the Quinos send time (`kitchen_source_orders.source_created_at`). | `AnalyticsWindow::COHORT`. | Built (the 6C.1 cohort) |
+| **Activity date** | The calendar date of each event's own timestamp (acknowledgement, readiness, collection, service, recovery request). | `AnalyticsWindow::ACTIVITY`, `activity()`. | Built (6C.1) |
+| **Operational completion date** | The calendar date on which an item became fully served or handed over: the first moment the replayed served quantity reached the active quantity (the end point of T12). | A completion cohort: items completed in the window, whichever day they were sent. | **Defined, not built.** It needs its own population (items not completed are outside it, not outstanding) and is never added to a send-date figure. |
+
+**Portal operational day (not the default).** A send-date or activity window can be given a day start, for example 04:00. Its label is then `portal operational day (04:00-04:00 WIB; portal-defined, not the Quinos business date)`, and it is never presented as the business date. The configured default (`kitchen.analytics.operational_day_starts_at`) stays `00:00`. The 04:00 proposal becomes a default only after the business confirms it and production check P11 shows how Quinos dates overnight bills. A business window refuses a day start.
+
+**Business-date rules.**
+
+- **Bill at send.** The send keeps the business date of the bill it was sent on. A later transfer, split or merge moves sales lines, not sends, so the send's day does not change.
+- **Overnight.** A second send at 00:30 on a bill whose business date is the 20th belongs to the 20th. The calendar cohort puts it on the 21st, and both answers are correct for their basis.
+- **As recorded at `asOf`.** A date the collector first recorded after `asOf` was not known then: the send is unplaced at that moment. A change recorded after `asOf` replays to the value before it (`kitchen_bill_history`, field `source_business_date`, `observed_at`).
+- **Never inferred.** No business date is derived from the opening, send or closing time.
+- **Missing.** A send without a recorded business date is never placed. `V2c_sends_without_business_date` counts the sends whose send time is in the window's calendar days and whose bill at send has no business date as of `asOf`. It is `null` under a station scope, because it would describe sends the viewer cannot see. Before migration `2026_12_31_000001` is applied, a business window is empty and `V2c` is `null`.
+- **Historical data.** Bills collected before the column existed have `NULL` until they are read again. Open bills are read again on every cycle; closed ones are not. No backfill runs without approval.
 
 ## 2. Duration output (every T metric)
 
@@ -104,6 +128,7 @@ Unit for counts: transactions. Unit for quantities: the item's own unit (not rec
 | Scope | V2 counts sends with a visible item; V2b is `null` under a scope |
 | Example | Same bill sent at 17:00 and again at 17:20: V2 = 2 for that bill |
 | Reconciles | V2 = Σ sends; V2a ⊆ V2; V2b disjoint from V2 |
+| Business basis (6C.1A) | `V2c_sends_without_business_date` (business windows only): sends sent in the window's calendar days whose bill at send has no business date as of `asOf`. Disjoint from V2 of every business window. `null` under a scope or before the migration (section 1.1) |
 
 ### V3 Order lines: `V3_order_lines`, `V3a_order_lines_partly_visible`, `V3b_follower_lines`, `V3c_void_send_lines` (grade A)
 
@@ -143,6 +168,7 @@ Unit for counts: transactions. Unit for quantities: the item's own unit (not rec
 | Multi-station | Counted **once**, never per station |
 | Partial cancellation | Sent 3, voided 2: active 1, cancelled 2 |
 | Scope | Fully visible items only |
+| Label | The description of the item's earliest recorded line, meaning the lowest kitchen line id (Phase 6C.1A; the same in every merge order and chunk size). `linked` is taken from the same line |
 | Example | Nasi Goreng × 2: `{lines: 1, sent: 2.0, active: 2.0, cancelled: 0.0}` |
 | Reconciles | sent = active + cancelled per key; R1 |
 

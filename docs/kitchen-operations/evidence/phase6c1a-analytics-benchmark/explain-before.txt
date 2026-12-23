@@ -1,0 +1,14 @@
+A1 acknowledgements by station                SCAN kitchen_work_items USING INDEX kitchen_work_items_station_ready_index
+A2 preparation starts by station              SCAN kitchen_work_items USING INDEX kitchen_work_items_station_ready_index
+A3 first readiness by station                 SCAN kitchen_work_items USING INDEX kitchen_work_items_station_ready_index
+A4 full readiness by station                  SCAN kitchen_work_items USING INDEX kitchen_work_items_station_ready_index
+Q9 exceptions first observed in the window    SCAN kitchen_exceptions
+Q6b staff-reported incidents by category      SEARCH kitchen_exceptions USING INDEX kitchen_exceptions_origin_status_index (origin=?) | USE TEMP B-TREE FOR GROUP BY
+A7 recovery attempts requested in the window  SCAN kitchen_recovery_attempts USING COVERING INDEX kitchen_recovery_attempts_status_index
+A5/A6 service events by item (6C.1A, SQL)     SEARCH e USING INDEX kitchen_service_events_created_at_index (created_at>? AND created_at<?) | SEARCH sl USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN | SEARCH l USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN | SEARCH k USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN | CORRELATED SCALAR SUBQUERY 1 | SEARCH k2 USING INDEX kitchen_line_links_source_line_id_index (source_line_id=?) | SEARCH s USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN | USE TEMP B-TREE FOR GROUP BY
+cohort sends (send date)                      SEARCH kitchen_source_orders USING INDEX kitchen_source_orders_source_created_at_index (source_created_at>? AND source_created_at<?) | USE TEMP B-TREE FOR ORDER BY
+lines of sends                                SEARCH kitchen_source_lines USING INDEX kitchen_source_lines_source_order_id_index (source_order_id=?) | USE TEMP B-TREE FOR ORDER BY
+links of lines                                SEARCH kitchen_line_links USING INDEX kitchen_line_links_source_line_id_link_kind_state_index (source_line_id=? AND link_kind=?) | USE TEMP B-TREE FOR ORDER BY
+work items of sends                           SEARCH kitchen_work_items USING INDEX kitchen_work_items_source_order_id_index (source_order_id=?) | USE TEMP B-TREE FOR ORDER BY
+service lines of lines                        SEARCH kitchen_service_lines USING INDEX kitchen_service_lines_source_line_id_unique (source_line_id=?)
+service events of service lines               SEARCH kitchen_service_events USING INDEX kitchen_service_events_service_line_id_index (service_line_id=?) | USE TEMP B-TREE FOR ORDER BY
