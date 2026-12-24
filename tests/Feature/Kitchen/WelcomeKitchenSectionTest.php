@@ -20,7 +20,7 @@ class WelcomeKitchenSectionTest extends TestCase
 {
     use KitchenQuinosFixture, KitchenStaff;
 
-    private const ALL = ['Operations Overview', 'Live Kitchen Monitor', 'Expo Display', 'Pass Collection', 'Runner', 'Exception Centre',
+    private const ALL = ['Operations Overview', 'Kitchen Analytics', 'Kitchen Reports', 'Live Kitchen Monitor', 'Expo Display', 'Pass Collection', 'Runner', 'Exception Centre',
         'Order Investigation', 'Recovery Centre', 'Incident Reports', 'System Health', 'Stations', 'Printers & Routing', 'Monitor Settings'];
 
     protected function setUp(): void
@@ -35,13 +35,16 @@ class WelcomeKitchenSectionTest extends TestCase
     {
         return [
             'supervisor' => [[...Sim::MONITOR_ALL, ...Sim::KITCHEN_SUPERVISOR, ...Sim::RECOVERY_SUPERVISOR, 'kitchen.expo.supervise',
-                'kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.history'], self::ALL],
+                'kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.history', ...Sim::ANALYTICS], self::ALL],
             'kitchen staff' => [[...Sim::COOK, ...Sim::RECOVERY_COOK], ['Live Kitchen Monitor', 'Recovery Centre']],
             'runner' => [Sim::SERVICE_RUNNER, ['Pass Collection', 'Runner']],
             'restricted' => [['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['Live Kitchen Monitor']],
             'service display only' => [['kitchen.service.view'], ['Pass Collection', 'Runner']],
             'expo display only' => [['kitchen.expo.view'], ['Expo Display']],
             'incident reporter' => [['kitchen.incidents.create'], ['Incident Reports']],
+            // Phase 6C.2: analytics alone opens the dashboard (with no station in scope) and nothing else; Phase 6C.3: and
+            // the Kitchen Reports hub (each report then asks for its own permission).
+            'analyst' => [['kitchen.analytics.view'], ['Kitchen Analytics', 'Kitchen Reports']],
         ];
     }
 

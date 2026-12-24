@@ -31,9 +31,7 @@ final class ActivitySync
     public function run(CycleContext $c, bool $previousBacklog): void
     {
         $rows = $this->readNew($c, self::STREAM, $this->batch, fn ($id, $n) => $c->src->activityLogsAfter($id, $n));
-        foreach ($rows as $row) {
-            $this->handle($c, $row, false);
-        }
+        $this->handleAll($c, $rows, false);
         if ($c->samplesAllowed(self::STREAM, $previousBacklog)) {
             foreach ($rows as $row) {
                 $c->clocks->sample($row['location'] ?? null, $row['date'] ?? null, $c->now, $c->previousCycleAt, true);
@@ -46,21 +44,37 @@ final class ActivitySync
         $missed = $this->readMissed($c, self::STREAM, $this->lookback,
             fn ($from, $to) => $c->src->activityLogsBetween($from, $to),
             fn ($ids) => ActivityEvent::query()->whereIn('quinos_activity_log_id', $ids)->pluck('quinos_activity_log_id')->map(fn ($v) => (int) $v)->all());
-        foreach ($missed as $row) {
-            $this->handle($c, $row, true);
+        $this->handleAll($c, $missed, true);
+    }
+
+    /**
+     * Phase 6C.2D: the events of one read are inserted in chunks (one existence query for the read instead of one per
+     * row), then counted, and their transfers related, in the order of the rows, as when each was recorded in turn.
+     *
+     * @param list<array<string, mixed>> $rows
+     */
+    private function handleAll(CycleContext $c, array $rows, bool $late): void
+    {
+        if ($rows === []) {
+            return;
+        }
+        $this->events->defer(array_map(fn ($r) => (int) $r['id'], $rows));
+        foreach ($rows as $row) {
+            $parsed = $this->parser->parse($row['description'] ?? null);
+            if ($parsed === null) {
+                continue;
+            }
+            $catchUp = ! $late && $c->catchUp($row['date'] ?? $row['created'] ?? null);
+            $c->count('activity_events_catch_up', $catchUp ? 1 : 0);
+            $this->events->record($row, $parsed, $c->now, $late || $catchUp);   // queued; written by flush()
+        }
+        foreach ($this->events->flush() as $event) {
+            $this->handle($c, $event, $late);
         }
     }
 
-    private function handle(CycleContext $c, array $row, bool $late): void
+    private function handle(CycleContext $c, ActivityEvent $event, bool $late): void
     {
-        $parsed = $this->parser->parse($row['description'] ?? null);
-        if ($parsed === null) {
-            return;
-        }
-        $event = $this->events->record($row, $parsed, $c->now, $late);
-        if ($event === null) {
-            return;
-        }
         $c->count('activity_events');
         $c->count('activity_events_late', $late ? 1 : 0);
         $c->touch($event->quinos_sales_id, $event->target_sales_id);

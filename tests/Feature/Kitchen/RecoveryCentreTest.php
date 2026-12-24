@@ -823,7 +823,7 @@ class RecoveryCentreTest extends TestCase
         $x = $this->authorised();
         try {
             $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 5, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 6, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first)
             $this->fail('rollback must be refused while recovery records exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());
@@ -866,7 +866,7 @@ class RecoveryCentreTest extends TestCase
     public function test_preparation_tracking_is_set_per_station_from_the_settings_page(): void
     {
         $settings = $this->kitchenStaff(['kitchen.monitor.configure', 'kitchen.monitor.all'], 'Config');
-        $this->actingAsStaff($settings)->get(route('kitchen.monitor.settings'))->assertOk()->assertSee('Acknowledgement only')->assertSee('Track preparation (Preparing, Ready)');
+        $this->actingAsStaff($settings)->get(route('kitchen.monitor.settings'))->assertOk()->assertSee('Acknowledgement only')->assertSee('Full preparation workflow')->assertSee('Observation only');
         app(KitchenSettings::class)->set($settings, 'monitor.track_preparation', 0, $this->bar->id, 'Bar works from tickets', null);
         $this->orders();   // work created after the change follows it (Phase 5A: the mode is stored per item)
         $feed = fn (Station $s, StaffUser $u) => collect($this->actingAsStaff($u)->getJson(route('kitchen.monitor.feed', ['station' => $s->id]))->assertOk()->json('cards'))

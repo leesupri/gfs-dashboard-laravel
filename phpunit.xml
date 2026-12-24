@@ -31,5 +31,7 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <!-- Phase 6C.2B: stations default to observation only; the existing kitchen tests exercise the full workflow. -->
+        <env name="KITCHEN_MONITOR_OPERATING_MODE" value="3"/>
     </php>
 </phpunit>

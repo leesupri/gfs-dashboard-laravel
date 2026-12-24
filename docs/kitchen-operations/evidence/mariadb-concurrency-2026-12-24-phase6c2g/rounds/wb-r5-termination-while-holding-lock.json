@@ -1,0 +1,23 @@
+{
+ "first_builder": "{\"result\":\"holding\",\"pid\":22428}",
+ "second_builder": [
+  {
+   "action": "wbsync",
+   "worker": 12668,
+   "call": 0,
+   "limit": 5000,
+   "result": "synced",
+   "lines": 450,
+   "created": 630,
+   "unassigned": 0,
+   "existing": 0,
+   "ms": 4295.1,
+   "lag_ms": 1798104691767.4
+  }
+ ],
+ "timing": {
+  "killed_after_s": 4.01,
+  "second_builder_done_after_kill_s": 0.58,
+  "second_builder_ms": 4295.1
+ }
+}

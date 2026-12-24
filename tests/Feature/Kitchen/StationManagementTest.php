@@ -238,6 +238,24 @@ class StationManagementTest extends TestCase
         $this->assertSame(['mysql'], array_keys($connections), 'no Phase 2 page queries Quinos');
     }
 
+    public function test_every_routing_diagnostics_page_has_its_own_title(): void
+    {
+        $this->collect();   // configuration snapshots, so the printer pages exist
+        $all = $this->kitchenStaff(self::KITCHEN_ALL, 'All');
+        $pages = [
+            route('kitchen.routing') => 'Routing diagnostics',
+            route('kitchen.routing', ['tab' => 'stations']) => 'Routing diagnostics: Station text',
+            route('kitchen.routing', ['tab' => 'terminals']) => 'Routing diagnostics: Terminals',
+            route('kitchen.printers') => 'Printer inventory',
+            route('kitchen.printers.show', 1) => 'Printer #1 · KITCHEN',
+        ];
+        $brand = e((string) config('brand.name'));
+        foreach ($pages as $url => $title) {
+            $html = $this->actingAsStaff($all)->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('<title>' . e($title) . ' — ' . $brand . '</title>', $html, "$url should be titled $title");
+        }
+    }
+
     // ── Migrations ───────────────────────────────────────────────────────────────────
 
     public function test_station_migration_refuses_to_roll_back_over_configuration(): void
@@ -246,7 +264,7 @@ class StationManagementTest extends TestCase
         try {
             // Steps 1-2 are Phase 6C.1A, steps 3-4 are Phase 6B and 6A; then the (empty) Phase 4 migrations, Phase 3, and the Phase 2 station migrations.
             $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 11, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 13, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first); +1: the Phase 6C.2F routing-responsibility migration is newer still (no rules use it here, it rolls back first)
             $this->fail('rollback must be refused while station configuration exists');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

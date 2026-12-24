@@ -1,6 +1,6 @@
-# Kitchen analytics: metric dictionary (Phase 6C.1, date bases Phase 6C.1A)
+# Kitchen analytics: metric dictionary (Phase 6C.1, date bases Phase 6C.1A, dashboard metrics Phase 6C.2)
 
-Every figure produced by `App\Services\Kitchen\Analytics\KitchenMetrics`, with its definition and its rules. The output key of each figure starts with its id (V = volume, T = time, Q = quality, A = activity, R = reconciliation check), so a report cell can always be traced here.
+Every figure produced by `App\Services\Kitchen\Analytics\KitchenMetrics`, with its definition and its rules. The output key of each figure starts with its id (V = volume, T = time, Q = quality, A = activity, R = reconciliation check, L = live attention), so a report cell can always be traced here.
 
 Architecture, sources, windows and scope: [analytics-architecture.md](analytics-architecture.md). Identities and fixtures: [analytics-reconciliation.md](analytics-reconciliation.md).
 
@@ -221,6 +221,18 @@ Corrections: a `corrected` event sets the counters to the recorded `after` value
 | Example | Old work with no recorded policy and no service line: `not_recorded` |
 | Reconciles | Σ modes = V3 − V3a |
 
+### V10 Send completion: `V10_order_completion` (grade B: depends on service being recorded; Phase 6C.2)
+
+| | |
+|---|---|
+| Definition | Each send of the cohort judged from its items as of `asOf`: `completed`, `outstanding`, `cancelled`, `not_determinable`, `without_items`; with the rate completed ÷ (completed + outstanding) |
+| Formula | `CohortState::orderOutcome()`. No visible item: `without_items`. Any live item (active > 0) with active − served_total − withdrawn > 0: **outstanding** (decided at once). Otherwise, if any item is partly visible or has no recorded service mode: `not_determinable`. Otherwise, no live item: `cancelled`; else `completed` |
+| Scope | A partly visible item makes the send `not_determinable` (unless another item already makes it outstanding), so a station viewer never learns the outcome of another station's work |
+| Example | Send with Nasi (served) and Es teh (cancelled): completed. Send with one item collected but not served: outstanding. Old send with no recorded workflow: not determinable |
+| Reconciles | completed + outstanding + cancelled + not_determinable + without_items = V2 (visible sends). Outstanding sends of yesterday and today = L7 count (simulator S58) |
+
+Not the live queue: the period's sends as of now. The live position is L4–L7 (section 10).
+
 ---
 
 ## 5. Time metrics (cohort)
@@ -230,7 +242,7 @@ All T metrics: unit seconds, output in section 2, live items only (active > 0). 
 | Id | From → to | Grain | Clock | Includes | Specific exclusions | Grade |
 |---|---|---|---|---|---|---|
 | **T1** | Quinos send time → first observation | Send | **Terminal → portal** | Sends with a known single terminal and a verified clock offset (band ≤ 60 s; midpoint subtracted) | `missing_timestamp`, `observed_late`, `terminal_unknown`, `clock_unverified` | A when verified, else N |
-| **T2** | Eligibility → acknowledgement | Requirement | Portal | Timing basis `observed` or `scheduled` | `not_observed_live`, `missing_timestamp`, `negative_interval`. Outstanding: eligible, not acknowledged | B |
+| **T2** | Eligibility → acknowledgement | Requirement | Portal | Timing basis `observed` or `scheduled`; work mode not Observation Only | `not_observed_live` (acknowledged or not: Phase 6C.3), `observation_only` (Phase 6C.3), `missing_timestamp`, `negative_interval`. Outstanding: eligible, not acknowledged, timing observed live | B |
 | **T3** | Acknowledgement → preparation start | Requirement | Portal | Preparation tracked | `corrected`, `missing_timestamp` | B |
 | **T4** | Preparation start → **first** readiness | Requirement | Portal | Preparation tracked | as T3 | B |
 | **T5** | Preparation start → **full** readiness | Requirement | Portal | Preparation tracked | as T3 | B |
@@ -269,9 +281,10 @@ All rates: `{numerator, denominator, rate}`, rate rounded to 4 decimals, `null` 
 | Definition | Share of live, counted, visible requirements acknowledged within the threshold |
 | Numerator | T2 samples ≤ threshold |
 | Denominator | T2 samples (on time + late) + still unacknowledged and older than the threshold at `asOf` (`overdue_open`) |
-| Threshold | **A report parameter**, default `kitchen.monitor.ack.overdue_seconds`. Labelled as not the threshold in force when the work was done (no threshold history). |
-| Exclusions | T2 exclusions are outside both numerator and denominator |
-| Example | 60 s and 30 s with a 300 s threshold: 2 / 2 |
+| Threshold | **Without the `ack_thresholds` option** (6C.1 behaviour, kept for the reference comparison): a report parameter, default `kitchen.monitor.ack.overdue_seconds`, labelled as not the threshold in force. **With it (the 6C.2 dashboard):** the overdue threshold **in force at the requirement's station when the work became eligible** (`AckThresholds`: station value, else system value, else the configured default; from `kitchen_setting_changes` and `kitchen_settings`). `threshold_seconds` is then null and `threshold_basis` says "setting history"; without history tables, "reference target: the configured defaults". A change of the configured defaults themselves is not recorded and is assumed to have always applied (disclosed). |
+| Extra output (recorded mode) | `acknowledged` (on time + late), `within_warning` (acknowledged within the warning threshold in force), `thresholds` (defaults, whether history exists, the changes for the stations in scope) |
+| Exclusions | T2 exclusions are outside both numerator and denominator. **Phase 6C.3:** unacknowledged work whose timing was not observed live (historical import, outside coverage, replayed, unavailable) and every Observation Only requirement are T2 exclusions, so they are never `overdue_open` |
+| Example | 60 s and 30 s with a 300 s threshold: 2 / 2. Recorded mode: BAR changes to 60 s overdue at 14:00; 120 s at 12:00 is on time, 120 s at 15:00 is late (AnalyticsAcceptanceTest: 2 / 5) |
 
 ### Q2 Preparation completion: `Q2_preparation_completion` (cohort, grade B)
 
@@ -306,7 +319,7 @@ Manual incidents (`origin = manual`) by category. A staff statement, shown besid
 
 ### Q7 Recovery requests: `Q7_recovery_requests` (cohort, grade A)
 
-Recovery attempts on the cohort's sends requested ≤ `asOf` ÷ V2. Also `handed_off` and `outcome_unknown`. The rate can exceed 1 (several attempts per send). Example: two attempts on one send → 2 / 1 = 2.0.
+Recovery attempts on the cohort's sends requested ≤ `asOf` ÷ V2. Also `handed_off` and `outcome_unknown`. The rate can exceed 1 (several attempts per send). Example: two attempts on one send → 2 / 1 = 2.0. **Scope (Phase 6C.2):** under a station scope only attempts of recovery cases at stations in scope count (a case belongs to one station, at send time). Q8 follows the same rule. Example: a HOT + BAR send with one BAR recovery: whole kitchen 1, HOT viewer 0.
 
 ### Q8 Recovery receipt reported: `Q8_recovery_receipt_reported` (cohort, grade C)
 
@@ -332,6 +345,18 @@ Count of exceptions in status `open` or `investigating`, with the oldest `first_
 
 Service events by `handler_basis`: `self_reported`, `selected_on_shared_screen`, `supervisor_recorded`, `not_recorded`. Shows how much of the service record is self-reported or selected. **A selection on a shared screen is not verified performance**; no metric uses a handler's identity.
 
+### Q10b Monitoring interruptions: `interruptions()` (window, grade A; Phase 6C.2)
+
+Per collector stream: the stretches of the elapsed window (up to `asOf`) not covered by any coverage period, each with from, to and seconds. An open period runs to the stream's `last_success_at`, as in Q10. A stream with no period at all is one interruption over the whole elapsed window. **Identity:** Q10 covered seconds + Σ Q10b seconds = elapsed seconds, per stream. Example: covered 00:00–12:00 and 13:00 → last success at 24:00 → one interruption 12:00–13:00, 3,600 s.
+
+### Q14 Exceptions by type: `exceptionsByCode()` (window by `first_observed_at`, grade A for counts, C for "open now"; Phase 6C.2)
+
+Exceptions first observed in the window, not merged, created by `asOf`, by code, with the catalogue title, the total, how many are **active now** (current status) and, when proven, how many were **active at the end of the period** (`active_at_end`, status at min(window end, `asOf`), from the last status event — `created`, `status_changed`, `reopened`, `auto_cleared` — before that moment). `history` reports `statusHistoryCheck()`: every exception has a `created` event, each status event starts from the previous status, and the replay ends at the stored status. If any exception of the period fails, `active_at_end` is null for every code and `status_basis` says "current status only". Grouping records (`ExceptionCatalogue::GROUP_CODES`, bursts and probable causes) are not exceptions of their own and are left out. Whole kitchen only (no station scope). Example: two missing-ticket exceptions (one resolved) and one stale-station exception → missing 2 (active now 1), stale 1; total 3.
+
+### Q6 and Q6b by day: `oversightByDay()` (Phase 6C.2)
+
+Q6 (distinct bills with missing kitchen records, by `subject_at`) and Q6b (staff-reported incidents, by `reported_at`) per operational day, every day of the window listed. Two series, never added together: Q6 is system-detected, Q6b a staff statement. A bill with records missing on two days counts on both days; the window figure Q6 counts it once. **Never described as a printer failure.**
+
 ---
 
 ## 7. Activity metrics (activity basis, grade B)
@@ -347,6 +372,7 @@ Window: events with timestamp ≥ window start and < min(window end, `asOf` + 1 
 | `A5_service_events` | Service events per type (count) | `kitchen_service_events.created_at` | Event type |
 | `A6_service_quantity` | Quantity per item key per event type | same | Item key × event |
 | `A7_recovery_attempts` | Recovery attempts requested | `kitchen_recovery_attempts.requested_at` | Attempt |
+| A8 (`recoveryByStation()`, 6C.2) | Recovery attempts requested in the window (up to `asOf`), by the station of their case (station at send time), with how many were recorded as outcome unknown by `asOf`. Scoped: each attempt belongs to one station, so a scope keeps only its own | `kitchen_recovery_attempts` ⋈ `kitchen_recovery_cases.station_key` | Station |
 
 Activity counts include follower work items (a modifier routed to a station is work at that station) and are therefore **not** comparable with V4. Corrections are not replayed in activity (an event is activity when it happened). Example (overnight): acknowledgement and readiness on day D, collection and service on day D+1.
 
@@ -373,3 +399,51 @@ A non-zero value is reported, never hidden. See [analytics-reconciliation.md](an
 | Readiness quantity as of a past moment | `qty_ready` is a current value | Status from timestamps |
 | Whether a no-preparation rule excluded a line at the time | Rules have no history | Recorded workflow mode |
 | Food quality, waste, customer satisfaction | Not recorded | Returns and complaints (Phase 6B records), counted as events |
+
+---
+
+## 10. Live attention (L1–L8, Phase 6C.2)
+
+`KitchenMetrics::attention(scope, now)`. **The current position, never a figure of a selected period.** Horizon: the sends of yesterday and today (Asia/Jakarta operational days), read as of `now`, from the same cohort facts as every cohort figure. Station figures follow the scope. An item-level stage (L5, L6) needs every station of the item visible, as in the cohort figures.
+
+| Id | Definition | Scope | Grade |
+|---|---|---|---|
+| `L1_open_exceptions` | Exceptions in an active status, not merged, group codes excluded | Whole kitchen only (null under a scope) | C (current status) |
+| `L2_unresolved_incidents` | Staff-reported (`origin = manual`) incidents in an active status: count and the oldest 10 | Whole kitchen only (null under a scope) | C |
+| `L3_recovery_outcome_unknown` | Recovery attempts in status `outcome_unknown`: count and oldest | By case `station_key` | C (staff statement) |
+| `L4_awaiting_acknowledgement` | Pending counted, visible requirements with timing basis `observed` or `scheduled`, eligible by `now`, whose item is active and still owed. Counts requirements, distinct sends (`orders`), `warning` (waiting longer than the station's warning threshold, up to its overdue threshold), `overdue` (longer than the overdue threshold) and `oldest_eligible_at`. The thresholds are each station's **current** ones (as the Live Monitor applies them now), listed in `thresholds` with `threshold_basis`. A pending requirement whose timing could not be observed (outside monitoring coverage, or unavailable) is **not** waiting: it is counted as `excluded_historical` | Requirements in scope | B |
+| `L5_ready_awaiting_collection` | Fully visible items in mode `full` or `takeaway` whose tracked counted requirements are all ready, whose quantity that left the pass is less than the active quantity, and that are still owed | Full visibility | B |
+| `L6_collected_awaiting_service` | Items with food in hand (collected − served − returned > 0), with the oldest last collection time | Full visibility | B |
+| `L7_longest_outstanding` | Sends whose V10 outcome is `outstanding`: count, and the oldest 10 by first observation with order number, table, order type and current stage | Visible sends | B |
+| `earlier` (L8) | Station requirements sent **before the horizon** (send time before yesterday, or no send time and first observed before yesterday) that are still `pending`: not ignored, not an observer, not Observation Only (Phase 6C.3), active quantity not seen as 0. Counts requirements, sends, the oldest eligibility (observed or scheduled timing) and `not_observed` (timing outside coverage). Never cleared by the date boundary | Requirements in scope | C (current status) |
+
+Rules:
+
+- A fully cancelled item (active 0) is in none of L4–L7.
+- Observation Only work (recorded work mode `observation`) owes no acknowledgement: it is never in L4 or L8 (Phase 6C.3).
+- L4–L7 never claim a cause. A send outstanding for a long time may be unrecorded service, not late food.
+- L7 count = V10 `outstanding` for a window of yesterday and today as of the same moment (checked by simulator S58).
+- **Earlier-work view** (`/kitchen/analytics/earlier`): `outstandingWork()` (the same L4–L7 rules) over the sends of the 30 days before the horizon, up to 50 orders, and L8 for any age.
+
+## 11. Coordination metrics (X1–X3, Phase 6C.3)
+
+`KitchenMetrics::coordination()`, used by the Expo and Multi-Station Coordination report. One pass over the cohort facts,
+the same facts and scope rules as every cohort figure.
+
+| Metric | Definition | Unit | Grade |
+|---|---|---|---|
+| `X1_multi_station_items` | Live (active quantity > 0), fully visible items whose counted requirements are at **two or more real stations** (station key > 0). One logical item, counted once; its station work stays per station in V4, never added to it | Items | A |
+| `X1a_partly_visible_items` | The same, but only partly visible under a station scope: counted apart, their other stations not described | Items | A |
+| `X2_readiness_spread` | For an X1 item: first station ready → last station ready (`ready_at`, portal clock). Duration output (§2). Excluded `readiness_not_tracked` (a station that records no preparation: Acknowledgement or Observation Only) and `corrected`. Outstanding: not ready at every station as of `asOf` | Seconds | B |
+| `X3_station_combinations` | X1 items by their set of stations (station keys ascending, joined by `+`) | Items | A |
+
+The `states` output (`multi`, `single`) are the cohort states of the items prepared at several stations and at one, for
+the "one station or several" comparison (T7, T12, V10 through `groupFigures()`).
+
+## 12. Report groupings (Phase 6C.3)
+
+`KitchenMetrics::cohortGroups()` returns the cohort state of each group of facts from one pass (same facts, rules and
+context as `cohort()`); `groupFigures()` gives a group's dictionary figures (without the window-level V2b and V2c). The
+Kitchen Reports group by item, category, send hour, send or business day and bill. A group holding every fact gives
+exactly the `cohort()` figures (tested). With a report filter (option `restricted`), the whole-kitchen figures that no
+fact describes (V3b, V3c, V2b, V2c) are null, as under a station scope.

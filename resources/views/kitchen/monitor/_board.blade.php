@@ -117,7 +117,10 @@
                 x-text="card.unassigned ? 'Not assigned to a station' : (card.station.code + ' · ' + card.station.name)"></span>
             </div>
           @endif
-          <template x-if="phase4 && !card.unassigned && card.items.length && card.items[0].progress && !card.items[0].progress.tracking">
+          <template x-if="!card.unassigned && card.items.length && card.items[0].observation_only">
+            <span class="{{ $chip }} {{ $t['chip'] }} mt-1 bg-gray-50 text-gray-700 ring-gray-300" title="This station is in observation only: the portal shows what Quinos sent and still investigates missing records, but nothing is acknowledged or prepared here and no waiting time is raised.">Observation only</span>
+          </template>
+          <template x-if="phase4 && !card.unassigned && card.items.length && card.items[0].progress && !card.items[0].progress.tracking && !card.items[0].observation_only">
             <span class="{{ $chip }} {{ $t['chip'] }} mt-1 bg-gray-50 text-gray-700 ring-gray-300" title="These items record acknowledgement only: the station's workflow when they were created (Monitor settings apply to new work). Preparation and readiness are not tracked.">Acknowledgement only</span>
           </template>
           <template x-if="workflowNote(card)">
@@ -173,6 +176,9 @@
                   <span>×</span>
                   <span :class="['full', 'bill_void'].includes(item.void.state) ? 'line-through' : ''" x-text="item.description"></span>
                 </div>
+                <template x-if="item.information_only">
+                  <div class="{{ $t['chip'] }} mt-0.5 font-semibold" style="color:var(--text-muted)" title="Routed here for information only: another station prepares it. Nothing is acknowledged or prepared here and Expo does not wait for this station.">For information: prepared at another station</div>
+                </template>
                 <template x-if="['full', 'bill_void'].includes(item.void.state)">
                   <div class="{{ $t['chip'] }} mt-0.5 font-semibold text-red-700" x-text="item.cancel && item.cancel.notice === 'acknowledged' ? 'VOID — cancellation confirmed by ' + item.cancel.ack_by + ' at ' + fmtTime(item.cancel.ack_at) : ((item.state === 'acknowledged' || item.ack) ? 'VOID: STOP — voided after acknowledgement' : (item.void.state === 'bill_void' ? 'VOID — whole bill voided in Quinos' : 'VOID — do not prepare'))"></div>
                 </template>

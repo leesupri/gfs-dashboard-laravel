@@ -145,6 +145,27 @@ final class CoordinationChecker
         $g0 = $groups[0];
         $fp = 'EXPO_PROGRESS_UNAVAILABLE|kitchen_order:' . $g0['send']['quinos_kitchen_order_id'];
         $evaluated[$fp] = 'Every counted line of the send has an active station now (or was cancelled).';
+        // Phase 6C.2B: Expo coordination exists only for a send with work at a station that records a workflow
+        // (acknowledgement only or full workflow). A send whose stations are all in observation only, or whose lines
+        // have no station at all, is not coordinated, and history (imported or caught up, untouched) is never live work.
+        if (array_filter($groups, static fn ($g) => ! ($g['historical'] ?? false)) === []) {
+            $evaluated[$fp] = 'The send is history (observed outside live coverage): no live Expo coordination is expected.';
+
+            return;
+        }
+        $coordinated = false;
+        foreach ($groups as $g) {
+            foreach ($g['items'] as $i) {
+                foreach ($i['requirements'] as $r) {
+                    $coordinated = $coordinated || ($r['station_key'] > 0 && ! in_array($r['state'], ['excluded', 'hidden'], true));
+                }
+            }
+        }
+        if (! $coordinated) {
+            $evaluated[$fp] = 'No station of the send records a workflow (observation only, or no station determined): no Expo coordination is expected.';
+
+            return;
+        }
         $lines = [];
         foreach ($groups as $g) {
             foreach ($g['items'] as $i) {

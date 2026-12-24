@@ -302,7 +302,7 @@ class MonitorController extends KitchenController
             'definitions' => KitchenSettings::DEFINITIONS,
             'system' => collect(KitchenSettings::DEFINITIONS)->map(fn ($d, $k) => $settings->describe($k))->all(),
             'stations' => $stations,
-            'stationKeys' => $perStation = array_keys(array_filter(KitchenSettings::DEFINITIONS, fn ($d) => $d[4])),
+            'stationKeys' => $perStation = array_values(array_diff(array_keys(array_filter(KitchenSettings::DEFINITIONS, fn ($d) => $d[4])), KitchenSettings::LEGACY)),
             'stationValues' => $stations->mapWithKeys(fn ($s) => [$s->id => collect($perStation)->mapWithKeys(fn ($k) => [$k => $settings->describe($k, $s->id)])->all()])->all(),
             'staff' => $staff,
             'candidates' => StaffUser::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'username'])

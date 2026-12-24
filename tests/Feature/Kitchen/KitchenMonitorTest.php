@@ -445,7 +445,7 @@ class KitchenMonitorTest extends TestCase
         $this->ack($this->cook, [$this->work(401)->sole()->id], 'order')->assertOk();
         try {
             $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 8, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 9, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first)
             $this->fail('rollback must be refused while acknowledgements exist');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

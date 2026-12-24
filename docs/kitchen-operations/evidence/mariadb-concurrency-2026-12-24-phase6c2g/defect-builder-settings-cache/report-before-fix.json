@@ -1,0 +1,2722 @@
+{
+ "mode": "selftest (SQLite scratch copy)",
+ "started_at": "2026-12-24 16:56:28",
+ "rounds": [
+  {
+   "round": "wb-r0-reference-single-builder",
+   "calls": 1,
+   "results": {
+    "synced": 1
+   },
+   "max_ms": 386,
+   "median_ms": 386.0,
+   "p95_ms": 386.0,
+   "timed_results": 1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r1-simultaneous-first-creation",
+   "calls": 4,
+   "results": {
+    "synced": 4
+   },
+   "max_ms": 670.1,
+   "median_ms": 561.2,
+   "p95_ms": 670.1,
+   "timed_results": 4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a1-same-item-first-creation",
+   "calls": 8,
+   "results": {
+    "synced": 8
+   },
+   "max_ms": 1432.4,
+   "median_ms": 1102.6,
+   "p95_ms": 1432.4,
+   "timed_results": 8,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r2-interleaved-batches-with-progress",
+   "calls": 5,
+   "results": {
+    "synced": 48,
+    "acknowledged_started": 4,
+    "partially_ready": 4
+   },
+   "max_ms": 484.7,
+   "median_ms": 0.8,
+   "p95_ms": 147.8,
+   "timed_results": 56,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r3-failure-halfway-second-waiting",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "synced": 1
+   },
+   "max_ms": 989.8,
+   "median_ms": 339.2,
+   "p95_ms": 989.8,
+   "timed_results": 2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r3b-failure-halfway-alone",
+   "calls": 1,
+   "results": {
+    "error:injected": 1
+   },
+   "max_ms": 336.2,
+   "median_ms": 336.2,
+   "p95_ms": 336.2,
+   "timed_results": 1,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r4-lock-timeout",
+   "calls": 2,
+   "results": {
+    "held": 1,
+    "synced": 1
+   },
+   "max_ms": 1043.1,
+   "median_ms": 0.0,
+   "p95_ms": 1043.1,
+   "timed_results": 2,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r5-termination-while-holding-lock",
+   "calls": 2,
+   "results": {
+    "terminated_holding_lock": 1,
+    "synced": 1
+   },
+   "max_ms": 4207.4,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-r6-repeated-requests-after-success",
+   "calls": 4,
+   "results": {
+    "synced": 9,
+    "acknowledged_started": 2,
+    "partially_ready": 2
+   },
+   "max_ms": 121.7,
+   "median_ms": 3.3,
+   "p95_ms": 43.1,
+   "timed_results": 13,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a2-unrelated-orders",
+   "calls": 4,
+   "results": {
+    "synced": 48
+   },
+   "max_ms": 305.7,
+   "median_ms": 32.5,
+   "p95_ms": 149.6,
+   "timed_results": 48,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a6-collector-and-preparation",
+   "calls": 5,
+   "results": {
+    "collected": 4,
+    "synced": 24,
+    "acknowledged_started": 4,
+    "partially_ready": 4
+   },
+   "max_ms": 445.5,
+   "median_ms": 3.4,
+   "p95_ms": 310.3,
+   "timed_results": 36,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a7-configuration-change-during-creation",
+   "calls": 4,
+   "results": {
+    "synced": 21,
+    "changed": 1
+   },
+   "max_ms": 925.2,
+   "median_ms": 23.0,
+   "p95_ms": 812.7,
+   "timed_results": 22,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a8-progress-during-repeated-collection",
+   "calls": 4,
+   "results": {
+    "collected": 1,
+    "synced": 1,
+    "nothing_to_do": 2
+   },
+   "max_ms": 6166.7,
+   "median_ms": 5732.5,
+   "p95_ms": 6166.7,
+   "timed_results": 4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-a13-duplicate-responsibility-attempts",
+   "calls": 9,
+   "results": {
+    "refused_by_unique_key": 6,
+    "synced": 18
+   },
+   "max_ms": 1202.2,
+   "median_ms": 79.8,
+   "p95_ms": 1103.0,
+   "timed_results": 24,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  },
+  {
+   "round": "wb-s1-connection-reuse-lock-timeout-and-failure",
+   "calls": 2,
+   "results": {
+    "held": 1,
+    "synced": 3
+   },
+   "max_ms": 375.6,
+   "median_ms": 0.7,
+   "p95_ms": 375.6,
+   "timed_results": 4,
+   "late_starters": 0,
+   "deadlocks": 0,
+   "retried_deadlocks": 0,
+   "retried_lock_waits": 0,
+   "busy_requests": 0,
+   "lock_timeouts": 0,
+   "worker_failures": 0,
+   "db_errors": 0
+  }
+ ],
+ "expectations": [
+  {
+   "check": "WB setup: no kitchen line was waiting for the builder before the rounds",
+   "ok": true,
+   "detail": "{\"wbsetup\": \"done\", \"send_at\": \"2026-12-25 06:49:31\", \"mapping_from\": \"2026-12-25 06:49:01\", \"assignments_added\": 2, \"builder_behind\": false}"
+  },
+  {
+   "check": "wb-r0-reference-single-builder: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r0-reference-single-builder: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 1}"
+  },
+  {
+   "check": "wb-r0-reference-single-builder: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 1}"
+  },
+  {
+   "check": "wb-r0-reference-single-builder: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r0-reference-single-builder: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R0: the single builder placed the whole batch",
+   "ok": true,
+   "detail": "[{\"action\": \"wbsync\", \"worker\": 27976, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 300, \"created\": 420, \"unassigned\": 0, \"existing\": 0, \"ms\": 386, \"lag_ms\": 9.5}]"
+  },
+  {
+   "check": "WB R0: wb-ref: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-ref\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}}"
+  },
+  {
+   "check": "WB R0: wb-ref: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-ref\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}}"
+  },
+  {
+   "check": "WB R0: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R0: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-r1-simultaneous-first-creation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r1-simultaneous-first-creation: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 4}"
+  },
+  {
+   "check": "wb-r1-simultaneous-first-creation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 4}"
+  },
+  {
+   "check": "wb-r1-simultaneous-first-creation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r1-simultaneous-first-creation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R1: exactly one builder created the work, the others none (no duplicate, no lost line)",
+   "ok": true,
+   "detail": "[0, 0, 0, 420]"
+  },
+  {
+   "check": "WB R1: wb-r1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R1: wb-r1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R1: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R1: wb-r1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-a1-same-item-first-creation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a1-same-item-first-creation: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 8}"
+  },
+  {
+   "check": "wb-a1-same-item-first-creation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 8}"
+  },
+  {
+   "check": "wb-a1-same-item-first-creation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a1-same-item-first-creation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A1: the one work item was created exactly once",
+   "ok": true,
+   "detail": "[{\"action\": \"wbsync\", \"worker\": 31912, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 992.1, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 6496, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 1102.6, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 14924, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 1211.8, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 12364, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 772.9, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 27024, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 1432.4, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 11448, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 1320.9, \"lag_ms\": 2.2}, {\"action\": \"wbsync\", \"worker\": 19988, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 883, \"lag_ms\": 2.3}, {\"action\": \"wbsync\", \"worker\": 31884, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 1, \"created\": 1, \"unassigned\": 0, \"existing\": 0, \"ms\": 691.4, \"lag_ms\": 2.2}]"
+  },
+  {
+   "check": "WB A1: wb-a1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a1\", \"lines\": 1, \"orders\": 1, \"expected_placements\": 1, \"work_items\": 1, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 1}, \"modes\": [\"1:preparation=1\"], \"patterns\": {\"lines\": 1, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 1, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"information_only_ok\": 0, \"two_printers_one_station_ok\": 0, \"multiple_required_stations_ok\": 0}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A1: wb-a1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a1\", \"lines\": 1, \"orders\": 1, \"expected_placements\": 1, \"work_items\": 1, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 1}, \"modes\": [\"1:preparation=1\"], \"patterns\": {\"lines\": 1, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 1, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"information_only_ok\": 0, \"two_printers_one_station_ok\": 0, \"multiple_required_stations_ok\": 0}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A1: wb-a1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 1, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 1, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"information_only_ok\": 0, \"two_printers_one_station_ok\": 0, \"multiple_required_stations_ok\": 0}"
+  },
+  {
+   "check": "WB A1: wb-a1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "wb-r2-interleaved-batches-with-progress: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r2-interleaved-batches-with-progress: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 48, \"acknowledged_started\": 4, \"partially_ready\": 4}"
+  },
+  {
+   "check": "wb-r2-interleaved-batches-with-progress: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 48, \"acknowledged_started\": 4, \"partially_ready\": 4}"
+  },
+  {
+   "check": "wb-r2-interleaved-batches-with-progress: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r2-interleaved-batches-with-progress: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R2: the interleaved builders together placed the batch exactly once",
+   "ok": true,
+   "detail": "[70, 70, 70, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51, 53, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]"
+  },
+  {
+   "check": "WB R2: every progress step was saved",
+   "ok": true,
+   "detail": "[{\"action\": \"wbprogress\", \"id\": 532, \"rid\": \"kcwb-wb-r1-532-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 14.3, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 532, \"rid\": \"kcwb-wb-r1-532-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 67.2, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 546, \"rid\": \"kcwb-wb-r1-546-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 3.5, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 546, \"rid\": \"kcwb-wb-r1-546-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 3.3, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 539, \"rid\": \"kcwb-wb-r1-539-0\", \"user\": \"sim_hot2\", \"result\": \"acknowledged_started\", \"ms\": 14.3, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 539, \"rid\": \"kcwb-wb-r1-539-1\", \"user\": \"sim_hot2\", \"result\": \"partially_ready\", \"ms\": 3.6, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 553, \"rid\": \"kcwb-wb-r1-553-0\", \"user\": \"sim_hot2\", \"result\": \"acknowledged_started\", \"ms\": 3.5, \"lag_ms\": 14.8}, {\"action\": \"wbprogress\", \"id\": 553, \"rid\": \"kcwb-wb-r1-553-1\", \"user\": \"sim_hot2\", \"result\": \"partially_ready\", \"ms\": 3.2, \"lag_ms\": 14.8}]"
+  },
+  {
+   "check": "WB R2: wb-r2: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R2: wb-r2: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R2: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R2: wb-r2: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R2: wb-r1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R2: wb-r1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R2: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R2: wb-r1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-r3-failure-halfway-second-waiting: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r3-failure-halfway-second-waiting: every worker completed",
+   "ok": true,
+   "detail": "{\"error:injected\": 1, \"synced\": 1}"
+  },
+  {
+   "check": "wb-r3-failure-halfway-second-waiting: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:injected\": 1, \"synced\": 1}"
+  },
+  {
+   "check": "wb-r3-failure-halfway-second-waiting: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r3-failure-halfway-second-waiting: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R3: the failing builder rolled back and the waiting builder placed every line once",
+   "ok": true,
+   "detail": "[{\"action\": \"wbsync\", \"worker\": 4680, \"call\": 0, \"limit\": 5000, \"result\": \"error:injected\", \"ms\": 339.2, \"lag_ms\": 10.2}, {\"action\": \"wbsync\", \"worker\": 32320, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 300, \"created\": 420, \"unassigned\": 0, \"existing\": 0, \"ms\": 989.8, \"lag_ms\": 12.4}]"
+  },
+  {
+   "check": "WB R3: wb-r3: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r3\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R3: wb-r3: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r3\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R3: wb-r3: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R3: wb-r3: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R3: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.5}"
+  },
+  {
+   "check": "wb-r3b-failure-halfway-alone: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r3b-failure-halfway-alone: every worker completed",
+   "ok": true,
+   "detail": "{\"error:injected\": 1}"
+  },
+  {
+   "check": "wb-r3b-failure-halfway-alone: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"error:injected\": 1}"
+  },
+  {
+   "check": "wb-r3b-failure-halfway-alone: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r3b-failure-halfway-alone: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R3b: the failed transaction left no work item (no partial transaction)",
+   "ok": true,
+   "detail": "{\"rows\": [{\"action\": \"wbsync\", \"worker\": 31752, \"call\": 0, \"limit\": 5000, \"result\": \"error:injected\", \"ms\": 336.2, \"lag_ms\": 12.1}], \"state\": {\"batch\": \"wb-r3b\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 0, \"duplicates\": 0, \"lines_without_work\": 300, \"unassigned\": 0, \"status\": [], \"modes\": [], \"patterns\": {\"lines\": 300, \"violations\": 300, \"violations_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 0, \"two_printers_one_station_ok\": 0, \"multiple_required_stations_ok\": 0}}}"
+  },
+  {
+   "check": "WB R3b after the failure: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "WB R3b: the next run placed the whole batch",
+   "ok": true,
+   "detail": "{\"action\": \"wbsync\", \"worker\": 23104, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 300, \"created\": 420, \"unassigned\": 0, \"existing\": 0, \"ms\": 1503.3, \"lag_ms\": 1798102634790.8}"
+  },
+  {
+   "check": "WB R3b: wb-r3b: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r3b\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R3b: wb-r3b: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r3b\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R3b: wb-r3b: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R3b: wb-r3b: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "wb-r4-lock-timeout: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r4-lock-timeout: every worker completed",
+   "ok": true,
+   "detail": "{\"held\": 1, \"synced\": 1}"
+  },
+  {
+   "check": "wb-r4-lock-timeout: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"held\": 1, \"synced\": 1}"
+  },
+  {
+   "check": "wb-r4-lock-timeout: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r4-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R4 (selftest): the builder ran",
+   "ok": true,
+   "detail": "[{\"result\": \"held\", \"seconds\": 0, \"selftest\": true, \"ms\": 0}, {\"action\": \"wbsync\", \"worker\": 12364, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 300, \"created\": 420, \"unassigned\": 0, \"existing\": 0, \"ms\": 1043.1, \"lag_ms\": 10.5}]"
+  },
+  {
+   "check": "WB R4: wb-r4: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r4\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R4: wb-r4: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r4\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R4: wb-r4: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R4: wb-r4: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R4: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "WB R5: the first builder was terminated while holding the lock with uncommitted rows",
+   "ok": true,
+   "detail": "{\"result\":\"holding\",\"pid\":10392}"
+  },
+  {
+   "check": "WB R5: the waiting builder took the lock after the termination and placed every line once",
+   "ok": true,
+   "detail": "[{\"action\": \"wbsync\", \"worker\": 12592, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 300, \"created\": 420, \"unassigned\": 0, \"existing\": 0, \"ms\": 4207.4, \"lag_ms\": 1798102646168.2}]"
+  },
+  {
+   "check": "WB R5: wb-r5: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r5\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R5: wb-r5: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r5\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R5: wb-r5: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R5: wb-r5: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R5: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.5}"
+  },
+  {
+   "check": "wb-r6-repeated-requests-after-success: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-r6-repeated-requests-after-success: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 9, \"acknowledged_started\": 2, \"partially_ready\": 2}"
+  },
+  {
+   "check": "wb-r6-repeated-requests-after-success: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 9, \"acknowledged_started\": 2, \"partially_ready\": 2}"
+  },
+  {
+   "check": "wb-r6-repeated-requests-after-success: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-r6-repeated-requests-after-success: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB R6: repeated requests after success created nothing",
+   "ok": true,
+   "detail": "[{\"action\": \"wbsync\", \"worker\": 18760, \"call\": 0, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 14.9, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 18760, \"call\": 1, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.5, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 18760, \"call\": 2, \"limit\": 5000, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.4, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 26976, \"call\": 0, \"limit\": 100, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 43.1, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 26976, \"call\": 1, \"limit\": 100, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.5, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 26976, \"call\": 2, \"limit\": 100, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.4, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 14920, \"call\": 0, \"limit\": 7, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 121.7, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 14920, \"call\": 1, \"limit\": 7, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.5, \"lag_ms\": 0.2}, {\"action\": \"wbsync\", \"worker\": 14920, \"call\": 2, \"limit\": 7, \"result\": \"synced\", \"lines\": 0, \"created\": 0, \"unassigned\": 0, \"existing\": 0, \"ms\": 0.4, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 953, \"rid\": \"kcwb-wb-r2-953-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 13.8, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 953, \"rid\": \"kcwb-wb-r2-953-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 20, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 960, \"rid\": \"kcwb-wb-r2-960-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 3.5, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 960, \"rid\": \"kcwb-wb-r2-960-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 3.3, \"lag_ms\": 0.2}]"
+  },
+  {
+   "check": "WB R6: every progress step was saved",
+   "ok": true,
+   "detail": "[{\"action\": \"wbprogress\", \"id\": 953, \"rid\": \"kcwb-wb-r2-953-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 13.8, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 953, \"rid\": \"kcwb-wb-r2-953-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 20, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 960, \"rid\": \"kcwb-wb-r2-960-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 3.5, \"lag_ms\": 0.2}, {\"action\": \"wbprogress\", \"id\": 960, \"rid\": \"kcwb-wb-r2-960-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 3.3, \"lag_ms\": 0.2}]"
+  },
+  {
+   "check": "WB R6: wb-r1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R6: wb-r1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R6: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R6: wb-r1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R6: wb-r2: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 418, \"preparing\": 2}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R6: wb-r2: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-r2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 418, \"preparing\": 2}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB R6: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB R6: wb-r2: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB R6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.6}"
+  },
+  {
+   "check": "wb-a2-unrelated-orders: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a2-unrelated-orders: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 48}"
+  },
+  {
+   "check": "wb-a2-unrelated-orders: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 48}"
+  },
+  {
+   "check": "wb-a2-unrelated-orders: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a2-unrelated-orders: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A2: the orders were placed exactly once, by several builders",
+   "ok": true,
+   "detail": "{\"workers_that_created\": 4}"
+  },
+  {
+   "check": "WB A2: wb-a2: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A2: wb-a2: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A2: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB A2: wb-a2: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-a6-collector-and-preparation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a6-collector-and-preparation: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 4, \"synced\": 24, \"acknowledged_started\": 4, \"partially_ready\": 4}"
+  },
+  {
+   "check": "wb-a6-collector-and-preparation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 4, \"synced\": 24, \"acknowledged_started\": 4, \"partially_ready\": 4}"
+  },
+  {
+   "check": "wb-a6-collector-and-preparation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a6-collector-and-preparation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A6: every collector cycle saved its lines and their work",
+   "ok": true,
+   "detail": "[{\"action\": \"wbcollector\", \"batch\": \"wb-a6-1\", \"call\": 0, \"result\": \"collected\", \"snapshot_max_line\": 2511, \"appended\": 30, \"appended_placements\": 42, \"lines\": 30, \"created\": 42, \"unassigned\": 0, \"existing\": 0, \"ms\": 310.3, \"lag_ms\": 10.9}, {\"action\": \"wbcollector\", \"batch\": \"wb-a6-2\", \"call\": 1, \"result\": \"collected\", \"snapshot_max_line\": 2541, \"appended\": 30, \"appended_placements\": 42, \"lines\": 30, \"created\": 42, \"unassigned\": 0, \"existing\": 0, \"ms\": 61.9, \"lag_ms\": 10.9}, {\"action\": \"wbcollector\", \"batch\": \"wb-a6-3\", \"call\": 2, \"result\": \"collected\", \"snapshot_max_line\": 2571, \"appended\": 30, \"appended_placements\": 42, \"lines\": 30, \"created\": 42, \"unassigned\": 0, \"existing\": 0, \"ms\": 44.2, \"lag_ms\": 10.9}, {\"action\": \"wbcollector\", \"batch\": \"wb-a6-4\", \"call\": 3, \"result\": \"collected\", \"snapshot_max_line\": 2601, \"appended\": 30, \"appended_placements\": 42, \"lines\": 30, \"created\": 42, \"unassigned\": 0, \"existing\": 0, \"ms\": 43.3, \"lag_ms\": 10.9}]"
+  },
+  {
+   "check": "WB A6: every progress step was saved",
+   "ok": true,
+   "detail": "[{\"action\": \"wbprogress\", \"id\": 3060, \"rid\": \"kcwb-wb-a2-3060-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 14.9, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3060, \"rid\": \"kcwb-wb-a2-3060-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 3.8, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3074, \"rid\": \"kcwb-wb-a2-3074-0\", \"user\": \"sim_hot\", \"result\": \"acknowledged_started\", \"ms\": 3.4, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3074, \"rid\": \"kcwb-wb-a2-3074-1\", \"user\": \"sim_hot\", \"result\": \"partially_ready\", \"ms\": 3.2, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3053, \"rid\": \"kcwb-wb-a2-3053-0\", \"user\": \"sim_hot2\", \"result\": \"acknowledged_started\", \"ms\": 13.9, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3053, \"rid\": \"kcwb-wb-a2-3053-1\", \"user\": \"sim_hot2\", \"result\": \"partially_ready\", \"ms\": 3.8, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3067, \"rid\": \"kcwb-wb-a2-3067-0\", \"user\": \"sim_hot2\", \"result\": \"acknowledged_started\", \"ms\": 3.6, \"lag_ms\": 8.6}, {\"action\": \"wbprogress\", \"id\": 3067, \"rid\": \"kcwb-wb-a2-3067-1\", \"user\": \"sim_hot2\", \"result\": \"partially_ready\", \"ms\": 3, \"lag_ms\": 8.6}]"
+  },
+  {
+   "check": "WB A6: collector cycles and builders together placed each line once",
+   "ok": true,
+   "detail": "{\"builders\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], \"collector\": [42, 42, 42, 42]}"
+  },
+  {
+   "check": "WB A6: wb-a6-1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-1\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-1\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}"
+  },
+  {
+   "check": "WB A6: wb-a6-1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A6: wb-a6-2: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-2\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-2: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-2\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-2: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}"
+  },
+  {
+   "check": "WB A6: wb-a6-2: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A6: wb-a6-3: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-3\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-3: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-3\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-3: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}"
+  },
+  {
+   "check": "WB A6: wb-a6-3: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A6: wb-a6-4: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-4\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-4: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a6-4\", \"lines\": 30, \"orders\": 10, \"expected_placements\": 42, \"work_items\": 42, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 42}, \"modes\": [\"1:preparation=18\", \"2:observation=6\", \"2:preparation=12\", \"3:preparation=6\"], \"patterns\": {\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a6-4: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 30, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 6, \"bar\": 6, \"hot_bar\": 6, \"pastry_info_bar\": 6, \"hot_grill\": 6}, \"information_only_ok\": 6, \"two_printers_one_station_ok\": 6, \"multiple_required_stations_ok\": 6}"
+  },
+  {
+   "check": "WB A6: wb-a6-4: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A6: wb-a2: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a2: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a2\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 416, \"preparing\": 4}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A6: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB A6: wb-a2: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-a7-configuration-change-during-creation: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a7-configuration-change-during-creation: every worker completed",
+   "ok": true,
+   "detail": "{\"synced\": 21, \"changed\": 1}"
+  },
+  {
+   "check": "wb-a7-configuration-change-during-creation: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"synced\": 21, \"changed\": 1}"
+  },
+  {
+   "check": "wb-a7-configuration-change-during-creation: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a7-configuration-change-during-creation: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A7: the operating-mode change was saved once while work was created",
+   "ok": true,
+   "detail": "{\"change\": [{\"action\": \"setting\", \"rid\": \"kc-wb-a7-mode\", \"result\": \"changed\", \"ms\": 23, \"lag_ms\": 6.5, \"fence_work_item_id\": 3682}], \"before\": {\"value\": 3, \"row\": false, \"changes\": 2}}"
+  },
+  {
+   "check": "WB A7: the builders placed the batch exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "WB A7: wb-a7: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a7\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:acknowledgement=72\", \"2:observation=60\", \"2:preparation=48\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": [\"workflow_mode\"]}"
+  },
+  {
+   "check": "WB A7: wb-a7: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a7\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:acknowledgement=72\", \"2:observation=60\", \"2:preparation=48\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": [\"workflow_mode\"]}"
+  },
+  {
+   "check": "WB A7: wb-a7: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB A7: wb-a7: placements identical to the single-builder reference (ignoring workflow_mode)",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A7: BAR work recorded the mode in force when it was created: full workflow, then acknowledgement only, never back",
+   "ok": false,
+   "detail": "{\"station\": \"BAR\", \"items\": 120, \"modes\": {\"preparation\": 48, \"acknowledgement\": 72}, \"mode_changes_in_creation_order\": 7, \"after_fence\": {\"acknowledgement\": 72, \"preparation\": 36}, \"first\": \"preparation\", \"last\": \"acknowledgement\"}"
+  },
+  {
+   "check": "WB A7: every BAR item created after the change was saved records the new mode (builders that were already running included)",
+   "ok": false,
+   "detail": "{\"station\": \"BAR\", \"items\": 120, \"modes\": {\"preparation\": 48, \"acknowledgement\": 72}, \"mode_changes_in_creation_order\": 7, \"after_fence\": {\"acknowledgement\": 72, \"preparation\": 36}, \"first\": \"preparation\", \"last\": \"acknowledgement\"}"
+  },
+  {
+   "check": "WB A7: work was created on both sides of the change (the round tested a change during creation)",
+   "ok": true,
+   "detail": "{\"station\": \"BAR\", \"items\": 120, \"modes\": {\"preparation\": 48, \"acknowledgement\": 72}, \"mode_changes_in_creation_order\": 7, \"after_fence\": {\"acknowledgement\": 72, \"preparation\": 36}, \"first\": \"preparation\", \"last\": \"acknowledgement\"}"
+  },
+  {
+   "check": "WB A7: HOT work was not affected by the BAR change",
+   "ok": true,
+   "detail": "{\"station\": \"HOT\", \"items\": 180, \"modes\": {\"preparation\": 180}, \"mode_changes_in_creation_order\": 0, \"after_fence\": {\"preparation\": 162}, \"first\": \"preparation\", \"last\": \"preparation\"}"
+  },
+  {
+   "check": "WB A7: BAR restored; exactly two recorded changes (no duplicate audit); existing work kept the mode it was created with",
+   "ok": false,
+   "detail": "{\"restore\": {\"user\": \"sim_supervisor\", \"action\": \"setting\", \"rid\": \"kc-wb-a7-restore\", \"station\": \"BAR\", \"key\": \"monitor.operating_mode\", \"result\": \"changed\", \"ms\": 686.3, \"lag_ms\": 1798102681666.5}, \"after\": {\"value\": 3, \"row\": true, \"changes\": 4}, \"modes\": {\"station\": \"BAR\", \"items\": 120, \"modes\": {\"preparation\": 48, \"acknowledgement\": 72}, \"mode_changes_in_creation_order\": 7, \"after_fence\": null, \"first\": \"preparation\", \"last\": \"acknowledgement\"}}"
+  },
+  {
+   "check": "WB A7: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-a8-progress-during-repeated-collection: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a8-progress-during-repeated-collection: every worker completed",
+   "ok": true,
+   "detail": "{\"collected\": 1, \"synced\": 1, \"nothing_to_do\": 2}"
+  },
+  {
+   "check": "wb-a8-progress-during-repeated-collection: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"collected\": 1, \"synced\": 1, \"nothing_to_do\": 2}"
+  },
+  {
+   "check": "wb-a8-progress-during-repeated-collection: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a8-progress-during-repeated-collection: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A8 (selftest): the collector cycle ran",
+   "ok": true,
+   "detail": "[{\"action\": \"wbcollector\", \"batch\": \"wb-a8-c-1\", \"call\": 0, \"result\": \"collected\", \"snapshot_max_line\": 2931, \"appended\": 10, \"appended_placements\": 14, \"lines\": 70, \"created\": 98, \"unassigned\": 0, \"existing\": 0, \"ms\": 6166.7, \"lag_ms\": 10}]"
+  },
+  {
+   "check": "WB A8: wb-a8: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a8\", \"lines\": 60, \"orders\": 20, \"expected_placements\": 84, \"work_items\": 84, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 84}, \"modes\": [\"1:preparation=36\", \"2:observation=12\", \"2:preparation=24\", \"3:preparation=12\"], \"patterns\": {\"lines\": 60, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 12, \"bar\": 12, \"hot_bar\": 12, \"pastry_info_bar\": 12, \"hot_grill\": 12}, \"information_only_ok\": 12, \"two_printers_one_station_ok\": 12, \"multiple_required_stations_ok\": 12}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A8: wb-a8: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a8\", \"lines\": 60, \"orders\": 20, \"expected_placements\": 84, \"work_items\": 84, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 84}, \"modes\": [\"1:preparation=36\", \"2:observation=12\", \"2:preparation=24\", \"3:preparation=12\"], \"patterns\": {\"lines\": 60, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 12, \"bar\": 12, \"hot_bar\": 12, \"pastry_info_bar\": 12, \"hot_grill\": 12}, \"information_only_ok\": 12, \"two_printers_one_station_ok\": 12, \"multiple_required_stations_ok\": 12}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A8: wb-a8: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 60, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 12, \"bar\": 12, \"hot_bar\": 12, \"pastry_info_bar\": 12, \"hot_grill\": 12}, \"information_only_ok\": 12, \"two_printers_one_station_ok\": 12, \"multiple_required_stations_ok\": 12}"
+  },
+  {
+   "check": "WB A8: wb-a8: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A8: wb-a8-c-1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a8-c-1\", \"lines\": 10, \"orders\": 4, \"expected_placements\": 14, \"work_items\": 14, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 14}, \"modes\": [\"1:preparation=6\", \"2:observation=2\", \"2:preparation=4\", \"3:preparation=2\"], \"patterns\": {\"lines\": 10, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 2, \"bar\": 2, \"hot_bar\": 2, \"pastry_info_bar\": 2, \"hot_grill\": 2}, \"information_only_ok\": 2, \"two_printers_one_station_ok\": 2, \"multiple_required_stations_ok\": 2}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A8: wb-a8-c-1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a8-c-1\", \"lines\": 10, \"orders\": 4, \"expected_placements\": 14, \"work_items\": 14, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 14}, \"modes\": [\"1:preparation=6\", \"2:observation=2\", \"2:preparation=4\", \"3:preparation=2\"], \"patterns\": {\"lines\": 10, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 2, \"bar\": 2, \"hot_bar\": 2, \"pastry_info_bar\": 2, \"hot_grill\": 2}, \"information_only_ok\": 2, \"two_printers_one_station_ok\": 2, \"multiple_required_stations_ok\": 2}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A8: wb-a8-c-1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 10, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 2, \"bar\": 2, \"hot_bar\": 2, \"pastry_info_bar\": 2, \"hot_grill\": 2}, \"information_only_ok\": 2, \"two_printers_one_station_ok\": 2, \"multiple_required_stations_ok\": 2}"
+  },
+  {
+   "check": "WB A8: wb-a8-c-1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A8: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-a13-duplicate-responsibility-attempts: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-a13-duplicate-responsibility-attempts: every worker completed",
+   "ok": true,
+   "detail": "{\"refused_by_unique_key\": 6, \"synced\": 18}"
+  },
+  {
+   "check": "wb-a13-duplicate-responsibility-attempts: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"refused_by_unique_key\": 6, \"synced\": 18}"
+  },
+  {
+   "check": "wb-a13-duplicate-responsibility-attempts: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-a13-duplicate-responsibility-attempts: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB A13: every duplicate responsibility was refused by the unique key, nothing left open",
+   "ok": true,
+   "detail": "[{\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 983.5, \"lag_ms\": 14.4, \"open_transactions\": 0}, {\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 766.3, \"lag_ms\": 14.4, \"open_transactions\": 0}, {\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 1.7, \"lag_ms\": 14.4, \"open_transactions\": 0}, {\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 1202.2, \"lag_ms\": 14.4, \"open_transactions\": 0}, {\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 658.5, \"lag_ms\": 14.4, \"open_transactions\": 0}, {\"action\": \"wbdupinsert\", \"line\": 115, \"result\": \"refused_by_unique_key\", \"ms\": 875.2, \"lag_ms\": 14.4, \"open_transactions\": 0}]"
+  },
+  {
+   "check": "WB A13: the builders placed the batch exactly once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "WB A13: wb-a13: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a13\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A13: wb-a13: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-a13\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A13: wb-a13: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB A13: wb-a13: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A13: wb-ref: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-ref\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A13: wb-ref: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-ref\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB A13: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB A13: wb-ref: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB A13: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.4}"
+  },
+  {
+   "check": "wb-s1-connection-reuse-lock-timeout-and-failure: the round ran",
+   "ok": true,
+   "detail": "no calls: nothing to test in this round"
+  },
+  {
+   "check": "wb-s1-connection-reuse-lock-timeout-and-failure: every worker completed",
+   "ok": true,
+   "detail": "{\"held\": 1, \"synced\": 3}"
+  },
+  {
+   "check": "wb-s1-connection-reuse-lock-timeout-and-failure: no unexpected database errors (deadlocks, other errors)",
+   "ok": true,
+   "detail": "{\"held\": 1, \"synced\": 3}"
+  },
+  {
+   "check": "wb-s1-connection-reuse-lock-timeout-and-failure: no deadlock, not even one the application retried",
+   "ok": true,
+   "detail": "{\"retried_deadlocks\": 0}"
+  },
+  {
+   "check": "wb-s1-connection-reuse-lock-timeout-and-failure: no request gave up as busy (all contention resolved inside the lock wait)",
+   "ok": true,
+   "detail": "{\"busy\": 0, \"retried_lock_waits\": 0}"
+  },
+  {
+   "check": "WB S1: every path gave its expected result on one connection",
+   "ok": true,
+   "detail": "{\"lock_timeout\": {\"action\": \"wbreuse\", \"path\": \"lock_timeout\", \"result\": \"synced\", \"created\": 420, \"ms\": 375.6, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}, \"failure_halfway\": {\"action\": \"wbreuse\", \"path\": \"failure_halfway\", \"result\": \"synced\", \"created\": 0, \"ms\": 0.7, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}, \"success\": {\"action\": \"wbreuse\", \"path\": \"success\", \"result\": \"synced\", \"created\": 0, \"ms\": 0.4, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}}"
+  },
+  {
+   "check": "WB S1: no transaction left open after any path",
+   "ok": true,
+   "detail": "{\"lock_timeout\": {\"action\": \"wbreuse\", \"path\": \"lock_timeout\", \"result\": \"synced\", \"created\": 420, \"ms\": 375.6, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}, \"failure_halfway\": {\"action\": \"wbreuse\", \"path\": \"failure_halfway\", \"result\": \"synced\", \"created\": 0, \"ms\": 0.7, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}, \"success\": {\"action\": \"wbreuse\", \"path\": \"success\", \"result\": \"synced\", \"created\": 0, \"ms\": 0.4, \"lag_ms\": 11.9, \"same_connection\": true, \"open_transactions\": 0, \"session_lock_wait_before\": null, \"session_lock_wait_after\": null, \"batch_lines_unbuilt\": 0}}"
+  },
+  {
+   "check": "WB S1: wb-s1: every line placed, nothing lost (work items = expected placements)",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-s1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB S1: wb-s1: no duplicate work items",
+   "ok": true,
+   "detail": "{\"batch\": \"wb-s1\", \"lines\": 300, \"orders\": 100, \"expected_placements\": 420, \"work_items\": 420, \"duplicates\": 0, \"lines_without_work\": 0, \"unassigned\": 0, \"status\": {\"pending\": 420}, \"modes\": [\"1:preparation=180\", \"2:observation=60\", \"2:preparation=120\", \"3:preparation=60\"], \"patterns\": {\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}, \"equal_to_reference\": true, \"ordinals_differing_from_reference\": 0, \"ignored_columns\": []}"
+  },
+  {
+   "check": "WB S1: wb-s1: responsibilities as configured (multiple required stations, information only, two printers to one station)",
+   "ok": true,
+   "detail": "{\"lines\": 300, \"violations\": 0, \"violations_by_pattern\": {\"hot\": 0, \"bar\": 0, \"hot_bar\": 0, \"pastry_info_bar\": 0, \"hot_grill\": 0}, \"lines_by_pattern\": {\"hot\": 60, \"bar\": 60, \"hot_bar\": 60, \"pastry_info_bar\": 60, \"hot_grill\": 60}, \"information_only_ok\": 60, \"two_printers_one_station_ok\": 60, \"multiple_required_stations_ok\": 60}"
+  },
+  {
+   "check": "WB S1: wb-s1: placements identical to the single-builder reference",
+   "ok": true,
+   "detail": "{\"differing_ordinals\": 0}"
+  },
+  {
+   "check": "WB S1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)",
+   "ok": true,
+   "detail": "{\"result\": \"no_leaked_locks\", \"work_items_locked_and_released\": null, \"settings_lock_free\": null, \"ms\": 0.5}"
+  },
+  {
+   "check": "audit: recovery_cases_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_request_ids_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_active_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_in_two_delivered_attempts_without_repeat = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: recovery_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempt_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: case_attempt_count_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: attempts_without_lines = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: cases_without_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_item_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: rows_left_by_injected_failures = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: self_authorised_attempts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_events_without_audit = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: override_audit_without_event = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: copies_inside_cooldown_without_override = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: picked_items_mode_changed = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_events_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_version_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_counter_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_over_collected_or_served = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_lines_without_events = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_negative_remaining = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_audit_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: service_mode_conflicts = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: work_items_duplicated = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: wb_lines_without_work = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: wb_pattern_violations = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: wb_lines_outside_registered_batches = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: wb_batch_line_count_mismatch = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: wb_orders_without_lines = 0",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "check": "audit: no lost work-item updates",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "wb_setup": {
+  "wbsetup": "done",
+  "send_at": "2026-12-25 06:49:31",
+  "mapping_from": "2026-12-25 06:49:01",
+  "assignments_added": 2,
+  "builder_behind": false
+ },
+ "wb_states": {
+  "WB R0 wb-ref": {
+   "batch": "wb-ref",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   }
+  },
+  "WB R1 wb-r1": {
+   "batch": "wb-r1",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A1 wb-a1": {
+   "batch": "wb-a1",
+   "lines": 1,
+   "orders": 1,
+   "expected_placements": 1,
+   "work_items": 1,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 1
+   },
+   "modes": [
+    "1:preparation=1"
+   ],
+   "patterns": {
+    "lines": 1,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 1,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "information_only_ok": 0,
+    "two_printers_one_station_ok": 0,
+    "multiple_required_stations_ok": 0
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R2 wb-r2": {
+   "batch": "wb-r2",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R2 wb-r1": {
+   "batch": "wb-r1",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 416,
+    "preparing": 4
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R3 wb-r3": {
+   "batch": "wb-r3",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R3b wb-r3b": {
+   "batch": "wb-r3b",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R4 wb-r4": {
+   "batch": "wb-r4",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R5 wb-r5": {
+   "batch": "wb-r5",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R6 wb-r1": {
+   "batch": "wb-r1",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 416,
+    "preparing": 4
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB R6 wb-r2": {
+   "batch": "wb-r2",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 418,
+    "preparing": 2
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A2 wb-a2": {
+   "batch": "wb-a2",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A6 wb-a6-1": {
+   "batch": "wb-a6-1",
+   "lines": 30,
+   "orders": 10,
+   "expected_placements": 42,
+   "work_items": 42,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 42
+   },
+   "modes": [
+    "1:preparation=18",
+    "2:observation=6",
+    "2:preparation=12",
+    "3:preparation=6"
+   ],
+   "patterns": {
+    "lines": 30,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 6,
+     "bar": 6,
+     "hot_bar": 6,
+     "pastry_info_bar": 6,
+     "hot_grill": 6
+    },
+    "information_only_ok": 6,
+    "two_printers_one_station_ok": 6,
+    "multiple_required_stations_ok": 6
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A6 wb-a6-2": {
+   "batch": "wb-a6-2",
+   "lines": 30,
+   "orders": 10,
+   "expected_placements": 42,
+   "work_items": 42,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 42
+   },
+   "modes": [
+    "1:preparation=18",
+    "2:observation=6",
+    "2:preparation=12",
+    "3:preparation=6"
+   ],
+   "patterns": {
+    "lines": 30,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 6,
+     "bar": 6,
+     "hot_bar": 6,
+     "pastry_info_bar": 6,
+     "hot_grill": 6
+    },
+    "information_only_ok": 6,
+    "two_printers_one_station_ok": 6,
+    "multiple_required_stations_ok": 6
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A6 wb-a6-3": {
+   "batch": "wb-a6-3",
+   "lines": 30,
+   "orders": 10,
+   "expected_placements": 42,
+   "work_items": 42,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 42
+   },
+   "modes": [
+    "1:preparation=18",
+    "2:observation=6",
+    "2:preparation=12",
+    "3:preparation=6"
+   ],
+   "patterns": {
+    "lines": 30,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 6,
+     "bar": 6,
+     "hot_bar": 6,
+     "pastry_info_bar": 6,
+     "hot_grill": 6
+    },
+    "information_only_ok": 6,
+    "two_printers_one_station_ok": 6,
+    "multiple_required_stations_ok": 6
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A6 wb-a6-4": {
+   "batch": "wb-a6-4",
+   "lines": 30,
+   "orders": 10,
+   "expected_placements": 42,
+   "work_items": 42,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 42
+   },
+   "modes": [
+    "1:preparation=18",
+    "2:observation=6",
+    "2:preparation=12",
+    "3:preparation=6"
+   ],
+   "patterns": {
+    "lines": 30,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 6,
+     "bar": 6,
+     "hot_bar": 6,
+     "pastry_info_bar": 6,
+     "hot_grill": 6
+    },
+    "information_only_ok": 6,
+    "two_printers_one_station_ok": 6,
+    "multiple_required_stations_ok": 6
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A6 wb-a2": {
+   "batch": "wb-a2",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 416,
+    "preparing": 4
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A7 wb-a7": {
+   "batch": "wb-a7",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:acknowledgement=72",
+    "2:observation=60",
+    "2:preparation=48",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": [
+    "workflow_mode"
+   ]
+  },
+  "WB A8 wb-a8": {
+   "batch": "wb-a8",
+   "lines": 60,
+   "orders": 20,
+   "expected_placements": 84,
+   "work_items": 84,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 84
+   },
+   "modes": [
+    "1:preparation=36",
+    "2:observation=12",
+    "2:preparation=24",
+    "3:preparation=12"
+   ],
+   "patterns": {
+    "lines": 60,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 12,
+     "bar": 12,
+     "hot_bar": 12,
+     "pastry_info_bar": 12,
+     "hot_grill": 12
+    },
+    "information_only_ok": 12,
+    "two_printers_one_station_ok": 12,
+    "multiple_required_stations_ok": 12
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A8 wb-a8-c-1": {
+   "batch": "wb-a8-c-1",
+   "lines": 10,
+   "orders": 4,
+   "expected_placements": 14,
+   "work_items": 14,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 14
+   },
+   "modes": [
+    "1:preparation=6",
+    "2:observation=2",
+    "2:preparation=4",
+    "3:preparation=2"
+   ],
+   "patterns": {
+    "lines": 10,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 2,
+     "bar": 2,
+     "hot_bar": 2,
+     "pastry_info_bar": 2,
+     "hot_grill": 2
+    },
+    "information_only_ok": 2,
+    "two_printers_one_station_ok": 2,
+    "multiple_required_stations_ok": 2
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A13 wb-a13": {
+   "batch": "wb-a13",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB A13 wb-ref": {
+   "batch": "wb-ref",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  },
+  "WB S1 wb-s1": {
+   "batch": "wb-s1",
+   "lines": 300,
+   "orders": 100,
+   "expected_placements": 420,
+   "work_items": 420,
+   "duplicates": 0,
+   "lines_without_work": 0,
+   "unassigned": 0,
+   "status": {
+    "pending": 420
+   },
+   "modes": [
+    "1:preparation=180",
+    "2:observation=60",
+    "2:preparation=120",
+    "3:preparation=60"
+   ],
+   "patterns": {
+    "lines": 300,
+    "violations": 0,
+    "violations_by_pattern": {
+     "hot": 0,
+     "bar": 0,
+     "hot_bar": 0,
+     "pastry_info_bar": 0,
+     "hot_grill": 0
+    },
+    "lines_by_pattern": {
+     "hot": 60,
+     "bar": 60,
+     "hot_bar": 60,
+     "pastry_info_bar": 60,
+     "hot_grill": 60
+    },
+    "information_only_ok": 60,
+    "two_printers_one_station_ok": 60,
+    "multiple_required_stations_ok": 60
+   },
+   "equal_to_reference": true,
+   "ordinals_differing_from_reference": 0,
+   "ignored_columns": []
+  }
+ },
+ "wb_lock_probes": [
+  {
+   "after": "WB R0",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB R1",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB R2",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB R3",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.5
+  },
+  {
+   "after": "WB R3b after the failure",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB R4",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB R5",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.5
+  },
+  {
+   "after": "WB R6",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.6
+  },
+  {
+   "after": "WB A2",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB A6",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB A7",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB A8",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB A13",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.4
+  },
+  {
+   "after": "WB S1",
+   "result": "no_leaked_locks",
+   "work_items_locked_and_released": null,
+   "settings_lock_free": null,
+   "ms": 0.5
+  }
+ ],
+ "wb_termination": {
+  "wb-r5-termination-while-holding-lock": {
+   "killed_after_s": 4.0,
+   "second_builder_done_after_kill_s": 0.57,
+   "second_builder_ms": 4207.4
+  }
+ },
+ "wb_a7_modes": {
+  "BAR": {
+   "station": "BAR",
+   "items": 120,
+   "modes": {
+    "preparation": 48,
+    "acknowledgement": 72
+   },
+   "mode_changes_in_creation_order": 7,
+   "after_fence": {
+    "acknowledgement": 72,
+    "preparation": 36
+   },
+   "first": "preparation",
+   "last": "acknowledgement"
+  },
+  "HOT": {
+   "station": "HOT",
+   "items": 180,
+   "modes": {
+    "preparation": 180
+   },
+   "mode_changes_in_creation_order": 0,
+   "after_fence": {
+    "preparation": 162
+   },
+   "first": "preparation",
+   "last": "preparation"
+  },
+  "fence_work_item_id": 3682
+ },
+ "wb_connection_reuse": {
+  "lock_timeout": {
+   "action": "wbreuse",
+   "path": "lock_timeout",
+   "result": "synced",
+   "created": 420,
+   "ms": 375.6,
+   "lag_ms": 11.9,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": null,
+   "session_lock_wait_after": null,
+   "batch_lines_unbuilt": 0
+  },
+  "failure_halfway": {
+   "action": "wbreuse",
+   "path": "failure_halfway",
+   "result": "synced",
+   "created": 0,
+   "ms": 0.7,
+   "lag_ms": 11.9,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": null,
+   "session_lock_wait_after": null,
+   "batch_lines_unbuilt": 0
+  },
+  "success": {
+   "action": "wbreuse",
+   "path": "success",
+   "result": "synced",
+   "created": 0,
+   "ms": 0.4,
+   "lag_ms": 11.9,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": null,
+   "session_lock_wait_after": null,
+   "batch_lines_unbuilt": 0
+  }
+ },
+ "wb_server_status_delta": {
+  "Innodb_deadlocks": null
+ },
+ "audit": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "service_events_duplicated": 0,
+  "service_version_mismatch": 0,
+  "service_counter_mismatch": 0,
+  "service_over_collected_or_served": 0,
+  "service_lines_without_events": 0,
+  "service_negative_remaining": 0,
+  "service_audit_mismatch": 0,
+  "service_mode_conflicts": 0,
+  "work_items_checked": 10,
+  "work_item_lost_updates": [],
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0,
+  "self_authorised_attempts": 0,
+  "override_events_duplicated": 0,
+  "override_events_without_audit": 0,
+  "override_audit_without_event": 0,
+  "copies_inside_cooldown_without_override": 0,
+  "picked_items_mode_changed": 0,
+  "work_items_duplicated": 0,
+  "wb_batches": 18,
+  "wb_lines": 3491,
+  "wb_lines_without_work": 0,
+  "wb_pattern_violations": 0,
+  "wb_lines_outside_registered_batches": 0,
+  "wb_batch_line_count_mismatch": 0,
+  "wb_orders_without_lines": 0
+ },
+ "completed": true,
+ "stopped": null,
+ "totals": {
+  "calls": 57,
+  "deadlocks": 0,
+  "lock_timeouts": 0,
+  "db_errors": 0,
+  "worker_failures": 0
+ },
+ "expectations_failed": [
+  "WB A7: BAR work recorded the mode in force when it was created: full workflow, then acknowledgement only, never back",
+  "WB A7: every BAR item created after the change was saved records the new mode (builders that were already running included)",
+  "WB A7: BAR restored; exactly two recorded changes (no duplicate audit); existing work kept the mode it was created with"
+ ],
+ "result": "FAIL",
+ "finished_at": "2026-12-24 16:58:39"
+}

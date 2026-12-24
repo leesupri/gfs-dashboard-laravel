@@ -55,6 +55,9 @@ final class KitchenCollector
     ) {
     }
 
+    /** Phase 6C.2G: the settings snapshot of the cycle in progress (refreshed at the start of each cycle). */
+    private ?\App\Services\Kitchen\Monitor\KitchenSettings $settings = null;
+
     /**
      * @param array{init_lookback_ids?: ?int} $options init_lookback_ids: on a stream's first cycle, start
      *        this many ids below the current maximum instead of at it (development only)
@@ -72,7 +75,13 @@ final class KitchenCollector
         $global = $this->state->get(CollectorStateRepository::GLOBAL);
         $prev = $global->last_success_at;
         $continuous = $prev !== null && Carbon::parse($now)->diffInSeconds($prev, true) <= (int) $this->cfg['coverage_max_lag_seconds'];
-        $c = new CycleContext($src, $now, $continuous ? $prev->format('Y-m-d H:i:s') : null, $this->clocks);
+        $c = new CycleContext($src, $now, $continuous ? $prev->format('Y-m-d H:i:s') : null, $this->clocks, $this->catchUpBefore($now, $continuous));
+        // Phase 6C.2G: one settings snapshot per cycle. The collector process runs cycles for ~50 s; the container's
+        // KitchenSettings and the printer classification cache would otherwise keep what they first read. Reset here,
+        // every service of this cycle then reads (once) the values stored now; a change saved meanwhile applies next cycle.
+        $this->settings = app(\App\Services\Kitchen\Monitor\KitchenSettings::class);
+        $this->settings->refresh();
+        \App\Services\Kitchen\Routing\PrinterClassification::flush();
 
         try {
             $match = DB::connection((string) config('kitchen.app_connection'))->transaction(
@@ -129,6 +138,12 @@ final class KitchenCollector
 
         $this->sales->bills($c, $startSalesWatermark);
         $this->kitchen->recheck($c);
+        foreach ([SalesSync::LINES, ActivitySync::STREAM] as $stream) {
+            if ($backlog($stream) && ! isset($c->backlog[$stream])) {
+                $this->settleAfterCatchUp($c);
+                break;
+            }
+        }
         $match = $this->matcher->matchBills(array_keys($c->bills));
         $c->count('clock_terminals', $this->clocks->flush($c->now));
 
@@ -142,7 +157,7 @@ final class KitchenCollector
         // Phase 3: place the new kitchen lines at their stations (application database only; after the
         // coverage update, so a line's timing knows whether it was seen while monitored).
         if ($this->workItems !== null) {
-            $c->count('work_items', $this->workItems->sync($c->now)['created']);
+            $c->count('work_items', $this->workItems->sync($c->now, settings: $this->settings)['created']);
             // Phase 4: record cancellations, quantity changes and bill movements against the work items,
             // when this cycle saw bill or sales-line changes (and every 20th cycle as a safety net).
             $changed = 0;
@@ -150,7 +165,7 @@ final class KitchenCollector
                 $changed += (int) ($c->counts[$k] ?? 0);
             }
             if ($changed > 0 || $cycleNo % 20 === 0) {
-                $r = (new \App\Services\Kitchen\Monitor\WorkItemReconciler((int) config('kitchen.monitor.window_hours', 12)))->run($c->now);
+                $r = (new \App\Services\Kitchen\Monitor\WorkItemReconciler((int) config('kitchen.monitor.window_hours', 12), (int) config('kitchen.monitor.reconcile_chunk', 500)))->run($c->now);
                 $c->count('work_items_reconciled', $r['cancelled'] + $r['reduced'] + $r['increased'] + $r['moved'] + $r['uncertain']);
             }
         }
@@ -162,6 +177,48 @@ final class KitchenCollector
         $g->save();
 
         return $match;
+    }
+
+    /**
+     * Phase 6C.2D (Part 3): the sales-line or activity catch-up finished in this cycle. During it, a kitchen record may
+     * have been matched before the sales line or the transfer that explains it was read (on another bill, or on the
+     * same table, so not touched by its arrival). The bills of kitchen records still unlinked or ambiguous, first seen
+     * within the check look-back (or earlier, while the integrity check still holds evidence as pending), are matched
+     * once more. The matcher's rules are unchanged; confirmed and rejected links are kept as they are.
+     */
+    private function settleAfterCatchUp(CycleContext $c): void
+    {
+        $since = Carbon::parse($c->now)->subHours((int) config('kitchen.exceptions.check_lookback_hours', 24))->format('Y-m-d H:i:s');
+        $pending = ($this->state->get(\App\Services\Kitchen\Exceptions\IntegrityChecker::STATE_STREAM)->extra ?? [])['pending_since'] ?? null;
+        if (is_string($pending) && $pending < $since) {
+            $since = $pending;
+        }
+        $orders = \App\Models\Kitchen\SourceLine::query()->whereIn('match_status', ['unlinked', 'ambiguous'])->where('presence', 'present')
+            ->where('first_seen_at', '>=', $since)->distinct()->pluck('source_order_id')->all();
+        $bills = [];
+        foreach (array_chunk($orders, 1000) as $chunk) {
+            array_push($bills, ...\App\Models\Kitchen\SourceOrder::query()->whereIn('id', $chunk)->distinct()->pluck('quinos_sales_id_at_send')->map(fn ($v) => (int) $v)->all());
+        }
+        $c->touch(...$bills);
+        $c->count('bills_rematched_after_catch_up', count(array_unique($bills)));
+    }
+
+    /**
+     * Phase 6C.2B (P1-2): the source time before which a row counts as catch-up: the start of the current kitchen-line
+     * coverage period (this cycle, after an outage or on the first cycle) less catch_up_tolerance_seconds, which
+     * absorbs terminal clock differences. Such rows are stored as observed late: they are evidence for investigation,
+     * but no live workflow timing is applied to them.
+     */
+    private function catchUpBefore(string $now, bool $continuous): ?string
+    {
+        $start = $continuous
+            ? \App\Models\Kitchen\CoveragePeriod::query()->where('stream', KitchenSync::LINES)->whereNull('covered_to')->orderByDesc('id')->value('covered_from')
+            : $now;
+        if ($start === null) {
+            $start = $now;
+        }
+
+        return Carbon::parse($start)->subSeconds((int) ($this->cfg['catch_up_tolerance_seconds'] ?? 900))->format('Y-m-d H:i:s');
     }
 
     /** @param array<string, CollectorState> $before */

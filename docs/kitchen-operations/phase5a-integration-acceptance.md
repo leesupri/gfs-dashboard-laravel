@@ -288,9 +288,10 @@ Legend: ✓ = suggested; (✓) = optional, by decision; – = not suggested.
 | `kitchen.recovery.override` | Override the two-minute cooldown (refinement; reason and audit required) | – | – | – | (✓) | (✓) | – | – |
 | `kitchen.expo.view` | (Phase 6A) Expo Display, operational and full-screen, read only; assigned stations, or all with `monitor.all` | (✓) | (✓) | – | – | – | – | ✓ |
 | `kitchen.expo.supervise` | (Phase 6A) Expo for every station plus Supervisor Coordination Mode | – | – | – | ✓ | ✓ | – | – |
-| `kitchen.analytics.view` | (Phase 6C.1A design, **not implemented**) Analytics reports for the viewer's station scope | – | – | – | ✓ | ✓ | – | – |
-| `kitchen.analytics.performance` | (6C.1A design, not implemented) Duration distributions by station and item | – | – | – | ✓ | ✓ | – | – |
-| `kitchen.analytics.diagnostics` | (6C.1A design, not implemented) Data-quality figures: checks, coverage, matching, clock evidence, exclusions | – | – | – | (✓) | ✓ | ✓ | – |
+| `kitchen.analytics.allStations` | (6C.2 acceptance, **implemented**, not granted) Whole-kitchen analytics scope only; replaces `monitor.all` for analytics; no operational, investigation, recovery, exception, health or export access | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.view` | (Phase 6C.2, **implemented**, not granted) Kitchen Analytics Dashboard and the earlier-work view for the viewer's station scope (assigned stations, or all with `kitchen.analytics.allStations`): volume, quality, live attention, basic data-quality states | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.performance` | (6C.2, implemented, not granted) Timing KPIs, statistics control and duration charts on the dashboard | – | – | – | ✓ | ✓ | – | – |
+| `kitchen.analytics.diagnostics` | (6C.2, implemented, not granted) Coverage, interruptions and data-quality detail on the dashboard (coverage also with `kitchen.health.view`) | – | – | – | (✓) | ✓ | ✓ | – |
 | `kitchen.analytics.export` | (6C.1A design, not implemented) XLSX export of what the viewer can open | – | – | – | (✓) | ✓ | – | – |
 | `kitchen.analytics.staff` | (6C.1A, **reserved**) Figures about named staff; privacy review first; never rankings | – | – | – | – | – | – | – |
 

@@ -108,8 +108,27 @@ class KitchenPagesTest extends TestCase
         $ex = $this->scenario();
         $html = $this->actingAsStaff($this->all)->get(route('kitchen.overview'))->assertOk()->getContent();
         $this->assertStringContainsString($ex->reference, $html);
-        $this->assertStringContainsString('Monitoring coverage', $html);
         $this->assertStringContainsString('Last successful collection', $html);
+        // Phase 6C.2G: collected data, live coverage, collector freshness and operating mode are separate facts.
+        foreach (['data-overview-card="collector"', 'data-overview-card="live-coverage"', 'data-overview-card="collected"', 'data-overview-card="operating-mode"',
+            'Live monitoring coverage', 'A share of time, not of orders.', 'Kitchen data collected', 'Operating mode',
+            \App\Services\Kitchen\Monitor\KitchenSettings::MODE_LABELS[app(\App\Services\Kitchen\Monitor\KitchenSettings::class)->operatingMode(null)]] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringNotContainsString('Kitchen lines monitored', $html);
+        $orders = \App\Models\Kitchen\SourceOrder::query()->count();
+        $this->assertMatchesRegularExpression('/' . number_format($orders) . ' kitchen orders/', $html);
+    }
+
+    public function test_overview_explains_low_live_coverage_without_calling_the_records_missing(): void
+    {
+        $this->scenario();
+        \Illuminate\Support\Facades\DB::table('kitchen_coverage_periods')->delete();   // nothing watched live in the last 24 h
+        $html = $this->actingAsStaff($this->all)->get(route('kitchen.overview'))->assertOk()->getContent();
+        $this->assertStringContainsString('watched live 0% of the last 24 h', $html);
+        $this->assertStringContainsString('data-coverage-explainer', $html);
+        $this->assertStringContainsString('It is not the share of orders collected.', $html);
+        $this->assertStringNotContainsString('missing', strtolower(substr($html, strpos($html, 'data-coverage-explainer'), 900)));
     }
 
     public function test_pages_explain_when_the_kitchen_tables_are_not_migrated(): void

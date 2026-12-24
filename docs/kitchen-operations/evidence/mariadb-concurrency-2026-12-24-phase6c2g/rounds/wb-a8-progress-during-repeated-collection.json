@@ -1,0 +1,246 @@
+[
+ {
+  "action": "wbcollector",
+  "batch": "wb-a8-c-1",
+  "call": 0,
+  "result": "collected",
+  "snapshot_max_line": 5463,
+  "appended": 10,
+  "appended_placements": 14,
+  "lines": 70,
+  "created": 14,
+  "unassigned": 0,
+  "existing": 84,
+  "ms": 6144.9,
+  "lag_ms": 7.1
+ },
+ {
+  "action": "wbsync",
+  "worker": 33508,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 60,
+  "created": 84,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 121.8,
+  "lag_ms": 7.8
+ },
+ {
+  "action": "wbprogress",
+  "id": 7770,
+  "rid": "kcwb-wb-a8-7770-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 23.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7770,
+  "rid": "kcwb-wb-a8-7770-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 10.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7784,
+  "rid": "kcwb-wb-a8-7784-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 9.3,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7784,
+  "rid": "kcwb-wb-a8-7784-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 8.9,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7798,
+  "rid": "kcwb-wb-a8-7798-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 9.1,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7798,
+  "rid": "kcwb-wb-a8-7798-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 8.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7812,
+  "rid": "kcwb-wb-a8-7812-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 8.4,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7812,
+  "rid": "kcwb-wb-a8-7812-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 8,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7826,
+  "rid": "kcwb-wb-a8-7826-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 8.5,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7826,
+  "rid": "kcwb-wb-a8-7826-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 8.3,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7840,
+  "rid": "kcwb-wb-a8-7840-0",
+  "user": "sim_hot",
+  "result": "acknowledged_started",
+  "ms": 10,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7840,
+  "rid": "kcwb-wb-a8-7840-1",
+  "user": "sim_hot",
+  "result": "partially_ready",
+  "ms": 8.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7763,
+  "rid": "kcwb-wb-a8-7763-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 23.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7763,
+  "rid": "kcwb-wb-a8-7763-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 10.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7777,
+  "rid": "kcwb-wb-a8-7777-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 9.2,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7777,
+  "rid": "kcwb-wb-a8-7777-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 9.1,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7791,
+  "rid": "kcwb-wb-a8-7791-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 9,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7791,
+  "rid": "kcwb-wb-a8-7791-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 8.6,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7805,
+  "rid": "kcwb-wb-a8-7805-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 9.9,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7805,
+  "rid": "kcwb-wb-a8-7805-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 8.2,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7819,
+  "rid": "kcwb-wb-a8-7819-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 8.2,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7819,
+  "rid": "kcwb-wb-a8-7819-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 8.7,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7833,
+  "rid": "kcwb-wb-a8-7833-0",
+  "user": "sim_hot2",
+  "result": "acknowledged_started",
+  "ms": 9.9,
+  "lag_ms": 0.3
+ },
+ {
+  "action": "wbprogress",
+  "id": 7833,
+  "rid": "kcwb-wb-a8-7833-1",
+  "user": "sim_hot2",
+  "result": "partially_ready",
+  "ms": 9,
+  "lag_ms": 0.3
+ }
+]

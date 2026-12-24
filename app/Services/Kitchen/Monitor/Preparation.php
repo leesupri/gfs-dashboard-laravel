@@ -76,7 +76,11 @@ final class Preparation
                 continue;
             }
             // The item's own workflow mode (Phase 5A): a station switched to acknowledgement only keeps its started work finishable.
-            if ($action !== 'cancel_ack' && $w->resolveMode(fn (int $station) => $this->settings->tracksPreparation($station))['mode'] !== WorkItem::MODE_PREPARATION) {
+            if ($w->observationOnly(fn (int $station): string => $this->settings->workflowMode($station))) {
+                $results[] = ['work_item_id' => $id, 'result' => 'observation_only', 'message' => 'This station is in observation only: no workflow is recorded here.'];
+                continue;
+            }
+            if ($action !== 'cancel_ack' && $w->resolveMode(fn (int $station): string => $this->settings->workflowMode($station))['mode'] !== WorkItem::MODE_PREPARATION) {
                 $results[] = ['work_item_id' => $id, 'result' => 'not_tracking', 'message' => 'This item records acknowledgement only (the workflow of its station when it was created).'];
                 continue;
             }

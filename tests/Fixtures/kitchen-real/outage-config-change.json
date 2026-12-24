@@ -1,0 +1,1796 @@
+{
+    "fixture": "outage-config-change",
+    "about": "Collector down from 22 Dec 17:50 to 23 Dec 10:46. Inside the outage the Back Office switched the Kitchen Display flag on for five printers (23:03) and saved some items; only the asian printer produced kitchen records before that.",
+    "source": "Local Quinos copy (db_gundaling, imported 23 Dec 2026), read-only; initial configuration from the collector snapshot of 22 Dec 15:07. Extracted by docs/kitchen-operations/evidence/phase6c2c-fixture-extractor.php.",
+    "anonymised": "Staff names, customer names and invoice ids not included; employee ids set to 7; \"by <name>\" -> \"by Staff\"; other remarks replaced by \"remark n\"; terminal host names replaced. Prices not included.",
+    "window": {
+        "from": "2026-12-22 17:40:00",
+        "to": "2026-12-23 12:11:41"
+    },
+    "collector_down": [
+        "2026-12-22 17:50:00",
+        "2026-12-23 10:46:00"
+    ],
+    "config": {
+        "printers": [
+            {
+                "id": 1,
+                "name": "KITCHEN PRINTER",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 1,
+                "labelPrinter": 0
+            },
+            {
+                "id": 2,
+                "name": "BILL PRINTER",
+                "active": 0,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 5,
+                "name": "BAR PRINTER",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 6,
+                "name": "TAX PRINTER",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 7,
+                "name": "Label",
+                "active": 0,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 1
+            },
+            {
+                "id": 9,
+                "name": "BILL PRINTER 2",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 10,
+                "name": "Order 2 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 11,
+                "name": "Order 3 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 12,
+                "name": "PIZZA PRINTER",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 13,
+                "name": "Order 4 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 14,
+                "name": "cake printer ",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 15,
+                "name": "test bar",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 16,
+                "name": "Western Printer",
+                "active": 0,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 17,
+                "name": "asian printer",
+                "active": 0,
+                "kitchenDisplay": 1,
+                "expo": 1,
+                "orderNo": 1,
+                "labelPrinter": 1
+            },
+            {
+                "id": 18,
+                "name": "test kitchen",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            }
+        ],
+        "items": [
+            {
+                "id": 60,
+                "name": "Hot Tea",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 12,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 82,
+                "name": "Warm Milo Fresh Milk",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 59,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 96,
+                "name": "~ Jangan Pake Gula",
+                "active": 1,
+                "sales": 1,
+                "modifier": 1,
+                "combo": 0,
+                "category_id": 1,
+                "printer1_id": null,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 101,
+                "name": "Take Away Food",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 1,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 158,
+                "name": "Hot Tiramisu Latte",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 13,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 160,
+                "name": "Hot Caramel Machiato",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 13,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 162,
+                "name": "Hot Choco Latte",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 59,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 166,
+                "name": "Hot Taro Latte",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 59,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 203,
+                "name": "Bakso Jualan",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 49,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 210,
+                "name": "Risoles 4pcs",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 49,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1198,
+                "name": "Popcorn Chicken",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 4,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 3028,
+                "name": "Sliced Chocolate Mille Crepes",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 18,
+                "printer1_id": 14,
+                "printer2_id": 1,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 3259,
+                "name": "Risol Mayo Mortadella 4pcs",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 49,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 3426,
+                "name": "Fruit Pie Sliced",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 18,
+                "printer1_id": 14,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            }
+        ],
+        "categories": [
+            {
+                "id": 1,
+                "code": "MODIFIER",
+                "name": "MODIFIER"
+            },
+            {
+                "id": 4,
+                "code": "Snack",
+                "name": "Snack"
+            },
+            {
+                "id": 12,
+                "code": "Tea",
+                "name": "Tea"
+            },
+            {
+                "id": 13,
+                "code": "Coffee",
+                "name": "Coffee Based"
+            },
+            {
+                "id": 18,
+                "code": "Pastry",
+                "name": "Pastry"
+            },
+            {
+                "id": 49,
+                "code": "",
+                "name": "Frozen Food"
+            },
+            {
+                "id": 59,
+                "code": "Non Coffee",
+                "name": "Non Coffee"
+            }
+        ],
+        "stations": [
+            {
+                "id": 8,
+                "name": "order3",
+                "printer1_id": 5,
+                "printer2_id": 1,
+                "printer3_id": 12,
+                "printer4_id": 14,
+                "printer5_id": 2,
+                "printer6_id": null,
+                "checkerPrinter_id": 11
+            },
+            {
+                "id": 35,
+                "name": "BACKOFFICE-1",
+                "printer1_id": 2,
+                "printer2_id": 5,
+                "printer3_id": 14,
+                "printer4_id": 1,
+                "printer5_id": 12,
+                "printer6_id": null,
+                "checkerPrinter_id": 2
+            },
+            {
+                "id": 39,
+                "name": "TERMINAL-1",
+                "printer1_id": 14,
+                "printer2_id": 5,
+                "printer3_id": 2,
+                "printer4_id": 12,
+                "printer5_id": 1,
+                "printer6_id": null,
+                "checkerPrinter_id": 2
+            }
+        ]
+    },
+    "events": [
+        {
+            "at": "2026-12-22 17:44:30",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094629,
+                "date": "2026-12-22 17:44:30",
+                "description": "LOGIN to Back Office",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 17:44:34",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094630,
+                "date": "2026-12-22 17:44:34",
+                "description": "OPEN : printerMaintenance",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 17:51:23",
+            "op": "insert",
+            "table": "tbl_sales",
+            "row": {
+                "id": 186062,
+                "closed": 0,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "Balkon B05",
+                "type": "DINE IN",
+                "pax": 20,
+                "created": "2026-12-22 17:51:23",
+                "createdAt": "CASHIER-1",
+                "date": "2026-12-22 10:57:13"
+            }
+        },
+        {
+            "at": "2026-12-22 17:51:52",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408410,
+                "sales_id": 186062,
+                "item_id": 203,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 14,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Bakso Jualan",
+                "created": "2026-12-22 17:51:32",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186062
+            ]
+        },
+        {
+            "at": "2026-12-22 17:51:57",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408411,
+                "sales_id": 186062,
+                "item_id": 210,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 75,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Risoles 4pcs",
+                "created": "2026-12-22 17:51:37",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186062
+            ]
+        },
+        {
+            "at": "2026-12-22 17:52:01",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186062,
+            "set": {
+                "closed": 1,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "Balkon B05"
+            }
+        },
+        {
+            "at": "2026-12-22 17:52:08",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408412,
+                "sales_id": 186062,
+                "item_id": 3259,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 40,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Risol Mayo Mortadella 4pcs",
+                "created": "2026-12-22 17:51:48",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186062
+            ]
+        },
+        {
+            "at": "2026-12-22 17:52:21",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408413,
+                "sales_id": 186062,
+                "item_id": null,
+                "parent_id": null,
+                "type": 3,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "CASH",
+                "created": "2026-12-22 17:52:01",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186062
+            ]
+        },
+        {
+            "at": "2026-12-22 19:50:44",
+            "op": "insert",
+            "table": "tbl_sales",
+            "row": {
+                "id": 186067,
+                "closed": 0,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "",
+                "type": "TAKE AWAY",
+                "pax": 1,
+                "created": "2026-12-22 19:50:44",
+                "createdAt": "CASHIER-1",
+                "date": "2026-12-22 10:57:13"
+            }
+        },
+        {
+            "at": "2026-12-22 19:51:15",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408443,
+                "sales_id": 186067,
+                "item_id": 3426,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Fruit Pie Sliced",
+                "created": "2026-12-22 19:51:05",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186067
+            ]
+        },
+        {
+            "at": "2026-12-22 19:51:15",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408444,
+                "sales_id": 186067,
+                "item_id": 3028,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 2,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Sliced Chocolate Mille Crepes",
+                "created": "2026-12-22 19:51:08",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186067
+            ]
+        },
+        {
+            "at": "2026-12-22 19:51:15",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408445,
+                "sales_id": 186067,
+                "item_id": 101,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 4,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Take Away Food",
+                "created": "2026-12-22 19:51:12",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186067
+            ]
+        },
+        {
+            "at": "2026-12-22 19:51:15",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 522,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-22 19:51:15",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186067,
+                "station": "",
+                "tableName": "",
+                "type": "TAKE AWAY",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-22 19:51:15",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 527,
+                "kitchen_order_id": 522,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-22 19:51:15",
+                "description": "Take Away Food",
+                "display": "2026-12-22 19:51:15",
+                "modifiers": "",
+                "quantity": 4,
+                "printerName": "asian printer",
+                "station": "asian printer",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-22 19:51:18",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094652,
+                "date": "2026-12-22 19:51:18",
+                "description": "Print guest check with total of 125,000",
+                "salesId": 186067,
+                "location": "CASHIER-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 19:52:18",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186067,
+            "set": {
+                "closed": 1,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 2,
+                "tableName": ""
+            }
+        },
+        {
+            "at": "2026-12-22 19:52:38",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408446,
+                "sales_id": 186067,
+                "item_id": null,
+                "parent_id": null,
+                "type": 3,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "QRIS Mandiri",
+                "created": "2026-12-22 19:52:18",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186067
+            ]
+        },
+        {
+            "at": "2026-12-22 23:02:16",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094656,
+                "date": "2026-12-22 23:02:16",
+                "description": "LOGIN to Back Office",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:02:50",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094657,
+                "date": "2026-12-22 23:02:50",
+                "description": "OPEN : printerMaintenance",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:11",
+            "op": "update",
+            "table": "tbl_printers",
+            "id": 5,
+            "set": {
+                "kitchenDisplay": 1,
+                "active": 1
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:11",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094658,
+                "date": "2026-12-22 23:03:11",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:11",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094659,
+                "date": "2026-12-22 23:03:11",
+                "description": "SAVE / UPDATE: BAR PRINTER",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:17",
+            "op": "update",
+            "table": "tbl_printers",
+            "id": 2,
+            "set": {
+                "kitchenDisplay": 1,
+                "active": 0
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:17",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094660,
+                "date": "2026-12-22 23:03:17",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:17",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094661,
+                "date": "2026-12-22 23:03:17",
+                "description": "SAVE / UPDATE: BILL PRINTER",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:20",
+            "op": "update",
+            "table": "tbl_printers",
+            "id": 14,
+            "set": {
+                "kitchenDisplay": 1,
+                "active": 1
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:20",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094662,
+                "date": "2026-12-22 23:03:20",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:20",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094663,
+                "date": "2026-12-22 23:03:20",
+                "description": "SAVE / UPDATE: cake printer -Cake Printer",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:23",
+            "op": "update",
+            "table": "tbl_printers",
+            "id": 1,
+            "set": {
+                "kitchenDisplay": 1,
+                "active": 1
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:23",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094664,
+                "date": "2026-12-22 23:03:23",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:23",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094665,
+                "date": "2026-12-22 23:03:23",
+                "description": "SAVE / UPDATE: KITCHEN PRINTER",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:43",
+            "op": "update",
+            "table": "tbl_printers",
+            "id": 12,
+            "set": {
+                "kitchenDisplay": 1,
+                "active": 1
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:43",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094666,
+                "date": "2026-12-22 23:03:43",
+                "description": "SAVE / UPDATE: PIZZA PRINTER",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:52",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094667,
+                "date": "2026-12-22 23:03:52",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:03:52",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094668,
+                "date": "2026-12-22 23:03:52",
+                "description": "SAVE / UPDATE: BILL PRINTER",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:35:05",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094669,
+                "date": "2026-12-22 23:35:05",
+                "description": "LOGIN to Back Office",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:35:07",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094670,
+                "date": "2026-12-22 23:35:07",
+                "description": "OPEN : itemMaintenance",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:36:37",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094671,
+                "date": "2026-12-22 23:36:37",
+                "description": "SAVE / UPDATE: French Fries-SN0026",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:36:52",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094672,
+                "date": "2026-12-22 23:36:52",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:36:52",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094673,
+                "date": "2026-12-22 23:36:52",
+                "description": "SAVE / UPDATE: French Fries Conv-FSH-041",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:37:00",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094674,
+                "date": "2026-12-22 23:37:00",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:37:00",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094675,
+                "date": "2026-12-22 23:37:00",
+                "description": "SAVE / UPDATE: French Fries-SN0026",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:37:29",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094676,
+                "date": "2026-12-22 23:37:29",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:37:29",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094677,
+                "date": "2026-12-22 23:37:29",
+                "description": "SAVE / UPDATE: French Fries-SN0026",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:40:49",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094678,
+                "date": "2026-12-22 23:40:49",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:40:49",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094679,
+                "date": "2026-12-22 23:40:49",
+                "description": "SAVE / UPDATE: Poutine-SN0020",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:41:01",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094680,
+                "date": "2026-12-22 23:41:01",
+                "description": "SAVE com.quinos.view.MasterListEditor$8",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-22 23:41:01",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094681,
+                "date": "2026-12-22 23:41:01",
+                "description": "SAVE / UPDATE: French Fries-SN0026",
+                "salesId": 0,
+                "location": "BACKOFFICE-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 08:10:16",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094682,
+                "date": "2026-12-23 08:10:16",
+                "description": "LOGIN to Back Office",
+                "salesId": 0,
+                "location": "TERMINAL-2",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 09:43:00",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094684,
+                "date": "2026-12-23 09:43:00",
+                "description": "LOGIN to Back Office",
+                "salesId": 0,
+                "location": "TERMINAL-3",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 10:28:51",
+            "op": "insert",
+            "table": "tbl_sales",
+            "row": {
+                "id": 186072,
+                "closed": 0,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "Balkon B01",
+                "type": "DINE IN",
+                "pax": 1,
+                "created": "2026-12-23 10:28:51",
+                "createdAt": "CASHIER-1",
+                "date": "2026-12-23 09:51:34"
+            }
+        },
+        {
+            "at": "2026-12-23 10:29:09",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408461,
+                "sales_id": 186072,
+                "item_id": 101,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 3,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Take Away Food",
+                "created": "2026-12-23 10:29:06",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186072
+            ]
+        },
+        {
+            "at": "2026-12-23 10:29:09",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408462,
+                "sales_id": 186072,
+                "item_id": null,
+                "parent_id": null,
+                "type": 3,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "CASH",
+                "created": "2026-12-23 10:29:09",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186072
+            ]
+        },
+        {
+            "at": "2026-12-23 10:29:09",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 527,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 10:29:09",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186072,
+                "station": "",
+                "tableName": "Balkon B01",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 10:29:09",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 536,
+                "kitchen_order_id": 527,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:29:09",
+                "description": "Take Away Food",
+                "display": "2026-12-23 10:29:09",
+                "modifiers": "",
+                "quantity": 3,
+                "printerName": "KITCHEN PRINTERasian printer",
+                "station": "KITCHEN PRINTERasian printer",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:29:09",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186072,
+            "set": {
+                "closed": 1,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "Balkon B01"
+            }
+        },
+        {
+            "at": "2026-12-23 10:43:06",
+            "op": "insert",
+            "table": "tbl_sales",
+            "row": {
+                "id": 186073,
+                "closed": 0,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "HALL A02",
+                "type": "DINE IN",
+                "pax": 2,
+                "created": "2026-12-23 10:43:06",
+                "createdAt": "order3",
+                "date": "2026-12-23 09:51:34"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408463,
+                "sales_id": 186073,
+                "item_id": 162,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Choco Latte",
+                "created": "2026-12-23 10:43:20",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408464,
+                "sales_id": 186073,
+                "item_id": 166,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 2,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Taro Latte",
+                "created": "2026-12-23 10:43:24",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408465,
+                "sales_id": 186073,
+                "item_id": 158,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Tiramisu Latte",
+                "created": "2026-12-23 10:43:30",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408466,
+                "sales_id": 186073,
+                "item_id": 160,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Caramel Machiato",
+                "created": "2026-12-23 10:43:35",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408467,
+                "sales_id": 186073,
+                "item_id": 60,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Tea",
+                "created": "2026-12-23 10:43:41",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408468,
+                "sales_id": 186073,
+                "item_id": 96,
+                "parent_id": 1408467,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "~ Jangan Pake Gula",
+                "created": "2026-12-23 10:43:42",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408469,
+                "sales_id": 186073,
+                "item_id": 82,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 2,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Warm Milo Fresh Milk",
+                "created": "2026-12-23 10:43:47",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408470,
+                "sales_id": 186073,
+                "item_id": 1198,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Popcorn Chicken",
+                "created": "2026-12-23 10:43:55",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 528,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 10:44:04",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186073,
+                "station": "",
+                "tableName": "HALL A02",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 537,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Hot Choco Latte",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 538,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Hot Taro Latte",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 2,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 1,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 539,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Hot Tiramisu Latte",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 2,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 540,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Hot Caramel Machiato",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 3,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 541,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Hot Tea",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "~ Jangan Pake Gula",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 4,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 542,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Warm Milo Fresh Milk",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 2,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 5,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 10:44:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 543,
+                "kitchen_order_id": 528,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 10:44:04",
+                "description": "Popcorn Chicken",
+                "display": "2026-12-23 10:44:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "KITCHEN PRINTER",
+                "station": "KITCHEN PRINTER",
+                "idx": 6,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 12:05:21",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186073,
+            "set": {
+                "closed": 1,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 4,
+                "tableName": "HALL A02"
+            }
+        },
+        {
+            "at": "2026-12-23 12:05:41",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408551,
+                "sales_id": 186073,
+                "item_id": null,
+                "parent_id": null,
+                "type": 3,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "QRIS Mandiri",
+                "created": "2026-12-23 12:05:21",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186073
+            ]
+        }
+    ]
+}

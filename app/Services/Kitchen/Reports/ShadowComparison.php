@@ -41,7 +41,7 @@ final class ShadowComparison
 
         foreach ($eligible as $s) {
             $summary['eligible']++;
-            if ($s->routing_basis !== 'snapshot_at_send') {
+            if (! \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis)) {
                 $summary['routing_basis_uncertain']++;
             }
             $l = $links->get($s->id);

@@ -1,4 +1,4 @@
-# Kitchen analytics: architecture (Phase 6C.1, revised in Phase 6C.1A)
+# Kitchen analytics: architecture (Phase 6C.1, revised in Phases 6C.1A and 6C.2)
 
 Status: **foundation implemented locally (2026-12-23), uncommitted, awaiting review.** Phase 6C.1 builds the calculation layer, the metric definitions, the reconciliation tests and the benchmark. **No page, export, migration, table, cache or scheduled job was added.** Reports are specified (section 10) and built in Phase 6C.2 or later, after review.
 
@@ -10,6 +10,8 @@ Status: **foundation implemented locally (2026-12-23), uncommitted, awaiting rev
 - indexes and daily summaries were evaluated (sections 11 and 14).
 
 Still no page, export, schedule, cache or summary table: [phase6c1a-implementation.md](phase6c1a-implementation.md).
+
+**Phase 6C.2 (2026-12-23, local, uncommitted):** the Kitchen Analytics Dashboard (`/kitchen/analytics`, section 15). It adds three permissions, `kitchen.analytics.view`, `.performance` and `.diagnostics` (section 8.1), filters, and new figures in `KitchenMetrics`: V10, Q10b, Q14, A8 and the live L1–L7. Still no export, schedule, cache or summary table: [phase6c2-implementation.md](phase6c2-implementation.md).
 
 Related: [analytics-metric-dictionary.md](analytics-metric-dictionary.md) (every metric, formula and worked example), [analytics-reconciliation.md](analytics-reconciliation.md) (identities, fixtures, what cannot be calculated), [phase6c1-implementation.md](phase6c1-implementation.md) (what was built and measured).
 
@@ -62,7 +64,7 @@ flowchart LR
 | `App\Services\Kitchen\Analytics\KitchenMetrics` | The calculations: `cohort()` (volume, time, quality and checks for the sends of a window), `cohortByDay()` and `fromStates()` (the same figures from per-day states), `oversight()` (exceptions, incidents, coverage), `activity()` (events in the window by their own timestamp; service quantities aggregated in SQL from 6C.1A). Returns plain arrays; renders nothing. **The one calculation service** for every page, report, XLSX export and investigation view. None of them computes a figure of its own. |
 | `App\Services\Kitchen\Analytics\DurationStats` | n, average, median, P90, P95, minimum, maximum, excluded (by reason) and outstanding for one duration, with one percentile method (nearest rank). `ofCounts()` (6C.1A) gives the identical summary from a frequency map. |
 
-Nothing is registered in routes, the scheduler, the navigation or the cache. Phase 6C.2 adds pages that call these classes.
+Phase 6C.2 adds the dashboard classes (section 15): `AnalyticsQuery` (the request), `AnalyticsFilter` (filters applied inside the dataset), `AnalyticsAccess` (permissions and scope) and `AnalyticsDashboard` (the presenter). They also add one route and one navigation entry. Nothing is registered in the scheduler or the cache.
 
 ## 3. Sources
 
@@ -221,26 +223,30 @@ Durations are taken **within one clock**. The only duration that crosses clocks 
 | `partial` | Some, not all, counted requirements are in scope | Station figures for the visible stations only (V4, V6, V7, T2–T5). No customer quantity, no service, no item durations (T6–T12 count it as excluded `outside_scope`). |
 | `full` | Every counted requirement is in scope | Everything |
 
-Figures that describe the whole kitchen are `null` under a scope (`V2b`, `V2c`, `V3b`, `V3c`), never a partial count. `oversight()` and `activity()` take no scope. **Phase 6C.2 pages that show them must therefore be limited to supervisors** (`kitchen.monitor.all` or `kitchen.exceptions.view`, decided per report in section 10).
+Figures that describe the whole kitchen are `null` under a scope (`V2b`, `V2c`, `V3b`, `V3c`), never a partial count. `oversight()` and `activity()` take no scope. **Pages that show them are therefore limited to viewers with whole-kitchen scope.** On the 6C.2 dashboard the oversight figures need whole-kitchen scope **and** `kitchen.exceptions.view` (section 15.3).
 
 Handlers are counted by **basis only** (`self_reported`, `selected_on_shared_screen`, `supervisor_recorded`, `not_recorded`). No metric ranks or names a staff member. A staff report needs its own review (privacy, works council) and is not specified here.
 
-### 8.1 Analytics permissions (Phase 6C.1A design; none implemented)
+### 8.1 Analytics permissions (Phase 6C.1A design; four implemented in 6C.2)
 
-Five permission keys are **approved for design**. **None exists in code yet.** Each is added only in the phase that builds the function it protects, as a route permission in `SecuritySettingController::$availableRoutes`. Each is granted manually, per staff user, never automatically, never by a migration or seeder, and never implied by another kitchen permission.
+Five permission keys are **approved for design**. **Phase 6C.2 implemented `kitchen.analytics.view`, `.performance` and `.diagnostics`** (section 15.3), and its acceptance round added a sixth key, **`kitchen.analytics.allStations`** (analytics scope, below). `.export` and `.staff` do not exist in code. Each is added only in the phase that builds the function it protects, as a route permission in `SecuritySettingController::$availableRoutes`. Each is granted manually, per staff user, never automatically, never by a migration or seeder, and never implied by another kitchen permission.
 
 | Permission | Responsibility | Never allows | Added in |
 |---|---|---|---|
-| `kitchen.analytics.view` | Open the analytics dashboard and reports. Cohort and business-cohort volumes, completion rates and cancellations for the stations in the viewer's **analytics scope** (below). | Durations by station or item (`.performance`); data-quality detail (`.diagnostics`); exports (`.export`); any person's figures (`.staff`); whole-kitchen figures without all-station scope | 6C.2 (first page) |
-| `kitchen.analytics.performance` | Duration distributions T2–T12 (median, P90, P95, outstanding, exclusions) by station and by item; Q1–Q4 by station; peak-hour tables. Requires `.view`. | T1 terminal latency and clock evidence (`.diagnostics`); any figure per person | With the first performance report |
-| `kitchen.analytics.diagnostics` | Data-quality figures: R1–R3 checks; Q10 coverage; Q11 matching confidence; T1 with its clock bands; exclusion and "not recorded" counts by reason; `V2b`/`V2c` disclosures; replay mismatches. Requires `.view`. | Opening a send, bill or line: that is Order Investigation (`kitchen.investigation.view`), with its own rules. Raw Quinos evidence | With Monitoring Health / diagnostics report |
+| `kitchen.analytics.view` | Open the analytics dashboard and reports. Cohort and business-cohort volumes, completion rates and cancellations for the stations in the viewer's **analytics scope** (below). | Durations by station or item (`.performance`); data-quality detail (`.diagnostics`); exports (`.export`); any person's figures (`.staff`); whole-kitchen figures without all-station scope | **6C.2, implemented** |
+| `kitchen.analytics.performance` | Duration distributions T2–T12 (median, P90, P95, outstanding, exclusions) by station and by item; Q1–Q4 by station; peak-hour tables. Requires `.view`. | T1 terminal latency and clock evidence (`.diagnostics`); any figure per person | **6C.2, implemented** (dashboard timing section) |
+| `kitchen.analytics.diagnostics` | Data-quality figures: R1–R3 checks; Q10 coverage; Q11 matching confidence; T1 with its clock bands; exclusion and "not recorded" counts by reason; `V2b`/`V2c` disclosures; replay mismatches. Requires `.view`. | Opening a send, bill or line: that is Order Investigation (`kitchen.investigation.view`), with its own rules. Raw Quinos evidence | **6C.2, implemented** (coverage, interruptions, data-quality detail) |
+| `kitchen.analytics.allStations` | Whole-kitchen analytics scope: every station, and the whole-kitchen figures. Requires `.view`. | Any operational action, Live Monitor, Expo or service page, Order Investigation (raw or not), Recovery Centre, Exception Centre, incidents, System Health, station management, export, staff figures. It widens the analytics **scope** only | **6C.2 acceptance, implemented** |
 | `kitchen.analytics.export` | XLSX export (Item Engineering conventions) of a report the viewer can already open, with the same scope, filters and permissions. Requires `.view` and the report's own permissions. | A row, column or station the page would not show; CSV; an unscoped export | With the first export |
 | `kitchen.analytics.staff` | **Reserved.** Figures about named staff (handler-basis counts of a person's own recorded actions). Needs a privacy and works-council review before it is specified. | **Rankings, leaderboards, "best/worst" ordering or comparisons between people, in any report and with any permission.** Shared-screen selections presented as verified performance | Not scheduled |
 
-**Analytics scope.** The scope is computed on the server for every request, from the same rules as the monitor:
+**Analytics scope.** The scope is computed on the server for every request (`AnalyticsAccess`). Since the 6C.2 acceptance round it is **separate from the operational monitor permissions**:
 
-- `kitchen.monitor.all` gives every station;
-- otherwise, the viewer's assigned stations (`kitchen_station_staff`).
+- `kitchen.analytics.allStations` gives every station (whole kitchen);
+- otherwise, the viewer's active assignments (`kitchen_station_staff`, active stations only). No `kitchen.monitor.*` permission is needed;
+- otherwise, an empty scope (the `no_stations` explanation, no figures).
+
+`kitchen.monitor.all` no longer gives whole-kitchen analytics (a documented change; phase6c2-implementation.md, section 15.1).
 
 A request parameter can narrow the scope, never widen it. A station filter offers only stations in scope. Choosing one outside the scope answers 403, never an empty table.
 
@@ -259,7 +265,12 @@ A request parameter can narrow the scope, never widen it. A station filter offer
 5. **Never cached across viewers.** Results are not cached. Any future cache or summary read must be keyed by scope as well as by window, `asOf`, parameters and calculation version.
 6. **No unscoped variant.** A scoped viewer cannot run the same report without its scope, or export more than it sees, so there is no difference between two runs to subtract.
 
-The tests already enforce rules 1–4 for the calculation (`test_mixed_units_and_restricted_station_visibility`, the scoped comparisons in `AnalyticsEquivalenceTest`, the `V2c` scope test in `BusinessDateAnalyticsTest`). Rules about pages, filters, exports and drill-downs become tests in the phase that builds them.
+The tests already enforce rules 1–4 for the calculation (`test_mixed_units_and_restricted_station_visibility`, the scoped comparisons in `AnalyticsEquivalenceTest`, the `V2c` scope test in `BusinessDateAnalyticsTest`). Rules about pages, filters, exports and drill-downs become tests in the phase that builds them. For the 6C.2 dashboard, `AnalyticsDashboardTest` enforces them on the raw HTML and JSON:
+
+- no other station's name, colour or figure for a station viewer, including the filter options;
+- 403 outside the scope;
+- no oversight or coverage keys without the permission;
+- no links without the target permission.
 
 ## 9. Known limitations
 
@@ -274,9 +285,11 @@ The tests already enforce rules 1–4 for the calculation (`test_mixed_units_and
 | Recovery outcome is a staff statement | Q8 is not printer confirmation | Labelled `evidence: staff statement` |
 | Missing records detected by the integrity engine only | A bill not snapshotted at all (collector outage) cannot be missing in Q6 | Q10 coverage is shown beside Q6 |
 
-## 10. Future report specifications (not built)
+## 10. Report specifications (Phase 6C.1; superseded in part by section 16)
 
-Every report below is **specified only**. None is built in Phase 6C.1. Common rules:
+The original specification. Phase 6C.3 built twelve detailed reports from it (section 16), with two deliberate
+changes: **one** navigation item (the Kitchen Reports hub) instead of one item per report, and **no export yet**
+(XLSX exports are Phase 6C.4). Common rules of the specification:
 
 - **Exports:** XLSX only, through `App\Helpers\ExcelExport` (the Item Engineering standard): title row; a period row ("Period: … (n days)") with the generation time; real cell types; frozen header, filters, stripes; landscape A4, one page wide; text never becomes a formula; **a missing value is an empty cell, never 0**. No new CSV export.
 - **Every export adds** a "Definitions" sheet (metric id, definition, unit, basis, as-of, timezone, day start, scope) and states excluded and outstanding counts beside every duration.
@@ -323,6 +336,8 @@ Measured on a synthetic SQLite file database (no MariaDB reset was allowed): 300
 - 90 and 400 days meet their targets only from per-day states: 0.22 s and 1.3 s, identical figures (section 14).
 - R1, R2 and R3 were 0 in every window.
 
+**Phase 6C.2 dashboard** (full HTTP request with every section, same synthetic copy, SQLite): 1 d 130–194 ms, 7 d 0.55–0.60 s, 30 d 2.2–2.3 s, 31 d 2.2–2.5 s. All targets met, with 0 Quinos queries and 0 writes. Details: [phase6c2-implementation.md](phase6c2-implementation.md), section 9.
+
 ## 12. Phase 6D recommendations (revised in 6C.1A)
 
 1. **Indexes:** apply migration `2026_12_31_000002` (`kitchen_work_items` `acknowledged_at`, `prep_started_at`, `first_ready_at`, `ready_at`) after review. Activity for 30 days drops from about 340 to 17 ms per count. The cost is +15 µs per work-item insert and 9 MB per index per 326,000 rows. The other three 6C.1 candidates (exceptions ×2, recovery attempts) showed no measurable benefit and are not proposed. Re-measure on MariaDB first.
@@ -345,6 +360,12 @@ Measured on a synthetic SQLite file database (no MariaDB reset was allowed): 300
 | `fromStates(window, options, states)` | The same figures as `cohort()` from merged states | Ranges built from per-day states (prototype) |
 | `activity(window)` | A1–A7 by each event's own time | Peak-hour and activity views |
 | `oversight(window)` | Exceptions, incidents, coverage | Missing-ticket, exception and health views |
+| `cohortByHour(window, options)` | One `CohortState` per send hour (6C.2) | Dashboard: merged into hours, days and the total in one pass |
+| `oversightByDay(window)` | Q6 and Q6b per operational day (6C.2) | Missing-ticket trend |
+| `exceptionsByCode(window)` | Q14 (6C.2) | Exception breakdown |
+| `recoveryByStation(window, scope)` | A8 (6C.2) | Recovery by station |
+| `interruptions(window, streams)` | Q10b gaps per stream (6C.2) | Monitoring section |
+| `attention(scope, now)` | L1–L7, live (6C.2) | Management attention |
 
 **Rules that keep it one service:**
 
@@ -370,3 +391,82 @@ Full evaluation and design: [phase6c1a-implementation.md](phase6c1a-implementati
   - sampled reconciliation;
   - no automatic schedule, no Smart Report Cache.
 - **Not built in 6C.1A.** No application table was added. It needs approval and a build job, proposed for Phase 6D.
+
+## 15. Analytics dashboard (Phase 6C.2)
+
+Built: [phase6c2-implementation.md](phase6c2-implementation.md). Route `GET /kitchen/analytics` (`kitchen.analytics`), throttled to 30 a minute per staff user.
+
+### 15.1 Request flow
+
+```mermaid
+flowchart LR
+    R[Request] --> Q[AnalyticsQuery<br/>preset, range ≤ 31 d, basis, filters]
+    R --> A[AnalyticsAccess<br/>permissions, station scope]
+    Q & A --> B[AnalyticsDashboard::build]
+    B --> M[KitchenMetrics<br/>cohortByHour once, oversight once,<br/>attention, Q14, A8, Q10b]
+    B --> V[Blade view + JSON payload<br/>only permitted sections]
+```
+
+The controller validates the query first. An invalid selection calculates nothing. The dashboard merges the hour states into days and the total, so the period is read **once**. It then builds each section only when `AnalyticsAccess` allows it. Leaving a section out happens before rendering, so neither the HTML nor the JSON payload ever contains it.
+
+### 15.2 Filters
+
+`AnalyticsFilter` holds order types, service workflows, departments and categories. Each can include "not recorded" (`__not_recorded__`). The order type filters sends. The other three filter logical items, inside `AnalyticsDataset` while facts are built: never by post-filtering figures. The options offered are the values seen in the period **at the viewer's stations**. Station selection narrows the cohort scope (section 8).
+
+Ranges are whole Asia/Jakarta days, at most 31. They cannot end in the future, and the start cannot be after the end. The business basis is offered only when the business-date column exists. Missing business dates are never replaced.
+
+### 15.3 Access
+
+| Section | Needs |
+|---|---|
+| Page, volume and quality KPIs, hourly and daily charts, workload, live L4–L8, basic data-quality states (coverage state, stale evidence, missing timestamps) | `kitchen.analytics.view` and a non-empty station scope (`kitchen.analytics.allStations` or assigned stations) |
+| Earlier unresolved work view (`/kitchen/analytics/earlier`) | `kitchen.analytics.view`; same scope rules |
+| Timing KPIs, statistics control, preparation, journey, collection distribution | `kitchen.analytics.performance` |
+| Coverage detail (Q10), interruptions (Q10b), last collection time, data-quality detail | `kitchen.analytics.diagnostics` or `kitchen.health.view` |
+| Missing tickets (Q6, Q6b), exception breakdown (Q14), L1, L2 | Whole-kitchen scope **and** `kitchen.exceptions.view` |
+| Recovery requests KPI (Q7), recovery by station (A8), L3 | `kitchen.recovery.view`. Scoped by the case's station: a visible send's recovery at another station is never counted |
+| Links | Target page's own permission (`kitchen.investigation.view`, `kitchen.exceptions.view`, `kitchen.recovery.view`) |
+
+### 15.4 Live attention and the period
+
+Period figures are as of now, for the sends of the period. **Live attention** (`attention()`, L1–L7) is the current position, with a horizon of yesterday and today. It is drawn in its own section labelled "Live now". L4 uses each station's **current** acknowledgement thresholds, and Q1 (a period figure) the thresholds **in force when the work became eligible** (`AckThresholds`, from `kitchen_setting_changes`). Work older than the horizon is never cleared: L8 counts never-acknowledged station work sent before yesterday, and the earlier-work view lists the outstanding sends of the 30 days before the horizon. L1, L2 and Q12 are current status. Q14 adds "active at period end", rebuilt from `kitchen_exception_events` only when `statusHistoryCheck()` proves the history complete for every exception of the period (phase6c2-implementation.md, section 15.6).
+
+### 15.5 Statistics
+
+The four statistics of each duration (average, median, P90 and P95, nearest rank) come from `DurationStats` in the payload. The statistics control only chooses which one to display. A percentile per station or per stage is that group's own. **Percentiles are never averaged or summed.**
+
+### 15.6 Performance rules
+
+- One cohort pass per request.
+- No per-order or per-station query loop: the query count grows with 500-send chunks only.
+- No polling; manual refresh, with the calculation time and query count shown.
+- No cache, no Smart Report Cache, no daily summary.
+
+## 16. Kitchen Reports (Phase 6C.3)
+
+Twelve detailed reports over the same calculation (phase6c3-implementation.md). No second engine: every figure is a
+`KitchenMetrics` figure.
+
+| Piece | Role |
+|---|---|
+| `ReportRequest` | The selection: the Kitchen Analytics query (`AnalyticsQuery`: ≤ 31 days, send or business date, stations, item filters) plus the investigation filters (bill, invoice, order, table: restricted details; item, printer, POS terminal, time of day, exception reference, evidence confidence, monitoring coverage), sort, direction, page, rows per page. Invalid → nothing is calculated |
+| `ReportContext` | Labels and filters only: per chunk of 500 sends it batch-loads order numbers, tables, invoices, recorded printers, categories at send and the bill's exceptions (about 7 queries), and `keep()` drops the facts outside the filters **before** they are counted |
+| `KitchenMetrics::cohortGroups()` | One cohort pass; the facts of each send grouped by the report (item, category, send hour, day, bill); one `CohortState` per group, the same rules as `cohort()` |
+| `KitchenMetrics::coordination()` | X1–X3 (metric dictionary §11) |
+| `KitchenReports` | The catalogue (`REPORTS`, with each report's permission) and the twelve builders: cards, the main table (server-side sort and pages), breakdown tables (sorted in the browser) |
+| `OrderJourney` | One bill, stage by stage, from the cohort facts of its send days plus bounded queries for its labels and evidence |
+| `ReportController` | Hub, report and journey; permissions and scope on every request; calculation time and query count shown |
+
+Rules:
+
+- **Reconciliation.** With no investigation filter a report's figures are the dashboard's (`fromStates()` of one
+  group = `cohort()`, tested; Part G checks every report on the 23 December data). With a filter, the figures are the
+  KitchenMetrics figures of the kept facts, and the whole-kitchen figures that describe no fact are null.
+- **Queries.** One cohort pass per report (oversight reports: their window queries only). The query count does not
+  grow with rows, sends or stations (tested: 3 → 63 sends, every report, identical counts).
+- **Unavailable is not zero.** Null renders "Not available" and sorts last in both directions.
+- **Isolation.** The facts are scoped inside the dataset; sales lines without a kitchen record, exceptions and Quinos
+  activity name no station and are shown with every station in scope only.
+- **Phase 6C.3 refinement of T2, Q1, L4 and L8:** Observation Only work and unacknowledged work not observed live
+  are excluded, never awaiting acknowledgement or overdue (metric dictionary §5, §6, §10). The frozen 6C.1 reference
+  comparison applies that difference exactly (`AnalyticsEquivalence::refinedReference()`).

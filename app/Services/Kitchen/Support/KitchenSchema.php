@@ -23,6 +23,20 @@ final class KitchenSchema
         return self::$cache[$key] ??= Schema::connection($connection)->hasColumn('kitchen_bill_snapshots', 'source_business_date');
     }
 
+    /**
+     * Any other optional schema, checked once per process and database: $check receives the schema builder.
+     * Phase 6C.2C: routing_rules (2027_01_01_000001).
+     *
+     * @param callable(\Illuminate\Database\Schema\Builder): bool $check
+     */
+    public static function has(string $feature, callable $check): bool
+    {
+        $connection = (string) config('kitchen.app_connection', 'mysql');
+        $key = $connection . ':' . (string) config("database.connections.{$connection}.database") . ':' . $feature;
+
+        return self::$cache[$key] ??= (bool) $check(Schema::connection($connection));
+    }
+
     /** Forget what was checked (tests that migrate a fresh database). */
     public static function flush(): void
     {

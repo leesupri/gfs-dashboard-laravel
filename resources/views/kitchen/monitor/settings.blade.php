@@ -7,11 +7,16 @@
   $fieldStyle = 'border-color:var(--card-border); color:var(--text-primary)';
   $chip = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset';
   $src = ['default' => ['Default (config)', 'bg-gray-100 text-gray-600 ring-gray-300'], 'system' => ['System setting', 'bg-green-50 text-green-700 ring-green-200'],
-    'station' => ['Station override', 'bg-sky-50 text-sky-700 ring-sky-200']];
-  $stationKeys = collect($definitions)->filter(fn ($d) => $d[4])->keys();
+    'station' => ['Station override', 'bg-sky-50 text-sky-700 ring-sky-200'],
+    'legacy_system' => ['System (former preparation switch)', 'bg-green-50 text-green-700 ring-green-200'],
+    'legacy_station' => ['Station (former preparation switch)', 'bg-sky-50 text-sky-700 ring-sky-200']];
+  $legacy = \App\Services\Kitchen\Monitor\KitchenSettings::LEGACY;
+  $stationKeys = collect($definitions)->filter(fn ($d) => $d[4])->keys()->reject(fn ($k) => in_array($k, $legacy, true))->values();
   // Switches (unit 0/1) are chosen by name, not typed as numbers.
   $switchLabels = ['monitor.track_preparation' => [1 => 'Track preparation (Preparing, Ready)', 0 => 'Acknowledgement only'],
-    'monitor.screen_receipts' => [1 => 'Record screen receipts', 0 => 'Off']];
+    'monitor.screen_receipts' => [1 => 'Record screen receipts', 0 => 'Off'],
+    // Phase 6C.2B: the station operating mode (observation only is the conservative default).
+    'monitor.operating_mode' => \App\Services\Kitchen\Monitor\KitchenSettings::MODE_LABELS];
 @endphp
 
 @section('content')
@@ -26,7 +31,7 @@
   <x-kitchen.section title="System settings" hint="Apply to every station without an override. Saved values take effect on the next screen refresh and the next check run.">
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
       @foreach ($definitions as $key => [$label, $path, $min, $max, $perStation, $unit, $help])
-        @continue(in_array($key, \App\Services\Kitchen\Monitor\KitchenSettings::STATION_ONLY, true))
+        @continue(in_array($key, \App\Services\Kitchen\Monitor\KitchenSettings::STATION_ONLY, true) || in_array($key, $legacy, true))
         @php $d = $system[$key]; @endphp
         <form method="POST" action="{{ route('kitchen.monitor.settings.update') }}" class="{{ $card }} space-y-2 p-4" style="{{ $cardStyle }}">@csrf
           <input type="hidden" name="key" value="{{ $key }}">
@@ -39,9 +44,9 @@
             <span class="{{ $chip }} {{ $src[$d['source']][1] }}">{{ $src[$d['source']][0] }}</span>
           </div>
           <div class="flex flex-wrap items-end gap-2">
-            <label class="{{ $unit === '0/1' ? 'w-56' : 'w-32' }}"><span class="sr-only">{{ $label }} ({{ $unit }})</span>
+            <label class="{{ $unit === '0/1' || isset($switchLabels[$key]) ? 'w-56' : 'w-32' }}"><span class="sr-only">{{ $label }} ({{ $unit }})</span>
               <div class="flex items-center gap-1.5">
-                @if ($unit === '0/1')
+                @if ($unit === '0/1' || isset($switchLabels[$key]))
                   <select name="value" required class="{{ $field }}" style="{{ $fieldStyle }}">
                     @foreach (($switchLabels[$key] ?? [0 => 'Off', 1 => 'On']) as $v => $t)<option value="{{ $v }}" @selected((int) $d['value'] === $v)>{{ $t }}</option>@endforeach
                   </select>
@@ -87,7 +92,7 @@
                     <input type="hidden" name="key" value="{{ $k }}"><input type="hidden" name="station_id" value="{{ $s->id }}">
                     <input type="hidden" name="expected" value="{{ $v['value'] }}">
                     <div class="flex items-center gap-1.5">
-                      @if ($definitions[$k][5] === '0/1')
+                      @if ($definitions[$k][5] === '0/1' || isset($switchLabels[$k]))
                         <select name="value" required class="{{ $field }} w-44" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
                           @foreach (($switchLabels[$k] ?? [0 => 'Off', 1 => 'On']) as $sv => $st)<option value="{{ $sv }}" @selected((int) $v['value'] === $sv)>{{ $st }}</option>@endforeach
                         </select>
@@ -95,7 +100,7 @@
                         <input name="value" type="number" min="{{ $definitions[$k][2] }}" max="{{ $definitions[$k][3] }}" required value="{{ $v['value'] }}"
                           class="{{ $field }} w-24 tabular-nums" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
                       @endif
-                      <span class="{{ $chip }} {{ $src[$v['source']][1] }}">{{ $v['source'] === 'station' ? 'override' : 'inherited' }}</span>
+                      <span class="{{ $chip }} {{ $src[$v['source']][1] }}">{{ in_array($v['source'], ['station', 'legacy_station'], true) ? 'override' : 'inherited' }}</span>
                     </div>
                     <input name="reason" required minlength="5" maxlength="255" placeholder="Reason" class="{{ $field }}" style="{{ $fieldStyle }}" aria-label="Reason">
                     <div class="flex gap-1.5">
@@ -152,8 +157,8 @@
           @forelse ($changes as $c)
             <tr class="border-t" style="border-color:var(--card-border); color:var(--text-primary)">
               <td class="whitespace-nowrap px-4 py-2 tabular-nums">{{ $c->created_at?->format('Y-m-d H:i') }}</td>
-              <td class="px-4 py-2">{{ $definitions[$c->key][0] ?? $c->key }}</td>
-              <td class="px-4 py-2">{{ $c->scope === 'station' ? 'Station ' . ($stations->firstWhere('id', $c->scope_id)?->code ?? '#' . $c->scope_id) : 'System' }}</td>
+              <td class="px-4 py-2">{{ $definitions[$c->key][0] ?? ($c->key === \App\Services\Kitchen\Routing\PrinterClassification::KEY ? 'Printer classification' : $c->key) }}</td>
+              <td class="px-4 py-2">{{ $c->scope === 'station' ? 'Station ' . ($stations->firstWhere('id', $c->scope_id)?->code ?? '#' . $c->scope_id) : ($c->scope === 'printer' ? 'Printer #' . $c->scope_id : 'System') }}</td>
               <td class="whitespace-nowrap px-4 py-2 tabular-nums">{{ $c->old_value ?? 'default' }} → {{ $c->new_value ?? 'default' }}</td>
               <td class="px-4 py-2">{{ $c->actor?->name ?? 'staff #' . $c->actor_id }}</td>
               <td class="px-4 py-2">{{ $c->reason }}</td>

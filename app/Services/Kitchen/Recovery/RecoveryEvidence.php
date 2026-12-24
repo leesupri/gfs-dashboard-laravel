@@ -152,7 +152,7 @@ final class RecoveryEvidence
         $now = [];
         foreach ($printers as $pid) {
             foreach ($mapping[$pid] ?? [] as $m) {
-                if ($m['role'] === 'prepare') {
+                if (in_array($m['role'], ['prepare', 'information'], true)) {   // Phase 6C.2F: an information route is a route too
                     $now[(int) $m['station']->id] = $m['station']->code;
                 }
             }

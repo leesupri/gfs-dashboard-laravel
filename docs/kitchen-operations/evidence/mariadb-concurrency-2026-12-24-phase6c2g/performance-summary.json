@@ -1,0 +1,1170 @@
+{
+ "mode": "MariaDB gfs_kitchen_conc_disposable",
+ "result": "PASS",
+ "started_at": "2026-12-24 17:16:19",
+ "finished_at": "2026-12-24 17:32:49",
+ "rounds": 65,
+ "calls": 561,
+ "timed_results": 817,
+ "expectations": 588,
+ "expectations_failed": [],
+ "totals": {
+  "calls": 561,
+  "deadlocks": 0,
+  "lock_timeouts": 5,
+  "db_errors": 5,
+  "worker_failures": 0
+ },
+ "server_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 51407,
+  "Innodb_row_lock_waits": 430
+ },
+ "builder_phase_status_delta": {
+  "Innodb_deadlocks": 0,
+  "Innodb_row_lock_current_waits": 0,
+  "Innodb_row_lock_time": 18890,
+  "Innodb_row_lock_waits": 158
+ },
+ "all_timed_ms": {
+  "median": 55.4,
+  "p95": 179.7,
+  "max": 8014.2
+ },
+ "builder_calls_ms": {
+  "n": 233,
+  "median": 39.1,
+  "p95": 246.5,
+  "max": 6144.9
+ },
+ "audit_counters": {
+  "recovery_cases_duplicated": 0,
+  "attempt_request_ids_duplicated": 0,
+  "work_items_in_two_active_attempts": 0,
+  "work_items_in_two_delivered_attempts_without_repeat": 0,
+  "recovery_events_duplicated": 0,
+  "attempt_version_mismatch": 0,
+  "case_attempt_count_mismatch": 0,
+  "attempts_without_lines": 0,
+  "cases_without_attempts": 0,
+  "work_item_events_duplicated": 0,
+  "service_events_duplicated": 0,
+  "service_version_mismatch": 0,
+  "service_counter_mismatch": 0,
+  "service_over_collected_or_served": 0,
+  "service_lines_without_events": 0,
+  "service_negative_remaining": 0,
+  "service_audit_mismatch": 0,
+  "service_mode_conflicts": 0,
+  "work_items_checked": 375,
+  "rows_left_by_injected_failures": 0,
+  "rows_left_by_lock_timeout_failures": 0,
+  "self_authorised_attempts": 0,
+  "override_events_duplicated": 0,
+  "override_events_without_audit": 0,
+  "override_audit_without_event": 0,
+  "copies_inside_cooldown_without_override": 0,
+  "picked_items_mode_changed": 0,
+  "work_items_duplicated": 0,
+  "wb_batches": 18,
+  "wb_lines": 5141,
+  "wb_lines_without_work": 0,
+  "wb_pattern_violations": 0,
+  "wb_lines_outside_registered_batches": 0,
+  "wb_batch_line_count_mismatch": 0,
+  "wb_orders_without_lines": 0
+ },
+ "work_item_lost_updates": [],
+ "work_items_checked_for_lost_updates": 375,
+ "existing_data": {
+  "env_unchanged": true,
+  "schemas": {
+   "db_gfs_dashboard": 74,
+   "db_gundaling": 133,
+   "test": 0
+  },
+  "tables_changed": []
+ },
+ "wb_termination": {
+  "wb-r5-termination-while-holding-lock": {
+   "killed_after_s": 4.01,
+   "second_builder_done_after_kill_s": 0.58,
+   "second_builder_ms": 4295.1
+  }
+ },
+ "wb_a7_modes": {
+  "BAR": {
+   "station": "BAR",
+   "items": 180,
+   "modes": {
+    "preparation": 132,
+    "acknowledgement": 48
+   },
+   "mode_changes_in_creation_order": 1,
+   "after_fence": {
+    "acknowledgement": 36
+   },
+   "first": "preparation",
+   "last": "acknowledgement"
+  },
+  "HOT": {
+   "station": "HOT",
+   "items": 270,
+   "modes": {
+    "preparation": 270
+   },
+   "mode_changes_in_creation_order": 0,
+   "after_fence": {
+    "preparation": 54
+   },
+   "first": "preparation",
+   "last": "preparation"
+  },
+  "fence_work_item_id": 7636,
+  "setting_before": {
+   "value": 3,
+   "row": false,
+   "changes": 2
+  }
+ },
+ "wb_connection_reuse": {
+  "lock_timeout": {
+   "action": "wbreuse",
+   "path": "lock_timeout",
+   "result": "error:lock_timeout",
+   "created": null,
+   "ms": 3023.7,
+   "lag_ms": 14.8,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": 2,
+   "session_lock_wait_after": 2,
+   "batch_lines_unbuilt": 450
+  },
+  "failure_halfway": {
+   "action": "wbreuse",
+   "path": "failure_halfway",
+   "result": "error:injected",
+   "created": null,
+   "ms": 561.9,
+   "lag_ms": 14.8,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": 2,
+   "session_lock_wait_after": 2,
+   "batch_lines_unbuilt": 450
+  },
+  "success": {
+   "action": "wbreuse",
+   "path": "success",
+   "result": "synced",
+   "created": 630,
+   "ms": 553.8,
+   "lag_ms": 14.8,
+   "same_connection": true,
+   "open_transactions": 0,
+   "session_lock_wait_before": 2,
+   "session_lock_wait_after": 2,
+   "batch_lines_unbuilt": 0
+  }
+ },
+ "wb_lock_probes": 14,
+ "wb_lock_probes_clean": true,
+ "per_round": [
+  {
+   "round": "p4-r1-duplicates-and-stale",
+   "calls": 24,
+   "results": {
+    "acknowledged_started": 6,
+    "stale": 18
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 50.8,
+   "p95_ms": 57.8,
+   "max_ms": 63.9
+  },
+  {
+   "round": "p4-r2-overlapping-selections",
+   "calls": 9,
+   "results": {
+    "acknowledged_started": 9,
+    "stale": 9
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 45.1,
+   "p95_ms": 46.2,
+   "max_ms": 46.3
+  },
+  {
+   "round": "p4-r3-partial-same-version",
+   "calls": 6,
+   "results": {
+    "stale": 3,
+    "partially_ready": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 28.7,
+   "p95_ms": 32.0,
+   "max_ms": 32.0
+  },
+  {
+   "round": "p4-r4-partial-unversioned",
+   "calls": 10,
+   "results": {
+    "ready": 3,
+    "partially_ready": 4,
+    "already_ready": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 42.1,
+   "p95_ms": 54.1,
+   "max_ms": 54.1
+  },
+  {
+   "round": "p4-r5-mode-switch-during-preparation",
+   "calls": 8,
+   "results": {
+    "partially_ready": 5,
+    "ready": 1,
+    "changed": 1,
+    "refused:stale": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 35.9,
+   "p95_ms": 37.2,
+   "max_ms": 37.2
+  },
+  {
+   "round": "p4-f1-lock-timeout",
+   "calls": 2,
+   "results": {
+    "error:lock_timeout": 2
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 2,
+   "db_errors": 2,
+   "worker_failures": 0,
+   "median_ms": 3046.7,
+   "p95_ms": 3046.8,
+   "max_ms": 3046.8
+  },
+  {
+   "round": "p4-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "acknowledged_started": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p5-r1-duplicate-and-overlapping-requests",
+   "calls": 24,
+   "results": {
+    "requested": 14,
+    "refused:overlapping": 10
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 137.9,
+   "p95_ms": 188.7,
+   "max_ms": 188.8
+  },
+  {
+   "round": "p5-r2-concurrent-authorisations",
+   "calls": 30,
+   "results": {
+    "authorised": 6,
+    "refused:stale": 20,
+    "rejected": 4
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 60.7,
+   "p95_ms": 73.5,
+   "max_ms": 75.3
+  },
+  {
+   "round": "p5-r3-stale-decisions",
+   "calls": 20,
+   "results": {
+    "refused:stale": 20
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 11.0,
+   "p95_ms": 19.2,
+   "max_ms": 25.3
+  },
+  {
+   "round": "p5-r4-simultaneous-handoffs",
+   "calls": 18,
+   "results": {
+    "refused:stale": 12,
+    "handed_off": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 59.0,
+   "p95_ms": 69.0,
+   "max_ms": 71.2
+  },
+  {
+   "round": "p5-r5-simultaneous-receipts",
+   "calls": 12,
+   "results": {
+    "refused:stale": 6,
+    "receipt_reported": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 26.0,
+   "p95_ms": 26.1,
+   "max_ms": 26.2
+  },
+  {
+   "round": "p5-r6-cooldown-enforced",
+   "calls": 18,
+   "results": {
+    "refused:cooldown": 12,
+    "refused:not_permitted": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 82.3,
+   "p95_ms": 144.2,
+   "max_ms": 144.3
+  },
+  {
+   "round": "p5-r7-concurrent-cooldown-overrides",
+   "calls": 20,
+   "results": {
+    "refused:overlapping": 12,
+    "requested": 8
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 111.4,
+   "p95_ms": 167.3,
+   "max_ms": 185.0
+  },
+  {
+   "round": "p5-r8-self-authorisation-race",
+   "calls": 15,
+   "results": {
+    "refused:stale": 9,
+    "authorised": 5,
+    "refused:self_authorise": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 51.5,
+   "p95_ms": 54.0,
+   "max_ms": 54.1
+  },
+  {
+   "round": "p5-c1-cooldown-expiry",
+   "calls": 1,
+   "results": {
+    "requested": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p5-f3-lock-timeout",
+   "calls": 1,
+   "results": {
+    "error:lock_timeout": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "db_errors": 1,
+   "worker_failures": 0,
+   "median_ms": 3039.9,
+   "p95_ms": 3039.9,
+   "max_ms": 3039.9
+  },
+  {
+   "round": "p5-f4-f5-injected-failures",
+   "calls": 4,
+   "results": {
+    "error:injected": 2,
+    "requested": 1,
+    "authorised": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "nl-r1-first-changes-at-different-stations",
+   "calls": 7,
+   "results": {
+    "changed": 7
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 66.3,
+   "p95_ms": 112.2,
+   "max_ms": 112.2
+  },
+  {
+   "round": "nl-r2-lock-held-elsewhere",
+   "calls": 3,
+   "results": {
+    "refused:busy": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 2003.8,
+   "p95_ms": 2003.8,
+   "max_ms": 2003.8
+  },
+  {
+   "round": "nl-r3-other-namespace-does-not-block",
+   "calls": 3,
+   "results": {
+    "changed": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 27.1,
+   "p95_ms": 40.7,
+   "max_ms": 40.7
+  },
+  {
+   "round": "nl-s1-every-path-one-connection",
+   "calls": 11,
+   "results": {
+    "changed": 5,
+    "refused:stale": 1,
+    "refused:invalid": 1,
+    "error:injected": 1,
+    "refused:inside_transaction": 1,
+    "refused:busy": 1,
+    "acquired": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 3.6,
+   "p95_ms": 1012.3,
+   "max_ms": 1012.3
+  },
+  {
+   "round": "p6b-r1-two-runners-same-portions",
+   "calls": 18,
+   "results": {
+    "duplicate": 5,
+    "collected": 6,
+    "stale": 7
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 82.8,
+   "p95_ms": 87.8,
+   "max_ms": 107.0
+  },
+  {
+   "round": "p6b-r2-overlapping-partial-collections",
+   "calls": 30,
+   "results": {
+    "collected": 6,
+    "partially_collected": 12,
+    "nothing_to_collect": 12
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 124.4,
+   "p95_ms": 168.9,
+   "max_ms": 169.1
+  },
+  {
+   "round": "p6b-r3-simultaneous-serve",
+   "calls": 12,
+   "results": {
+    "served": 6,
+    "stale": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 76.9,
+   "p95_ms": 77.5,
+   "max_ms": 78.9
+  },
+  {
+   "round": "p6b-r4-serve-during-return",
+   "calls": 24,
+   "results": {
+    "partially_served": 4,
+    "not_yours": 2,
+    "served": 1,
+    "nothing_in_hand": 10,
+    "returned": 7
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 109.8,
+   "p95_ms": 133.7,
+   "max_ms": 136.5
+  },
+  {
+   "round": "p6b-r5-repeated-mobile-requests",
+   "calls": 15,
+   "results": {
+    "duplicate": 12,
+    "partially_collected": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 51.8,
+   "p95_ms": 58.4,
+   "max_ms": 58.4
+  },
+  {
+   "round": "p6b-r6-correction-during-delivery",
+   "calls": 6,
+   "results": {
+    "stale": 3,
+    "corrected": 2,
+    "partially_served": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 39.7,
+   "p95_ms": 58.7,
+   "max_ms": 58.7
+  },
+  {
+   "round": "p6b-f1-lock-timeout",
+   "calls": 1,
+   "results": {
+    "busy": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 3051.3,
+   "p95_ms": 3051.3,
+   "max_ms": 3051.3
+  },
+  {
+   "round": "p6b-f2-injected-failure",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "collected": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p6b-r7-overlapping-bulk-collections",
+   "calls": 9,
+   "results": {
+    "stale": 6,
+    "not_applied": 6,
+    "collected": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 69.8,
+   "p95_ms": 92.2,
+   "max_ms": 92.2
+  },
+  {
+   "round": "p6b-r8-collection-during-cancellation",
+   "calls": 7,
+   "results": {
+    "stale": 6,
+    "voided": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 29.6,
+   "p95_ms": 374.9,
+   "max_ms": 374.9
+  },
+  {
+   "round": "p6b-r9-collection-during-table-transfer",
+   "calls": 12,
+   "results": {
+    "collected": 6,
+    "transferred": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 54.2,
+   "p95_ms": 55.4,
+   "max_ms": 55.5
+  },
+  {
+   "round": "p6b-r10-retry-after-response-timeout",
+   "calls": 2,
+   "results": {
+    "duplicate": 1,
+    "partially_collected": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 1025.1,
+   "p95_ms": 1026.4,
+   "max_ms": 1026.4
+  },
+  {
+   "round": "p6b-r11-stale-browser-selection",
+   "calls": 12,
+   "results": {
+    "stale": 6,
+    "collected": 4,
+    "partially_collected": 2
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 69.1,
+   "p95_ms": 73.9,
+   "max_ms": 73.9
+  },
+  {
+   "round": "p6b-r12-collector-outage-during-collection",
+   "calls": 7,
+   "results": {
+    "collected": 6,
+    "collector_stale": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 53.8,
+   "p95_ms": 54.0,
+   "max_ms": 54.0
+  },
+  {
+   "round": "p6b-r13-conflicting-workflow-policies",
+   "calls": 7,
+   "results": {
+    "collected": 6,
+    "changed": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 54.0,
+   "p95_ms": 54.1,
+   "max_ms": 54.1
+  },
+  {
+   "round": "p6b-r14-returned-release-and-withdraw",
+   "calls": 12,
+   "results": {
+    "nothing_returned": 6,
+    "return_withdrawn": 4,
+    "return_released": 2
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 68.5,
+   "p95_ms": 69.2,
+   "max_ms": 69.2
+  },
+  {
+   "round": "p6b-r15-direct-and-takeaway",
+   "calls": 12,
+   "results": {
+    "served_direct": 3,
+    "nothing_to_collect": 3,
+    "stale": 3,
+    "handed_over": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 72.3,
+   "p95_ms": 75.2,
+   "max_ms": 75.8
+  },
+  {
+   "round": "p6b-r16-shared-station-item",
+   "calls": 6,
+   "results": {
+    "collected": 3,
+    "stale": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 44.6,
+   "p95_ms": 62.9,
+   "max_ms": 62.9
+  },
+  {
+   "round": "p6b-f3-bulk-failure-halfway",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "collected": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p6b-s1-session-restored-on-every-path",
+   "calls": 1,
+   "results": {
+    "applied": 2,
+    "refused": 1,
+    "error:injected": 1,
+    "busy:lock_timeout": 1,
+    "unknown_outcome": 1,
+    "checked": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 14.1,
+   "p95_ms": 3036.9,
+   "max_ms": 3036.9
+  },
+  {
+   "round": "p6b-s2-connection-reuse",
+   "calls": 6,
+   "results": {
+    "same_connection": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p6b-r17-first-collections-different-items",
+   "calls": 12,
+   "results": {
+    "collected": 12
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 72.3,
+   "p95_ms": 72.8,
+   "max_ms": 72.8
+  },
+  {
+   "round": "p6b-r18-first-collection-same-item",
+   "calls": 24,
+   "results": {
+    "nothing_to_collect": 12,
+    "collected": 6,
+    "partially_collected": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 115.6,
+   "p95_ms": 140.7,
+   "max_ms": 140.8
+  },
+  {
+   "round": "p6b-r19-partial-overlapping-bulk",
+   "calls": 9,
+   "results": {
+    "partially_collected": 15,
+    "collected": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 84.3,
+   "p95_ms": 119.4,
+   "max_ms": 119.4
+  },
+  {
+   "round": "p6b-r20-duplicate-after-lock-timeout",
+   "calls": 1,
+   "results": {
+    "busy": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 3043.4,
+   "p95_ms": 3043.4,
+   "max_ms": 3043.4
+  },
+  {
+   "round": "p6b-r20b-repeats-after-save",
+   "calls": 2,
+   "results": {
+    "duplicate": 2
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 12.5,
+   "p95_ms": 14.3,
+   "max_ms": 14.3
+  },
+  {
+   "round": "p6b-f4-failure-before-commit-unknown-outcome",
+   "calls": 3,
+   "results": {
+    "unknown_outcome": 1,
+    "collected": 1,
+    "duplicate": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "p6b-f5-failure-after-commit-reconciled",
+   "calls": 2,
+   "results": {
+    "applied_reconciled": 1,
+    "duplicate": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": null,
+   "p95_ms": null,
+   "max_ms": null
+  },
+  {
+   "round": "wb-r0-reference-single-builder",
+   "calls": 1,
+   "results": {
+    "synced": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 585.7,
+   "p95_ms": 585.7,
+   "max_ms": 585.7
+  },
+  {
+   "round": "wb-r1-simultaneous-first-creation",
+   "calls": 4,
+   "results": {
+    "synced": 4
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 592.9,
+   "p95_ms": 600.1,
+   "max_ms": 600.1
+  },
+  {
+   "round": "wb-a1-same-item-first-creation",
+   "calls": 8,
+   "results": {
+    "synced": 8
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 82.8,
+   "p95_ms": 104.1,
+   "max_ms": 104.1
+  },
+  {
+   "round": "wb-r2-interleaved-batches-with-progress",
+   "calls": 5,
+   "results": {
+    "synced": 66,
+    "acknowledged_started": 6,
+    "partially_ready": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 2.8,
+   "p95_ms": 143.2,
+   "max_ms": 266.2
+  },
+  {
+   "round": "wb-r3-failure-halfway-second-waiting",
+   "calls": 2,
+   "results": {
+    "error:injected": 1,
+    "synced": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 554.9,
+   "p95_ms": 825.9,
+   "max_ms": 825.9
+  },
+  {
+   "round": "wb-r3b-failure-halfway-alone",
+   "calls": 1,
+   "results": {
+    "error:injected": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 559.1,
+   "p95_ms": 559.1,
+   "max_ms": 559.1
+  },
+  {
+   "round": "wb-r4-lock-timeout",
+   "calls": 2,
+   "results": {
+    "held": 1,
+    "error:lock_timeout": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "db_errors": 1,
+   "worker_failures": 0,
+   "median_ms": 3025.2,
+   "p95_ms": 8014.2,
+   "max_ms": 8014.2
+  },
+  {
+   "round": "wb-r5-termination-while-holding-lock",
+   "calls": 2,
+   "results": {
+    "terminated_holding_lock": 1,
+    "synced": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 4295.1,
+   "p95_ms": 4295.1,
+   "max_ms": 4295.1
+  },
+  {
+   "round": "wb-r6-repeated-requests-after-success",
+   "calls": 4,
+   "results": {
+    "synced": 9,
+    "acknowledged_started": 3,
+    "partially_ready": 3
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 8.8,
+   "p95_ms": 24.3,
+   "max_ms": 30.1
+  },
+  {
+   "round": "wb-a2-unrelated-orders",
+   "calls": 4,
+   "results": {
+    "synced": 64
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 84.5,
+   "p95_ms": 139.6,
+   "max_ms": 221.2
+  },
+  {
+   "round": "wb-a6-collector-and-preparation",
+   "calls": 5,
+   "results": {
+    "collected": 4,
+    "synced": 24,
+    "acknowledged_started": 6,
+    "partially_ready": 6
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 10.2,
+   "p95_ms": 76.2,
+   "max_ms": 106.8
+  },
+  {
+   "round": "wb-a7-configuration-change-during-creation",
+   "calls": 4,
+   "results": {
+    "synced": 27,
+    "changed": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 84.7,
+   "p95_ms": 165.6,
+   "max_ms": 246.5
+  },
+  {
+   "round": "wb-a8-progress-during-repeated-collection",
+   "calls": 4,
+   "results": {
+    "collected": 1,
+    "synced": 1,
+    "acknowledged_started": 12,
+    "partially_ready": 12
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 9.0,
+   "p95_ms": 121.8,
+   "max_ms": 6144.9
+  },
+  {
+   "round": "wb-a13-duplicate-responsibility-attempts",
+   "calls": 9,
+   "results": {
+    "refused_by_unique_key": 6,
+    "synced": 21
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 0,
+   "db_errors": 0,
+   "worker_failures": 0,
+   "median_ms": 6.4,
+   "p95_ms": 255.5,
+   "max_ms": 344.5
+  },
+  {
+   "round": "wb-s1-connection-reuse-lock-timeout-and-failure",
+   "calls": 2,
+   "results": {
+    "held": 1,
+    "error:lock_timeout": 1,
+    "error:injected": 1,
+    "synced": 1
+   },
+   "deadlocks": 0,
+   "lock_timeouts": 1,
+   "db_errors": 1,
+   "worker_failures": 0,
+   "median_ms": 3023.7,
+   "p95_ms": 7022.8,
+   "max_ms": 7022.8
+  }
+ ]
+}

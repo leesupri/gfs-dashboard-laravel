@@ -71,10 +71,12 @@ final class MonitorFeed
             $thresholds[$sid] = $this->settings->thresholds($sid);
         }
         $thresholds[0] = $this->settings->thresholds(null);
-        $prep = $tracking = [];
+        $prep = $tracking = $modeNow = [];
         foreach ([...$stationIds, 0] as $sid) {
             $prep[$sid] = $this->settings->prepThresholds($sid ?: null);
-            $tracking[$sid] = $sid > 0 && $phase4 && $this->settings->tracksPreparation($sid);
+            // Phase 6C.2B: the station's operating mode now (observation only, acknowledgement only, full workflow).
+            $modeNow[$sid] = $sid > 0 ? $this->settings->workflowMode($sid) : null;
+            $tracking[$sid] = $sid > 0 && $phase4 && $modeNow[$sid] === WorkItem::MODE_PREPARATION;
         }
 
         // Work in progress stays while it is in the monitor window; done work (ready, or acknowledged at a
@@ -88,10 +90,10 @@ final class MonitorFeed
             ->orderBy('eligible_at')->orderBy('id')->get();
         // Acknowledged work that does not track preparation is done: it leaves after its visible period. The mode is the
         // item's own (recorded when it was created, Phase 5A); an item without a recorded mode follows the station's setting.
-        $stationTracks = fn (int $sid): bool => $tracking[$sid] ?? false;
+        $stationTracks = fn (int $sid): string => $phase4 ? ($modeNow[$sid] ?? $this->settings->workflowMode($sid)) : WorkItem::MODE_ACKNOWLEDGEMENT;
         $modeOf = [];
         foreach ($items as $w) {
-            $modeOf[$w->id] = $phase4 ? $w->resolveMode($stationTracks) : ['mode' => WorkItem::MODE_ACKNOWLEDGEMENT, 'recorded' => false, 'basis' => null];
+            $modeOf[$w->id] = $w->resolveMode($stationTracks);
         }
         $items = $items->filter(fn (WorkItem $w) => ! ($w->status === 'acknowledged' && $modeOf[$w->id]['mode'] !== WorkItem::MODE_PREPARATION
             && $w->cancel_notice !== 'required' && ($w->acknowledged_at === null || $w->acknowledged_at->format('Y-m-d H:i:s') < $ackStart)));
@@ -135,9 +137,14 @@ final class MonitorFeed
             $s = $itemLink ? $sales->get($itemLink->sales_line_snapshot_id) : null;
             $ev = SourceEvidence::one($l, $s, $itemLink?->confidence, $bills, (int) ($orders->get($l->source_order_id)?->quinos_sales_id_at_send ?? 0));
             $void = $ev['void'];
-            $state = $this->state($w, $void, $nowC, $thresholds[$w->station_key] ?? $thresholds[0]);
-            $acts = ($opt['actions'] ?? [])[$w->station_key] ?? [];
             $mode = $modeOf[$w->id];
+            // Observation only (Phase 6C.2B): the line is shown as observed, with no urgency and no action.
+            $observing = $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION;
+            $state = $this->state($w, $void, $nowC, $thresholds[$w->station_key] ?? $thresholds[0]);
+            if ($observing && in_array($state, ['normal', 'warning', 'overdue', 'scheduled'], true)) {
+                $state = 'untimed';
+            }
+            $acts = $observing ? [] : (($opt['actions'] ?? [])[$w->station_key] ?? []);
             $track = $phase4 && $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_PREPARATION;
             $notice = $phase4 && $w->cancel_notice === 'required';
             $alive = Quantity::milli($ev['active']) > 0 && ! $notice && $w->station_key !== WorkItem::UNASSIGNED;
@@ -160,7 +167,9 @@ final class MonitorFeed
                     'ack' => $w->acknowledged_at !== null && $w->status !== 'pending' ? ['by' => $staff[$w->acknowledged_by] ?? ('staff #' . $w->acknowledged_by),
                         'at' => $w->acknowledged_at?->toIso8601String(), 'mine' => (int) $w->acknowledged_by === (int) ($opt['viewer_id'] ?? 0)] : null,
                     'quinos_completed_at' => $l->source_completed_at?->toIso8601String(),
-                    'ackable' => $w->status === 'pending' && $void['state'] !== 'full' && $void['state'] !== 'bill_void'
+                    'observation_only' => $observing,
+                    'information_only' => $observing && $mode['basis'] === WorkItemBuilder::INFORMATION_BASIS,   // Phase 6C.2F
+                    'ackable' => ! $observing && $w->status === 'pending' && $void['state'] !== 'full' && $void['state'] !== 'bill_void'
                         && $w->station_key !== WorkItem::UNASSIGNED && isset($ackable[$w->station_key]),
                     'status' => $w->status, 'version' => (int) $w->version,
                     'progress' => $phase4 ? [
@@ -168,7 +177,7 @@ final class MonitorFeed
                         'prep_started_at' => $w->prep_started_at?->toIso8601String(), 'prep_started_by' => $name($w->prep_started_by),
                         'first_ready_at' => $w->first_ready_at?->toIso8601String(), 'ready_at' => $w->ready_at?->toIso8601String(), 'ready_by' => $name($w->ready_by),
                         'tracking' => $track, 'screen_seen_at' => $w->screen_seen_at?->toIso8601String(),
-                        'workflow' => $mode + ['station_now' => $w->station_key > 0 ? (($tracking[$w->station_key] ?? false) ? WorkItem::MODE_PREPARATION : WorkItem::MODE_ACKNOWLEDGEMENT) : null],
+                        'workflow' => $mode + ['station_now' => $w->station_key > 0 ? ($modeNow[$w->station_key] ?? $this->settings->workflowMode((int) $w->station_key)) : null],
                         'readiness' => $readiness === null ? null : array_intersect_key($readiness, array_flip(['phase', 'label', 'required', 'ready', 'excess',
                             'quantity_reached', 'confirmation_outstanding', 'cancel_ack_outstanding', 'under_review', 'ready_for_release'])),
                     ] : null,
@@ -270,7 +279,7 @@ final class MonitorFeed
         $content = [
             'stations' => array_values(array_map(fn ($sid) => [
                 'id' => $sid, 'code' => $stations->get($sid)?->code, 'name' => $stations->get($sid)?->name, 'thresholds' => $thresholds[$sid],
-                'prep_thresholds' => $prep[$sid], 'tracks_preparation' => $tracking[$sid],
+                'prep_thresholds' => $prep[$sid], 'tracks_preparation' => $tracking[$sid], 'operating_mode' => $modeNow[$sid],
                 'counts' => $counts[$sid] ?? [], 'screen_seen_at' => self::screenSeen($sid),
             ], $stationIds)),
             'unassigned' => ($opt['unassigned'] ?? false) ? ['counts' => $counts[0]] : null,

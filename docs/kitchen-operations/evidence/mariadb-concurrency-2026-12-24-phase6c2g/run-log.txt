@@ -1,0 +1,659 @@
+check: {"server": {"hostname_is_dev": true, "port": 3306, "version": "10.5.6-MariaDB", "isolation": "REPEATABLE-READ", "lock_wait_timeout": 50, "same_as_dev_app_server": true}, "database": "gfs_kitchen_conc_disposable", "account": {"separate_from_app_and_quinos": true, "grant_lines": 2, "global_usage_only": true, "grant_on_disposable_db": true, "grants_elsewhere": 0, "grant_option": false, "missing_privileges": [], "other_databases_visible": 0, "default_test_schema_visible": true, "unescaped_pattern_grant": false}, "objects": {"tables_and_views": 0, "routines": 0, "triggers": 0, "events": 0}, "prepared": null, "ready": true}
+prepare: {"prepared": "gfs_kitchen_conc_disposable", "tables_copied": 70, "rows_copied": 8825, "seed_rows_replaced": {"menu_cost_recipient_groups": 6}, "snapshot_sha256": "320c4ced9d85648d4726df2e5cf8a4df43a79b40e713fa3e0047420ced0f1bf1", "synthetic_leads": ["sim_lead1", "sim_lead2"]}
+Phase 4: preparation
+  p4-r1-duplicates-and-stale: 24 calls {'acknowledged_started': 6, 'stale': 18} | max 63.9 ms | late 0
+    [ok] p4-r1-duplicates-and-stale: the round ran
+    [ok] p4-r1-duplicates-and-stale: every worker completed
+    [ok] p4-r1-duplicates-and-stale: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-r1-duplicates-and-stale: no deadlock, not even one the application retried
+    [ok] p4-r1-duplicates-and-stale: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 R1: each item acknowledged and started exactly once
+    [ok] P4 R1: every other call refused as duplicate or stale
+  p4-r2-overlapping-selections: 9 calls {'acknowledged_started': 9, 'stale': 9} | max 46.3 ms | late 0
+    [ok] p4-r2-overlapping-selections: the round ran
+    [ok] p4-r2-overlapping-selections: every worker completed
+    [ok] p4-r2-overlapping-selections: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-r2-overlapping-selections: no deadlock, not even one the application retried
+    [ok] p4-r2-overlapping-selections: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 R2: each item in overlapping selections applied exactly once
+  p4-r3-partial-same-version: 6 calls {'stale': 3, 'partially_ready': 3} | max 32 ms | late 0
+    [ok] p4-r3-partial-same-version: the round ran
+    [ok] p4-r3-partial-same-version: every worker completed
+    [ok] p4-r3-partial-same-version: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-r3-partial-same-version: no deadlock, not even one the application retried
+    [ok] p4-r3-partial-same-version: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 R3: one partial update per item, the other stale
+  p4-r4-partial-unversioned: 10 calls {'ready': 3, 'partially_ready': 4, 'already_ready': 3} | max 54.1 ms | late 0
+    [ok] p4-r4-partial-unversioned: the round ran
+    [ok] p4-r4-partial-unversioned: every worker completed
+    [ok] p4-r4-partial-unversioned: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-r4-partial-unversioned: no deadlock, not even one the application retried
+    [ok] p4-r4-partial-unversioned: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 R4: unversioned partial updates all counted (no lost update)
+    [ok] P4 R5: precondition: items recorded in preparation mode at creation, now Preparing
+    [ok] P4 R5: precondition: HOT tracks preparation
+  p4-r5-mode-switch-during-preparation: 8 calls {'partially_ready': 5, 'ready': 1, 'changed': 1, 'refused:stale': 1} | max 37.2 ms | late 0
+    [ok] p4-r5-mode-switch-during-preparation: the round ran
+    [ok] p4-r5-mode-switch-during-preparation: every worker completed
+    [ok] p4-r5-mode-switch-during-preparation: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-r5-mode-switch-during-preparation: no deadlock, not even one the application retried
+    [ok] p4-r5-mode-switch-during-preparation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 R5: every Ready applied (none refused as not tracking)
+    [ok] P4 R5: exactly one concurrent switch applied, the other refused as stale
+    [ok] P4 R5: the setting changed once (one change record)
+    [ok] P4 R5: every item kept its recorded mode and basis
+    [ok] P4 R5: one Ready portion counted per item (no lost update)
+    [ok] P4 R5: items created under preparation are still finished after the switch
+    [ok] P4 R5: HOT switched back for the later rounds
+  p4-f1-lock-timeout: 2 calls {'error:lock_timeout': 2} | max 3046.8 ms | late 0
+    [ok] p4-f1-lock-timeout: the round ran
+    [ok] p4-f1-lock-timeout: every worker completed
+    [ok] p4-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] p4-f1-lock-timeout: no deadlock, not even one the application retried
+    [ok] p4-f1-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P4 F1: both calls hit the lock timeout
+    [ok] P4 F1: the item is unchanged after the timeouts
+    [ok] P4 F1: a retry after the lock is released succeeds
+    [ok] P4 F2: injected failure reported
+    [ok] P4 F2: the item update was rolled back with it
+    [ok] P4 F2: the next attempt succeeds
+Phase 5: recovery
+  p5-r1-duplicate-and-overlapping-requests: 24 calls {'requested': 14, 'refused:overlapping': 10} | max 188.8 ms | late 0
+    [ok] p5-r1-duplicate-and-overlapping-requests: the round ran
+    [ok] p5-r1-duplicate-and-overlapping-requests: every worker completed
+    [ok] p5-r1-duplicate-and-overlapping-requests: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r1-duplicate-and-overlapping-requests: no deadlock, not even one the application retried
+    [ok] p5-r1-duplicate-and-overlapping-requests: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R1: a repeated request returns the same attempt
+    [ok] P5 R1: at most two attempts per send (only non-overlapping selections)
+  p5-r2-concurrent-authorisations: 30 calls {'authorised': 6, 'refused:stale': 20, 'rejected': 4} | max 75.3 ms | late 0
+    [ok] p5-r2-concurrent-authorisations: the round ran
+    [ok] p5-r2-concurrent-authorisations: every worker completed
+    [ok] p5-r2-concurrent-authorisations: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r2-concurrent-authorisations: no deadlock, not even one the application retried
+    [ok] p5-r2-concurrent-authorisations: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R2: exactly one decision applied per attempt
+  p5-r3-stale-decisions: 20 calls {'refused:stale': 20} | max 25.3 ms | late 0
+    [ok] p5-r3-stale-decisions: the round ran
+    [ok] p5-r3-stale-decisions: every worker completed
+    [ok] p5-r3-stale-decisions: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r3-stale-decisions: no deadlock, not even one the application retried
+    [ok] p5-r3-stale-decisions: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R3: every stale decision refused
+    [ok] P5 R3: no attempt changed
+  p5-r4-simultaneous-handoffs: 18 calls {'refused:stale': 12, 'handed_off': 6} | max 71.2 ms | late 0
+    [ok] p5-r4-simultaneous-handoffs: the round ran
+    [ok] p5-r4-simultaneous-handoffs: every worker completed
+    [ok] p5-r4-simultaneous-handoffs: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r4-simultaneous-handoffs: no deadlock, not even one the application retried
+    [ok] p5-r4-simultaneous-handoffs: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R4: exactly one handoff per attempt
+  p5-r5-simultaneous-receipts: 12 calls {'refused:stale': 6, 'receipt_reported': 6} | max 26.2 ms | late 0
+    [ok] p5-r5-simultaneous-receipts: the round ran
+    [ok] p5-r5-simultaneous-receipts: every worker completed
+    [ok] p5-r5-simultaneous-receipts: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r5-simultaneous-receipts: no deadlock, not even one the application retried
+    [ok] p5-r5-simultaneous-receipts: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R5: exactly one receipt statement per attempt
+    [ok] P5 cooldown is the fixed 120 s from configuration, self-authorisation off
+  p5-r6-cooldown-enforced: 18 calls {'refused:cooldown': 12, 'refused:not_permitted': 6} | max 144.3 ms | late 0
+    [ok] p5-r6-cooldown-enforced: the round ran
+    [ok] p5-r6-cooldown-enforced: every worker completed
+    [ok] p5-r6-cooldown-enforced: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r6-cooldown-enforced: no deadlock, not even one the application retried
+    [ok] p5-r6-cooldown-enforced: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R6: every request inside the cooldown refused (cooldown; override without permission: not permitted)
+    [ok] P5 R6: no attempt created inside the cooldown
+  p5-r7-concurrent-cooldown-overrides: 20 calls {'refused:overlapping': 12, 'requested': 8} | max 185 ms | late 0
+    [ok] p5-r7-concurrent-cooldown-overrides: the round ran
+    [ok] p5-r7-concurrent-cooldown-overrides: every worker completed
+    [ok] p5-r7-concurrent-cooldown-overrides: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r7-concurrent-cooldown-overrides: no deadlock, not even one the application retried
+    [ok] p5-r7-concurrent-cooldown-overrides: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R7: exactly one override copy per delivered copy
+    [ok] P5 R7: the repeated submission returns the same attempt
+    [ok] P5 R7: every other call refused as overlapping, or for its short reason
+    [ok] P5 R7: each override copy is a repeat with exactly one override event, requested by a lead
+    [ok] P5 R8: the requesting lead (override holder) cannot authorise their own copy
+  p5-r8-self-authorisation-race: 15 calls {'refused:stale': 9, 'authorised': 5, 'refused:self_authorise': 1} | max 54.1 ms | late 0
+    [ok] p5-r8-self-authorisation-race: the round ran
+    [ok] p5-r8-self-authorisation-race: every worker completed
+    [ok] p5-r8-self-authorisation-race: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-r8-self-authorisation-race: no deadlock, not even one the application retried
+    [ok] p5-r8-self-authorisation-race: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 R8: exactly one authorisation per override copy
+    [ok] P5 R8: never authorised by its requester
+    [ok] P5 C1: after the cooldown a repeat is accepted without an override
+  p5-f3-lock-timeout: 1 calls {'error:lock_timeout': 1} | max 3039.9 ms | late 0
+    [ok] p5-f3-lock-timeout: the round ran
+    [ok] p5-f3-lock-timeout: every worker completed
+    [ok] p5-f3-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] p5-f3-lock-timeout: no deadlock, not even one the application retried
+    [ok] p5-f3-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P5 F3: the decision hit the lock timeout
+    [ok] P5 F3: the attempt is unchanged after the timeout
+    [ok] P5 F3: a retry after the lock is released succeeds
+    [ok] P5 F4: injected failure reported
+    [ok] P5 F4: nothing left behind for that send
+    [ok] P5 F4: the next request succeeds
+    [ok] P5 F5: injected failure reported
+    [ok] P5 F5: the attempt is unchanged
+    [ok] P5 F5: the next decision succeeds
+Named settings lock
+  nl-r1-first-changes-at-different-stations: 7 calls {'changed': 7} | max 112.2 ms | late 0
+    [ok] nl-r1-first-changes-at-different-stations: the round ran
+    [ok] nl-r1-first-changes-at-different-stations: every worker completed
+    [ok] nl-r1-first-changes-at-different-stations: no unexpected database errors (deadlocks, other errors)
+    [ok] nl-r1-first-changes-at-different-stations: no deadlock, not even one the application retried
+    [ok] nl-r1-first-changes-at-different-stations: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] NL R1: precondition: no station row existed for these keys
+    [ok] NL R1: every first-time change applied (no deadlock, no stale, no busy)
+    [ok] NL R1: one change record and the new value per station and key
+    [ok] NL R1: no session still holds the lock after its change, and each kept its session
+    [ok] NL R1: contention acceptable (slowest of 7 serialised changes under 2 s)
+  nl-r2-lock-held-elsewhere: 3 calls {'refused:busy': 3} | max 2003.8 ms | late 0
+    [ok] nl-r2-lock-held-elsewhere: the round ran
+    [ok] nl-r2-lock-held-elsewhere: every worker completed
+    [ok] nl-r2-lock-held-elsewhere: no unexpected database errors (deadlocks, other errors)
+    [ok] nl-r2-lock-held-elsewhere: no deadlock, not even one the application retried
+    [ok] nl-r2-lock-held-elsewhere: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] NL R2: the holder used the application lock name for this database
+    [ok] NL R2: every change refused as busy after the bounded wait (about 2 s)
+    [ok] NL R2: nothing written while the lock was held elsewhere
+    [ok] NL R2: a refused session holds no lock afterwards
+    [ok] NL R2: after the holder released it, each change succeeds
+  nl-r3-other-namespace-does-not-block: 3 calls {'changed': 3} | max 40.7 ms | late 0
+    [ok] nl-r3-other-namespace-does-not-block: the round ran
+    [ok] nl-r3-other-namespace-does-not-block: every worker completed
+    [ok] nl-r3-other-namespace-does-not-block: no unexpected database errors (deadlocks, other errors)
+    [ok] nl-r3-other-namespace-does-not-block: no deadlock, not even one the application retried
+    [ok] nl-r3-other-namespace-does-not-block: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] NL R3: the holder used a different lock name
+    [ok] NL R3: every change applied without waiting for it (under 1 s)
+  nl-s1-every-path-one-connection: 11 steps {'changed': 5, 'refused:stale': 1, 'refused:invalid': 1, 'error:injected': 1, 'refused:inside_transaction': 1, 'refused:busy': 1, 'acquired': 1}
+    [ok] NL S1 success: changed, 1 change record(s)
+    [ok] NL S1 success: no lock left, same session, no open transaction
+    [ok] NL S1 success: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 success: the lock was held by this session while writing
+    [ok] NL S1 early return: same value: changed, 0 change record(s)
+    [ok] NL S1 early return: same value: no lock left, same session, no open transaction
+    [ok] NL S1 early return: same value: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 early return: reset without a row: changed, 0 change record(s)
+    [ok] NL S1 early return: reset without a row: no lock left, same session, no open transaction
+    [ok] NL S1 early return: reset without a row: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 stale refusal: refused:stale, 0 change record(s)
+    [ok] NL S1 stale refusal: no lock left, same session, no open transaction
+    [ok] NL S1 stale refusal: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 validation rollback: refused:invalid, 0 change record(s)
+    [ok] NL S1 validation rollback: no lock left, same session, no open transaction
+    [ok] NL S1 validation rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 exception rollback: error:injected, 0 change record(s)
+    [ok] NL S1 exception rollback: no lock left, same session, no open transaction
+    [ok] NL S1 exception rollback: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 called inside a transaction: refused:inside_transaction, 0 change record(s)
+    [ok] NL S1 called inside a transaction: no lock left, same session, no open transaction
+    [ok] NL S1 lock held by another session: refused:busy, 0 change record(s)
+    [ok] NL S1 lock held by another session: no lock left, same session, no open transaction
+    [ok] NL S1 lock held by another session: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 connection reused after contention: changed, 1 change record(s)
+    [ok] NL S1 connection reused after contention: no lock left, same session, no open transaction
+    [ok] NL S1 connection reused after contention: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 connection reused after contention: the lock was held by this session while writing
+    [ok] NL S1 restore the default: changed, 1 change record(s)
+    [ok] NL S1 restore the default: no lock left, same session, no open transaction
+    [ok] NL S1 restore the default: GET_LOCK and RELEASE_LOCK outside any transaction
+    [ok] NL S1 restore the default: the lock was held by this session while writing
+    [ok] NL S1: a refused-as-busy change released nothing it did not hold
+    [ok] NL S1: the busy refusal waited the bounded 1 s
+    [ok] NL S1: rollbacks left the values unchanged
+    [ok] NL S1: the lock is free for another session at the end, and its name is scoped to this database
+fixture capacity: needed {"hot_min3": 20, "hot_min2": 55, "hot_min1": 107, "shared": 3} x 1.25 | available {"hot_min3": 263, "hot_min2": 365, "hot_min1": 386, "shared": 31}
+    [ok] fixtures: enough synthetic sends for every Phase 6B round, with margin
+Phase 6B: collection and service
+  p6b-r1-two-runners-same-portions: 18 calls {'duplicate': 5, 'collected': 6, 'stale': 7} | max 107 ms | late 0
+    [ok] p6b-r1-two-runners-same-portions: the round ran
+    [ok] p6b-r1-two-runners-same-portions: every worker completed
+    [ok] p6b-r1-two-runners-same-portions: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r1-two-runners-same-portions: no deadlock, not even one the application retried
+    [ok] p6b-r1-two-runners-same-portions: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R1: each item collected exactly once
+    [ok] P6B R1: every other call refused as duplicate or stale
+    [ok] P6B R1: collected equals the ready quantity, one event per item
+  p6b-r2-overlapping-partial-collections: 30 calls {'collected': 6, 'partially_collected': 12, 'nothing_to_collect': 12} | max 169.1 ms | late 0
+    [ok] p6b-r2-overlapping-partial-collections: the round ran
+    [ok] p6b-r2-overlapping-partial-collections: every worker completed
+    [ok] p6b-r2-overlapping-partial-collections: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r2-overlapping-partial-collections: no deadlock, not even one the application retried
+    [ok] p6b-r2-overlapping-partial-collections: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R2: exactly the ready quantity collected, the extra calls refused (no over-collection, no lost update)
+    [ok] P6B R2: the holdings add up to the collected quantity
+  p6b-r3-simultaneous-serve: 12 calls {'served': 6, 'stale': 6} | max 78.9 ms | late 0
+    [ok] p6b-r3-simultaneous-serve: the round ran
+    [ok] p6b-r3-simultaneous-serve: every worker completed
+    [ok] p6b-r3-simultaneous-serve: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r3-simultaneous-serve: no deadlock, not even one the application retried
+    [ok] p6b-r3-simultaneous-serve: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R3: each item served once, the other call stale; served equals collected
+  p6b-r4-serve-during-return: 24 calls {'partially_served': 4, 'not_yours': 2, 'served': 1, 'nothing_in_hand': 10, 'returned': 7} | max 136.5 ms | late 0
+    [ok] p6b-r4-serve-during-return: the round ran
+    [ok] p6b-r4-serve-during-return: every worker completed
+    [ok] p6b-r4-serve-during-return: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r4-serve-during-return: no deadlock, not even one the application retried
+    [ok] p6b-r4-serve-during-return: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R4: served plus returned equals collected for every item (one of each pair applied)
+  p6b-r5-repeated-mobile-requests: 15 calls {'duplicate': 12, 'partially_collected': 3} | max 58.4 ms | late 0
+    [ok] p6b-r5-repeated-mobile-requests: the round ran
+    [ok] p6b-r5-repeated-mobile-requests: every worker completed
+    [ok] p6b-r5-repeated-mobile-requests: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r5-repeated-mobile-requests: no deadlock, not even one the application retried
+    [ok] p6b-r5-repeated-mobile-requests: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R5: one application per request id, the repeats recognised as duplicates
+  p6b-r6-correction-during-delivery: 6 calls {'stale': 3, 'corrected': 2, 'partially_served': 1} | max 58.7 ms | late 0
+    [ok] p6b-r6-correction-during-delivery: the round ran
+    [ok] p6b-r6-correction-during-delivery: every worker completed
+    [ok] p6b-r6-correction-during-delivery: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r6-correction-during-delivery: no deadlock, not even one the application retried
+    [ok] p6b-r6-correction-during-delivery: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R6: exactly one of serve and correction applied per item
+  p6b-f1-lock-timeout: 1 calls {'busy': 1} | max 3051.3 ms | late 0
+    [ok] p6b-f1-lock-timeout: the round ran
+    [ok] p6b-f1-lock-timeout: every worker completed
+    [ok] p6b-f1-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-f1-lock-timeout: no deadlock, not even one the application retried
+    [ok] P6B F1: the call gave up as busy (lock timeout) inside the 5 s budget, after at most two attempts, a second one only if it fits the budget
+    [ok] P6B F1: the service line is unchanged after the timeout
+    [ok] P6B F1: a retry after the lock is released succeeds
+    [ok] P6B F1: the first collection applied
+    [ok] P6B F2: injected failure reported
+    [ok] P6B F2: no service line or event left behind
+    [ok] P6B F2: the next attempt succeeds
+Phase 6B acceptance: additional cases
+  p6b-r7-overlapping-bulk-collections: 9 calls {'stale': 6, 'not_applied': 6, 'collected': 6} | max 92.2 ms | late 0
+    [ok] p6b-r7-overlapping-bulk-collections: the round ran
+    [ok] p6b-r7-overlapping-bulk-collections: every worker completed
+    [ok] p6b-r7-overlapping-bulk-collections: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r7-overlapping-bulk-collections: no deadlock, not even one the application retried
+    [ok] p6b-r7-overlapping-bulk-collections: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R7: exactly one bulk request applied per overlapping set (all or nothing), no item collected twice
+  p6b-r8-collection-during-cancellation: 7 calls {'stale': 6, 'voided': 1} | max 374.9 ms | late 0
+    [ok] p6b-r8-collection-during-cancellation: the round ran
+    [ok] p6b-r8-collection-during-cancellation: every worker completed
+    [ok] p6b-r8-collection-during-cancellation: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r8-collection-during-cancellation: no deadlock, not even one the application retried
+    [ok] p6b-r8-collection-during-cancellation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R8: each collection either refused (cancellation, uncertain source or stale screen) or applied and then held for a supervisor; never more than sent
+  p6b-r9-collection-during-table-transfer: 12 calls {'collected': 6, 'transferred': 6} | max 55.5 ms | late 0
+    [ok] p6b-r9-collection-during-table-transfer: the round ran
+    [ok] p6b-r9-collection-during-table-transfer: every worker completed
+    [ok] p6b-r9-collection-during-table-transfer: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r9-collection-during-table-transfer: no deadlock, not even one the application retried
+    [ok] p6b-r9-collection-during-table-transfer: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R9: each item collected once during the transfer; served at the table named (the current one); both tables kept on the events
+  p6b-r10-retry-after-response-timeout: 2 calls {'duplicate': 1, 'partially_collected': 1} | max 1026.4 ms | late 0
+    [ok] p6b-r10-retry-after-response-timeout: the round ran
+    [ok] p6b-r10-retry-after-response-timeout: every worker completed
+    [ok] p6b-r10-retry-after-response-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r10-retry-after-response-timeout: no deadlock, not even one the application retried
+    [ok] P6B R10: the retried request applied once (the other attempt and the late retry are duplicates)
+  p6b-r11-stale-browser-selection: 12 calls {'stale': 6, 'collected': 4, 'partially_collected': 2} | max 73.9 ms | late 0
+    [ok] p6b-r11-stale-browser-selection: the round ran
+    [ok] p6b-r11-stale-browser-selection: every worker completed
+    [ok] p6b-r11-stale-browser-selection: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r11-stale-browser-selection: no deadlock, not even one the application retried
+    [ok] p6b-r11-stale-browser-selection: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R11: the stale selection is refused as stale, the fresh one applies; nothing is collected from the old screen
+  p6b-r12-collector-outage-during-collection: 7 calls {'collected': 6, 'collector_stale': 1} | max 54 ms | late 0
+    [ok] p6b-r12-collector-outage-during-collection: the round ran
+    [ok] p6b-r12-collector-outage-during-collection: every worker completed
+    [ok] p6b-r12-collector-outage-during-collection: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r12-collector-outage-during-collection: no deadlock, not even one the application retried
+    [ok] p6b-r12-collector-outage-during-collection: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R12: during the outage each collection was applied or refused (no checkbox passes it); food already taken is recorded as provisional only
+  p6b-r13-conflicting-workflow-policies: 7 calls {'collected': 6, 'changed': 1} | max 54.1 ms | late 0
+    [ok] p6b-r13-conflicting-workflow-policies: the round ran
+    [ok] p6b-r13-conflicting-workflow-policies: every worker completed
+    [ok] p6b-r13-conflicting-workflow-policies: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r13-conflicting-workflow-policies: no deadlock, not even one the application retried
+    [ok] p6b-r13-conflicting-workflow-policies: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R13: every collection applied with the workflow recorded on the work items (full); the change applies to new work only
+  p6b-r14-returned-release-and-withdraw: 12 calls {'nothing_returned': 6, 'return_withdrawn': 4, 'return_released': 2} | max 69.2 ms | late 0
+    [ok] p6b-r14-returned-release-and-withdraw: the round ran
+    [ok] p6b-r14-returned-release-and-withdraw: every worker completed
+    [ok] p6b-r14-returned-release-and-withdraw: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r14-returned-release-and-withdraw: no deadlock, not even one the application retried
+    [ok] p6b-r14-returned-release-and-withdraw: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R14: exactly one decision per returned portion (released or withdrawn); released plus withdrawn equals returned
+  p6b-r15-direct-and-takeaway: 12 calls {'served_direct': 3, 'nothing_to_collect': 3, 'stale': 3, 'handed_over': 3} | max 75.8 ms | late 0
+    [ok] p6b-r15-direct-and-takeaway: the round ran
+    [ok] p6b-r15-direct-and-takeaway: every worker completed
+    [ok] p6b-r15-direct-and-takeaway: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r15-direct-and-takeaway: no deadlock, not even one the application retried
+    [ok] p6b-r15-direct-and-takeaway: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R15: direct service recorded once (no collection step); takeaway handed over once (never "served"); the wrong action for a workflow is refused
+  p6b-r16-shared-station-item: 6 calls {'collected': 3, 'stale': 3} | max 62.9 ms | late 0
+    [ok] p6b-r16-shared-station-item: the round ran
+    [ok] p6b-r16-shared-station-item: every worker completed
+    [ok] p6b-r16-shared-station-item: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r16-shared-station-item: no deadlock, not even one the application retried
+    [ok] p6b-r16-shared-station-item: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R16: a shared-station item is collected once, at its logical quantity (not once per station)
+    [ok] P6B F3: the halfway failure is reported for the request
+    [ok] P6B F3: nothing left of the failed bulk request (no service line, no event, for any item)
+    [ok] P6B F3: the retry applies to every item
+Phase 6B final acceptance: lock wait, first collections, failures at commit
+  p6b-s1-session-restored-on-every-path: 1 calls {'applied': 2, 'refused': 1, 'error:injected': 1, 'busy:lock_timeout': 1, 'unknown_outcome': 1, 'checked': 1} | max 3036.9 ms | late 0
+    [ok] p6b-s1-session-restored-on-every-path: the round ran
+    [ok] p6b-s1-session-restored-on-every-path: every worker completed
+    [ok] p6b-s1-session-restored-on-every-path: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-s1-session-restored-on-every-path: no deadlock, not even one the application retried
+    [ok] P6B S1: every path gave its expected result
+    [ok] P6B S1: the session lock wait was 7 before and after every path (success, refusal, exception, busy, unknown outcome)
+    [ok] P6B S1: each action set its own 2 s wait before every attempt (one or two when busy), then restored the 7, and nothing else
+    [ok] P6B S1: busy gave up inside the 5 s budget, after at least one full lock wait
+    [ok] P6B S1: no transaction left open after any path
+    [ok] P6B S1: the global lock wait was only read, never changed
+    [ok] P6B S1: exactly the two successful collections were saved (refusal, exception and unknown outcome saved nothing); busy saved nothing
+    [ok] P6B S2: all six actions ran on one reused connection, and the action after all of them started from the session value again
+  p6b-r17-first-collections-different-items: 12 calls {'collected': 12} | max 72.8 ms | late 0
+    [ok] p6b-r17-first-collections-different-items: the round ran
+    [ok] p6b-r17-first-collections-different-items: every worker completed
+    [ok] p6b-r17-first-collections-different-items: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r17-first-collections-different-items: no deadlock, not even one the application retried
+    [ok] p6b-r17-first-collections-different-items: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R17: every first collection applied once, at its ready quantity
+  p6b-r18-first-collection-same-item: 24 calls {'nothing_to_collect': 12, 'collected': 6, 'partially_collected': 6} | max 140.8 ms | late 0
+    [ok] p6b-r18-first-collection-same-item: the round ran
+    [ok] p6b-r18-first-collection-same-item: every worker completed
+    [ok] p6b-r18-first-collection-same-item: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r18-first-collection-same-item: no deadlock, not even one the application retried
+    [ok] p6b-r18-first-collection-same-item: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R18: the same new item, collected four times at once: exactly its ready quantity collected, the rest refused, one service line
+  p6b-r19-partial-overlapping-bulk: 9 calls {'partially_collected': 15, 'collected': 6} | max 119.4 ms | late 0
+    [ok] p6b-r19-partial-overlapping-bulk: the round ran
+    [ok] p6b-r19-partial-overlapping-bulk: every worker completed
+    [ok] p6b-r19-partial-overlapping-bulk: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r19-partial-overlapping-bulk: no deadlock, not even one the application retried
+    [ok] p6b-r19-partial-overlapping-bulk: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R19: each bulk request all or nothing; no item over its ready quantity; one event per portion
+  p6b-r20-duplicate-after-lock-timeout: 1 calls {'busy': 1} | max 3043.4 ms | late 0
+    [ok] p6b-r20-duplicate-after-lock-timeout: the round ran
+    [ok] p6b-r20-duplicate-after-lock-timeout: every worker completed
+    [ok] p6b-r20-duplicate-after-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r20-duplicate-after-lock-timeout: no deadlock, not even one the application retried
+  p6b-r20b-repeats-after-save: 2 calls {'duplicate': 2} | max 14.3 ms | late 0
+    [ok] p6b-r20b-repeats-after-save: the round ran
+    [ok] p6b-r20b-repeats-after-save: every worker completed
+    [ok] p6b-r20b-repeats-after-save: no unexpected database errors (deadlocks, other errors)
+    [ok] p6b-r20b-repeats-after-save: no deadlock, not even one the application retried
+    [ok] p6b-r20b-repeats-after-save: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] P6B R20: the first send gave up as busy inside the budget and saved nothing
+    [ok] P6B R20: the same request id sent again saved once; its repeats are duplicates
+    [ok] P6B F4: a failure before the commit is an unknown outcome, nothing saved; checked read-only (not saved), then sent again: saved once, then duplicate
+    [ok] P6B F5: a failure after the commit is reconciled as saved (one event, one audit entry); the repeat is a duplicate
+Phase 6C.2G: work-item builder lock
+    [ok] WB setup: no kitchen line was waiting for the builder before the rounds
+  wb-r0-reference-single-builder: 1 calls {'synced': 1} | max 585.7 ms | late 0
+    [ok] wb-r0-reference-single-builder: the round ran
+    [ok] wb-r0-reference-single-builder: every worker completed
+    [ok] wb-r0-reference-single-builder: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r0-reference-single-builder: no deadlock, not even one the application retried
+    [ok] wb-r0-reference-single-builder: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R0: the single builder placed the whole batch
+    [ok] WB R0: wb-ref: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R0: wb-ref: no duplicate work items
+    [ok] WB R0: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R0: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r1-simultaneous-first-creation: 4 calls {'synced': 4} | max 600.1 ms | late 0
+    [ok] wb-r1-simultaneous-first-creation: the round ran
+    [ok] wb-r1-simultaneous-first-creation: every worker completed
+    [ok] wb-r1-simultaneous-first-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r1-simultaneous-first-creation: no deadlock, not even one the application retried
+    [ok] wb-r1-simultaneous-first-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R1: exactly one builder created the work, the others none (no duplicate, no lost line)
+    [ok] WB R1: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R1: wb-r1: no duplicate work items
+    [ok] WB R1: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R1: wb-r1: placements identical to the single-builder reference
+    [ok] WB R1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a1-same-item-first-creation: 8 calls {'synced': 8} | max 104.1 ms | late 0
+    [ok] wb-a1-same-item-first-creation: the round ran
+    [ok] wb-a1-same-item-first-creation: every worker completed
+    [ok] wb-a1-same-item-first-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a1-same-item-first-creation: no deadlock, not even one the application retried
+    [ok] wb-a1-same-item-first-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A1: the one work item was created exactly once
+    [ok] WB A1: wb-a1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A1: wb-a1: no duplicate work items
+    [ok] WB A1: wb-a1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A1: wb-a1: placements identical to the single-builder reference
+  wb-r2-interleaved-batches-with-progress: 5 calls {'synced': 66, 'acknowledged_started': 6, 'partially_ready': 6} | max 266.2 ms | late 0
+    [ok] wb-r2-interleaved-batches-with-progress: the round ran
+    [ok] wb-r2-interleaved-batches-with-progress: every worker completed
+    [ok] wb-r2-interleaved-batches-with-progress: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r2-interleaved-batches-with-progress: no deadlock, not even one the application retried
+    [ok] wb-r2-interleaved-batches-with-progress: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R2: the interleaved builders together placed the batch exactly once
+    [ok] WB R2: every progress step was saved
+    [ok] WB R2: wb-r2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R2: wb-r2: no duplicate work items
+    [ok] WB R2: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R2: wb-r2: placements identical to the single-builder reference
+    [ok] WB R2: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R2: wb-r1: no duplicate work items
+    [ok] WB R2: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R2: wb-r1: placements identical to the single-builder reference
+    [ok] WB R2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r3-failure-halfway-second-waiting: 2 calls {'error:injected': 1, 'synced': 1} | max 825.9 ms | late 0
+    [ok] wb-r3-failure-halfway-second-waiting: the round ran
+    [ok] wb-r3-failure-halfway-second-waiting: every worker completed
+    [ok] wb-r3-failure-halfway-second-waiting: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r3-failure-halfway-second-waiting: no deadlock, not even one the application retried
+    [ok] wb-r3-failure-halfway-second-waiting: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R3: the failing builder rolled back and the waiting builder placed every line once
+    [ok] WB R3: wb-r3: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R3: wb-r3: no duplicate work items
+    [ok] WB R3: wb-r3: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R3: wb-r3: placements identical to the single-builder reference
+    [ok] WB R3: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r3b-failure-halfway-alone: 1 calls {'error:injected': 1} | max 559.1 ms | late 0
+    [ok] wb-r3b-failure-halfway-alone: the round ran
+    [ok] wb-r3b-failure-halfway-alone: every worker completed
+    [ok] wb-r3b-failure-halfway-alone: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r3b-failure-halfway-alone: no deadlock, not even one the application retried
+    [ok] wb-r3b-failure-halfway-alone: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R3b: the failed transaction left no work item (no partial transaction)
+    [ok] WB R3b after the failure: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+    [ok] WB R3b: the next run placed the whole batch
+    [ok] WB R3b: wb-r3b: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R3b: wb-r3b: no duplicate work items
+    [ok] WB R3b: wb-r3b: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R3b: wb-r3b: placements identical to the single-builder reference
+  wb-r4-lock-timeout: 2 calls {'held': 1, 'error:lock_timeout': 1} | max 8014.2 ms | late 0
+    [ok] wb-r4-lock-timeout: the round ran
+    [ok] wb-r4-lock-timeout: every worker completed
+    [ok] wb-r4-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r4-lock-timeout: no deadlock, not even one the application retried
+    [ok] wb-r4-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R4: the waiting builder stopped with a lock timeout after its 2 s wait, before the holder let go
+    [ok] WB R4: nothing was saved by the timed-out builder
+    [ok] WB R4: a retry after the lock was released placed the whole batch
+    [ok] WB R4: wb-r4: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R4: wb-r4: no duplicate work items
+    [ok] WB R4: wb-r4: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R4: wb-r4: placements identical to the single-builder reference
+    [ok] WB R4: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r5-termination-while-holding-lock: holding=True second={'synced': 1} timing={"killed_after_s": 4.01, "second_builder_done_after_kill_s": 0.58, "second_builder_ms": 4295.1}
+    [ok] WB R5: the first builder was terminated while holding the lock with uncommitted rows
+    [ok] WB R5: the waiting builder took the lock after the termination and placed every line once
+    [ok] WB R5: wb-r5: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R5: wb-r5: no duplicate work items
+    [ok] WB R5: wb-r5: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R5: wb-r5: placements identical to the single-builder reference
+    [ok] WB R5: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r6-repeated-requests-after-success: 4 calls {'synced': 9, 'acknowledged_started': 3, 'partially_ready': 3} | max 30.1 ms | late 0
+    [ok] wb-r6-repeated-requests-after-success: the round ran
+    [ok] wb-r6-repeated-requests-after-success: every worker completed
+    [ok] wb-r6-repeated-requests-after-success: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r6-repeated-requests-after-success: no deadlock, not even one the application retried
+    [ok] wb-r6-repeated-requests-after-success: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R6: repeated requests after success created nothing
+    [ok] WB R6: every progress step was saved
+    [ok] WB R6: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R6: wb-r1: no duplicate work items
+    [ok] WB R6: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R6: wb-r1: placements identical to the single-builder reference
+    [ok] WB R6: wb-r2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R6: wb-r2: no duplicate work items
+    [ok] WB R6: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R6: wb-r2: placements identical to the single-builder reference
+    [ok] WB R6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a2-unrelated-orders: 4 calls {'synced': 64} | max 221.2 ms | late 0
+    [ok] wb-a2-unrelated-orders: the round ran
+    [ok] wb-a2-unrelated-orders: every worker completed
+    [ok] wb-a2-unrelated-orders: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a2-unrelated-orders: no deadlock, not even one the application retried
+    [ok] wb-a2-unrelated-orders: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A2: the orders were placed exactly once, by several builders
+    [ok] WB A2: wb-a2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A2: wb-a2: no duplicate work items
+    [ok] WB A2: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A2: wb-a2: placements identical to the single-builder reference
+    [ok] WB A2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a6-collector-and-preparation: 5 calls {'collected': 4, 'synced': 24, 'acknowledged_started': 6, 'partially_ready': 6} | max 106.8 ms | late 0
+    [ok] wb-a6-collector-and-preparation: the round ran
+    [ok] wb-a6-collector-and-preparation: every worker completed
+    [ok] wb-a6-collector-and-preparation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a6-collector-and-preparation: no deadlock, not even one the application retried
+    [ok] wb-a6-collector-and-preparation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A6: every collector cycle saved its lines and their work
+    [ok] WB A6: every progress step was saved
+    [ok] WB A6: collector cycles and builders together placed each line once
+    [ok] WB A6: wb-a6-1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-1: no duplicate work items
+    [ok] WB A6: wb-a6-1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-1: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-2: no duplicate work items
+    [ok] WB A6: wb-a6-2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-2: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-3: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-3: no duplicate work items
+    [ok] WB A6: wb-a6-3: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-3: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-4: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-4: no duplicate work items
+    [ok] WB A6: wb-a6-4: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-4: placements identical to the single-builder reference
+    [ok] WB A6: wb-a2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a2: no duplicate work items
+    [ok] WB A6: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a2: placements identical to the single-builder reference
+    [ok] WB A6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a7-configuration-change-during-creation: 4 calls {'synced': 27, 'changed': 1} | max 246.5 ms | late 0
+    [ok] wb-a7-configuration-change-during-creation: the round ran
+    [ok] wb-a7-configuration-change-during-creation: every worker completed
+    [ok] wb-a7-configuration-change-during-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a7-configuration-change-during-creation: no deadlock, not even one the application retried
+    [ok] wb-a7-configuration-change-during-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A7: the operating-mode change was saved once while work was created
+    [ok] WB A7: the builders placed the batch exactly once
+    [ok] WB A7: wb-a7: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A7: wb-a7: no duplicate work items
+    [ok] WB A7: wb-a7: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A7: wb-a7: placements identical to the single-builder reference (ignoring workflow_mode)
+    [ok] WB A7: BAR work recorded the mode in force when it was created: full workflow, then acknowledgement only, never back
+    [ok] WB A7: every BAR item created after the change was saved records the new mode (builders that were already running included)
+    [ok] WB A7: work was created on both sides of the change (the round tested a change during creation)
+    [ok] WB A7: HOT work was not affected by the BAR change
+    [ok] WB A7: BAR restored; exactly two recorded changes (no duplicate audit); existing work kept the mode it was created with
+    [ok] WB A7: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a8-progress-during-repeated-collection: 4 calls {'collected': 1, 'synced': 1, 'acknowledged_started': 12, 'partially_ready': 12} | max 6144.9 ms | late 0
+    [ok] wb-a8-progress-during-repeated-collection: the round ran
+    [ok] wb-a8-progress-during-repeated-collection: every worker completed
+    [ok] wb-a8-progress-during-repeated-collection: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a8-progress-during-repeated-collection: no deadlock, not even one the application retried
+    [ok] wb-a8-progress-during-repeated-collection: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A8: the collector cycle placed the batch again from its older snapshot and kept every existing placement
+    [ok] WB A8: progress was recorded on the batch before the repeated collection, and saved
+    [ok] WB A8: wb-a8: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A8: wb-a8: no duplicate work items
+    [ok] WB A8: wb-a8: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A8: wb-a8: placements identical to the single-builder reference
+    [ok] WB A8: wb-a8-c-1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A8: wb-a8-c-1: no duplicate work items
+    [ok] WB A8: wb-a8-c-1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A8: wb-a8-c-1: placements identical to the single-builder reference
+    [ok] WB A8: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a13-duplicate-responsibility-attempts: 9 calls {'refused_by_unique_key': 6, 'synced': 21} | max 344.5 ms | late 0
+    [ok] wb-a13-duplicate-responsibility-attempts: the round ran
+    [ok] wb-a13-duplicate-responsibility-attempts: every worker completed
+    [ok] wb-a13-duplicate-responsibility-attempts: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a13-duplicate-responsibility-attempts: no deadlock, not even one the application retried
+    [ok] wb-a13-duplicate-responsibility-attempts: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A13: every duplicate responsibility was refused by the unique key, nothing left open
+    [ok] WB A13: the builders placed the batch exactly once
+    [ok] WB A13: wb-a13: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A13: wb-a13: no duplicate work items
+    [ok] WB A13: wb-a13: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A13: wb-a13: placements identical to the single-builder reference
+    [ok] WB A13: wb-ref: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A13: wb-ref: no duplicate work items
+    [ok] WB A13: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A13: wb-ref: placements identical to the single-builder reference
+    [ok] WB A13: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-s1-connection-reuse-lock-timeout-and-failure: 2 calls {'held': 1, 'error:lock_timeout': 1, 'error:injected': 1, 'synced': 1} | max 7022.8 ms | late 0
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: the round ran
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: every worker completed
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no deadlock, not even one the application retried
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB S1: every path gave its expected result on one connection
+    [ok] WB S1: no transaction left open after any path
+    [ok] WB S1: the same connection throughout; its session lock wait unchanged by every path
+    [ok] WB S1: nothing saved by the timed-out or failed transaction; the success then placed the whole batch
+    [ok] WB S1: wb-s1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB S1: wb-s1: no duplicate work items
+    [ok] WB S1: wb-s1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB S1: wb-s1: placements identical to the single-builder reference
+    [ok] WB S1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  builder phase server status delta: {"Innodb_deadlocks": 0, "Innodb_row_lock_current_waits": 0, "Innodb_row_lock_time": 18890, "Innodb_row_lock_waits": 158}
+    [ok] audit: the builder rounds registered their batches
+    [ok] kitchen:work-item-audit (the application's read-only audit) finds nothing on the disposable database
+    [ok] audit: recovery_cases_duplicated = 0
+    [ok] audit: attempt_request_ids_duplicated = 0
+    [ok] audit: work_items_in_two_active_attempts = 0
+    [ok] audit: work_items_in_two_delivered_attempts_without_repeat = 0
+    [ok] audit: recovery_events_duplicated = 0
+    [ok] audit: attempt_version_mismatch = 0
+    [ok] audit: case_attempt_count_mismatch = 0
+    [ok] audit: attempts_without_lines = 0
+    [ok] audit: cases_without_attempts = 0
+    [ok] audit: work_item_events_duplicated = 0
+    [ok] audit: rows_left_by_injected_failures = 0
+    [ok] audit: self_authorised_attempts = 0
+    [ok] audit: override_events_duplicated = 0
+    [ok] audit: override_events_without_audit = 0
+    [ok] audit: override_audit_without_event = 0
+    [ok] audit: copies_inside_cooldown_without_override = 0
+    [ok] audit: picked_items_mode_changed = 0
+    [ok] audit: service_events_duplicated = 0
+    [ok] audit: service_version_mismatch = 0
+    [ok] audit: service_counter_mismatch = 0
+    [ok] audit: service_over_collected_or_served = 0
+    [ok] audit: service_lines_without_events = 0
+    [ok] audit: service_negative_remaining = 0
+    [ok] audit: service_audit_mismatch = 0
+    [ok] audit: service_mode_conflicts = 0
+    [ok] audit: work_items_duplicated = 0
+    [ok] audit: wb_lines_without_work = 0
+    [ok] audit: wb_pattern_violations = 0
+    [ok] audit: wb_lines_outside_registered_batches = 0
+    [ok] audit: wb_batch_line_count_mismatch = 0
+    [ok] audit: wb_orders_without_lines = 0
+    [ok] audit: rows_left_by_lock_timeout_failures = 0
+    [ok] audit: no lost work-item updates
+    [ok] .env unchanged
+    [ok] application and Quinos databases unchanged
+totals: {"calls": 561, "deadlocks": 0, "lock_timeouts": 5, "db_errors": 5, "worker_failures": 0} | server status delta: {"Innodb_deadlocks": 0, "Innodb_row_lock_current_waits": 0, "Innodb_row_lock_time": 51407, "Innodb_row_lock_waits": 430}
+expectations failed: none
+RESULT: PASS

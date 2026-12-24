@@ -1,0 +1,116 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1130",
+  "id": 1130,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 38.2,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1130",
+  "id": 1130,
+  "result": "collected",
+  "ms": 73.8,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1124",
+  "id": 1124,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 37.5,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1124",
+  "id": 1124,
+  "result": "collected",
+  "ms": 72.6,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1121",
+  "id": 1121,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 38.2,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1121",
+  "id": 1121,
+  "result": "partially_collected",
+  "ms": 73.9,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1118",
+  "id": 1118,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 69.1,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1118",
+  "id": 1118,
+  "result": "collected",
+  "ms": 48,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1115",
+  "id": 1115,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 37.6,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1115",
+  "id": 1115,
+  "result": "partially_collected",
+  "ms": 73.8,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_runner",
+  "action": "collect",
+  "rid": "kc6-R11-old-1112",
+  "id": 1112,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 37.8,
+  "lag_ms": 13.8
+ },
+ {
+  "user": "sim_waiter",
+  "action": "collect",
+  "rid": "kc6-R11-new-1112",
+  "id": 1112,
+  "result": "collected",
+  "ms": 73.9,
+  "lag_ms": 13.8
+ }
+]

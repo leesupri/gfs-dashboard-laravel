@@ -40,6 +40,11 @@ return [
         'lock_seconds' => 120,
         'lock_store' => env('KITCHEN_LOCK_STORE'),   // null: the default cache store
 
+        // Phase 6C.2D: new records (sales lines, bills, kitchen orders and lines, activity events, links) are
+        // inserted this many to a statement, inside the cycle's transaction. A plain INSERT: a record that already
+        // exists fails the cycle; nothing is ignored or overwritten. Not an .env setting.
+        'write_chunk' => 250,
+
         'intervals' => [
             'active' => 5,      // activity in the last cycle, within trading hours
             'idle' => 15,       // no activity for idle_after_seconds
@@ -81,6 +86,11 @@ return [
 
         // Coverage ends when the time since the last successful cycle exceeds this.
         'coverage_max_lag_seconds' => 300,
+
+        // Phase 6C.2B: a row whose source time is this much earlier than the start of the current coverage period
+        // was created while the collector was not monitoring (outage catch-up, or history before monitoring began).
+        // It is stored as observed late, so no live workflow timing (acknowledgement, Expo) is applied to it.
+        'catch_up_tolerance_seconds' => (int) env('KITCHEN_CATCH_UP_TOLERANCE_SECONDS', 900),
     ],
 
     'matching' => [
@@ -93,6 +103,11 @@ return [
 
     'integrity' => [
         'grace_seconds' => (int) env('KITCHEN_INTEGRITY_GRACE_SECONDS', 300),
+        // Phase 6C.2F: a duplicate kitchen record needs a twin of the same quantity sent within this many seconds.
+        'duplicate_window_seconds' => (int) env('KITCHEN_INTEGRITY_DUPLICATE_WINDOW_SECONDS', 300),
+        // Phase 6C.2F: Quinos removes bumped kitchen orders after about this many days; a range read later than that is
+        // never used to judge what existed (historical reassessment).
+        'cleanup_days' => (int) env('KITCHEN_INTEGRITY_CLEANUP_DAYS', 7),
     ],
 
     /*
@@ -129,6 +144,13 @@ return [
         'stale_after_seconds' => (int) env('KITCHEN_CONFIG_STALE_AFTER_SECONDS', 3600),
         // A configuration change this close to a send makes the routing at send time uncertain (order-integrity.md, 3.2).
         'change_window_seconds' => (int) env('KITCHEN_CONFIG_CHANGE_WINDOW_SECONDS', 120),
+        // Phase 6C.2B: Quinos terminals keep the printer and item configuration they loaded at start-up. After an
+        // observed change, the previous routing stays a candidate this long (0 = off), unless the sending terminal
+        // has shown the new routing since. A supervisor can change it on the Monitor settings page.
+        'terminal_cache_seconds' => (int) env('KITCHEN_TERMINAL_CACHE_SECONDS', 43200),
+        // Kitchen records used as evidence of a printer's Kitchen Display flag during an outage must be at least
+        // this far from the send (terminal clocks differ by several minutes).
+        'evidence_tolerance_seconds' => (int) env('KITCHEN_ROUTING_EVIDENCE_TOLERANCE_SECONDS', 900),
         // Items listed in one configuration exception's details (all affected items are still subjects).
         'max_detail_items' => 200,
         // Rows per page on the routing diagnostics and printer pages.
@@ -152,6 +174,8 @@ return [
         'hidden_refresh_seconds' => (int) env('KITCHEN_MONITOR_HIDDEN_REFRESH_SECONDS', 60),
         'acknowledged_visible_minutes' => 15,
         'window_hours' => 12,
+        // Phase 6C.2C: work items reconciled together (bounded memory after a long catch-up; no effect on results).
+        'reconcile_chunk' => 500,
         // A line first seen in the first cycle of a coverage period (after a gap, or the first
         // collection) counts as sent while monitored only if its send time is this close.
         'timing_tolerance_seconds' => 120,
@@ -165,6 +189,9 @@ return [
 
         // ── Phase 4: preparation workflow (phase4-implementation.md) ──
         // Stations track Acknowledged → Preparing → Ready (1) or acknowledgement only, as in Phase 3 (0).
+        // Phase 6C.2B: station operating mode for stations without an explicit one (1 observation only, 2 acknowledgement
+        // only, 3 full workflow). Observation only is the conservative default for newly configured stations.
+        'operating_mode' => (int) env('KITCHEN_MONITOR_OPERATING_MODE', 1),
         'track_preparation' => 1,
         // Preparation thresholds from preparation start. 0 = no threshold: none is invented without an approved standard.
         'prep' => [

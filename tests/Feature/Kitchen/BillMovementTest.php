@@ -11,6 +11,8 @@ use App\Models\Kitchen\SalesLineHistory;
 use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\SourceOrder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Event;
 use Tests\Support\KitchenQuinosFixture;
 use Tests\TestCase;
 
@@ -156,6 +158,59 @@ class BillMovementTest extends TestCase
         $link = $this->link(401);
         $this->assertSame([3, 'low'], [(int) $link->pass, $link->confidence]);
         $this->assertSame(['same_table', 'same_description'], $link->criteria['held']);
+    }
+
+    public function test_same_table_candidates_include_a_bill_seen_on_the_table_only_in_its_history(): void
+    {
+        // Bill 5003 opened on VIP 2, moved to VIP 1, then to VIP 5: it was on VIP 1 only in its table history.
+        $this->bill(5003, 'VIP 2');
+        $this->salesLine(9001, 5003, 101, 'Nasi Goreng');
+        $this->collect();
+        $this->updateBill(5003, ['tableName' => 'VIP 1']);
+        $this->collect();
+        $this->updateBill(5003, ['tableName' => 'VIP 5']);
+        $this->collect();
+        $this->bill(5001, 'VIP 1');
+        $this->kitchenOrder(301, 5001, 'KITCHEN', ['tableName' => 'VIP 1']);
+        $this->kitchenLine(401, 301, 'Nasi Goreng');
+        $this->collect();
+
+        $link = $this->link(401);
+        $this->assertSame([3, 9001], [(int) $link->pass, (int) SalesLineSnapshot::query()->whereKey($link->sales_line_snapshot_id)->value('quinos_sales_line_id')]);
+    }
+
+    public function test_same_table_matching_never_loads_the_old_history_of_a_busy_table(): void
+    {
+        // Phase 6C.2C (P4): forty earlier bills on VIP 1, two days before, each with the same item. They are outside
+        // every matching window, so the matcher must not load them (the candidate set used to grow with a table's
+        // history), and the result is the same: one pass-3 link with its modifier child.
+        $old = Carbon::parse('2026-12-18 12:00:00')->format('Y-m-d H:i:s');
+        for ($i = 0; $i < 40; $i++) {
+            $this->bill(6000 + $i, 'VIP 1', ['created' => $old]);
+            $this->salesLine(19000 + $i, 6000 + $i, 101, 'Nasi Goreng', 1, ['created' => $old]);
+        }
+        $this->collect();
+        $this->bill(5001, 'VIP 1');
+        $this->bill(5003, 'VIP 1');
+        $this->salesLine(9001, 5003, 101, 'Nasi Goreng');
+        $this->salesLine(9002, 5003, 201, 'Extra Telur', 1, ['parent_id' => 9001]);
+        $this->kitchenOrder(301, 5001, 'KITCHEN', ['tableName' => 'VIP 1']);
+        $this->kitchenLine(401, 301, 'Nasi Goreng', 1, 'KITCHEN', ['modifiers' => 'Extra Telur']);
+
+        $retrieved = [];
+        Event::listen('eloquent.retrieved: ' . SalesLineSnapshot::class, function (SalesLineSnapshot $s) use (&$retrieved) {
+            $retrieved[(int) $s->quinos_sales_line_id] = true;
+        });
+        $this->collect();
+
+        $link = $this->link(401);
+        $this->assertSame([3, 'low'], [(int) $link->pass, $link->confidence]);
+        $this->assertSame(9001, (int) SalesLineSnapshot::query()->whereKey($link->sales_line_snapshot_id)->value('quinos_sales_line_id'));
+        $k = SourceLine::query()->where('quinos_kitchen_order_line_id', 401)->firstOrFail();
+        $mod = LineLink::query()->where('source_line_id', $k->id)->where('link_kind', 'modifier')->firstOrFail();
+        $this->assertSame(9002, (int) SalesLineSnapshot::query()->whereKey($mod->sales_line_snapshot_id)->value('quinos_sales_line_id'));
+        $this->assertSame([], array_values(array_filter(array_keys($retrieved), fn ($id) => $id >= 19000)),
+            'old lines of the table were loaded');
     }
 
     public function test_two_equal_candidates_leave_the_kitchen_line_ambiguous(): void

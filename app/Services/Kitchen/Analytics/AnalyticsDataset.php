@@ -62,34 +62,143 @@ final class AnalyticsDataset
      * @return Generator<int, array{sends: list<array<string, mixed>>, items: list<array<string, mixed>>, followers: ?int, void_lines: ?int, counter_mismatches: int}>
      *     each send also carries its own follower and void-send line counts and (business basis) its business date
      */
-    public function cohort(AnalyticsWindow $w, ?array $scope = null): Generator
+    public function cohort(AnalyticsWindow $w, ?array $scope = null, ?AnalyticsFilter $filter = null): Generator
     {
         $db = $this->db();
-        $business = $w->basis === AnalyticsWindow::BUSINESS ? $this->businessSends($w) : null;
-        $ids = $business !== null ? array_keys($business) : $this->cohortIds($w);
+        $filter ??= AnalyticsFilter::none();
+        $business = $w->basis === AnalyticsWindow::BUSINESS ? $this->businessSends($w, $filter) : null;
+        $ids = $business !== null ? array_keys($business) : $this->cohortIds($w, $filter);
         foreach (array_chunk($ids, max(1, $this->chunkSize)) as $chunk) {
             $orders = $db->table('kitchen_source_orders')->whereIn('id', $chunk)->orderBy('id')
                 ->get(['id', 'quinos_sales_id_at_send', 'source_created_at', 'first_seen_at', 'observed_late'])->all();
-            yield $this->build($orders, $w, $scope, $business);
+            yield $this->build($orders, $w, $scope, $business, $filter);
         }
     }
 
     /** @return list<int> the cohort's send ids, ascending */
-    public function cohortIds(AnalyticsWindow $w): array
+    public function cohortIds(AnalyticsWindow $w, ?AnalyticsFilter $filter = null): array
     {
         if ($w->basis === AnalyticsWindow::BUSINESS) {
-            return array_keys($this->businessSends($w));
+            return array_keys($this->businessSends($w, $filter ?? AnalyticsFilter::none()));
         }
+        $q = $this->db()->table('kitchen_source_orders')->where('source_created_at', '>=', $w->fromString())
+            ->where('source_created_at', '<', $w->toString())->where('first_seen_at', '<=', $w->asOfString());
 
-        return array_map('intval', $this->db()->table('kitchen_source_orders')->where('source_created_at', '>=', $w->fromString())
-            ->where('source_created_at', '<', $w->toString())->where('first_seen_at', '<=', $w->asOfString())->orderBy('id')->pluck('id')->all());
+        return array_map('intval', $this->orderTypes($q, $filter, 'type')->orderBy('id')->pluck('id')->all());
     }
 
     /** Sends with no Quinos send time first observed in the window: they cannot be dated by send, so they are counted, never placed. */
-    public function undatedSends(AnalyticsWindow $w): int
+    public function undatedSends(AnalyticsWindow $w, ?AnalyticsFilter $filter = null): int
     {
-        return $this->db()->table('kitchen_source_orders')->whereNull('source_created_at')->where('first_seen_at', '>=', $w->fromString())
-            ->where('first_seen_at', '<', $w->toString())->where('first_seen_at', '<=', $w->asOfString())->count();
+        $q = $this->db()->table('kitchen_source_orders')->whereNull('source_created_at')->where('first_seen_at', '>=', $w->fromString())
+            ->where('first_seen_at', '<', $w->toString())->where('first_seen_at', '<=', $w->asOfString());
+
+        return $this->orderTypes($q, $filter, 'type')->count();
+    }
+
+    /** A counted requirement (not ignored, not an observer at a real station) at a station of the scope. */
+    private function atStations($q, array $scope)
+    {
+        return $q->selectRaw('1')->whereIn('wi.station_key', $scope === [] ? [-1] : $scope)->where('wi.assignment', '!=', 'ignored')
+            ->where(fn ($r) => $r->whereNull('wi.coord_role')->orWhere('wi.coord_role', '!=', 'observer'));
+    }
+
+    /**
+     * The order types Quinos recorded on the sends of the window (send date), for a filter's choices. An empty type is
+     * returned as AnalyticsFilter::NOT_RECORDED.
+     *
+     * @return list<string>
+     */
+    public function orderTypesSeen(AnalyticsWindow $w, ?array $scope = null): array
+    {
+        $q = $this->db()->table('kitchen_source_orders as o')->where('o.source_created_at', '>=', $w->fromString())->where('o.source_created_at', '<', $w->toString());
+        if ($scope !== null) {
+            $q->whereExists(fn ($e) => $this->atStations($e->from('kitchen_work_items as wi')->whereColumn('wi.source_order_id', 'o.id'), $scope));
+        }
+        $types = $q->distinct()->pluck('o.type')->all();
+        $out = [];
+        foreach ($types as $t) {
+            $t = trim((string) $t);
+            $out[$t === '' ? AnalyticsFilter::NOT_RECORDED : $t] = true;
+        }
+        $out = array_keys($out);
+        sort($out);
+
+        return $out;
+    }
+
+    /**
+     * The departments and categories of the items sent in the window, for a filter's choices (linked sales lines only).
+     * With a station scope: only items with a counted requirement at a station of the scope (a choice never names what
+     * only another station prepared).
+     *
+     * @param list<int>|null $scope
+     * @return array{departments: list<string>, categories: array<int, string>} category id => name as snapshotted
+     */
+    public function itemGroupsSeen(AnalyticsWindow $w, ?array $scope = null): array
+    {
+        $db = $this->db();
+        // From the sends of the window (their send-time index) to their lines, links and sales lines: a join written from
+        // the sales lines side was planned as a scan of every link (Phase 6C.2 benchmark, 0.2-0.5 s whatever the range).
+        $q = $db->table('kitchen_source_lines as l')->join('kitchen_line_links as k', 'k.source_line_id', '=', 'l.id')
+            ->join('kitchen_sales_line_snapshots as s', 's.id', '=', 'k.sales_line_snapshot_id')
+            ->whereIn('l.source_order_id', fn ($o) => $o->select('id')->from('kitchen_source_orders')
+                ->where('source_created_at', '>=', $w->fromString())->where('source_created_at', '<', $w->toString()))
+            ->where('k.link_kind', 'item')->where('k.state', '!=', 'rejected')
+            ->leftJoin('kitchen_item_routing_snapshots as r', 'r.id', '=', 's.routing_snapshot_id');
+        if ($scope !== null) {
+            $q->whereExists(fn ($e) => $this->atStations($e->from('kitchen_work_items as wi')->whereColumn('wi.source_line_id', 'l.id'), $scope));
+        }
+        $rows = $q->distinct()->get(['s.department', 'r.category_id'])->all();
+        $departments = [];
+        $categoryIds = [];
+        foreach ($rows as $r) {
+            if ($r->department !== null && trim((string) $r->department) !== '') {
+                $departments[trim((string) $r->department)] = true;
+            }
+            if ($r->category_id !== null) {
+                $categoryIds[(int) $r->category_id] = true;
+            }
+        }
+        $departments = array_keys($departments);
+        sort($departments);
+        $categories = [];
+        if ($categoryIds !== []) {
+            // The name each category had most recently (configuration history: kitchen_category_snapshots).
+            foreach ($db->table('kitchen_category_snapshots')->whereIn('quinos_category_id', array_keys($categoryIds))->orderBy('observed_from')
+                ->get(['quinos_category_id', 'name']) as $c) {
+                $categories[(int) $c->quinos_category_id] = trim((string) $c->name) !== '' ? trim((string) $c->name) : 'Category ' . (int) $c->quinos_category_id;
+            }
+            foreach (array_keys($categoryIds) as $id) {
+                $categories[$id] ??= 'Category ' . $id;
+            }
+            asort($categories);
+        }
+
+        return ['departments' => $departments, 'categories' => $categories];
+    }
+
+    /** The order-type part of a filter, on a query of kitchen_source_orders (column $col). */
+    private function orderTypes($q, ?AnalyticsFilter $filter, string $col)
+    {
+        $types = $filter?->orderTypes;
+        if ($types === null) {
+            return $q;
+        }
+        $named = array_values(array_filter($types, static fn ($t) => $t !== AnalyticsFilter::NOT_RECORDED));
+        $none = in_array(AnalyticsFilter::NOT_RECORDED, $types, true);
+
+        return $q->where(function ($w) use ($named, $none, $col) {
+            if ($named !== []) {
+                $w->whereIn($col, $named);
+            }
+            if ($none) {
+                $w->orWhereNull($col)->orWhere($col, '');
+            }
+            if ($named === [] && ! $none) {
+                $w->whereRaw('1 = 0');
+            }
+        });
     }
 
     /**
@@ -97,15 +206,15 @@ final class AnalyticsDataset
      * whose bill at send had no Quinos business date recorded as of asOf. They are never placed on a business date; null
      * while the column does not exist yet (migration not applied).
      */
-    public function sendsWithoutBusinessDate(AnalyticsWindow $w): ?int
+    public function sendsWithoutBusinessDate(AnalyticsWindow $w, ?AnalyticsFilter $filter = null): ?int
     {
         if (! KitchenSchema::hasBusinessDate()) {
             return null;
         }
         $asOf = $w->asOfString();
-        $rows = $this->db()->table('kitchen_source_orders as o')->leftJoin('kitchen_bill_snapshots as b', 'b.quinos_sales_id', '=', 'o.quinos_sales_id_at_send')
-            ->where('o.source_created_at', '>=', $w->fromString())->where('o.source_created_at', '<', $w->toString())->where('o.first_seen_at', '<=', $asOf)
-            ->get(['b.id as snapshot'])->all();
+        $q = $this->db()->table('kitchen_source_orders as o')->leftJoin('kitchen_bill_snapshots as b', 'b.quinos_sales_id', '=', 'o.quinos_sales_id_at_send')
+            ->where('o.source_created_at', '>=', $w->fromString())->where('o.source_created_at', '<', $w->toString())->where('o.first_seen_at', '<=', $asOf);
+        $rows = $this->orderTypes($q, $filter, 'o.type')->get(['b.id as snapshot'])->all();
         $snapshots = array_values(array_unique(array_map('intval', array_filter(array_map(static fn ($r) => $r->snapshot, $rows), static fn ($v) => $v !== null))));
         $dates = $this->businessDatesAsOf($snapshots, $asOf);
         $n = 0;
@@ -121,7 +230,7 @@ final class AnalyticsDataset
      *
      * @return array<int, string> send id => business date, ascending by send id
      */
-    private function businessSends(AnalyticsWindow $w): array
+    private function businessSends(AnalyticsWindow $w, AnalyticsFilter $filter): array
     {
         if (! KitchenSchema::hasBusinessDate()) {
             return [];
@@ -141,7 +250,7 @@ final class AnalyticsDataset
             foreach ($db->table('kitchen_bill_snapshots')->whereIn('id', $chunk)->get(['id', 'quinos_sales_id']) as $b) {
                 $billDate[(int) $b->quinos_sales_id] = $dates[(int) $b->id];
             }
-            foreach ($db->table('kitchen_source_orders')->whereIn('quinos_sales_id_at_send', array_keys($billDate))->where('first_seen_at', '<=', $asOf)
+            foreach ($this->orderTypes($db->table('kitchen_source_orders')->whereIn('quinos_sales_id_at_send', array_keys($billDate))->where('first_seen_at', '<=', $asOf), $filter, 'type')
                 ->get(['id', 'quinos_sales_id_at_send']) as $o) {
                 $out[(int) $o->id] = $billDate[(int) $o->quinos_sales_id_at_send];
             }
@@ -190,8 +299,10 @@ final class AnalyticsDataset
      * @param list<object> $orders
      * @param array<int, string>|null $business send id => business date (business basis)
      */
-    private function build(array $orders, AnalyticsWindow $w, ?array $scope, ?array $business = null): array
+    private function build(array $orders, AnalyticsWindow $w, ?array $scope, ?array $business = null, ?AnalyticsFilter $filter = null): array
     {
+        $filter ??= AnalyticsFilter::none();
+        $itemFilter = $filter->restrictsItems();
         $asOf = $w->asOfString();
         $at = static fn ($v) => $v === null ? null : (($s = substr((string) $v, 0, 19)) <= $asOf ? $s : null);
         $db = $this->db();
@@ -229,8 +340,19 @@ final class AnalyticsDataset
         $salesIds = array_values(array_unique(array_map(static fn ($k) => (int) $k->sales_line_snapshot_id, $linkOf)));
         if ($salesIds !== []) {
             foreach ($db->table('kitchen_sales_line_snapshots')->whereIn('id', $salesIds)
-                ->get(['id', 'quinos_sales_id', 'quinos_sales_id_first_seen', 'quinos_item_id', 'quantity', 'void_quantity', 'presence', 'terminal']) as $s) {
+                ->get(['id', 'quinos_sales_id', 'quinos_sales_id_first_seen', 'quinos_item_id', 'quantity', 'void_quantity', 'presence', 'terminal',
+                    'department', 'routing_snapshot_id']) as $s) {
                 $sales[(int) $s->id] = $s;
+            }
+        }
+        // Category filter only: the category of each item in the routing snapshot in force at send.
+        $categoryOf = [];
+        if ($filter->needsCategory() && $sales !== []) {
+            $routing = array_values(array_unique(array_filter(array_map(static fn ($s) => (int) $s->routing_snapshot_id, $sales))));
+            foreach (array_chunk($routing, 1000) as $ids) {
+                foreach ($db->table('kitchen_item_routing_snapshots')->whereIn('id', $ids)->get(['id', 'category_id']) as $r) {
+                    $categoryOf[(int) $r->id] = $r->category_id === null ? null : (int) $r->category_id;
+                }
             }
         }
         $billIds = [];
@@ -343,6 +465,11 @@ final class AnalyticsDataset
             foreach ($counted as $r) {
                 $recordedMode ??= $r['service_mode'];
             }
+            if ($itemFilter && ! $filter->matchesItem($recordedMode, $s?->department,
+                $s !== null && $s->routing_snapshot_id ? ($categoryOf[(int) $s->routing_snapshot_id] ?? null) : null)) {
+                $mismatches -= $match ? 0 : 1;   // not part of this cohort: its replay is not reported either
+                continue;
+            }
 
             $facts[] = [
                 'line_id' => (int) $lineId, 'order_id' => $order['id'], 'bill' => $billAtSend,
@@ -359,12 +486,14 @@ final class AnalyticsDataset
         }
 
         $sends = array_values($send);
-        if ($scopeSet !== null) {
+        if ($scopeSet !== null || $itemFilter) {
             $visibleSends = array_flip(array_column($facts, 'order_id'));
             $sends = array_values(array_filter($sends, static fn ($s) => isset($visibleSends[$s['id']])));
         }
 
-        return ['sends' => $sends, 'items' => $facts, 'followers' => $scope === null ? $followers : null, 'void_lines' => $scope === null ? $voidLines : null,
+        $whole = $scope === null && ! $itemFilter;
+
+        return ['sends' => $sends, 'items' => $facts, 'followers' => $whole ? $followers : null, 'void_lines' => $whole ? $voidLines : null,
             'counter_mismatches' => $mismatches];
     }
 

@@ -1,0 +1,110 @@
+[
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1069",
+  "id": 1069,
+  "result": "nothing_returned",
+  "ms": 69.2,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1069",
+  "id": 1069,
+  "result": "return_withdrawn",
+  "ms": 47.8,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1067",
+  "id": 1067,
+  "result": "nothing_returned",
+  "ms": 68.7,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1067",
+  "id": 1067,
+  "result": "return_withdrawn",
+  "ms": 47.8,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1064",
+  "id": 1064,
+  "result": "nothing_returned",
+  "ms": 68.5,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1064",
+  "id": 1064,
+  "result": "return_withdrawn",
+  "ms": 49.4,
+  "lag_ms": 4.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1061",
+  "id": 1061,
+  "result": "return_released",
+  "ms": 49.5,
+  "lag_ms": 4.9
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1061",
+  "id": 1061,
+  "result": "nothing_returned",
+  "ms": 68.6,
+  "lag_ms": 4.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1056",
+  "id": 1056,
+  "result": "return_released",
+  "ms": 49.5,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1056",
+  "id": 1056,
+  "result": "nothing_returned",
+  "ms": 69.2,
+  "lag_ms": 4.9
+ },
+ {
+  "user": "sim_supervisor",
+  "action": "release",
+  "rid": "kc6-R14-rel-1055",
+  "id": 1055,
+  "result": "nothing_returned",
+  "ms": 68.5,
+  "lag_ms": 4.8
+ },
+ {
+  "user": "sim_service_lead",
+  "action": "withdraw",
+  "rid": "kc6-R14-wd-1055",
+  "id": 1055,
+  "result": "return_withdrawn",
+  "ms": 49.5,
+  "lag_ms": 4.8
+ }
+]

@@ -5,11 +5,13 @@ namespace App\Services\Kitchen\Sync;
 use App\Models\Kitchen\BillHistory;
 use App\Models\Kitchen\BillSnapshot;
 use App\Models\Kitchen\SalesLineSnapshot;
+use App\Models\Kitchen\SourceOrder;
 use App\Repositories\Kitchen\ActivityEventRepository;
 use App\Repositories\Kitchen\SalesSnapshotRepository;
 use App\Services\Kitchen\Activity\ActivityLogParser;
 use App\Services\Kitchen\Collector\CycleContext;
 use App\Services\Kitchen\Routing\RoutingResolver;
+use App\Services\Kitchen\Support\BulkInsert;
 
 /**
  * tbl_sales_lines (order and instruction lines) and tbl_sales (bills).
@@ -87,8 +89,17 @@ final class SalesSync
         }
 
         $reread = [];
+        // Phase 6C.2C (P4): every open bill is read each cycle; the stored snapshots are loaded in one query and an
+        // unchanged bill's last_seen_at is written in one statement (it was a read and a save per bill).
+        $known = [];
+        foreach (array_chunk(array_keys($rows), 1000) as $chunk) {
+            foreach (BillSnapshot::query()->whereIn('quinos_sales_id', $chunk)->get() as $b) {
+                $known[(int) $b->quinos_sales_id] = $b;
+            }
+        }
+        $this->sales->deferSeenBills();
         foreach ($rows as $id => $row) {
-            $r = $this->sales->upsertBill($row, $c->now);
+            $r = $this->sales->upsertBill($row, $c->now, true, $known[(int) $id] ?? null);
             if ($r['new']) {
                 $c->count('bills_new');
                 $reread[] = $id;
@@ -99,6 +110,7 @@ final class SalesSync
                 $this->linkTableChange($r, $id);
             }
         }
+        $this->sales->flushSeenBills($c->now);
         $this->rereadLines($c, $reread, $startWatermark);
     }
 
@@ -149,42 +161,98 @@ final class SalesSync
         }
     }
 
-    /** @param list<array<string, mixed>> $rows */
+    /**
+     * Phase 6C.2D: the stored lines are read in chunks of 1,000; new lines are inserted in chunks (write_chunk) and an
+     * unchanged line's seen time is written in bulk. A changed line keeps the per-line path (history, moves, merges),
+     * and every queued insert is written before it, so records and relations are written in the same order as when
+     * each line was saved in turn. The routing at send time is worked out for new lines only (it is used on creation).
+     *
+     * @param list<array<string, mixed>> $rows
+     */
     private function saveLines(CycleContext $c, array $rows, bool $late, ?int $startWatermark = null): void
     {
         if ($rows === []) {
             return;
         }
-        $this->routing->loadItems(array_map(fn ($r) => (int) ($r['item_id'] ?? 0), $rows));
+        $byId = [];
         foreach ($rows as $row) {
+            $byId[(int) $row['id']] = $row;   // a repeated id keeps its first position and the last row read
+        }
+        $this->routing->loadItems(array_map(fn ($r) => (int) ($r['item_id'] ?? 0), $byId));
+        $known = $this->sales->storedLines(array_keys($byId));
+        $chunk = BulkInsert::chunk();
+        $this->sales->deferLines();
+        $flush = function () use ($c) {
+            foreach ($this->sales->flushNewLines() as $line) {
+                $this->partialTransfer($c, $line);
+            }
+        };
+        foreach ($byId as $id => $row) {
+            $existing = $known[$id] ?? null;
+            if ($existing !== null && $this->sales->lineChanged($existing, $row)) {
+                $flush();
+            }
             $created = $row['created'] ?? null;
-            $routing = $this->routing->kdsPrintersForItem(isset($row['item_id']) ? (int) $row['item_id'] : null,
+            $routing = $existing !== null ? [] : $this->routing->kdsPrintersForItem(isset($row['item_id']) ? (int) $row['item_id'] : null,
                 $created === null ? null : substr((string) $created, 0, 19));
             $missed = $late || ($startWatermark !== null && ! isset($c->initialised[self::LINES]) && (int) $row['id'] <= $startWatermark);
-            $r = $this->sales->upsertLine($row, $c->now, $missed, $routing);
+            $catchUp = ! $missed && $c->catchUp($created);
+            $missed = $missed || $catchUp;
+            $r = $this->sales->upsertLine($row, $c->now, $missed, $routing, true, $existing);
             $line = $r['model'];
             $c->touch((int) $line->quinos_sales_id);
             if ($r['new']) {
                 $c->count('sales_lines_new');
                 $c->count('sales_lines_late', $missed ? 1 : 0);
-                $this->partialTransfer($c, $line);
+                $c->count('sales_lines_catch_up', $catchUp ? 1 : 0);
+                $known[$id] = $line;
+                if ($this->sales->queuedLines() >= $chunk) {
+                    $flush();
+                }
             } elseif ($r['changes'] !== []) {
                 $c->count('sales_lines_changed');
                 $this->moved($c, $line, $r['changes']);
             }
         }
+        $flush();
+        $this->sales->flushSeenLines($c->now);
     }
 
     /** A new line written by a partial transfer: "Trans from TBL <table>-<type> by <employee>". */
     private function partialTransfer(CycleContext $c, SalesLineSnapshot $line): void
     {
         $t = ActivityLogParser::arRemarkTransfer($line->ar_remark);
-        if ($t === null || $t['kind'] !== 'transfer_partial' || $line->quinos_parent_id !== null) {
+        if ($t === null || $line->quinos_parent_id !== null) {
+            return;
+        }
+        $this->touchSentFrom($c, $t['from_table'], $line);
+        if ($t['kind'] !== 'transfer_partial') {
             return;
         }
         $this->sales->relate(['from_table' => $t['from_table'], 'to_quinos_sales_id' => (int) $line->quinos_sales_id,
             'relation' => 'transfer_partial', 'sales_line_snapshot_id' => $line->id, 'evidence' => 'ar_remark'], $c->now);
         $c->count('bill_relations');
+    }
+
+    /**
+     * Phase 6C.2D (Part 3): a line first seen with a transfer mark may be the sales line of a kitchen record sent from
+     * the table it names, stored earlier and still unlinked (the line was read late: a catch-up, or a bill that closed
+     * before the collector saw it). The bills of kitchen orders sent from that table within the widest matching window
+     * are matched again in this cycle. Nothing is linked here; the matcher decides as it always does.
+     */
+    private function touchSentFrom(CycleContext $c, ?string $table, SalesLineSnapshot $line): void
+    {
+        $at = $line->source_created_at;
+        if ($table === null || $table === '' || $at === null) {
+            return;
+        }
+        $w = max((int) config('kitchen.matching.pass1_extended_window_seconds', 1800), (int) config('kitchen.matching.pass2_window_seconds', 60),
+            (int) config('kitchen.matching.pass3_window_seconds', 600));
+        $bills = SourceOrder::query()->where('table_name_at_send', $table)
+            ->whereBetween('source_created_at', [$at->copy()->subSeconds($w)->format('Y-m-d H:i:s'), $at->copy()->addSeconds($w)->format('Y-m-d H:i:s')])
+            ->distinct()->pluck('quinos_sales_id_at_send')->map(fn ($v) => (int) $v)->all();
+        $c->touch(...$bills);
+        $c->count('bills_touched_by_transfer_mark', count($bills));
     }
 
     /** A stored line now on another bill (same line id): a whole-bill transfer or a merge. */

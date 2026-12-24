@@ -11,6 +11,7 @@ use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\SourceOrder;
 use App\Repositories\Kitchen\SalesSnapshotRepository;
+use App\Services\Kitchen\Support\BulkInsert;
 use Illuminate\Support\Collection;
 
 /**
@@ -44,6 +45,18 @@ final class KitchenLineMatcher
     /** @var Collection<int, SalesLineSnapshot> candidates, by snapshot id */
     private Collection $sales;
 
+    /**
+     * Phase 6C.2D: the candidates by bill (current or first seen) and by description, each in snapshot id order like
+     * $sales. The passes filtered every candidate for every group and kitchen line (about 2 s of a catch-up cycle);
+     * an index gives each the same lines, in the same order.
+     *
+     * @var array<int, array<int, SalesLineSnapshot>>
+     */
+    private array $salesByBill = [];
+
+    /** @var array<string, array<int, SalesLineSnapshot>> */
+    private array $salesByDesc = [];
+
     /** @var array<int, true> sales-line snapshots already linked */
     private array $used = [];
 
@@ -62,14 +75,33 @@ final class KitchenLineMatcher
     /** @var array<string, array<string, mixed>> */
     private array $groups = [];
 
+    /** @var array<int, int> sales-line snapshot => kitchen line, links a supervisor confirmed */
+    private array $confirmedSales = [];
+
     public function __construct(
         private readonly SalesSnapshotRepository $salesRepo,
         private readonly array $cfg,
     ) {
     }
 
-    /** @return array{lines: int, linked: int, ambiguous: int, unlinked: int, groups: int} */
+    /**
+     * Phase 6C.2C: the matcher is a singleton of the long-running collector process. Its working set (the candidate
+     * sales lines of every bill in the cycle, thousands of models after an outage) is released when the run ends, so
+     * nothing is held from one cycle to the next (phase6c2c-implementation.md, Part 4).
+     *
+     * @return array{lines: int, linked: int, ambiguous: int, unlinked: int, groups: int}
+     */
     public function matchBills(array $billIds): array
+    {
+        try {
+            return $this->match($billIds);
+        } finally {
+            $this->release();
+        }
+    }
+
+    /** @return array{lines: int, linked: int, ambiguous: int, unlinked: int, groups: int} */
+    private function match(array $billIds): array
     {
         $stats = ['lines' => 0, 'linked' => 0, 'ambiguous' => 0, 'unlinked' => 0, 'groups' => 0];
         $bills = $this->salesRepo->relatedBillIds($billIds);
@@ -81,8 +113,9 @@ final class KitchenLineMatcher
         }
 
         $this->reset();
-        $this->loadCandidates($bills, $lines);
         $existing = LineLink::query()->whereIn('source_line_id', $lines->pluck('id'))->get();
+        $this->loadCandidates($bills, $lines, $existing);
+        $this->indexSales();
         $confirmed = $this->applyDecisions($existing);
         $this->open = $lines->filter(fn (SourceLine $k) => ! isset($confirmed[$k->id]));
 
@@ -93,9 +126,12 @@ final class KitchenLineMatcher
         $this->finaliseGroups();
         $this->passModifiers($lines, $existing);
 
-        $stats['groups'] = $this->saveGroups($bills);
-        $this->saveLinks($existing);
+        $groupIds = $this->saveGroups($bills);
+        $stats['groups'] = count($this->groups);
+        $this->saveLinks($existing, $groupIds);
 
+        // Phase 6C.2D: a changed status without candidates is written in one statement per status (it was one per line).
+        $byStatus = [];
         foreach ($lines as $k) {
             $new = match (true) {
                 isset($confirmed[$k->id]), isset($this->linked[$k->id]) => ['match_status' => 'linked', 'match_candidates' => null],
@@ -106,7 +142,16 @@ final class KitchenLineMatcher
             $stats[$new['match_status']]++;
             $stats['lines']++;
             if ($k->match_status !== $new['match_status'] || $k->match_candidates !== $new['match_candidates']) {
-                $k->forceFill($new)->save();
+                if ($new['match_candidates'] === null) {
+                    $byStatus[$new['match_status']][] = $k->id;
+                } else {
+                    $k->forceFill($new)->save();
+                }
+            }
+        }
+        foreach ($byStatus as $status => $ids) {
+            foreach (array_chunk($ids, 500) as $chunk) {
+                SourceLine::query()->whereIn('id', $chunk)->update(['match_status' => $status, 'match_candidates' => null]);
             }
         }
 
@@ -115,20 +160,165 @@ final class KitchenLineMatcher
 
     private function reset(): void
     {
-        $this->used = $this->rejected = $this->linked = $this->ambiguous = $this->desired = $this->groups = [];
+        $this->used = $this->rejected = $this->linked = $this->ambiguous = $this->desired = $this->groups = $this->confirmedSales = [];
     }
 
-    private function loadCandidates(array $bills, Collection $lines): void
+    private function release(): void
+    {
+        $this->reset();
+        $this->orders = new Collection();
+        $this->open = new Collection();
+        $this->sales = new Collection();
+        $this->salesByBill = $this->salesByDesc = [];
+    }
+
+    private function indexSales(): void
+    {
+        $this->salesByBill = $this->salesByDesc = [];
+        foreach ($this->sales as $id => $s) {
+            $bill = (int) $s->quinos_sales_id;
+            $first = (int) $s->quinos_sales_id_first_seen;
+            $this->salesByBill[$bill][$id] = $s;
+            if ($first !== $bill) {
+                $this->salesByBill[$first][$id] = $s;
+            }
+            $this->salesByDesc[(string) $s->description][$id] = $s;
+        }
+    }
+
+    /** The candidates on this bill (onBill()), in id order. */
+    private function onBillCandidates(int $bill): Collection
+    {
+        return new Collection($this->salesByBill[$bill] ?? []);
+    }
+
+    /** The candidates with this kitchen line's description (the first condition of sameLine()), in id order. */
+    private function sameDescriptionCandidates(SourceLine $k): Collection
+    {
+        return new Collection($this->salesByDesc[(string) $k->description] ?? []);
+    }
+
+    /** Largest number of separate time windows in one same-table candidate query; more are merged into one. */
+    private const MAX_TABLE_WINDOWS = 100;
+
+    /**
+     * The sales lines the passes may link these kitchen lines to: every line of their own bills and the bills related to
+     * them (fully, whatever their times), transferred lines near their times, the lines already linked to them, and for
+     * pass 3 the lines of other bills on the same tables near their times.
+     *
+     * Phase 6C.2C (P4): the same-table candidates used to be every line of every bill ever seen on those tables, so the
+     * candidate set grew with the history of a busy table (8,192 models in one catch-up cycle on the local copy). A line
+     * of another bill can only be linked by pass 3 (within pass3_window_seconds) or pass 2 (within pass2_window_seconds),
+     * so loading only those inside the widest matching window of a kitchen line gives the passes the same candidates.
+     * Their modifier children are added explicitly, as are lines already linked, so the modifier pass sees them too.
+     */
+    private function loadCandidates(array $bills, Collection $lines, Collection $existing): void
     {
         $bills = array_values(array_unique(array_merge($bills, $this->orders->pluck('quinos_sales_id_at_send')->map(fn ($v) => (int) $v)->all())));
-        $tables = $this->orders->pluck('table_name_at_send')->filter(fn ($t) => $t !== null && $t !== '')->unique()->values()->all();
-        $bills = array_values(array_unique(array_merge($bills, $this->billsForTables($tables))));
 
         $this->sales = SalesLineSnapshot::query()
             ->where(fn ($q) => $q->whereIn('quinos_sales_id', $bills)->orWhereIn('quinos_sales_id_first_seen', $bills))
-            ->get()->keyBy('id')
-            ->union($this->transferredCandidates($lines))
-            ->sortKeys();
+            ->get()->keyBy('id');
+        $this->sales = $this->sales
+            ->union($this->sameTableCandidates($lines, array_flip($bills)))
+            ->union($this->transferredCandidates($lines));
+        $linked = array_values(array_diff($existing->pluck('sales_line_snapshot_id')->map(fn ($v) => (int) $v)->unique()->all(), $this->sales->keys()->all()));
+        if ($linked !== []) {
+            $this->sales = $this->sales->union($this->withChildren(SalesLineSnapshot::query()->whereIn('id', $linked)->get()->keyBy('id')));
+        }
+        $this->sales = $this->sales->sortKeys();
+    }
+
+    /**
+     * Lines of other bills that were ever on one of these kitchen orders' tables, created within the widest matching
+     * window of one of the kitchen lines, with their modifier children.
+     *
+     * @param  array<int, int>  $own  bills already loaded in full (as keys)
+     */
+    private function sameTableCandidates(Collection $lines, array $own): Collection
+    {
+        $tables = $this->orders->pluck('table_name_at_send')->filter(fn ($t) => $t !== null && $t !== '')->unique()->values()->all();
+        $windows = $this->windows($lines);
+        if ($tables === [] || $windows === []) {
+            return new Collection();
+        }
+        $rows = SalesLineSnapshot::query()->toBase()
+            ->where(function ($q) use ($windows) {
+                foreach ($windows as [$from, $to]) {
+                    $q->orWhereBetween('source_created_at', [date('Y-m-d H:i:s', $from), date('Y-m-d H:i:s', $to)]);
+                }
+            })
+            ->get(['id', 'quinos_sales_id', 'quinos_sales_id_first_seen']);
+        $billsOf = [];
+        foreach ($rows as $r) {
+            foreach ([(int) $r->quinos_sales_id, (int) $r->quinos_sales_id_first_seen] as $b) {
+                if ($b && ! isset($own[$b])) {
+                    $billsOf[$b][] = (int) $r->id;
+                }
+            }
+        }
+        if ($billsOf === []) {
+            return new Collection();
+        }
+        $wanted = array_flip($tables);
+        $ids = [];
+        foreach ($this->tablesByBill(array_keys($billsOf)) as $bill => $seenOn) {
+            foreach ($seenOn as $t) {
+                if (isset($wanted[$t])) {
+                    array_push($ids, ...$billsOf[$bill]);
+                    break;
+                }
+            }
+        }
+        $ids = array_values(array_unique($ids));
+        if ($ids === []) {
+            return new Collection();
+        }
+        $found = new Collection();
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $found = $found->union(SalesLineSnapshot::query()->whereIn('id', $chunk)->get()->keyBy('id'));
+        }
+
+        return $this->withChildren($found);
+    }
+
+    /** These sales lines with their modifier children (child lines on the same bill whose parent is one of them). */
+    private function withChildren(Collection $found): Collection
+    {
+        $parents = $found->pluck('quinos_sales_line_id')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all();
+        $parentBills = $found->pluck('quinos_sales_id')->filter()->map(fn ($v) => (int) $v)->unique()->values()->all();
+        foreach (array_chunk($parents, 1000) as $chunk) {
+            $found = $found->union(SalesLineSnapshot::query()->whereIn('quinos_parent_id', $chunk)
+                ->whereIn('quinos_sales_id', $parentBills)->get()->keyBy('id'));
+        }
+
+        return $found;
+    }
+
+    /**
+     * Each kitchen line's time plus or minus the widest matching window, overlapping windows merged; more than
+     * MAX_TABLE_WINDOWS become one window from the first to the last (a superset, never fewer candidates).
+     *
+     * @return list<array{0: int, 1: int}>
+     */
+    private function windows(Collection $lines): array
+    {
+        $w = max((int) $this->cfg['pass1_extended_window_seconds'], (int) $this->cfg['pass2_window_seconds'], (int) $this->cfg['pass3_window_seconds']);
+        $times = $lines->map(fn ($k) => $this->kTime($k))->filter()->sort()->values()->all();
+        $out = [];
+        foreach ($times as $t) {
+            $last = count($out) - 1;
+            if ($last >= 0 && $t - $w <= $out[$last][1]) {
+                $out[$last][1] = $t + $w;
+            } else {
+                $out[] = [$t - $w, $t + $w];
+            }
+        }
+        if (count($out) > self::MAX_TABLE_WINDOWS) {
+            $out = [[$out[0][0], $out[count($out) - 1][1]]];
+        }
+
+        return $out;
     }
 
     /** @return array<int, true> kitchen lines with a confirmed item link */
@@ -141,6 +331,7 @@ final class KitchenLineMatcher
             } elseif ($l->state === 'confirmed' && $l->link_kind !== 'modifier') {
                 $confirmed[$l->source_line_id] = true;
                 $this->used[$l->sales_line_snapshot_id] = true;
+                $this->confirmedSales[(int) $l->sales_line_snapshot_id] = (int) $l->source_line_id;
             }
         }
 
@@ -167,7 +358,7 @@ final class KitchenLineMatcher
     /** @param list<SourceLine> $kitchen */
     private function matchGroup(int $bill, int $sign, string $desc, array $kitchen): void
     {
-        $candidates = $this->sales->filter(fn (SalesLineSnapshot $s) => $this->onBill($s, $bill) && (string) $s->description === $desc
+        $candidates = $this->onBillCandidates($bill)->filter(fn (SalesLineSnapshot $s) => $this->onBill($s, $bill) && (string) $s->description === $desc
             && self::sign($s->quantity) === $sign && abs((float) $s->quantity) > 0)->values();
         $pairs = $this->closestPairs($kitchen, $candidates);
 
@@ -188,21 +379,33 @@ final class KitchenLineMatcher
      * to a line on another bill (moved) is not part of this bill's count. When the counts still
      * differ (short / surplus) nobody can tell which line is which: the group's links become low
      * and interchangeable.
+     *
+     * Phase 6C.2C (P2-5, bill 186101): the same holds the other way round. A sales line of the group that
+     * is linked, by pass 1 on the bill it was first seen on, by pass 2 (recorded bill evidence) or by a
+     * supervisor, to a kitchen line outside the group was sent under that other bill and moved here
+     * later: it is accounted for there, not missing here. Pass 3 (same table only) never removes a line
+     * from a count, and nothing is removed by description, quantity or time alone.
      */
     private function finaliseGroups(): void
     {
         $elsewhere = [];
+        $salesLinkedTo = $this->confirmedSales;
         foreach ($this->desired as $d) {
             if ($d['pass'] >= 2) {
                 $elsewhere[$d['source_line_id']] = true;
             }
+            if ($d['pass'] <= 2 && in_array($d['link_kind'], ['item', 'void'], true)) {
+                $salesLinkedTo[(int) $d['sales_line_snapshot_id']] ??= (int) $d['source_line_id'];
+            }
         }
         foreach ($this->groups as $ref => $g) {
             $kitchen = array_values(array_filter($g['kitchen'], fn ($k) => ! isset($elsewhere[$k->id])));
+            $ids = array_flip(array_map(fn ($k) => $k->id, $g['kitchen']));
+            $sales = $g['sales']->filter(fn ($s) => ! isset($salesLinkedTo[$s->id]) || isset($ids[$salesLinkedTo[$s->id]]));
             $nK = count($kitchen);
-            $nS = $g['sales']->count();
+            $nS = $sales->count();
             $kQty = array_sum(array_map(fn ($k) => (float) ($k->quantity_sent ?? 0), $kitchen));
-            $sQty = (float) $g['sales']->sum(fn ($s) => (float) $s->quantity);
+            $sQty = (float) $sales->sum(fn ($s) => (float) $s->quantity);
             $outcome = self::outcome($nK, $nS, $g['paired'], $kQty, $sQty);
             $this->groups[$ref] = ['quinos_sales_id' => $g['quinos_sales_id'], 'group_key' => $g['group_key'],
                 'sales_line_count' => $nS, 'kitchen_line_count' => $nK, 'sales_quantity_total' => $sQty,
@@ -283,7 +486,7 @@ final class KitchenLineMatcher
                 continue;
             }
             $bill = $this->billOf($k);
-            $this->single($k, $this->sales->filter(fn ($s) => $this->onBill($s, $bill) && (string) $s->remark === (string) $k->description
+            $this->single($k, $this->onBillCandidates($bill)->filter(fn ($s) => $this->onBill($s, $bill) && (string) $s->remark === (string) $k->description
                 && abs($this->delta($k, $s)) <= $this->cfg['pass1_extended_window_seconds'] && ! isset($this->rejected[$k->id . ':' . $s->id])),
                 function (SalesLineSnapshot $s) use ($k) {
                     $close = abs($this->delta($k, $s)) <= $this->cfg['pass1_window_seconds'];
@@ -300,7 +503,7 @@ final class KitchenLineMatcher
         foreach ($this->unresolved() as $k) {
             $bill = $this->billOf($k);
             $related = $relations[$bill] ?? [];
-            $this->single($k, $this->sales->filter(function (SalesLineSnapshot $s) use ($k, $bill, $related) {
+            $this->single($k, $this->sameDescriptionCandidates($k)->filter(function (SalesLineSnapshot $s) use ($k, $bill, $related) {
                 $evidence = in_array((int) $s->quinos_sales_id, $related, true) || in_array((int) $s->quinos_sales_id_first_seen, $related, true)
                     || self::transferRemark($s);
 
@@ -323,7 +526,7 @@ final class KitchenLineMatcher
             if ($table === null || $table === '') {
                 continue;
             }
-            $this->single($k, $this->sales->filter(fn (SalesLineSnapshot $s) => in_array($table, $tableOf[(int) $s->quinos_sales_id] ?? [], true)
+            $this->single($k, $this->sameDescriptionCandidates($k)->filter(fn (SalesLineSnapshot $s) => in_array($table, $tableOf[(int) $s->quinos_sales_id] ?? [], true)
                 && $this->sameLine($k, $s) && abs($this->delta($k, $s)) <= $this->cfg['pass3_window_seconds']),
                 fn (SalesLineSnapshot $s) => $this->add($this->link($k, $s, self::sign($k->quantity_sent) < 0 ? 'void' : 'item', 3, 'low',
                     false, ['same_table', 'same_description'], [], null)));
@@ -480,28 +683,46 @@ final class KitchenLineMatcher
 
     // ── Persistence ─────────────────────────────────────────────────────────────────
 
-    private function saveGroups(array $bills): int
+    /**
+     * Phase 6C.2D: the stored groups of these bills are read in one query (it was one lookup per group, and one more
+     * per group for its id in saveLinks()).
+     *
+     * @return array<int|string, int> group id by group reference
+     */
+    private function saveGroups(array $bills): array
     {
+        $stored = [];
+        $groupBills = array_values(array_unique(array_map(fn ($g) => (int) $g['quinos_sales_id'], $this->groups)));
+        foreach (array_chunk($groupBills, 1000) as $chunk) {
+            foreach (MatchGroup::query()->whereIn('quinos_sales_id', $chunk)->orderBy('id')->get() as $row) {
+                $stored[$row->quinos_sales_id . '|' . $row->group_key] ??= $row;   // the first, as firstOrNew() found it
+            }
+        }
         $keep = [];
-        foreach ($this->groups as $g) {
-            $row = MatchGroup::query()->firstOrNew(['quinos_sales_id' => $g['quinos_sales_id'], 'group_key' => $g['group_key']]);
+        $ids = [];
+        foreach ($this->groups as $ref => $g) {
+            $key = $g['quinos_sales_id'] . '|' . $g['group_key'];
+            $row = $stored[$key] ?? new MatchGroup(['quinos_sales_id' => $g['quinos_sales_id'], 'group_key' => $g['group_key']]);
             if (! $row->exists || $row->state === 'auto') {
                 $row->fill($g + ['state' => 'auto'])->save();
             }
+            $stored[$key] = $row;
             $keep[] = $row->id;
+            $ids[$ref] = $row->id;
         }
         MatchGroup::query()->whereIn('quinos_sales_id', $bills)->where('state', 'auto')->whereNotIn('id', $keep ?: [0])->delete();
 
-        return count($this->groups);
+        return $ids;
     }
 
-    private function saveLinks(Collection $existing): void
+    /**
+     * Phase 6C.2D: new links are inserted in chunks, in the order they were decided.
+     *
+     * @param array<int|string, int> $groupIds from saveGroups()
+     */
+    private function saveLinks(Collection $existing, array $groupIds): void
     {
-        $groupIds = [];
-        foreach ($this->groups as $ref => $g) {
-            $groupIds[$ref] = MatchGroup::query()->where('quinos_sales_id', $g['quinos_sales_id'])->where('group_key', $g['group_key'])->value('id');
-        }
-
+        $new = [];
         $auto = $existing->where('state', 'auto')->keyBy(fn ($l) => $l->source_line_id . ':' . $l->sales_line_snapshot_id . ':' . $l->link_kind);
         $seen = [];
         foreach ($this->desired as $d) {
@@ -512,7 +733,7 @@ final class KitchenLineMatcher
             unset($attrs['group_ref']);
             $row = $auto->get($key);
             if ($row === null) {
-                LineLink::query()->create($attrs + ['state' => 'auto']);
+                $new[] = BulkInsert::prepare(LineLink::class, $attrs + ['state' => 'auto']);
             } else {
                 $row->fill($attrs);
                 if ($row->isDirty()) {
@@ -520,6 +741,7 @@ final class KitchenLineMatcher
                 }
             }
         }
+        BulkInsert::insert($new);
         $stale = $auto->filter(fn ($l, $key) => ! isset($seen[$key]))->pluck('id')->all();
         if ($stale !== []) {
             LineLink::query()->whereIn('id', $stale)->delete();
@@ -561,22 +783,6 @@ final class KitchenLineMatcher
         }
 
         return $out;
-    }
-
-    /** Bills that were ever on one of these tables (current, first seen, or table history). */
-    private function billsForTables(array $tables): array
-    {
-        if ($tables === []) {
-            return [];
-        }
-        $ids = BillSnapshot::query()->whereIn('table_name', $tables)->orWhereIn('table_name_first_seen', $tables)->pluck('quinos_sales_id')->all();
-        $historyBills = BillHistory::query()->where('field', 'table_name')
-            ->where(fn ($q) => $q->whereIn('new_value', $tables)->orWhereIn('old_value', $tables))->pluck('bill_snapshot_id')->all();
-        if ($historyBills !== []) {
-            $ids = array_merge($ids, BillSnapshot::query()->whereIn('id', $historyBills)->pluck('quinos_sales_id')->all());
-        }
-
-        return array_values(array_unique(array_map('intval', $ids)));
     }
 
     /** @return array<int, list<string>> bill => every table it was seen on */

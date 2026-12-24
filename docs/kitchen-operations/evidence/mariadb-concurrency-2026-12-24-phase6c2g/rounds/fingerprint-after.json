@@ -1,0 +1,936 @@
+{
+    "taken_at": "2026-12-24 16:32:46",
+    "env_sha256": "05f0dab0c5579f36f9f1a46a5c9edc7dfecd7ecdf175a9d2b25cacb2ba2690d9",
+    "schemas": {
+        "db_gfs_dashboard": {
+            "app_settings": {
+                "rows": 37,
+                "update_time": null,
+                "checksum": "1999967328"
+            },
+            "cache": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "cache_locks": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "device_tokens": {
+                "rows": 2,
+                "update_time": null,
+                "checksum": "2038770000"
+            },
+            "failed_jobs": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "jobs": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "job_batches": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_activity_events": {
+                "rows": 2842,
+                "update_time": "2026-12-24 13:15:29",
+                "checksum": "3850194712"
+            },
+            "kitchen_bill_history": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_bill_relations": {
+                "rows": 131,
+                "update_time": "2026-12-24 13:15:29",
+                "checksum": "2759303641"
+            },
+            "kitchen_bill_snapshots": {
+                "rows": 1657,
+                "update_time": "2026-12-24 13:15:36",
+                "checksum": "3774741112"
+            },
+            "kitchen_category_snapshots": {
+                "rows": 61,
+                "update_time": "2026-12-24 09:58:51",
+                "checksum": "4192319603"
+            },
+            "kitchen_collector_runs": {
+                "rows": 39,
+                "update_time": "2026-12-24 13:20:47",
+                "checksum": "3729125009"
+            },
+            "kitchen_collector_state": {
+                "rows": 8,
+                "update_time": "2026-12-24 13:20:47",
+                "checksum": "4111978950"
+            },
+            "kitchen_coverage_periods": {
+                "rows": 28,
+                "update_time": "2026-12-24 13:12:01",
+                "checksum": "167783107"
+            },
+            "kitchen_exceptions": {
+                "rows": 84,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "4110015351"
+            },
+            "kitchen_exception_events": {
+                "rows": 130,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "3677373241"
+            },
+            "kitchen_exception_findings": {
+                "rows": 238,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "1545775896"
+            },
+            "kitchen_exception_notes": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "2699781105"
+            },
+            "kitchen_exception_observations": {
+                "rows": 214,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "823051626"
+            },
+            "kitchen_exception_subjects": {
+                "rows": 774,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "3251335151"
+            },
+            "kitchen_incident_suggestions": {
+                "rows": 9,
+                "update_time": null,
+                "checksum": "921830751"
+            },
+            "kitchen_item_routing_snapshots": {
+                "rows": 3442,
+                "update_time": "2026-12-24 09:58:51",
+                "checksum": "3716423352"
+            },
+            "kitchen_line_links": {
+                "rows": 1082,
+                "update_time": "2026-12-24 13:15:29",
+                "checksum": "2809794783"
+            },
+            "kitchen_match_groups": {
+                "rows": 80,
+                "update_time": "2026-12-24 13:15:11",
+                "checksum": "1341884928"
+            },
+            "kitchen_no_preparation_rules": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_printer_snapshots": {
+                "rows": 20,
+                "update_time": "2026-12-24 09:58:51",
+                "checksum": "3588226609"
+            },
+            "kitchen_recovery_attempts": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_recovery_attempt_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_recovery_cases": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_recovery_events": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_routing_rules": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_routing_rule_events": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_sales_line_history": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_sales_line_snapshots": {
+                "rows": 13625,
+                "update_time": "2026-12-24 13:15:36",
+                "checksum": "3139069315"
+            },
+            "kitchen_service_events": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_service_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_settings": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_setting_changes": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_source_lines": {
+                "rows": 948,
+                "update_time": "2026-12-24 13:20:47",
+                "checksum": "4110434081"
+            },
+            "kitchen_source_orders": {
+                "rows": 641,
+                "update_time": "2026-12-24 13:20:47",
+                "checksum": "1799977914"
+            },
+            "kitchen_stations": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "1168625694"
+            },
+            "kitchen_station_events": {
+                "rows": 6,
+                "update_time": null,
+                "checksum": "1623879641"
+            },
+            "kitchen_station_printers": {
+                "rows": 3,
+                "update_time": null,
+                "checksum": "3878566765"
+            },
+            "kitchen_station_staff": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_terminal_clocks": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "kitchen_terminal_snapshots": {
+                "rows": 14,
+                "update_time": null,
+                "checksum": "1656241642"
+            },
+            "kitchen_work_items": {
+                "rows": 964,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "578742130"
+            },
+            "kitchen_work_item_events": {
+                "rows": 10,
+                "update_time": "2026-12-24 13:23:52",
+                "checksum": "3284711072"
+            },
+            "menu_cost_alerts": {
+                "rows": 2,
+                "update_time": null,
+                "checksum": "2038650303"
+            },
+            "menu_cost_alert_deliveries": {
+                "rows": 7,
+                "update_time": null,
+                "checksum": "1682103921"
+            },
+            "menu_cost_alert_events": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "menu_cost_alert_items": {
+                "rows": 2,
+                "update_time": null,
+                "checksum": "2816542917"
+            },
+            "menu_cost_policies": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "menu_cost_recipient_groups": {
+                "rows": 7,
+                "update_time": null,
+                "checksum": "1467836710"
+            },
+            "menu_cost_snapshots": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "migrations": {
+                "rows": 43,
+                "update_time": "2026-12-24 15:27:59",
+                "checksum": "1803722766"
+            },
+            "notification_logs": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "personal_access_tokens": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "1478094471"
+            },
+            "printer_stations": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "159718840"
+            },
+            "report_cache": {
+                "rows": 49,
+                "update_time": null,
+                "checksum": "2516998289"
+            },
+            "report_cache_locks": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "report_cache_runs": {
+                "rows": 39,
+                "update_time": null,
+                "checksum": "2830303031"
+            },
+            "report_email_logs": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "report_schedules": {
+                "rows": 2,
+                "update_time": null,
+                "checksum": "2523109926"
+            },
+            "security_permissions": {
+                "rows": 142,
+                "update_time": null,
+                "checksum": "3864599225"
+            },
+            "staff_audit_logs": {
+                "rows": 42,
+                "update_time": null,
+                "checksum": "2954746724"
+            },
+            "staff_users": {
+                "rows": 8,
+                "update_time": null,
+                "checksum": "2509088897"
+            },
+            "stock_alerts": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "stock_counts": {
+                "rows": 4,
+                "update_time": null,
+                "checksum": "907725867"
+            },
+            "stock_count_lines": {
+                "rows": 5,
+                "update_time": null,
+                "checksum": "4255817567"
+            },
+            "tickets": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "2156873230"
+            },
+            "ticket_replies": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "3844092814"
+            },
+            "user_page_logs": {
+                "rows": 3056,
+                "update_time": "2026-12-24 13:00:07",
+                "checksum": "3032698938"
+            }
+        },
+        "db_gundaling": {
+            "tbl_activity_logs": {
+                "rows": 1095008,
+                "update_time": null
+            },
+            "tbl_adjustment": {
+                "rows": 708,
+                "update_time": null,
+                "checksum": "691218810"
+            },
+            "tbl_adjustment_lines": {
+                "rows": 1156170,
+                "update_time": null
+            },
+            "tbl_ar_payments": {
+                "rows": 55,
+                "update_time": null,
+                "checksum": "3922498317"
+            },
+            "tbl_attendances": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_button_setting": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "2728117152"
+            },
+            "tbl_button_settings": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "3304725597"
+            },
+            "tbl_cashier_shifts": {
+                "rows": 3612,
+                "update_time": null,
+                "checksum": "3605107893"
+            },
+            "tbl_cash_payments": {
+                "rows": 2909,
+                "update_time": null,
+                "checksum": "1721900481"
+            },
+            "tbl_categories": {
+                "rows": 61,
+                "update_time": null,
+                "checksum": "2324567407"
+            },
+            "tbl_customers": {
+                "rows": 2,
+                "update_time": null,
+                "checksum": "110430994"
+            },
+            "tbl_daily_procedures": {
+                "rows": 2261,
+                "update_time": null,
+                "checksum": "3818835855"
+            },
+            "tbl_departments": {
+                "rows": 7,
+                "update_time": null,
+                "checksum": "1986701035"
+            },
+            "tbl_discounts": {
+                "rows": 27,
+                "update_time": null,
+                "checksum": "33421173"
+            },
+            "tbl_employees": {
+                "rows": 75,
+                "update_time": null,
+                "checksum": "191153944"
+            },
+            "tbl_expenses": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_expense_group": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_ftp_setting": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_good_releases": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_good_release_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_invoices": {
+                "rows": 167567,
+                "update_time": null,
+                "checksum": "3435238675"
+            },
+            "tbl_invoices_2": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_items": {
+                "rows": 3424,
+                "update_time": null,
+                "checksum": "3939075284"
+            },
+            "tbl_keepings": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_kitchen": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_kitchen_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_kitchen_orders": {
+                "rows": 641,
+                "update_time": null,
+                "checksum": "1432209682"
+            },
+            "tbl_kitchen_order_lines": {
+                "rows": 948,
+                "update_time": null,
+                "checksum": "3561216946"
+            },
+            "tbl_lab_results": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_lab_result_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_locks": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_mega_world": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_members": {
+                "rows": 3,
+                "update_time": null,
+                "checksum": "2596349170"
+            },
+            "tbl_message_boards": {
+                "rows": 51,
+                "update_time": null,
+                "checksum": "901425925"
+            },
+            "tbl_orders": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_order_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_outlet_stocks": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_outlet_stock_cards": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_pages": {
+                "rows": 89,
+                "update_time": null,
+                "checksum": "1049841539"
+            },
+            "tbl_panels": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_partners": {
+                "rows": 146,
+                "update_time": null,
+                "checksum": "3743588266"
+            },
+            "tbl_payment_methods": {
+                "rows": 28,
+                "update_time": null,
+                "checksum": "1082447079"
+            },
+            "tbl_point_transactions": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_printers": {
+                "rows": 15,
+                "update_time": null,
+                "checksum": "1815138498"
+            },
+            "tbl_productions": {
+                "rows": 10681,
+                "update_time": null,
+                "checksum": "3677925223"
+            },
+            "tbl_production_lines": {
+                "rows": 240475,
+                "update_time": null,
+                "checksum": "1440787464"
+            },
+            "tbl_purchase_invoices": {
+                "rows": 9002,
+                "update_time": null,
+                "checksum": "3057425909"
+            },
+            "tbl_purchase_invoice_lines": {
+                "rows": 59259,
+                "update_time": null,
+                "checksum": "4174831643"
+            },
+            "tbl_purchase_orders": {
+                "rows": 8539,
+                "update_time": null,
+                "checksum": "1522920050"
+            },
+            "tbl_purchase_order_lines": {
+                "rows": 59668,
+                "update_time": null,
+                "checksum": "67969766"
+            },
+            "tbl_receipt": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "887352321"
+            },
+            "tbl_recipes": {
+                "rows": 6098,
+                "update_time": null,
+                "checksum": "4149650458"
+            },
+            "tbl_reports": {
+                "rows": 37,
+                "update_time": null,
+                "checksum": "1804310401"
+            },
+            "tbl_report_emails": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_report_lines": {
+                "rows": 4544,
+                "update_time": null,
+                "checksum": "4280493949"
+            },
+            "tbl_reservation": {
+                "rows": 12,
+                "update_time": null,
+                "checksum": "293312723"
+            },
+            "tbl_sales": {
+                "rows": 186139,
+                "update_time": null
+            },
+            "tbl_sales_consumptions": {
+                "rows": 917476,
+                "update_time": null,
+                "checksum": "833287193"
+            },
+            "tbl_sales_consumption_lines": {
+                "rows": 4860056,
+                "update_time": null
+            },
+            "tbl_sales_lines": {
+                "rows": 1409105,
+                "update_time": null
+            },
+            "tbl_sales_types": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_sections": {
+                "rows": 3,
+                "update_time": null,
+                "checksum": "474691542"
+            },
+            "tbl_securities": {
+                "rows": 16,
+                "update_time": null,
+                "checksum": "276718792"
+            },
+            "tbl_setting": {
+                "rows": 1,
+                "update_time": null,
+                "checksum": "1151378836"
+            },
+            "tbl_sold_outs": {
+                "rows": 16184,
+                "update_time": null,
+                "checksum": "2292585071"
+            },
+            "tbl_stations": {
+                "rows": 14,
+                "update_time": null,
+                "checksum": "3871473340"
+            },
+            "tbl_stocks": {
+                "rows": 46362,
+                "update_time": null,
+                "checksum": "2795231660"
+            },
+            "tbl_stock_log": {
+                "rows": 7187973,
+                "update_time": null
+            },
+            "tbl_stock_movement": {
+                "rows": 3347,
+                "update_time": null,
+                "checksum": "4067735531"
+            },
+            "tbl_stock_requests": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_stock_request_lines": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_submits": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_tables": {
+                "rows": 94,
+                "update_time": null,
+                "checksum": "1127392693"
+            },
+            "tbl_touch_buttons": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "tbl_transactions": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "tbl_transfers": {
+                "rows": 22766,
+                "update_time": null,
+                "checksum": "4159491087"
+            },
+            "tbl_transfer_lines": {
+                "rows": 171566,
+                "update_time": null,
+                "checksum": "2597009241"
+            },
+            "tbl_void_orders": {
+                "rows": 74394,
+                "update_time": null,
+                "checksum": "3570269098"
+            },
+            "tbl_warehouses": {
+                "rows": 23,
+                "update_time": null,
+                "checksum": "140918325"
+            },
+            "tbl_wastes": {
+                "rows": 5199,
+                "update_time": null,
+                "checksum": "2976259212"
+            },
+            "tbl_waste_lines": {
+                "rows": 15208,
+                "update_time": null,
+                "checksum": "836197774"
+            },
+            "tbl_zreadings": {
+                "rows": 0,
+                "update_time": null,
+                "checksum": "0"
+            },
+            "t_sales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_adjustment_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_ar_payment": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_ar_payment_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_average_cost": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_checksales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_delivery_charge": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_delivery_charge_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_discount": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_discount_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_discount_index_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_inventory_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_kampakan": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_nosales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_no_sales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_no_sales_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_no_sales_order_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_no_sales_ticket": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order_all": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order_discount": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_order_index_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_payment": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_payment_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_payment_index_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_payment_no_sales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_production_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_purchase_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_refund": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_release_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales_consumption": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_sales_index_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_stock_balance": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_stock_balance_detail": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_stock_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_stock_card_no_sales": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_transfer_from_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_transfer_to_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_version": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_void": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_void_ho": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_void_order_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_void_sales_index": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_waste_card": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "v_zahir": {
+                "view": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
+        },
+        "test": []
+    }
+}

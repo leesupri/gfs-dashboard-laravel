@@ -39,9 +39,12 @@ final class KitchenSync
     public function orders(CycleContext $c): void
     {
         $rows = $this->readNew($c, self::ORDERS, $this->batch['kitchen_orders'], fn ($id, $n) => $c->src->kitchenOrdersAfter($id, $n));
+        $known = $this->storedOrders(array_map(fn ($r) => (int) $r['id'], $rows));
+        $this->records->deferSeen();
         foreach ($rows as $row) {
-            $this->saveOrder($c, $row, false);
+            $this->saveOrder($c, $row, false, $known);
         }
+        $this->records->flushSeen($c->now);
     }
 
     public function lines(CycleContext $c): void
@@ -52,10 +55,13 @@ final class KitchenSync
 
     public function reconcile(CycleContext $c): void
     {
+        // Phase 6C.2D: readMissed() returns only orders not stored, so none is looked up again; they are inserted in chunks.
+        $this->records->deferSeen();
         foreach ($this->readMissed($c, self::ORDERS, $this->lookback, fn ($f, $t) => $c->src->kitchenOrdersBetween($f, $t),
             fn ($ids) => $this->ids(SourceOrder::query()->whereIn('quinos_kitchen_order_id', $ids)->pluck('quinos_kitchen_order_id'))) as $row) {
-            $this->saveOrder($c, $row, true);
+            $this->saveOrder($c, $row, true, []);
         }
+        $this->records->flushSeen($c->now);
         $this->saveLines($c, $this->readMissed($c, self::LINES, $this->lookback, fn ($f, $t) => $c->src->kitchenLinesBetween($f, $t),
             fn ($ids) => $this->ids(SourceLine::query()->whereIn('quinos_kitchen_order_line_id', $ids)->pluck('quinos_kitchen_order_line_id'))), true);
     }
@@ -75,7 +81,9 @@ final class KitchenSync
         $dailySince = $now->copy()->subDays((int) $this->recheck['daily_after_days'])->format('Y-m-d H:i:s');
         $limit = (int) $this->batch['pk_list'];
         $before = fn (int $seconds) => $now->copy()->subSeconds($seconds)->format('Y-m-d H:i:s');
-        $present = fn () => SourceOrder::query()->where('presence', 'present')->orderBy('last_rechecked_at')->limit($limit);
+        // Phase 6C.2D: id breaks ties (orders seen in one cycle share last_rechecked_at): without it MariaDB and SQLite
+        // chose different orders within the limit, so an isolated replay could not reproduce a cycle.
+        $present = fn () => SourceOrder::query()->where('presence', 'present')->orderBy('last_rechecked_at')->orderBy('id')->limit($limit);
 
         $tiers = [
             $present()->where('source_bumped', false)->where('first_seen_at', '>=', $fastSince)
@@ -95,10 +103,12 @@ final class KitchenSync
         }
 
         $found = [];
+        $this->records->deferSeen();
         foreach ($c->src->kitchenOrdersByIds($orders->keys()->all()) as $row) {
             $found[(int) $row['id']] = true;
-            $this->saveOrder($c, $row, false);
+            $this->saveOrder($c, $row, false, $orders->all());
         }
+        $this->records->flushSeen($c->now);
         $c->read('kitchen_orders_recheck', count($found));
         foreach ($orders as $qid => $order) {
             if (! isset($found[$qid]) && $this->records->markOrderRemoved($order, $c->now)) {
@@ -130,9 +140,13 @@ final class KitchenSync
         }
     }
 
-    private function saveOrder(CycleContext $c, array $row, bool $late): SourceOrder
+    /** @param array<int, SourceOrder>|null $known stored orders by Quinos id, read in bulk (null: look each one up) */
+    private function saveOrder(CycleContext $c, array $row, bool $late, ?array $known = null): SourceOrder
     {
-        $r = $this->records->upsertOrder($row, $c->now, $late);
+        $catchUp = ! $late && $c->catchUp($row['created'] ?? null);
+        $c->count('kitchen_orders_catch_up', $catchUp ? 1 : 0);
+        $late = $late || $catchUp;
+        $r = $this->records->upsertOrder($row, $c->now, $late, $known !== null, $known[(int) $row['id']] ?? null);
         $order = $r['model'];
         if ($r['new']) {
             $c->count('kitchen_orders_new');
@@ -155,22 +169,42 @@ final class KitchenSync
         $orderIds = array_values(array_unique(array_filter(array_map(fn ($r) => (int) ($r['kitchen_order_id'] ?? 0), $rows))));
         $orders = SourceOrder::query()->whereIn('quinos_kitchen_order_id', $orderIds)->get()->keyBy('quinos_kitchen_order_id');
 
-        // A line whose order was not read yet (committed out of id order): fetch the order by key.
+        // A line whose order was not read yet (committed out of id order): fetch the order by key. Phase 6C.2D: these
+        // orders are known not to be stored (no lookup each) and are inserted in chunks before their lines.
         $missing = array_values(array_diff($orderIds, $this->ids($orders->keys())));
         if ($missing !== []) {
+            $this->records->deferSeen();
             foreach ($c->src->kitchenOrdersByIds($missing) as $row) {
-                $order = $this->saveOrder($c, $row, true);
+                $order = $this->saveOrder($c, $row, true, []);
                 $orders[(int) $row['id']] = $order;
             }
+            $this->records->flushSeen($c->now);
         }
 
+        // Phase 6C.2C (P4): stored lines read in one query, and the routing decomposition (used on creation only)
+        // computed only for new lines; a re-check of unchanged lines writes their seen times in one statement.
+        $known = [];
+        foreach (array_chunk(array_map(fn ($r) => (int) $r['id'], $rows), 1000) as $chunk) {
+            foreach (SourceLine::query()->whereIn('quinos_kitchen_order_line_id', $chunk)->get() as $line) {
+                $known[(int) $line->quinos_kitchen_order_line_id] = $line;
+            }
+        }
+        $this->records->deferSeen();
         foreach ($rows as $row) {
             $order = $orders->get((int) ($row['kitchen_order_id'] ?? 0));
             $created = $row['created'] ?? null;
-            $d = $this->routing->decomposeAt($row['station'] ?? null, $created === null ? null : substr((string) $created, 0, 19));
-            $routing = ['routing_status' => $d['status'], 'routing_basis' => $d['basis'],
-                'routing_printer_ids' => $d['printer_ids'], 'routing_candidates' => $d['candidates'] ?: null];
-            $r = $this->records->upsertLine($row, $c->now, $late, $routing, $order?->id);
+            $d = null;
+            $routing = function () use ($row, $created, &$d) {
+                $d = $this->routing->decomposeAt($row['station'] ?? null, $created === null ? null : substr((string) $created, 0, 19));
+
+                return ['routing_status' => $d['status'], 'routing_basis' => $d['basis'],
+                    'routing_printer_ids' => $d['printer_ids'], 'routing_candidates' => $d['candidates'] ?: null];
+            };
+            $catchUp = ! $late && $c->catchUp($created);
+            $r = $this->records->upsertLine($row, $c->now, $late || $catchUp, $routing, $order?->id, true, $known[(int) $row['id']] ?? null);
+            if ($r['new'] && $catchUp) {
+                $c->count('kitchen_lines_catch_up');
+            }
             if ($r['new']) {
                 $c->count('kitchen_lines_new');
                 $c->count('kitchen_lines_late', $late ? 1 : 0);
@@ -182,6 +216,20 @@ final class KitchenSync
                 $c->touch((int) $order->quinos_sales_id_at_send);
             }
         }
+        $this->records->flushSeen($c->now);
+    }
+
+    /** @return array<int, SourceOrder> stored orders by Quinos id */
+    private function storedOrders(array $ids): array
+    {
+        $out = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            foreach (SourceOrder::query()->whereIn('quinos_kitchen_order_id', $chunk)->get() as $o) {
+                $out[(int) $o->quinos_kitchen_order_id] = $o;
+            }
+        }
+
+        return $out;
     }
 
     /** @return list<int> */

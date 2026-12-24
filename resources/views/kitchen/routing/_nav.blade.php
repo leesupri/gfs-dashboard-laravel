@@ -1,10 +1,12 @@
-{{-- Routing pages: tabs and configuration evidence freshness. Expects $freshness; $active = items|stations|terminals|printers. --}}
+{{-- Routing pages: tabs and configuration evidence freshness. Expects $freshness; $active = items|stations|terminals|printers|rules|matrix. --}}
 @php
   $tabLinks = [
     'items' => ['Items', route('kitchen.routing')],
     'stations' => ['Station text', route('kitchen.routing', ['tab' => 'stations'])],
     'terminals' => ['Terminals', route('kitchen.routing', ['tab' => 'terminals'])],
     'printers' => ['Printer inventory', route('kitchen.printers')],
+    'rules' => ['Routing rules', route('kitchen.routing-rules')],
+    'matrix' => ['Routing matrix', route('kitchen.routing-matrix')],
   ];
   $fs = $freshness['state'];
 @endphp

@@ -1,0 +1,349 @@
+{
+    "anchor": "2026-12-23",
+    "checks": [
+        {
+            "scenario": "A1 yesterday",
+            "check": "T2 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":140,\"avg\":74.1,\"median\":60,\"p90\":112,\"p95\":178}"
+        },
+        {
+            "scenario": "A1 yesterday",
+            "check": "T5 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":107,\"avg\":501.4,\"median\":462,\"p90\":905,\"p95\":927}"
+        },
+        {
+            "scenario": "A1 yesterday",
+            "check": "T7 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":77,\"avg\":222.4,\"median\":139,\"p90\":573,\"p95\":843}"
+        },
+        {
+            "scenario": "A1 yesterday",
+            "check": "T9 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":77,\"avg\":69.7,\"median\":60,\"p90\":106,\"p95\":226}"
+        },
+        {
+            "scenario": "A1 yesterday",
+            "check": "T12 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":135,\"avg\":695.4,\"median\":629,\"p90\":1309,\"p95\":1452}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T2 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":54,\"avg\":93.6,\"median\":78,\"p90\":112,\"p95\":349}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T2 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":14,\"avg\":86.4,\"median\":71,\"p90\":170,\"p95\":295}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T2 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":67,\"avg\":54.3,\"median\":44,\"p90\":69,\"p95\":178}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T2 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":5,\"avg\":94.4,\"median\":111,\"p90\":122,\"p95\":122}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T5 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":54,\"avg\":737.6,\"median\":760,\"p90\":927,\"p95\":949}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T5 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":14,\"avg\":315.7,\"median\":288,\"p90\":448,\"p95\":457}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T5 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":34,\"avg\":196.8,\"median\":189,\"p90\":328,\"p95\":369}"
+        },
+        {
+            "scenario": "A2 yesterday",
+            "check": "T5 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":5,\"avg\":541.8,\"median\":510,\"p90\":608,\"p95\":608}"
+        },
+        {
+            "scenario": "A3 yesterday",
+            "check": "V2 sends",
+            "pass": true,
+            "detail": "59 (expected 59)"
+        },
+        {
+            "scenario": "A3 yesterday",
+            "check": "V3 customer items",
+            "pass": true,
+            "detail": "137 (expected 137)"
+        },
+        {
+            "scenario": "A3 yesterday",
+            "check": "Q5 cancelled items",
+            "pass": true,
+            "detail": "2 (expected 2)"
+        },
+        {
+            "scenario": "A3 yesterday",
+            "check": "Q7 recovery requests",
+            "pass": true,
+            "detail": "1 (expected 1)"
+        },
+        {
+            "scenario": "A4 yesterday",
+            "check": "Q1 BAR on time \/ acknowledged (recorded thresholds)",
+            "pass": true,
+            "detail": "64 \/ 67 (expected 64 \/ 67; late 3)"
+        },
+        {
+            "scenario": "A1 last 7 days",
+            "check": "T2 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":1220,\"avg\":72,\"median\":56,\"p90\":109,\"p95\":218}"
+        },
+        {
+            "scenario": "A1 last 7 days",
+            "check": "T5 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":966,\"avg\":511.3,\"median\":480,\"p90\":889,\"p95\":934}"
+        },
+        {
+            "scenario": "A1 last 7 days",
+            "check": "T7 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":740,\"avg\":180.2,\"median\":131,\"p90\":405,\"p95\":625}"
+        },
+        {
+            "scenario": "A1 last 7 days",
+            "check": "T9 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":740,\"avg\":88,\"median\":71,\"p90\":146,\"p95\":282}"
+        },
+        {
+            "scenario": "A1 last 7 days",
+            "check": "T12 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":1167,\"avg\":719.7,\"median\":715,\"p90\":1306,\"p95\":1472}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T2 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":495,\"avg\":86.1,\"median\":71,\"p90\":111,\"p95\":249}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T2 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":153,\"avg\":67.6,\"median\":58,\"p90\":87,\"p95\":170}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T2 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":515,\"avg\":57,\"median\":43,\"p90\":69,\"p95\":231}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T2 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":57,\"avg\":96.1,\"median\":86,\"p90\":133,\"p95\":137}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T5 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":494,\"avg\":731.9,\"median\":720,\"p90\":934,\"p95\":1060}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T5 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":154,\"avg\":362.9,\"median\":361,\"p90\":464,\"p95\":475}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T5 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":261,\"avg\":180.4,\"median\":176,\"p90\":254,\"p95\":313}"
+        },
+        {
+            "scenario": "A2 last 7 days",
+            "check": "T5 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":57,\"avg\":516.5,\"median\":514,\"p90\":655,\"p95\":690}"
+        },
+        {
+            "scenario": "A3 last 7 days",
+            "check": "V2 sends",
+            "pass": true,
+            "detail": "533 (expected 533)"
+        },
+        {
+            "scenario": "A3 last 7 days",
+            "check": "V3 customer items",
+            "pass": true,
+            "detail": "1222 (expected 1222)"
+        },
+        {
+            "scenario": "A3 last 7 days",
+            "check": "Q5 cancelled items",
+            "pass": true,
+            "detail": "38 (expected 38)"
+        },
+        {
+            "scenario": "A3 last 7 days",
+            "check": "Q7 recovery requests",
+            "pass": true,
+            "detail": "5 (expected 5)"
+        },
+        {
+            "scenario": "A4 last 7 days",
+            "check": "Q1 BAR on time \/ acknowledged (recorded thresholds)",
+            "pass": true,
+            "detail": "484 \/ 515 (expected 484 \/ 515; late 31)"
+        },
+        {
+            "scenario": "A1 last 14 days",
+            "check": "T2 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":2379,\"avg\":71.8,\"median\":56,\"p90\":109,\"p95\":204}"
+        },
+        {
+            "scenario": "A1 last 14 days",
+            "check": "T5 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":1890,\"avg\":509.7,\"median\":474,\"p90\":891,\"p95\":942}"
+        },
+        {
+            "scenario": "A1 last 14 days",
+            "check": "T7 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":1442,\"avg\":179.2,\"median\":133,\"p90\":378,\"p95\":653}"
+        },
+        {
+            "scenario": "A1 last 14 days",
+            "check": "T9 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":1442,\"avg\":84.7,\"median\":69,\"p90\":113,\"p95\":255}"
+        },
+        {
+            "scenario": "A1 last 14 days",
+            "check": "T12 whole kitchen n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":2277,\"avg\":720.8,\"median\":708,\"p90\":1296,\"p95\":1482}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T2 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":984,\"avg\":86.3,\"median\":73,\"p90\":111,\"p95\":200}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T2 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":310,\"avg\":61.9,\"median\":54,\"p90\":86,\"p95\":89}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T2 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":986,\"avg\":58.4,\"median\":44,\"p90\":69,\"p95\":238}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T2 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":99,\"avg\":93.1,\"median\":86,\"p90\":134,\"p95\":138}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T5 HOT n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":981,\"avg\":727.3,\"median\":709,\"p90\":940,\"p95\":1055}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T5 COLD n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":308,\"avg\":356.9,\"median\":357,\"p90\":462,\"p95\":471}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T5 BAR n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":502,\"avg\":182,\"median\":178,\"p90\":254,\"p95\":300}"
+        },
+        {
+            "scenario": "A2 last 14 days",
+            "check": "T5 PASTRY n\/avg\/median\/p90\/p95",
+            "pass": true,
+            "detail": "{\"n\":99,\"avg\":490.9,\"median\":493,\"p90\":661,\"p95\":686}"
+        },
+        {
+            "scenario": "A3 last 14 days",
+            "check": "V2 sends",
+            "pass": true,
+            "detail": "1033 (expected 1033)"
+        },
+        {
+            "scenario": "A3 last 14 days",
+            "check": "V3 customer items",
+            "pass": true,
+            "detail": "2376 (expected 2376)"
+        },
+        {
+            "scenario": "A3 last 14 days",
+            "check": "Q5 cancelled items",
+            "pass": true,
+            "detail": "77 (expected 77)"
+        },
+        {
+            "scenario": "A3 last 14 days",
+            "check": "Q7 recovery requests",
+            "pass": true,
+            "detail": "20 (expected 20)"
+        },
+        {
+            "scenario": "A4 last 14 days",
+            "check": "Q1 BAR on time \/ acknowledged (recorded thresholds)",
+            "pass": true,
+            "detail": "944 \/ 986 (expected 944 \/ 986; late 42)"
+        },
+        {
+            "scenario": "A5",
+            "check": "no zero or negative planned durations",
+            "pass": true,
+            "detail": "9430 samples, min 10 s"
+        },
+        {
+            "scenario": "A5",
+            "check": "preparation differs by station",
+            "pass": true,
+            "detail": "median T5: HOT 709 s, PASTRY 493 s, COLD 357 s, BAR 178 s"
+        },
+        {
+            "scenario": "A6",
+            "check": "earlier unresolved requirements (L8)",
+            "pass": true,
+            "detail": "{\"requirements\":2,\"sends\":2,\"oldest_eligible_at\":\"2026-12-18 13:47:06\",\"not_observed\":0,\"before\":\"2026-12-22 00:00:00\"}"
+        }
+    ],
+    "build_seconds": 2.85,
+    "seconds": 3.37
+}

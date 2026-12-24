@@ -170,12 +170,14 @@
     <div class="absolute -bottom-8 left-1/3 h-32 w-32 rounded-full opacity-5"
          style="background: radial-gradient(circle, #527C42, transparent 70%);"></div>
 
+    {{-- Phase 6C.2: long names wrap in the greeting and truncate (full name on hover) in the sign-in block, so the
+         banner never overflows at tablet widths. --}}
     <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
+      <div class="min-w-0 sm:flex-1">
         <p class="text-xs font-medium uppercase tracking-widest text-green-400 opacity-80">
           {{ $now->format('l, d F Y') }}
         </p>
-        <h1 class="mt-1.5 text-2xl font-semibold text-white sm:text-3xl">
+        <h1 class="mt-1.5 text-2xl font-semibold text-white [overflow-wrap:anywhere] sm:text-3xl">
           {{ $greeting }}, <span class="text-green-400">{{ $staffUser->name ?? 'Staff' }}</span>
         </h1>
         <p class="mt-1.5 text-sm text-white/50">
@@ -183,15 +185,15 @@
         </p>
       </div>
 
-      <div class="flex shrink-0 items-center gap-3">
-        <div class="text-right">
+      <div class="flex min-w-0 items-center gap-3 sm:max-w-[45%]">
+        <div class="min-w-0 text-right">
           <p class="text-xs text-white/40">Logged in as</p>
-          <p class="text-sm font-semibold text-white/90">{{ $staffUser->name ?? '—' }}</p>
+          <p class="truncate text-sm font-semibold text-white/90" title="{{ $staffUser->name ?? '' }}">{{ $staffUser->name ?? '—' }}</p>
           @if($staffUser && $staffUser->role ?? null)
-            <p class="mt-0.5 text-[11px] text-white/40">{{ $staffUser->role }}</p>
+            <p class="mt-0.5 truncate text-[11px] text-white/40" title="{{ $staffUser->role }}">{{ $staffUser->role }}</p>
           @endif
         </div>
-        <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-green-500/20 text-green-400 ring-1 ring-green-500/20">
+        <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-green-500/20 text-green-400 ring-1 ring-green-500/20">
           <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
           </svg>

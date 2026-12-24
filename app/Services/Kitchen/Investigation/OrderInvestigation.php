@@ -205,7 +205,7 @@ final class OrderInvestigation
             'moved' => $s->quinos_sales_id_first_seen !== null && (int) $s->quinos_sales_id_first_seen !== (int) $s->quinos_sales_id,
             'links' => $own->map(fn ($l) => ['link' => $l, 'kitchen' => $kById->get($l->source_line_id)])->values()->all(),
             'evidence' => self::ev('confirmed', 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_created_at, $s->first_seen_at,
-                $s->presence === 'removed' ? 'Removed from Quinos ' . $s->removed_detected_at?->format('d M H:i') . '; local copy kept.' : ($s->observed_late ? 'Observed late (reconciliation).' : null),
+                $s->presence === 'removed' ? 'Removed from Quinos ' . $s->removed_detected_at?->format('d M H:i') . '; local copy kept.' : ($s->observed_late ? 'Observed late (reconciliation, collector catch-up after an outage, or history): no live timing is derived from it.' : null),
                 ['sales_line', $s->id])];
     }
 
@@ -230,10 +230,10 @@ final class OrderInvestigation
             $at = $s->source_created_at?->format('Y-m-d H:i:s');
             $itemId = $s->quinos_item_id !== null ? (int) $s->quinos_item_id : null;
             [$sendItem, $sendBasis] = $itemId !== null && $at !== null ? $timeline->itemAt($itemId, $at) : [null, 'none'];
-            if ($s->routing_basis === 'snapshot_at_send' && $sendBasis !== 'snapshot_at_send') {
+            if (\App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis) && ! \App\Services\Kitchen\Routing\ConfigObservation::confirmed($sendBasis)) {
                 $sendBasis = 'snapshot_at_send';   // the collector's routing at send is authoritative for the line
             }
-            $send = $sendItem ? $routing->analyse($sendItem, $sendBasis === 'snapshot_at_send' ? $at : null) : null;
+            $send = $sendItem ? $routing->analyse($sendItem, $sendBasis !== 'current_config' && $sendBasis !== 'none' ? $at : null) : null;
             $kds = array_map('intval', (array) $s->kds_printer_ids);
             [$term, $termBasis] = $timeline->terminalAt($s->terminal, $at);
             $paper = $send ? ItemRouting::paperFor($send['slot_printer_ids'], $term) : ['state' => 'undetermined', 'printer_ids' => [], 'checker_printer_id' => null,
@@ -246,7 +246,7 @@ final class OrderInvestigation
             // A modifier is sent as part of its parent's kitchen line, so its 'modifier' link counts as observed.
             $observed = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void', 'remark', 'modifier'])
                 ->map(fn ($l) => ($k = $kById->get($l->source_line_id)) ? ['kitchen' => $k, 'kind' => $l->link_kind] : null)->filter()->values();
-            $expected = $s->routing_basis === 'snapshot_at_send' ? ['ids' => $kds, 'basis' => 'snapshot_at_send'] : null;
+            $expected = \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis) ? ['ids' => $kds, 'basis' => (string) $s->routing_basis] : null;
             $observedRows = $observed->map(function ($o) use ($resolver, $expected) {
                 $k = $o['kitchen'];
                 $res = $resolver?->resolve($k->station_raw, $k->printer_name_raw, $k->source_created_at?->format('Y-m-d H:i:s'), $o['kind'] === 'item' ? $expected : null);
@@ -277,11 +277,18 @@ final class OrderInvestigation
                 'expected_evidence' => match ($s->routing_basis) {
                     'snapshot_at_send' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $sendItem?->observed_from,
                         'Item routing in force at the creation time.', $s->routing_snapshot_id ? ['routing', $s->routing_snapshot_id] : null, 'ROUTING_AT_SEND@1'),
+                    // Phase 6C.2B: the configuration was not observed at the creation time (a collector outage).
+                    'snapshot_bracketed' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $sendItem?->observed_from,
+                        'Configuration not observed at the creation time (collector outage), but the same before and after the gap: treated as known.', $s->routing_snapshot_id ? ['routing', $s->routing_snapshot_id] : null, 'ROUTING_AT_SEND@2'),
+                    'unobserved_agreed' => self::ev('inferred', 'kitchen_item_routing_snapshots #' . $s->routing_snapshot_id, $s->source_created_at, $sendItem?->observed_from,
+                        'Configuration changed while it was not observed, but every candidate gives the same Kitchen Display routing: treated as known.', $s->routing_snapshot_id ? ['routing', $s->routing_snapshot_id] : null, 'ROUTING_AT_SEND@2'),
+                    'config_unobserved' => self::ev('uncertain', 'kitchen_item_routing_snapshots (before and after a gap)', $s->source_created_at, $sendItem?->observed_from,
+                        'The configuration changed while the collector was not observing it: the routing in force at the creation time is uncertain. Shown: the configuration after the gap.', null, 'ROUTING_AT_SEND@2'),
                     'current_config' => self::ev('uncertain', 'kitchen_item_routing_snapshots (first snapshot)', $s->source_created_at, $sendItem?->observed_from,
                         'The line is older than the first configuration snapshot: routing at send time is unknown. The earliest observed routing is not treated as confirmed.', null, 'ROUTING_AT_SEND@1'),
                     default => self::ev('unavailable', 'No routing snapshot', $s->source_created_at, null, 'Routing at send time is not available.'),
                 },
-                'paper_evidence' => self::ev($paper['state'] === 'routed' && $termBasis === 'snapshot_at_send' && $s->routing_basis === 'snapshot_at_send' ? 'inferred' : ($paper['state'] === 'undetermined' ? 'unavailable' : 'uncertain'),
+                'paper_evidence' => self::ev($paper['state'] === 'routed' && \App\Services\Kitchen\Routing\ConfigObservation::confirmed($termBasis) && \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis) ? 'inferred' : ($paper['state'] === 'undetermined' ? 'unavailable' : 'uncertain'),
                     'Item Printer 1-6 × terminal "' . ($s->terminal ?? '?') . '" Printer 1-10', $s->source_created_at, $term?->observed_from, $paper['note']
                     . ($termBasis === 'current_config' ? ' The terminal configuration was observed after the send.' : ''), null, 'PAPER_ROUTE@1'),
                 'current' => $cur === null ? null : ['kds' => $this->names($cur['kds_printer_ids']), 'kds_ids' => $cur['kds_printer_ids'], 'slots' => $cur['slots'],
@@ -301,8 +308,10 @@ final class OrderInvestigation
     private function discrepancies(SalesLineSnapshot $s, array $kds, array $paper, ?array $cur, array $observed, array $changes, int $window): array
     {
         $out = [];
-        $known = $s->routing_basis === 'snapshot_at_send';
-        if (! $known) {
+        $known = \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis);
+        if ($s->routing_basis === \App\Services\Kitchen\Routing\ConfigObservation::UNOBSERVED) {
+            $out[] = ['class' => 'uncertain', 'text' => 'The configuration changed while the collector was not observing it: the routing at send time is uncertain (configuration uncertainty, not a confirmed discrepancy).'];
+        } elseif (! $known) {
             $out[] = ['class' => $s->routing_basis === 'current_config' ? 'uncertain' : 'unavailable',
                 'text' => 'Routing at send time is unknown; the current configuration is shown separately and is not used as historical routing.'];
         }
@@ -719,17 +728,44 @@ final class OrderInvestigation
         $cutoff = Carbon::parse($this->now)->subSeconds($grace);
         $kById = $kitchenLines->keyBy('id');
         $rule = (int) $this->cfg['matching']['rule_version'];
+        // Phase 6C.2F: active possible-move findings of the integrity check, by sales-line snapshot.
+        $moves = [];
+        $moveSubjects = ExceptionSubject::query()->where('subject_type', 'sales_line')->whereIn('subject_id', $lines->pluck('id'))->pluck('subject_id', 'exception_id');
+        if ($moveSubjects->isNotEmpty()) {
+            foreach (ExceptionCase::query()->whereIn('id', $moveSubjects->keys())->where('code', 'TXN_UNLOGGED_MOVE_CANDIDATE')
+                ->whereIn('status', \App\Services\Kitchen\Exceptions\ExceptionCatalogue::ACTIVE)->orderBy('id')->get() as $m) {
+                $moves[(int) $moveSubjects[$m->id]] ??= $m;
+            }
+        }
 
         if (! $bills->has($salesId)) {
             $f[] = self::finding('outside_coverage', "Bill {$salesId} was never observed by the collector. Its records cannot be assessed (live Quinos lookup is disabled).",
                 'No local snapshot', null, $this->now);
         }
+        // Phase 6C.2B: the same expected-routing rule as the integrity check (configuration gaps, kitchen-record evidence, terminal caching).
+        $expectedRouting = new \App\Services\Kitchen\Routing\ExpectedRouting(new \App\Services\Kitchen\Routing\ConfigTimeline(),
+            (int) ($this->cfg['routing']['terminal_cache_seconds'] ?? 0), (int) ($this->cfg['routing']['change_window_seconds'] ?? 120),
+            (int) ($this->cfg['routing']['evidence_tolerance_seconds'] ?? 900));
         foreach ($lines->where('type', 1)->filter(fn ($s) => (float) $s->quantity > 0 && $s->quinos_parent_id === null) as $s) {
             $label = "Sales line {$s->quinos_sales_line_id} ({$s->description})";
             $own = $links->where('sales_line_snapshot_id', $s->id)->where('state', '!=', 'rejected')->whereIn('link_kind', ['item', 'void']);
-            if (empty($s->kds_printer_ids) && $own->isEmpty()) {
+            $eval = $own->isEmpty() && $s->effectiveQuantity() > 0 && $s->quinos_item_id !== null ? $expectedRouting->evaluate($s) : null;
+            // Not expected: the routing at send time (as the integrity check evaluates it) has no Kitchen Display. Phase 6C.2C:
+            // that evaluation decides even when today's snapshot routes the item to one (a change inside an outage).
+            // A line whose routing at send time is unknown (a backfill) is not "not expected": it is outside coverage, below.
+            $evaluated = $eval !== null && ! in_array('routing_basis_unavailable', $eval['reasons'] ?? [], true);
+            $notExpected = $own->isEmpty() && ($evaluated ? $eval['level'] === \App\Services\Kitchen\Routing\ExpectedRouting::NONE : empty($s->kds_printer_ids));
+            if ($notExpected) {
                 if ($s->routing_basis === null || $s->routing_basis === 'none') {
                     $f[] = self::finding('unavailable', "{$label}: routing at send time is unavailable.", 'kitchen_item_routing_snapshots', $s->source_created_at, $s->first_seen_at, 'ROUTING_AT_SEND@1');
+                } elseif (in_array('backoffice_save_after_send', $eval['reasons'] ?? [], true)) {
+                    // Phase 6C.2C: inside an outage, the configuration change was saved only after this send.
+                    $f[] = self::finding('inferred', "{$label}: no kitchen record expected. " . implode(' ', $eval['evidence'])
+                        . ' A save does not show when terminals loaded the change; only kitchen records show that.',
+                        'kitchen_activity_events (Back Office saves) and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3');
+                } elseif (! empty($s->kds_printer_ids)) {
+                    $f[] = self::finding('inferred', "{$label}: no kitchen record expected: the routing in force when it was sent had no Kitchen Display. "
+                        . implode(' ', $eval['evidence'] ?? []), 'kitchen_item_routing_snapshots and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3');
                 }
                 continue;   // not routed to a Kitchen Display: no kitchen record is expected
             }
@@ -740,7 +776,7 @@ final class OrderInvestigation
                 $f[] = self::finding($class, sprintf('%s: kitchen display record written — kitchen line %s, pass %d, %s confidence%s%s, Δ %s s.', $label,
                     $k?->quinos_kitchen_order_line_id ?? '?', $l->pass, $l->confidence, $l->interchangeable ? ', interchangeable within its group' : '',
                     $l->state === 'confirmed' ? ', confirmed by a supervisor' : '', $l->time_delta_seconds ?? '?')
-                    . (empty($s->kds_printer_ids) ? ($s->routing_basis === 'snapshot_at_send'
+                    . (empty($s->kds_printer_ids) ? (\App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis)
                         ? ' The routing in force at the time did not include a Kitchen Display for this item.'
                         : ' Today\'s configuration does not route the item to a Kitchen Display; the routing when it was sent is unknown.') : ''),
                     'kitchen_line_links #' . $l->id, $k?->source_created_at, $k?->first_seen_at, 'MATCH_PASS' . $l->pass . '@' . $l->rule_version);
@@ -750,7 +786,7 @@ final class OrderInvestigation
                 $f[] = self::finding('confirmed', "{$label}: fully voided; no kitchen record expected after the void.", 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, $s->first_seen_at);
                 continue;
             }
-            if ($s->routing_basis !== 'snapshot_at_send') {
+            if (! \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis) && $s->routing_basis !== \App\Services\Kitchen\Routing\ConfigObservation::UNOBSERVED) {
                 // Same rule as the integrity check: without the routing in force when the line was saved
                 // (a line from before monitoring began, e.g. a backfill), a missing record cannot be assessed.
                 $f[] = self::finding('outside_coverage', "{$label}: no kitchen record observed, but the line was saved "
@@ -763,10 +799,31 @@ final class OrderInvestigation
                 $f[] = self::finding('uncertain', "{$label}: no kitchen record yet; still inside the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule);
                 continue;
             }
+            if (isset($moves[$s->id])) {
+                // Phase 6C.2F: the integrity check found a kitchen record on another bill that may be this line, moved without a
+                // transfer record. Shown as that open question (as the check reports it), never as a missing record.
+                $m = $moves[$s->id];
+                $d = (array) $m->details;
+                $f[] = self::finding('uncertain', "{$label}: no kitchen record is linked. Kitchen line " . implode(', ', (array) ($d['kitchen_lines'] ?? []))
+                    . ' on bill ' . ($d['other_bill'] ?? '?') . ' may be this line, moved without a transfer record ('
+                    . \App\Services\Kitchen\Exceptions\ExceptionRecorder::reference($m) . ', ' . (\App\Services\Kitchen\Exceptions\ExceptionCatalogue::STATUSES[$m->status] ?? $m->status)
+                    . ', for a supervisor to decide). If it was moved, the kitchen record exists and nothing is missing; if not, its kitchen record is missing.',
+                    'kitchen_exceptions #' . $m->id, $s->source_created_at, $this->now, 'UNLOGGED_MOVE@1');
+                continue;
+            }
             $covered = $this->coverage->covered(KitchenSync::LINES, $s->first_seen_at->format('Y-m-d H:i:s'), $this->lastSuccess);
+            $level = $eval['level'] ?? \App\Services\Kitchen\Routing\ExpectedRouting::CONFIRMED;
+            $candidates = implode('; ', array_map(fn ($c) => $c['label'] . ': ' . ($c['printers'] === [] ? 'no Kitchen Display' : $this->names($c['printers'])), $eval['candidates'] ?? []));
             $f[] = $covered
-                ? self::finding('inferred', "{$label}: expected kitchen record not observed (routed to " . $this->names((array) $s->kds_printer_ids) . ", {$grace} s grace period passed inside coverage).",
-                    'rule over kitchen_source_lines', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule)
+                ? match ($level) {
+                    \App\Services\Kitchen\Routing\ExpectedRouting::POSSIBLE => self::finding('uncertain', "{$label}: possible missing kitchen record. The routing at send time is uncertain ({$candidates}); under some of it a kitchen record was expected. Not a confirmed failure.",
+                        'rule over kitchen_source_lines and configuration gaps', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                    \App\Services\Kitchen\Routing\ExpectedRouting::PROBABLE => self::finding('inferred', "{$label}: probable missing kitchen record (routed to " . $this->names($eval['printers']) . ' by inference: '
+                        . implode(' ', $eval['evidence']) . ").", 'rule over kitchen_source_lines and kitchen-record evidence', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                    default => self::finding('inferred', "{$label}: expected kitchen record not observed (routed to " . $this->names($eval['printers'] ?? (array) $s->kds_printer_ids) . ", {$grace} s grace period passed inside coverage)."
+                        . (count($eval['candidates'] ?? []) > 1 ? " Every candidate routing sends it to a Kitchen Display ({$candidates})." : ''),
+                        'rule over kitchen_source_lines', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                }
                 : self::finding('outside_coverage', "{$label}: no kitchen record, but kitchen records were not monitored at the time. Cannot be assessed.",
                     'kitchen_coverage_periods', $s->source_created_at, $this->now);
         }
@@ -789,7 +846,7 @@ final class OrderInvestigation
             }
         }
         foreach ($orders->filter(fn ($o) => $o->observed_late) as $o) {
-            $f[] = self::finding('confirmed', "Kitchen order {$o->quinos_kitchen_order_id} was first observed late (by reconciliation), not in its own cycle.", 'kitchen_source_orders #' . $o->id, $o->source_created_at, $o->first_seen_at);
+            $f[] = self::finding('confirmed', "Kitchen order {$o->quinos_kitchen_order_id} was first observed late (by reconciliation, catch-up after a collector outage, or a history import), not in its own cycle: no live timing or workflow alert is derived from it.", 'kitchen_source_orders #' . $o->id, $o->source_created_at, $o->first_seen_at);
         }
         $gaps = $this->gaps($span);
         if ($gaps !== []) {

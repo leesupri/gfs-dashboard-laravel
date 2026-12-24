@@ -37,7 +37,22 @@ final class CycleContext
         /** Portal time of the previous successful cycle, when it was close enough to be continuous. */
         public readonly ?string $previousCycleAt,
         public readonly ClockEvidence $clocks,
+        /**
+         * Phase 6C.2B (P1-2): rows whose source time is earlier than this were created while the collector was not
+         * monitoring (outage catch-up, or history before monitoring began). Null: nothing is classed as catch-up.
+         */
+        public readonly ?string $catchUpBefore = null,
     ) {
+    }
+
+    /** Was a row with this source time (terminal clock) created before the current monitoring period? */
+    public function catchUp(mixed $sourceAt): bool
+    {
+        if ($this->catchUpBefore === null || $sourceAt === null || $sourceAt === '') {
+            return false;
+        }
+
+        return substr((string) $sourceAt, 0, 19) < $this->catchUpBefore;
     }
 
     public function read(string $step, int $n): void

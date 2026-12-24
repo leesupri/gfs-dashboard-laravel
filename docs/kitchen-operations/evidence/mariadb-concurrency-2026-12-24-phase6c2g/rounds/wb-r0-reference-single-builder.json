@@ -1,0 +1,15 @@
+[
+ {
+  "action": "wbsync",
+  "worker": 30512,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 450,
+  "created": 630,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 585.7,
+  "lag_ms": 9
+ }
+]

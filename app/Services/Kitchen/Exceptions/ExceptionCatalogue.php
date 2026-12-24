@@ -13,6 +13,12 @@ final class ExceptionCatalogue
     public const CODES = [
         'TXN_EXPECTED_NOT_OBSERVED' => ['Expected kitchen record not observed', 'transaction', 'warning',
             'A saved sales line routed to a Kitchen Display printer has no matching kitchen record after the grace period, inside monitoring coverage.'],
+        'TXN_PROBABLE_NOT_OBSERVED' => ['Probable missing kitchen record', 'transaction', 'warning',
+            'A saved sales line has no matching kitchen record, inside monitoring coverage. The configuration at send time was not observed (collector outage), but kitchen records written at the time show the line\'s printers were Kitchen Display printers. Inferred, not confirmed.'],
+        'TXN_POSSIBLE_NOT_OBSERVED' => ['Possible missing kitchen record (routing unknown)', 'transaction', 'review',
+            'A saved sales line has no matching kitchen record, but whether it was routed to Kitchen Display at send time is unknown: the configuration was not observed (collector outage), or the sending terminal may still have used the previous routing after a change. Kept for investigation; not counted as a confirmed failure.'],
+        'TXN_UNLOGGED_MOVE_CANDIDATE' => ['Possible bill movement without a transfer record', 'transaction', 'review',
+            'A kitchen record on one bill and a sales line on another bill have the same item and quantity, the sales line has no kitchen record, and the first bill no longer has that item. Quinos may have moved the line without a transfer record. Nothing is linked automatically.'],
         'TXN_GROUP_SHORT' => ['Kitchen records short for a repeated item', 'transaction', 'warning',
             'A bill has more sales lines of this item than kitchen lines. Which line is missing cannot be determined.'],
         'TXN_DUPLICATE_KITCHEN_RECORD' => ['Possible duplicate kitchen record', 'transaction', 'warning',
@@ -23,12 +29,20 @@ final class ExceptionCatalogue
             'A kitchen line has several equally good sales-line candidates, or was matched only by the same table (pass 3).'],
         'TXN_KITCHEN_LINE_UNLINKED' => ['Kitchen record without a sales line', 'transaction', 'warning',
             'A kitchen line has no sales-line candidate (for example a test record, or a line removed from the bill).'],
+        'TXN_KITCHEN_LINE_MOVED_OUT' => ['Kitchen record of a line moved to an unnamed bill', 'transaction', 'info',
+            'A kitchen line has no sales line on its bill because a logged transfer moved the item, with the same quantity, off that bill after it was sent, to a bill the log does not name (for example "#000000", a split bill, or a table). The portal saw the bill only afterwards. Nothing is linked automatically.'],
         'TXN_SOURCE_REMOVED_UNEXPECTEDLY' => ['Kitchen record removed unexpectedly', 'transaction', 'warning',
             'Quinos removed a kitchen record that its 7-day cleanup would not remove (not bumped, or younger than 7 days). The local copy is kept.'],
         'ROUTING_STATION_UNRESOLVED' => ['Kitchen station string not resolved', 'routing', 'review',
             'The station string on kitchen lines does not map to exactly one printer in the configuration snapshot at send time.'],
         'TXN_ROUTING_UNCERTAIN' => ['Kitchen routing at send time uncertain', 'routing', 'info',
             'The routing that applied when the line was sent cannot be established with certainty: the configuration changed within minutes of the send, or the kitchen record does not fit the item routing in force at that time. No missing-record exception is raised for it.'],
+        'ROUTING_PREVIOUS_IN_USE' => ['Terminal still using previous routing', 'routing', 'info',
+            'After an observed item or printer change, kitchen records from POS terminals still follow the routing in force before it. Quinos terminals load the configuration at start-up, so a change applies after the terminal is restarted. The records are not reported as routing errors.'],
+        'CFG_LEGACY_PRINTER_ROUTED' => ['Items still routed to a legacy printer', 'configuration', 'info',
+            'A printer classified as legacy in the portal still has Kitchen Display on and is in items\' Printer 1-4 slots, so Quinos keeps writing kitchen records for it. They are shown as legacy routing, not as unassigned work.'],
+        'ROUTING_LEGACY_PRINTER_ACTIVITY' => ['New kitchen records on a legacy printer', 'routing', 'review',
+            'Kitchen records sent after the printer was classified legacy still name it. Records sent before the classification stay as historical evidence; these new ones may mean an item or terminal still routes to the old printer. No station work is created from the legacy printer.'],
         'ROUTING_CAUSE' => ['Probable routing cause', 'routing', 'review',
             'Several routing exceptions share one probable configuration cause. They are listed under it; each keeps its own status.'],
         'ROUTING_NAME_SUBSTRING' => ['Printer name contained in another', 'configuration', 'warning',
@@ -128,6 +142,19 @@ final class ExceptionCatalogue
     public const STEPS = [
         'TXN_EXPECTED_NOT_OBSERVED' => ['Open the bill in Order Investigation and check the timeline around the send.',
             'Ask the station whether the item was prepared from the paper ticket.', 'Check for a later kitchen record on a related bill (transfer or merge).'],
+        'TXN_PROBABLE_NOT_OBSERVED' => ['Open the bill in Order Investigation and check the timeline around the send.',
+            'Check the kitchen records written around the same time from the same terminal.', 'Ask the station whether the item was prepared.'],
+        'TXN_POSSIBLE_NOT_OBSERVED' => ['Check whether the item was routed to Kitchen Display at that time (Routing diagnostics, change history).',
+            'Check whether the sending terminal was restarted after the last configuration change.', 'Ask the station whether the item arrived.'],
+        'TXN_UNLOGGED_MOVE_CANDIDATE' => ['Open both bills in Order Investigation and compare their timelines.',
+            'Ask the cashier whether the bills were merged or moved.', 'Resolve as "Configuration is intended" or "Cannot determine"; nothing is linked automatically.'],
+        'TXN_KITCHEN_LINE_MOVED_OUT' => ['Open the bill in Order Investigation: the transfer is on its timeline.', 'Find the bill the item went to (same table or a split bill) if the kitchen work needs to be traced.'],
+        'ROUTING_PREVIOUS_IN_USE' => ['Restart the listed POS terminals so they load the current configuration.', 'Confirm the change was intended.'],
+        'CFG_LEGACY_PRINTER_ROUTED' => ['With the Quinos administrator, decide whether the listed items should still route to the legacy printer (a Quinos change, outside the portal).',
+            'Or reclassify the printer if it is not legacy.'],
+        'ROUTING_LEGACY_PRINTER_ACTIVITY' => ['Open the listed records in Order Investigation and check which item and terminal sent them.',
+            'With the Quinos administrator, remove the legacy printer from the item routing or restart the terminal (a Quinos change, outside the portal).',
+            'Or reclassify the printer if it is still in use.'],
         'TXN_GROUP_SHORT' => ['Compare the bill\'s repeated lines with the kitchen records in Order Investigation.', 'Ask the station how many were prepared.'],
         'TXN_DUPLICATE_KITCHEN_RECORD' => ['Check whether the item was sent twice (reprint or re-send) in the timeline.', 'Ask the station whether it was prepared twice.'],
         'TXN_QUANTITY_MISMATCH' => ['Compare quantities at send time with later voids in the cancellation history.'],
@@ -216,6 +243,12 @@ final class ExceptionCatalogue
 
     /** Parents that only group other exceptions; they are not counted as exceptions themselves. */
     public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE', 'MONITOR_CAUSE'];
+
+    /**
+     * Phase 6C.2B: findings that are uncertain by definition (the routing or the bill at send time is not known).
+     * A burst of them keeps their own severity and says so: it is never shown as a confirmed failure.
+     */
+    public const UNCERTAIN_CODES = ['TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE'];
 
     /**
      * Staff transitions: target => [allowed from statuses, permission level, reason required].

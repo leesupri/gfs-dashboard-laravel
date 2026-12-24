@@ -379,6 +379,25 @@ class PreparationWorkflowTest extends TestCase
         $this->act($this->cook, 'ack_start', [$w])->assertOk()->assertJsonPath('results.0.result', 'cancelled');
     }
 
+    public function test_reconciliation_in_small_chunks_records_the_same_cancellations(): void
+    {
+        // Phase 6C.2C (P4): the reconciler works through the window in chunks (500 by default) so that a long catch-up
+        // cannot exhaust memory. With chunks of one work item, every void is still recorded once, and nothing else.
+        config(['kitchen.monitor.reconcile_chunk' => 1]);
+        $a = $this->single(5120, 9120, 330, 430, 1);
+        $b = $this->single(5121, 9121, 331, 431, 1);
+        $c = $this->single(5122, 9122, 332, 432, 1);
+        $this->tick(20);
+        $this->void(9120, 1, 5120, 9123);
+        $this->void(9122, 1, 5122, 9124);
+        $this->collect();
+
+        $this->assertSame(['automatic', null, 'automatic'], [$a->refresh()->cancel_notice, $b->refresh()->cancel_notice, $c->refresh()->cancel_notice]);
+        $this->assertSame(2, WorkItemEvent::query()->where('event', 'source_cancelled')->count());
+        $this->collect();   // idempotent across chunks
+        $this->assertSame(2, WorkItemEvent::query()->where('event', 'source_cancelled')->count());
+    }
+
     public function test_cancellation_after_acknowledgement_must_be_confirmed_at_the_station(): void
     {
         $w = $this->single(5111, 9112, 321, 421, 1);
@@ -433,6 +452,37 @@ class PreparationWorkflowTest extends TestCase
             $this->assertContains('WASTE_NOT_CLASSIFIED', $codes, 'no waste or loss is inferred from progress');
         }
         $this->assertCount(0, $this->exceptions('WF_PROGRESS_QUANTITY_INCONSISTENT'), 'explained by a confirmed cancellation');
+    }
+
+    public function test_the_full_check_command_never_advances_or_rewinds_preparation_or_service_progress(): void
+    {
+        // Phase 6C.2F Part 3: kitchen:check writes work items only through the builder (new placements) and the reconciler
+        // (source baseline, cancellation notice, review flag). Every progress and service column is left as staff recorded it.
+        $prep = $this->single(5112, 9113, 322, 422, 2);
+        $done = $this->single(5113, 9114, 323, 423, 1, 'Sop Buntut');
+        $this->ack($this->cook, [$prep->id, $done->id])->assertOk();
+        $this->act($this->cook, 'start', [$prep], 1)->assertOk();
+        $this->act($this->cook, 'ready', [$done])->assertOk();
+        $this->void(9113, 2, 5112);
+        $this->void(9114, 1, 5113);
+        $this->collect();   // the cancellation is recorded as a notice (the reconciler); progress is what staff recorded
+        $this->assertSame(['required', 'required'], [$prep->refresh()->cancel_notice, $done->refresh()->cancel_notice]);
+        $columns = array_values(array_filter(\Illuminate\Support\Facades\Schema::connection('mysql')->getColumnListing('kitchen_work_items'),
+            fn ($c) => preg_match('/^(status$|qty_(?!active_seen)|acknowledged_|ready_|prep_started_|first_ready_at$|first_collected_at$|last_event_at$)/', $c)));
+        $this->assertContains('qty_ready', $columns);
+        $service = fn () => DB::connection('mysql')->table('kitchen_service_lines')->orderBy('id')->get()->map(fn ($r) => (array) $r)->all();
+        $before = WorkItem::query()->orderBy('id')->get($columns)->toArray();
+        $serviceBefore = $service();
+
+        $this->assertSame(0, Artisan::call('kitchen:check'));
+        $this->tick(400);
+        $this->assertSame(0, Artisan::call('kitchen:check'));
+
+        $this->assertSame($before, WorkItem::query()->orderBy('id')->get($columns)->toArray());
+        $this->assertSame($serviceBefore, $service(), 'no service line is written by a check');
+        foreach (WorkItemEvent::query()->where('actor_type', 'system')->get() as $e) {
+            $this->assertSame($e->from_status, $e->to_status, "system event {$e->event} changes no status");
+        }
     }
 
     public function test_a_partial_void_described_twice_is_deducted_once(): void
@@ -742,7 +792,7 @@ class PreparationWorkflowTest extends TestCase
         $this->act($this->cook, 'start', [$w])->assertOk();
         try {
             $this->clearBusinessDates();   // Phase 6C.1A's two migrations are the newest: emptied, they roll back first, so this migration's own guard is tested
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 6, '--force' => true]);
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 7, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first)
             $this->fail('rollback must be refused while preparation progress exists');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused', $e->getMessage());

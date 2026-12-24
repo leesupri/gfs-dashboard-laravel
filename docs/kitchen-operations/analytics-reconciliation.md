@@ -129,5 +129,8 @@ The business-date scenarios are new behaviour with no 6C.1 counterpart. Their ex
 | 4 | Item links are read ordered by link id. 6C.1 did not order them, so the database decided which of two active item links of one line came first | 0 differences (one active item link per line in all data); now deterministic |
 | 5 | Activity service quantities are summed in SQL as integer thousandths per event and item, instead of per service line in PHP | Identical for quantities stored in thousandths (the column is `decimal(12,3)`); 0 differences |
 | 6 | Recovery attempts are counted per send, in one grouped query per chunk | Same totals; makes per-day states possible |
+| 7 | **Phase 6C.2:** `V10_order_completion` added | New key only; removed before comparing |
+| 8 | **Phase 6C.2:** under a station scope, Q7 and Q8 count only recovery cases at stations in scope. 6C.1 counted every case of a visible send, including another station's: a leak of that station's information | Unscoped results identical; scoped Q7/Q8 removed before comparing, and checked by hand in `AnalyticsDashboardTest` (a HOT viewer of a HOT + BAR send with a BAR recovery: 0, whole kitchen: 1) |
+| 9 | **Phase 6C.2 acceptance:** Q1 against the thresholds in force at the time (`ack_thresholds` option, used by the dashboard) adds `within_warning`, `acknowledged` and `thresholds`, and sets `threshold_seconds` to null | Opt-in: without the option Q1 is unchanged and equals the reference. Recorded mode checked by hand (`AnalyticsAcceptanceTest`) and against the analytics scenario's own plan (57 checks) |
 
 **Unexpected differences: 0.**

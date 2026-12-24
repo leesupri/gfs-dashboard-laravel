@@ -1,0 +1,1313 @@
+{
+    "fixture": "bill-186094",
+    "about": "Terminal order3 saved Avocado Mouse and Sliced Pineapple Cake without a kitchen record; four earlier sends and a table change were normal (vendor report 2026-12-23).",
+    "source": "Local Quinos copy (db_gundaling, imported 23 Dec 2026), read-only; initial configuration from the collector snapshot of 22 Dec 15:07. Extracted by docs/kitchen-operations/evidence/phase6c2c-fixture-extractor.php.",
+    "anonymised": "Staff names, customer names and invoice ids not included; employee ids set to 7; \"by <name>\" -> \"by Staff\"; other remarks replaced by \"remark n\"; terminal host names replaced. Prices not included.",
+    "window": {
+        "from": "2026-12-23 13:02:00",
+        "to": "2026-12-23 14:25:57"
+    },
+    "replay_step": 60,
+    "collector_down": null,
+    "config": {
+        "printers": [
+            {
+                "id": 1,
+                "name": "KITCHEN PRINTER",
+                "active": 1,
+                "kitchenDisplay": 1,
+                "expo": 0,
+                "orderNo": 1,
+                "labelPrinter": 0
+            },
+            {
+                "id": 2,
+                "name": "BILL PRINTER",
+                "active": 0,
+                "kitchenDisplay": 1,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 5,
+                "name": "BAR PRINTER",
+                "active": 1,
+                "kitchenDisplay": 1,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 6,
+                "name": "TAX PRINTER",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 7,
+                "name": "Label",
+                "active": 0,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 1
+            },
+            {
+                "id": 9,
+                "name": "BILL PRINTER 2",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 10,
+                "name": "Order 2 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 11,
+                "name": "Order 3 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 12,
+                "name": "PIZZA PRINTER",
+                "active": 1,
+                "kitchenDisplay": 1,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 13,
+                "name": "Order 4 Printer",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 14,
+                "name": "cake printer ",
+                "active": 1,
+                "kitchenDisplay": 1,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 15,
+                "name": "test bar",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 16,
+                "name": "Western Printer",
+                "active": 0,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            },
+            {
+                "id": 17,
+                "name": "asian printer",
+                "active": 0,
+                "kitchenDisplay": 1,
+                "expo": 1,
+                "orderNo": 1,
+                "labelPrinter": 1
+            },
+            {
+                "id": 18,
+                "name": "test kitchen",
+                "active": 1,
+                "kitchenDisplay": 0,
+                "expo": 0,
+                "orderNo": 0,
+                "labelPrinter": 0
+            }
+        ],
+        "items": [
+            {
+                "id": 14,
+                "name": "Aglio E Olio Chicken",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 5,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 35,
+                "name": "Gundaling Fried Rice",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 8,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 50,
+                "name": "Oreo Blended",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 11,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 142,
+                "name": "Hot Coffee Milk",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 13,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 150,
+                "name": "Hot Coffee Latte",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 13,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 190,
+                "name": "Sliced Pineapple Cake",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 18,
+                "printer1_id": 14,
+                "printer2_id": 1,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 249,
+                "name": "Mineral Water Medium",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 25,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 664,
+                "name": "Extra Ice Cube",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 46,
+                "printer1_id": 5,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 948,
+                "name": "French Fries",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 4,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1198,
+                "name": "Popcorn Chicken",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 4,
+                "printer1_id": 1,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1211,
+                "name": "Carnivore Pizza",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 9,
+                "printer1_id": 12,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1761,
+                "name": "~ Spaghetti",
+                "active": 1,
+                "sales": 1,
+                "modifier": 1,
+                "combo": 0,
+                "category_id": 1,
+                "printer1_id": null,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1810,
+                "name": "- Ayam Kuning ",
+                "active": 1,
+                "sales": 1,
+                "modifier": 1,
+                "combo": 0,
+                "category_id": 1,
+                "printer1_id": null,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 1811,
+                "name": "- Minute Steak",
+                "active": 1,
+                "sales": 1,
+                "modifier": 1,
+                "combo": 0,
+                "category_id": 1,
+                "printer1_id": null,
+                "printer2_id": null,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            },
+            {
+                "id": 2341,
+                "name": "Avocado Mouse",
+                "active": 1,
+                "sales": 1,
+                "modifier": 0,
+                "combo": 0,
+                "category_id": 18,
+                "printer1_id": 14,
+                "printer2_id": 1,
+                "printer3_id": null,
+                "printer4_id": null,
+                "printer5_id": null,
+                "printer6_id": null
+            }
+        ],
+        "categories": [
+            {
+                "id": 1,
+                "code": "MODIFIER",
+                "name": "MODIFIER"
+            },
+            {
+                "id": 4,
+                "code": "Snack",
+                "name": "Snack"
+            },
+            {
+                "id": 5,
+                "code": "Pasta",
+                "name": "Pasta"
+            },
+            {
+                "id": 8,
+                "code": "Asian Delight",
+                "name": "Asian Delight"
+            },
+            {
+                "id": 9,
+                "code": "Pizza Selections",
+                "name": "Pizza Selections"
+            },
+            {
+                "id": 11,
+                "code": "Blended",
+                "name": "Blended"
+            },
+            {
+                "id": 13,
+                "code": "Coffee",
+                "name": "Coffee Based"
+            },
+            {
+                "id": 18,
+                "code": "Pastry",
+                "name": "Pastry"
+            },
+            {
+                "id": 25,
+                "code": "Mineral",
+                "name": "Mineral"
+            },
+            {
+                "id": 46,
+                "code": "Additional",
+                "name": "Additional"
+            }
+        ],
+        "stations": [
+            {
+                "id": 8,
+                "name": "order3",
+                "printer1_id": 5,
+                "printer2_id": 1,
+                "printer3_id": 12,
+                "printer4_id": 14,
+                "printer5_id": 2,
+                "printer6_id": null,
+                "checkerPrinter_id": 11
+            },
+            {
+                "id": 39,
+                "name": "TERMINAL-1",
+                "printer1_id": 14,
+                "printer2_id": 5,
+                "printer3_id": 2,
+                "printer4_id": 12,
+                "printer5_id": 1,
+                "printer6_id": null,
+                "checkerPrinter_id": 2
+            }
+        ]
+    },
+    "events": [
+        {
+            "at": "2026-12-23 13:03:06",
+            "op": "insert",
+            "table": "tbl_sales",
+            "row": {
+                "id": 186094,
+                "closed": 0,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 1,
+                "tableName": "HALL C03",
+                "type": "DINE IN",
+                "pax": 3,
+                "created": "2026-12-23 13:03:06",
+                "createdAt": "order3",
+                "date": "2026-12-23 09:51:34"
+            }
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408722,
+                "sales_id": 186094,
+                "item_id": 35,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Gundaling Fried Rice",
+                "created": "2026-12-23 13:03:24",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408723,
+                "sales_id": 186094,
+                "item_id": 1810,
+                "parent_id": 1408722,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "- Ayam Kuning ",
+                "created": "2026-12-23 13:03:32",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408724,
+                "sales_id": 186094,
+                "item_id": 1811,
+                "parent_id": 1408722,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "- Minute Steak",
+                "created": "2026-12-23 13:03:33",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408725,
+                "sales_id": 186094,
+                "item_id": 1211,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Carnivore Pizza",
+                "created": "2026-12-23 13:03:42",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408726,
+                "sales_id": 186094,
+                "item_id": 249,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Mineral Water Medium",
+                "created": "2026-12-23 13:03:50",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408727,
+                "sales_id": 186094,
+                "item_id": 664,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Extra Ice Cube",
+                "created": "2026-12-23 13:03:51",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 573,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 13:03:58",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186094,
+                "station": "",
+                "tableName": "HALL C03",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 709,
+                "kitchen_order_id": 573,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:03:58",
+                "description": "Gundaling Fried Rice",
+                "display": "2026-12-23 13:03:58",
+                "modifiers": "- Ayam Kuning |- Minute Steak",
+                "quantity": 1,
+                "printerName": "KITCHEN PRINTER",
+                "station": "KITCHEN PRINTER",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 710,
+                "kitchen_order_id": 573,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:03:58",
+                "description": "Carnivore Pizza",
+                "display": "2026-12-23 13:03:58",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "PIZZA PRINTER",
+                "station": "PIZZA PRINTER",
+                "idx": 1,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 711,
+                "kitchen_order_id": 573,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:03:58",
+                "description": "Mineral Water Medium",
+                "display": "2026-12-23 13:03:58",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 2,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:03:58",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 712,
+                "kitchen_order_id": 573,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:03:58",
+                "description": "Extra Ice Cube",
+                "display": "2026-12-23 13:03:58",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 3,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:18:33",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186094,
+            "set": {
+                "tableName": "Balkon B02"
+            },
+            "bump_version": true
+        },
+        {
+            "at": "2026-12-23 13:18:33",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094842,
+                "date": "2026-12-23 13:18:33",
+                "description": "Change table from HALL C03 to Balkon B02",
+                "salesId": 186094,
+                "location": "CASHIER-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408750,
+                "sales_id": 186094,
+                "item_id": 948,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "French Fries",
+                "created": "2026-12-23 13:22:38",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408751,
+                "sales_id": 186094,
+                "item_id": 1198,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Popcorn Chicken",
+                "created": "2026-12-23 13:22:43",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408752,
+                "sales_id": 186094,
+                "item_id": 150,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Coffee Latte",
+                "created": "2026-12-23 13:22:52",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408753,
+                "sales_id": 186094,
+                "item_id": 249,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Mineral Water Medium",
+                "created": "2026-12-23 13:22:56",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408754,
+                "sales_id": 186094,
+                "item_id": 14,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Aglio E Olio Chicken",
+                "created": "2026-12-23 13:23:02",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408755,
+                "sales_id": 186094,
+                "item_id": 1761,
+                "parent_id": 1408754,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "~ Spaghetti",
+                "created": "2026-12-23 13:23:03",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 578,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 13:23:04",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186094,
+                "station": "",
+                "tableName": "Balkon B02",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 724,
+                "kitchen_order_id": 578,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:23:04",
+                "description": "French Fries",
+                "display": "2026-12-23 13:23:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "KITCHEN PRINTER",
+                "station": "KITCHEN PRINTER",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 725,
+                "kitchen_order_id": 578,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:23:04",
+                "description": "Popcorn Chicken",
+                "display": "2026-12-23 13:23:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "KITCHEN PRINTER",
+                "station": "KITCHEN PRINTER",
+                "idx": 1,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 726,
+                "kitchen_order_id": 578,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:23:04",
+                "description": "Hot Coffee Latte",
+                "display": "2026-12-23 13:23:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 2,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 727,
+                "kitchen_order_id": 578,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:23:04",
+                "description": "Mineral Water Medium",
+                "display": "2026-12-23 13:23:04",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 3,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:23:04",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 728,
+                "kitchen_order_id": 578,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:23:04",
+                "description": "Aglio E Olio Chicken",
+                "display": "2026-12-23 13:23:04",
+                "modifiers": "~ Spaghetti",
+                "quantity": 1,
+                "printerName": "KITCHEN PRINTER",
+                "station": "KITCHEN PRINTER",
+                "idx": 4,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:30:42",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094852,
+                "date": "2026-12-23 13:30:42",
+                "description": "Change PAX 3",
+                "salesId": 186094,
+                "location": "CASHIER-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 13:46:47",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408796,
+                "sales_id": 186094,
+                "item_id": 50,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Oreo Blended",
+                "created": "2026-12-23 13:46:45",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:46:47",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 586,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 13:46:47",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186094,
+                "station": "",
+                "tableName": "Balkon B02",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 13:46:47",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 756,
+                "kitchen_order_id": 586,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:46:47",
+                "description": "Oreo Blended",
+                "display": "2026-12-23 13:46:47",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:52:13",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408807,
+                "sales_id": 186094,
+                "item_id": 142,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Hot Coffee Milk",
+                "created": "2026-12-23 13:52:11",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:52:13",
+            "op": "insert",
+            "table": "tbl_kitchen_orders",
+            "row": {
+                "id": 590,
+                "bumped": 0,
+                "bumpedTime": null,
+                "created": "2026-12-23 13:52:13",
+                "orderNo": 0,
+                "pax": 1,
+                "salesId": 186094,
+                "station": "",
+                "tableName": "Balkon B02",
+                "type": "DINE IN",
+                "employee_id": 7,
+                "customerName": null
+            }
+        },
+        {
+            "at": "2026-12-23 13:52:13",
+            "op": "insert",
+            "table": "tbl_kitchen_order_lines",
+            "row": {
+                "id": 767,
+                "kitchen_order_id": 590,
+                "parent_id": null,
+                "comboTitle": null,
+                "completed": null,
+                "created": "2026-12-23 13:52:13",
+                "description": "Hot Coffee Milk",
+                "display": "2026-12-23 13:52:13",
+                "modifiers": "",
+                "quantity": 1,
+                "printerName": "BAR PRINTER",
+                "station": "BAR PRINTER",
+                "idx": 0,
+                "employee_id": 7,
+                "sentBy": "Staff"
+            }
+        },
+        {
+            "at": "2026-12-23 13:55:09",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408820,
+                "sales_id": 186094,
+                "item_id": 2341,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Avocado Mouse",
+                "created": "2026-12-23 13:54:49",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:55:15",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408821,
+                "sales_id": 186094,
+                "item_id": 190,
+                "parent_id": null,
+                "type": 1,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "Sliced Pineapple Cake",
+                "created": "2026-12-23 13:54:55",
+                "createdAt": "order3",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        },
+        {
+            "at": "2026-12-23 13:55:31",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094881,
+                "date": "2026-12-23 13:55:31",
+                "description": "POS Back Button in order view",
+                "salesId": 186094,
+                "location": "order3",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 14:19:08",
+            "op": "insert",
+            "table": "tbl_activity_logs",
+            "row": {
+                "id": 1094898,
+                "date": "2026-12-23 14:19:08",
+                "description": "Print guest check with total of 607,000",
+                "salesId": 186094,
+                "location": "CASHIER-1",
+                "type": 0,
+                "employee_id": 7
+            }
+        },
+        {
+            "at": "2026-12-23 14:19:37",
+            "op": "update",
+            "table": "tbl_sales",
+            "id": 186094,
+            "set": {
+                "closed": 1,
+                "voidCheck": 0,
+                "voidReason": null,
+                "version": 11,
+                "tableName": "Balkon B02"
+            }
+        },
+        {
+            "at": "2026-12-23 14:19:57",
+            "op": "insert",
+            "table": "tbl_sales_lines",
+            "row": {
+                "id": 1408863,
+                "sales_id": 186094,
+                "item_id": null,
+                "parent_id": null,
+                "type": 3,
+                "quantity": 1,
+                "voidQuantity": 0,
+                "voidReason": "",
+                "voidTime": null,
+                "remark": "",
+                "arRemark": "",
+                "department": "",
+                "description": "QRIS Mandiri",
+                "created": "2026-12-23 14:19:37",
+                "createdAt": "CASHIER-1",
+                "employee_id": 7
+            },
+            "bump_bills": [
+                186094
+            ]
+        }
+    ]
+}

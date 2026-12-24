@@ -1,0 +1,54 @@
+[
+ {
+  "action": "wbsync",
+  "worker": 7620,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 450,
+  "created": 630,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 580.5,
+  "lag_ms": 10.9
+ },
+ {
+  "action": "wbsync",
+  "worker": 17756,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 0,
+  "created": 0,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 585.7,
+  "lag_ms": 10.9
+ },
+ {
+  "action": "wbsync",
+  "worker": 18056,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 0,
+  "created": 0,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 600.1,
+  "lag_ms": 10.9
+ },
+ {
+  "action": "wbsync",
+  "worker": 25552,
+  "call": 0,
+  "limit": 5000,
+  "result": "synced",
+  "lines": 0,
+  "created": 0,
+  "unassigned": 0,
+  "existing": 0,
+  "ms": 592.9,
+  "lag_ms": 10.9
+ }
+]

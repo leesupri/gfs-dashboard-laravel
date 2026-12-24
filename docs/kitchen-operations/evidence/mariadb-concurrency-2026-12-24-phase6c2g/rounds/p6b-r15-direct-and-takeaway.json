@@ -1,0 +1,113 @@
+[
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1073-sim_runner",
+  "id": 1073,
+  "result": "served_direct",
+  "ms": 53,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1073-sim_runner2",
+  "id": 1073,
+  "result": "nothing_to_collect",
+  "ms": 75.8,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1052-sim_runner",
+  "id": 1052,
+  "result": "nothing_to_collect",
+  "ms": 72.9,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1052-sim_runner2",
+  "id": 1052,
+  "result": "served_direct",
+  "ms": 51.4,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1049-sim_runner",
+  "id": 1049,
+  "result": "nothing_to_collect",
+  "ms": 73.1,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner2",
+  "action": "serve_direct",
+  "rid": "kc6-R15-d-1049-sim_runner2",
+  "id": 1049,
+  "result": "served_direct",
+  "ms": 51.5,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1046",
+  "id": 1046,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 75.2,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1046",
+  "id": 1046,
+  "result": "handed_over",
+  "ms": 50.4,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1043",
+  "id": 1043,
+  "result": "handed_over",
+  "ms": 47.4,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1043",
+  "id": 1043,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 72.3,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_runner",
+  "action": "handover",
+  "rid": "kc6-R15-h1-1040",
+  "id": 1040,
+  "result": "handed_over",
+  "ms": 48.6,
+  "lag_ms": 5.6
+ },
+ {
+  "user": "sim_waiter",
+  "action": "handover",
+  "rid": "kc6-R15-h2-1040",
+  "id": 1040,
+  "result": "stale",
+  "cause": "already_recorded",
+  "ms": 72.8,
+  "lag_ms": 5.6
+ }
+]

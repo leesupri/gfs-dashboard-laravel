@@ -95,6 +95,24 @@ A sales line is **eligible** when all of these hold:
 
 Locally, the kitchen line follows its sales line by a median of 2 s and a 95th percentile of 23 s **[Local]**. The default must be tuned on production timings (check P6). An eligible line without a link after the grace period raises `TXN_EXPECTED_NOT_OBSERVED`. If a link appears later, the exception moves to **AutoCleared** with the delay recorded. Sync delays are therefore visible, not silent.
 
+### 3.3a Evidence still being read (Phase 6C.2D)
+
+A finding is judged only on evidence that has been read. While a stream that supplies a finding's evidence has a backlog, the check neither raises the finding nor clears an existing one on that subject. The subject is held, the check report counts it (`held_evidence_pending`, `evidence_pending`), and it is judged again when the evidence arrives.
+
+| Finding | Evidence streams |
+|---|---|
+| Missing kitchen record, group shortfall, quantity | kitchen records, activity log |
+| Surplus | activity log |
+| Unlinked kitchen record | activity log, sales lines |
+
+- **Scope:** if a held subject is older than the usual 24 h scope, the check widens its scope to include it (`scope_widened`). A long catch-up cannot push a subject out of reach.
+- **Reassessment:** when the condition no longer holds, the finding is cleared with what changed. For example: "A kitchen record is now linked: …"; "Reassessed: not expected …" (a Back Office save read late); "Reassessed with the evidence collected since: now reported as CODE …" (reclassified; the new class is a new finding).
+- **Kept:** the original finding, its details, its observations and its events. Only `open` findings are cleared automatically; a finding a supervisor has taken keeps its status and gets a `condition_cleared` event. Configuration snapshots and first observations are never rewritten.
+- **Configuration:** missing-record findings show three facts apart (`details.configuration`): when the change was **saved** in Back Office, when the collector **observed** it, and what can be said about the routing **effective at the terminal**, which is never observed directly.
+- **After a catch-up:** when the sales or activity stream catches up, bills that still have unlinked or ambiguous kitchen lines in scope are matched again. Only automatic links can change; links a supervisor confirmed are never touched.
+
+See [phase6c2d-implementation.md](phase6c2d-implementation.md), Part 3.
+
 ### 3.4 Multiple sends per bill
 
 Every save creates its own kitchen order **[Code]**, so matching is **per line**, never per bill. A bill with five sends has five kitchen orders, and each line is matched on its own.
@@ -121,6 +139,14 @@ Every save creates its own kitchen order **[Code]**, so matching is **per line**
 | `TXN_SOURCE_REMOVED_UNEXPECTEDLY` | warning | Section 3.5 |
 | `TXN_ROUTING_UNCERTAIN` | info | Section 3.2, rule 2 |
 | `TXN_BEFORE_DONE_CONTEXT` | info | Not an exception: "Void before done" events near a bill are shown as context only |
+| `TXN_PROBABLE_NOT_OBSERVED` | warning | Phase 6C.2B. The routing at send time is known only by inference: the configuration changed while it was not observed, and kitchen records narrowed the candidates. Every remaining candidate routes the line, but no kitchen record was observed. Group form: "n of m not observed" with level probable. |
+| `TXN_POSSIBLE_NOT_OBSERVED` | review | Phase 6C.2B. The configuration changed while it was not observed, and some candidate states route the line to a Kitchen Display printer while others do not. The candidates are listed. This is never presented as a confirmed failure. |
+| `TXN_UNLOGGED_MOVE_CANDIDATE` | review | Phase 6C.2B. A matching unlinked kitchen record exists on another bill with no such sales line, and no transfer was logged. Shown instead of "missing" plus "unlinked"; nothing is linked by guessing. |
+| `TXN_KITCHEN_LINE_MOVED_OUT` | info | Phase 6C.2C. An unlinked kitchen line whose item left its bill by a logged transfer to a bill the log does not name. Each transfer explains at most its quantity, and never a line already explained by a linked kitchen record. It is not a link: the destination is unknown. Replaces `TXN_KITCHEN_LINE_UNLINKED` for that line. |
+| `ROUTING_PREVIOUS_IN_USE` | info | Phase 6C.2B. Kitchen records still follow an item's previous routing after an observed change (the terminal keeps its routing until it restarts). Reported once per item and change. |
+| `CFG_LEGACY_PRINTER_ROUTED` | info | Phase 6C.2B. Items still route to a printer classified legacy on the portal, with no station assignment. Replaces `ROUTING_UNMAPPED_PRINTER` for that printer. |
+
+Levels and rules: [phase6c2b-implementation.md](phase6c2b-implementation.md), A.3 and B.
 
 **As implemented (Phase 4, [phase4-implementation.md](phase4-implementation.md), section 5):** `TXN_VOID_AFTER_SEND` is raised per kitchen line whose active quantity fell below the sent quantity, counting `voidQuantity` once whatever other void evidence exists. `TXN_BILL_VOIDED_OPEN_WORK` is folded into it (a bill void sets the active quantity to 0). Station-level consequences are the workflow codes in [exception-management.md](exception-management.md). ~~`TXN_VOID_NOT_OBSERVED` and `TXN_SOURCE_REMOVED_UNEXPECTEDLY` are still not built.~~ `TXN_SOURCE_REMOVED_UNEXPECTEDLY` was built in Phase 1A.
 

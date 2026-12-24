@@ -8,8 +8,10 @@ use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\SourceOrder;
+use App\Models\Kitchen\Station;
 use App\Services\Kitchen\Collector\KitchenCollector;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
+use App\Services\Kitchen\Monitor\KitchenSettings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
@@ -19,7 +21,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class KitchenOverview
 {
-    public function __construct(private readonly CollectorHealth $health)
+    public function __construct(private readonly CollectorHealth $health, private readonly KitchenSettings $settings)
     {
     }
 
@@ -79,7 +81,39 @@ final class KitchenOverview
             'collector' => $report,
             'connection' => self::connection($report),
             'coverage' => $this->coverage($now, $report),
+            'collected' => $this->collected(),
+            'collector_enabled' => (bool) config('kitchen.collector.enabled'),
+            'operating_mode' => $this->operatingModes(),
         ];
+    }
+
+    /**
+     * Phase 6C.2G: what has been collected from Quinos, whatever the live coverage. Coverage is the share of TIME the
+     * collector watched live; records from the rest of the time are read afterwards (observed late), not lost.
+     *
+     * @return array{kitchen_orders: int, kitchen_lines: int, first_at: ?string, last_at: ?string, observed_late_orders: int}
+     */
+    private function collected(): array
+    {
+        $range = SourceOrder::query()->selectRaw('COUNT(*) AS n, MIN(source_created_at) AS first_at, MAX(source_created_at) AS last_at')->first();
+
+        return ['kitchen_orders' => (int) ($range->n ?? 0), 'kitchen_lines' => SourceLine::query()->count(),
+            'first_at' => $range?->first_at !== null ? (string) $range->first_at : null, 'last_at' => $range?->last_at !== null ? (string) $range->last_at : null,
+            'observed_late_orders' => SourceOrder::query()->where('observed_late', true)->count()];
+    }
+
+    /** @return array{system: array{value: int, source: string}, stations: array<int, int>, active_stations: int} mode => number of active stations */
+    private function operatingModes(): array
+    {
+        $byMode = [];
+        $ids = Station::query()->where('status', 'active')->pluck('id');
+        foreach ($ids as $id) {
+            $m = $this->settings->operatingMode((int) $id);
+            $byMode[$m] = ($byMode[$m] ?? 0) + 1;
+        }
+        ksort($byMode);
+
+        return ['system' => $this->settings->describeOperatingMode(null), 'stations' => $byMode, 'active_stations' => $ids->count()];
     }
 
     /** @return array{state: string, label: string, detail: string} as last recorded by the collector */
@@ -113,7 +147,8 @@ final class KitchenOverview
                 $to = ($p->covered_to ?? $last ?? $p->covered_from)->min($now);
                 $covered += max(0, $to->getTimestamp() - $from->getTimestamp());
             }
-            $streams[$stream] = ['active' => $active, 'percent_24h' => (int) min(100, round($covered / 864)), 'catching_up' => (bool) ($state['catching_up'] ?? false)];
+            $streams[$stream] = ['active' => $active, 'percent_24h' => (int) min(100, round($covered / 864)), 'covered_seconds_24h' => (int) min(86400, $covered),
+                'catching_up' => (bool) ($state['catching_up'] ?? false)];
         }
         $allActive = $streams !== [] && collect($streams)->every(fn ($s) => $s['active']);
 

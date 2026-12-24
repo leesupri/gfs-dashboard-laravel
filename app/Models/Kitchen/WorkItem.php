@@ -45,6 +45,11 @@ class WorkItem extends KitchenModel
 
     public const MODE_ACKNOWLEDGEMENT = 'acknowledgement';
 
+    /** Phase 6C.2B: observation only. Collected and investigated, no staff interaction and no workflow alerts. */
+    public const MODE_OBSERVATION = 'observation';
+
+    public const MODES = [self::MODE_PREPARATION, self::MODE_ACKNOWLEDGEMENT, self::MODE_OBSERVATION];
+
     /** Phase 5A: the workflow mode is stored per item (2026_12_28_000001), once that migration has run. Call once per request. */
     public static function modeReady(): bool
     {
@@ -56,18 +61,35 @@ class WorkItem extends KitchenModel
      * whatever the station's setting is now. Without one (items created before the mode was stored, with no
      * recorded preparation), the item follows the station's current setting, and says so: nothing is inferred.
      *
-     * @param  callable(int): bool  $stationTracks  the station's current setting
+     * @param  callable(int): (bool|string)  $stationMode  the station's current setting: a MODE_* value, or (older callers)
+     *                                                     true for preparation tracking and false for acknowledgement only
      * @return array{mode: string, recorded: bool, basis: ?string}
      */
-    public function resolveMode(callable $stationTracks): array
+    public function resolveMode(callable $stationMode): array
     {
         $stored = $this->getAttribute('workflow_mode');
-        if (in_array($stored, [self::MODE_PREPARATION, self::MODE_ACKNOWLEDGEMENT], true)) {
+        if (in_array($stored, self::MODES, true)) {
             return ['mode' => $stored, 'recorded' => true, 'basis' => $this->getAttribute('workflow_mode_basis')];
         }
-        $tracks = $this->station_key > 0 && $stationTracks((int) $this->station_key);
+        $m = $this->station_key > 0 ? $stationMode((int) $this->station_key) : false;
+        $mode = is_string($m) && in_array($m, self::MODES, true) ? $m : ($m === true ? self::MODE_PREPARATION : self::MODE_ACKNOWLEDGEMENT);
 
-        return ['mode' => $tracks ? self::MODE_PREPARATION : self::MODE_ACKNOWLEDGEMENT, 'recorded' => false, 'basis' => null];
+        return ['mode' => $mode, 'recorded' => false, 'basis' => null];
+    }
+
+    /**
+     * Phase 6C.2F: an information-only route (printer role "information" or a rule with responsibility information): shown
+     * at the station for reference, recorded as observation + observer, so it never blocks Expo and raises no alert.
+     */
+    public function informationOnly(): bool
+    {
+        return $this->getAttribute('workflow_mode_basis') === \App\Services\Kitchen\Monitor\WorkItemBuilder::INFORMATION_BASIS;
+    }
+
+    /** Is this item observation only (no acknowledgement, preparation, collection or Expo workflow)? */
+    public function observationOnly(callable $stationMode): bool
+    {
+        return $this->resolveMode($stationMode)['mode'] === self::MODE_OBSERVATION;
     }
 
     public const ROLE_REQUIREMENT = 'requirement';

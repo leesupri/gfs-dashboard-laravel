@@ -2,6 +2,7 @@
 
 namespace App\Services\Kitchen\Exceptions;
 
+use App\Services\Kitchen\Routing\PrinterClassification;
 use App\Models\Kitchen\ExceptionCase;
 use App\Models\Kitchen\ItemRoutingSnapshot;
 use App\Services\Kitchen\Routing\NoPreparationPolicy;
@@ -30,7 +31,7 @@ final class ConfigIntegrityChecker
     public const CODES = ['ROUTING_NAME_SUBSTRING', 'ROUTING_NAME_CONCAT_COLLISION', 'ROUTING_NAME_WHITESPACE', 'ROUTING_DUPLICATE_NAME',
         'ROUTING_UNMAPPED_PRINTER', 'ROUTING_KDS_INACTIVE', 'CFG_NO_KDS_PRINTER', 'CFG_KDS_ONLY_SLOT_5_6', 'CFG_KDS_WRONG_STATION',
         'CFG_ONLY_INACTIVE_PRINTERS', 'CFG_NO_PRINTER_NOT_EXCLUDED', 'CFG_MODIFIER_OWN_ROUTING', 'CFG_SLOTS_FULL',
-        'CFG_PRINTER_UNKNOWN_REF', 'CFG_PRINTER_NO_TERMINAL', 'CFG_SNAPSHOT_STALE'];
+        'CFG_PRINTER_UNKNOWN_REF', 'CFG_PRINTER_NO_TERMINAL', 'CFG_SNAPSHOT_STALE', 'CFG_LEGACY_PRINTER_ROUTED'];
 
     private string $now;
     private ConfigTimeline $timeline;
@@ -150,7 +151,8 @@ final class ConfigIntegrityChecker
             if ($p->kitchen_display && ! $p->active) {
                 $this->add('ROUTING_KDS_INACTIVE', 'ROUTING_KDS_INACTIVE|printer:' . $id, ['printers' => [$id]]);
             }
-            if ($p->kitchen_display && ($mapping[$id] ?? []) === []) {
+            // Phase 6C.2B: a printer classified legacy on the portal is expected to have no station (CFG_LEGACY_PRINTER_ROUTED, per item).
+            if ($p->kitchen_display && ($mapping[$id] ?? []) === [] && ! PrinterClassification::isLegacy((int) $id)) {
                 $this->add('ROUTING_UNMAPPED_PRINTER', 'ROUTING_UNMAPPED_PRINTER|printer:' . $id, ['printers' => [$id]]);
             }
         }
@@ -241,6 +243,11 @@ final class ConfigIntegrityChecker
             }
 
             return;
+        }
+        foreach ($a['kds_printer_ids'] as $pid) {
+            if (($mapping[$pid] ?? []) === [] && PrinterClassification::isLegacy((int) $pid)) {
+                $this->add('CFG_LEGACY_PRINTER_ROUTED', 'CFG_LEGACY_PRINTER_ROUTED|printer:' . $pid, ['printers' => [(int) $pid]], $id);
+            }
         }
         if ($a['kds_printer_ids'] === [] && $a['kds_slot56_ids'] !== []) {
             $this->add('CFG_KDS_ONLY_SLOT_5_6', 'CFG_KDS_ONLY_SLOT_5_6|printer:' . $a['kds_slot56_ids'][0], ['printers' => [$a['kds_slot56_ids'][0]]], $id);
@@ -334,7 +341,9 @@ final class ConfigIntegrityChecker
             'CFG_KDS_ONLY_SLOT_5_6' => ["{$n} item(s) have Kitchen Display printer {$plist} only in Printer 5-6",
                 'Quinos reads Kitchen Display printers from Printer 1-4 only, so these items produce no kitchen record.' . $sample],
             'CFG_ONLY_INACTIVE_PRINTERS' => ["{$n} item(s) use only inactive printer(s) {$plist}",
-                'Every printer in these items\' slots is inactive.' . $sample],
+                'Every printer in these items\' slots is inactive. Inactive is not proof that Kitchen Display routing is off: Quinos does not check the active flag when it writes kitchen records.' . $sample],
+            'CFG_LEGACY_PRINTER_ROUTED' => ["{$n} item(s) still route to legacy printer {$plist}",
+                'The printer is classified legacy on the portal and has no station, but it is a Kitchen Display printer in these items\' Printer 1-4, so Quinos still writes kitchen records for it. Those records create no station work; a missing record is still investigated.' . $sample],
             'CFG_PRINTER_NO_TERMINAL' => ["{$n} item(s) print to {$plist}, which no POS terminal lists",
                 'The printer is in no terminal\'s Printer 1-10, so no item ticket is printed to it from any terminal.' . $sample],
             'CFG_MODIFIER_OWN_ROUTING' => ["{$n} modifier(s) route to Kitchen Display printer {$plist}",

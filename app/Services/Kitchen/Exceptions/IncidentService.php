@@ -144,7 +144,7 @@ final class IncidentService
                 continue;
             }
             $rows[] = ['subject_type' => 'coverage', 'subject_id' => $p->id, 'evidence_class' => 'outside_coverage',
-                'label' => 'Monitoring gap from ' . $p->covered_to->format('d M H:i') . ' to ' . ($next ? Carbon::parse($next)->format('H:i') : 'now'),
+                'label' => 'Monitoring gap from ' . $p->covered_to->format('d M H:i') . ' to ' . ($next ? Carbon::parse($next)->format(Carbon::parse($next)->isSameDay($p->covered_to) ? 'H:i' : 'd M H:i') : 'now'),
                 'reason' => 'The collector was not monitoring part of the incident window: missing records there cannot be assessed.'];
         }
 

@@ -325,6 +325,18 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/routing', [$rt, 'index'])->middleware($sv)->name('routing');
     Route::get('/printers', [$rt, 'printers'])->middleware($sv)->name('printers');
     Route::get('/printers/{printerId}', [$rt, 'printer'])->whereNumber('printerId')->middleware($sv)->name('printers.show');
+    Route::post('/printers/{printerId}/classification', [$rt, 'classify'])->whereNumber('printerId')->middleware([$sm, 'throttle:30,1'])->name('printers.classify');
+
+    // Phase 6C.2C (docs/kitchen-operations/phase6c2c-implementation.md, Part 3): portal routing rules. Never Quinos.
+    $rr = App\Http\Controllers\Kitchen\RoutingRuleController::class;
+    Route::get('/routing-rules', [$rr, 'index'])->middleware($sv)->name('routing-rules');
+    Route::post('/routing-rules', [$rr, 'store'])->middleware([$sm, 'throttle:30,1'])->name('routing-rules.store');
+    Route::post('/routing-rules/{rule}/remove', [$rr, 'remove'])->whereNumber('rule')->middleware($sm)->name('routing-rules.remove');
+    Route::get('/routing-rules/apply', [$rr, 'preview'])->middleware($sm)->name('routing-rules.preview');
+    Route::post('/routing-rules/apply', [$rr, 'apply'])->middleware($sm)->name('routing-rules.apply');
+    // Phase 6C.2F (phase6c2f-implementation.md, Part E): routing matrix, items x stations; bulk selection drafts rules only.
+    Route::get('/routing-matrix', [$rr, 'matrix'])->middleware($sv)->name('routing-matrix');
+    Route::post('/routing-matrix/draft', [$rr, 'bulk'])->middleware([$sm, 'throttle:30,1'])->name('routing-matrix.draft');
 
     // Phase 3 (docs/kitchen-operations/phase3-implementation.md): Live Kitchen Monitor and station acknowledgement.
     // Application database only: polling never reaches Quinos and acknowledgement never writes it. Station access
@@ -382,4 +394,20 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/recovery/attempts/{attempt}/document', [$rc, 'document'])->whereNumber('attempt')->middleware($rv)->name('recovery.document');
     Route::post('/recovery/attempts/{attempt}/{action}', [$rc, 'act'])->whereNumber('attempt')->where('action', '[a-z_]+')
         ->middleware([$rv, 'throttle:kitchen-recovery'])->name('recovery.act');
+
+    // Phase 6C.2 (docs/kitchen-operations/phase6c2-implementation.md): Kitchen Analytics dashboard. Read-only, application
+    // database only; the station scope and the section permissions are enforced again in the controller.
+    Route::get('/analytics', [\App\Http\Controllers\Kitchen\AnalyticsController::class, 'index'])
+        ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('analytics');
+    Route::get('/analytics/earlier', [\App\Http\Controllers\Kitchen\AnalyticsController::class, 'earlier'])
+        ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('analytics.earlier');
+
+    // Phase 6C.3 (docs/kitchen-operations/phase6c3-implementation.md): Kitchen Reports. Read-only, application database
+    // only; every report's own permission, the station scope and the restricted details are enforced in the controller.
+    Route::get('/reports', [\App\Http\Controllers\Kitchen\ReportController::class, 'index'])
+        ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('reports');
+    Route::get('/reports/journey/{bill}', [\App\Http\Controllers\Kitchen\ReportController::class, 'journey'])->whereNumber('bill')
+        ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('reports.journey');
+    Route::get('/reports/{report}', [\App\Http\Controllers\Kitchen\ReportController::class, 'show'])->where('report', '[a-z-]+')
+        ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('reports.show');
 });

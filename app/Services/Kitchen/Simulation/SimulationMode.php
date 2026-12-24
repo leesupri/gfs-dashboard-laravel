@@ -19,10 +19,19 @@ use RuntimeException;
  * Nothing in db_gfs_dashboard, the local Quinos copy or any real server is touched.
  *
  * Refused when APP_ENV is production: apply() then throws before the application boots.
+ *
+ * KITCHEN_SIMULATION_PROFILE=analytics (process environment only, with KITCHEN_SIMULATION=1) selects the separate
+ * analytics profile (Phase 6C.2 acceptance): storage/app/kitchen-simulation-analytics, its own session cookie, cache
+ * and compiled views. The deterministic analytics scenario is written there only, so the operational simulator's
+ * evidence (storage/app/kitchen-simulation) is never touched by it, and the operational scenarios never write there.
  */
 final class SimulationMode
 {
     public const ENV = 'KITCHEN_SIMULATION';
+
+    public const PROFILE_ENV = 'KITCHEN_SIMULATION_PROFILE';
+
+    public const ANALYTICS = 'analytics';
 
     private static bool $active = false;
 
@@ -40,6 +49,19 @@ final class SimulationMode
         return self::$active;
     }
 
+    /** The requested profile: 'analytics' or '' (the operational simulation). Anything else is refused by apply(). */
+    public static function profile(): string
+    {
+        $v = getenv(self::PROFILE_ENV);
+
+        return $v === false ? '' : strtolower(trim($v));
+    }
+
+    public static function analytics(): bool
+    {
+        return self::$active && self::profile() === self::ANALYTICS;
+    }
+
     public static function directory(): string
     {
         return self::$dir ?? storage_path('app/kitchen-simulation');
@@ -55,7 +77,11 @@ final class SimulationMode
         if (! in_array($env, ['local', 'testing'], true)) {
             throw new RuntimeException('Refused: the kitchen simulation runs only with APP_ENV local or testing.');
         }
-        self::$dir = storage_path('app/kitchen-simulation');
+        $profile = self::profile();
+        if (! in_array($profile, ['', self::ANALYTICS], true)) {
+            throw new RuntimeException('Refused: unknown ' . self::PROFILE_ENV . ' (use analytics, or leave it unset).');
+        }
+        self::$dir = storage_path($profile === self::ANALYTICS ? 'app/kitchen-simulation-analytics' : 'app/kitchen-simulation');
         foreach (['', '/sessions', '/cache', '/views'] as $sub) {
             if (! is_dir(self::$dir . $sub)) {
                 mkdir(self::$dir . $sub, 0775, true);
@@ -82,14 +108,14 @@ final class SimulationMode
             'kitchen.collector.enabled' => false,
             'session.driver' => 'file',
             'session.files' => self::$dir . '/sessions',
-            'session.cookie' => 'gfs_kitchen_sim_session',
+            'session.cookie' => $profile === self::ANALYTICS ? 'gfs_kitchen_sim_analytics_session' : 'gfs_kitchen_sim_session',
             'cache.default' => 'file',
             'cache.stores.file.path' => self::$dir . '/cache',
             'cache.stores.file.lock_path' => self::$dir . '/cache',
             'view.compiled' => self::$dir . '/views',
             'mail.default' => 'array',
             'queue.default' => 'sync',
-            'app.name' => (string) $config->get('app.name') . ' (simulation)',
+            'app.name' => (string) $config->get('app.name') . ($profile === self::ANALYTICS ? ' (analytics simulation)' : ' (simulation)'),
         ]);
         self::$active = true;
     }

@@ -206,6 +206,31 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Welcome page:** a class change on the module card title only. No query, script or polling added.
 - **No reset** of the application, simulation or disposable concurrency database. The benchmark databases are throw-away SQLite files under `storage/app/kitchen-acceptance/`. The 6C.1 benchmark file is back to its original state, and every experiment ran on a copy.
 
+## 4I. Phase 6C.2 status
+
+- **No Quinos load.** The dashboard reads the application database only: 0 Quinos queries and 0 writes in every test and benchmark run.
+- **One calculation per request.** One cohort pass (`cohortByHour`, merged into hours, days and the total), oversight at most once. No per-order or per-station query loop: queries grow only with 500-send chunks (1 d 49, 30 d 236, 31 d 247).
+- **No polling.** The page is calculated when opened, applied or refreshed by hand. It shows the calculation time and query count. Rate limit `kitchen-analytics`: 30 requests a minute per staff user.
+- **Range limit.** At most 31 days, enforced on the server. An invalid selection calculates nothing.
+- **Measured** (SQLite synthetic copy, full HTTP requests, three runs each):
+  - 1 day 130–194 ms (11–14 MB);
+  - 7 days 0.55–0.60 s;
+  - 30 days 2.16–2.28 s (~67 MB);
+  - 31 days 2.20–2.51 s.
+  - Targets (1 s, 2 s, 3 s) met. HTML about 110 KB, JSON payload 3–7 KB.
+  - MariaDB and production MySQL **not measured**: [phase6c2-implementation.md](phase6c2-implementation.md), section 9.
+- **Browser.** Chart.js 4.4.4 (as elsewhere), loaded only when a valid selection is shown. Any existing chart is destroyed before drawing. Animation is set by `Object.assign(Chart.defaults.animation, …)`, avoiding the v1.1.3 defaults bug, and is off under reduced motion. Charts were drawn about 250–480 ms after navigation.
+- **Not changed:** Smart Report Cache, daily summaries (none), indexes and migrations (none applied), `.env`, Docker, Cloudflare, Microsoft Graph, release version.
+
+**Acceptance refinements (2026-12-23)** ([phase6c2-implementation.md](phase6c2-implementation.md), section 15):
+
+- **Extra work per request is small and query-bounded:** the threshold history (two small reads), the coverage state for every viewer, and L8 (one indexed read). Queries rose by about 6 per request (30 d 242 → 248 on the 40-day self-test copy). Still no per-order or per-station loop.
+- **Earlier-work view:** the same L4–L7 rules over the 30 days before the horizon, at most 50 orders listed, same rate limit and scope.
+- **Migration:** only `2026_12_31_000001` applied, to the local development database after a reviewed `--pretend`, a backup and before/after fingerprints (section 15.8). `000002` (four work-item indexes) **not applied**.
+- **Index finding (SQLite self-test of the MariaDB harness; not MariaDB evidence):** the dashboard does not use the four indexes; only `activity()` does, and no page calls it yet. With all four: `activity()` 30 d 300 → 236 ms, 1 d 129 → 8.5 ms; inserts 222 → 343 ms per 20,000 rows; the `ready_at` index is never chosen.
+- **MariaDB benchmark prepared, not run:** it needs an approved database `gfs_kitchen_analytics_bench` and a restricted account (section 15.9). `gfs_kitchen_conc_disposable` was not touched.
+- **Simulation isolation:** the analytics profile writes only `storage/app/kitchen-simulation-analytics`; the operational simulation files were not modified by it.
+
 ## 5. Character set notes
 
 - On production, `tbl_*` text is latin1 **[Prod?]** and the local copy is utf8 **[Local]**. Test fixtures must include latin1 bytes (for example `é`, `ñ` and the right single quote 0x92) in item and printer names.

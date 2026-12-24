@@ -7,6 +7,7 @@ use App\Models\Kitchen\BillRelation;
 use App\Models\Kitchen\BillSnapshot;
 use App\Models\Kitchen\SalesLineHistory;
 use App\Models\Kitchen\SalesLineSnapshot;
+use App\Services\Kitchen\Support\BulkInsert;
 use App\Services\Kitchen\Support\KitchenSchema;
 use App\Services\Kitchen\Support\SourceValue;
 
@@ -15,6 +16,106 @@ use App\Services\Kitchen\Support\SourceValue;
  */
 class SalesSnapshotRepository
 {
+    /** Phase 6C.2C (P4): unchanged bills whose last_seen_at is written in one statement by flushSeenBills(). */
+    private ?array $seenBills = null;
+
+    public function deferSeenBills(): void
+    {
+        $this->seenBills = [];
+    }
+
+    public function flushSeenBills(string $now): void
+    {
+        $this->flushNewBills();
+        $ids = array_keys($this->seenBills ?? []);
+        $this->seenBills = null;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            BillSnapshot::query()->whereIn('id', $chunk)->update(['last_seen_at' => $now]);
+        }
+    }
+
+    /**
+     * Phase 6C.2D: while deferring (deferSeenBills ... flushSeenBills), new bills are prepared and inserted in
+     * chunks by flushNewBills() instead of one INSERT each. A new bill's model has no id until then.
+     *
+     * @var list<BillSnapshot>
+     */
+    private array $newBills = [];
+
+    public function flushNewBills(): void
+    {
+        $models = $this->newBills;
+        $this->newBills = [];
+        BulkInsert::insert($models, 'quinos_sales_id');
+    }
+
+    /**
+     * Phase 6C.2D: sales lines. Between deferLines() and flushSeenLines(), a new line is queued (flushNewLines()
+     * inserts the queue in chunks and gives the models their ids) and an unchanged line's last_seen_at is written
+     * in one statement per 500. A changed line is saved at once with its history, as before.
+     *
+     * @var array<int, true>|null
+     */
+    private ?array $seenLines = null;
+
+    /** @var list<SalesLineSnapshot> */
+    private array $newLines = [];
+
+    public function deferLines(): void
+    {
+        $this->seenLines = [];
+        $this->newLines = [];
+    }
+
+    /** @return list<SalesLineSnapshot> the queued lines, now saved, in the order they were queued */
+    public function flushNewLines(): array
+    {
+        $models = $this->newLines;
+        $this->newLines = [];
+        BulkInsert::insert($models, 'quinos_sales_line_id');
+
+        return $models;
+    }
+
+    public function flushSeenLines(string $now): void
+    {
+        $this->flushNewLines();
+        $ids = array_keys($this->seenLines ?? []);
+        $this->seenLines = null;
+        foreach (array_chunk($ids, 500) as $chunk) {
+            SalesLineSnapshot::query()->whereIn('id', $chunk)->update(['last_seen_at' => $now]);
+        }
+    }
+
+    public function queuedLines(): int
+    {
+        return count($this->newLines);
+    }
+
+    /**
+     * Phase 6C.2D: the stored snapshots of these Quinos sales lines, in chunks of 1,000 (one query each).
+     *
+     * @param list<int> $quinosIds
+     * @return array<int, SalesLineSnapshot> by Quinos sales line id
+     */
+    public function storedLines(array $quinosIds): array
+    {
+        $out = [];
+        foreach (array_chunk($quinosIds, 1000) as $chunk) {
+            foreach (SalesLineSnapshot::query()->whereIn('quinos_sales_line_id', $chunk)->get() as $line) {
+                $out[(int) $line->quinos_sales_line_id] = $line;
+            }
+        }
+
+        return $out;
+    }
+
+    /** Would upsertLine() change this stored line (history, presence)? An unchanged line only moves its seen time. */
+    public function lineChanged(SalesLineSnapshot $model, array $row): bool
+    {
+        return $model->row_hash !== SourceValue::hash(self::mapLine($row)) || $model->presence !== 'present';
+    }
+
     private const LINE_HISTORY_FIELDS = ['quinos_sales_id', 'quantity', 'void_quantity', 'void_reason', 'description', 'ar_remark', 'quinos_parent_id'];
 
     private const BILL_HISTORY_FIELDS = ['table_name', 'type', 'pax', 'closed', 'void_check', 'quinos_invoice_id', 'source_business_date'];
@@ -43,21 +144,28 @@ class SalesSnapshotRepository
 
     /**
      * @param array{routing_snapshot_id: ?int, routing_basis: string, kds_printer_ids: list<int>} $routing used only on creation
+     * @param SalesLineSnapshot|null $existing with $preloaded: the stored line (null: none), read by the caller in bulk
      * @return array{model: SalesLineSnapshot, new: bool, changes: array<string, array{0: mixed, 1: mixed}>}
      */
-    public function upsertLine(array $row, string $now, bool $late, array $routing): array
+    public function upsertLine(array $row, string $now, bool $late, array $routing, bool $preloaded = false, ?SalesLineSnapshot $existing = null): array
     {
         $attrs = self::mapLine($row);
         $hash = SourceValue::hash($attrs);
-        $model = SalesLineSnapshot::query()->where('quinos_sales_line_id', (int) $row['id'])->first();
+        $model = $preloaded ? $existing : SalesLineSnapshot::query()->where('quinos_sales_line_id', (int) $row['id'])->first();
 
         if ($model === null) {
-            $model = SalesLineSnapshot::query()->create($attrs + $routing + [
+            $create = $attrs + $routing + [
                 'quinos_sales_line_id' => (int) $row['id'],
                 'quinos_sales_id_first_seen' => $attrs['quinos_sales_id'],
                 'presence' => 'present', 'observed_late' => $late,
                 'first_seen_at' => $now, 'last_seen_at' => $now, 'row_hash' => $hash,
-            ]);
+            ];
+            if ($this->seenLines !== null) {
+                $model = BulkInsert::prepare(SalesLineSnapshot::class, $create);   // inserted by flushNewLines()
+                $this->newLines[] = $model;
+            } else {
+                $model = SalesLineSnapshot::query()->create($create);
+            }
 
             return ['model' => $model, 'new' => true, 'changes' => []];
         }
@@ -79,7 +187,12 @@ class SalesSnapshotRepository
             $model->fill($attrs + ['row_hash' => $hash, 'presence' => 'present', 'removed_detected_at' => null]);
         }
         $model->last_seen_at = $now;
-        $model->save();
+        if ($this->seenLines !== null && $changes === [] && ! $model->isDirty(array_keys($attrs + ['row_hash' => 1, 'presence' => 1, 'removed_detected_at' => 1]))) {
+            $this->seenLines[(int) $model->id] = true;   // only last_seen_at moves: written in bulk by flushSeenLines()
+            $model->syncOriginalAttributes(['last_seen_at']);
+        } else {
+            $model->save();
+        }
 
         return ['model' => $model, 'new' => false, 'changes' => $changes];
     }
@@ -93,8 +206,11 @@ class SalesSnapshotRepository
         $line->fill(['presence' => 'removed', 'removed_detected_at' => $now])->save();
     }
 
-    /** @return array{model: BillSnapshot, new: bool, changes: array<string, array{0: mixed, 1: mixed}>} */
-    public function upsertBill(array $r, string $now): array
+    /**
+     * @param  BillSnapshot|null  $existing  with $preloaded: the stored snapshot (null: none), read by the caller in bulk
+     * @return array{model: BillSnapshot, new: bool, changes: array<string, array{0: mixed, 1: mixed}>}
+     */
+    public function upsertBill(array $r, string $now, bool $preloaded = false, ?BillSnapshot $existing = null): array
     {
         $attrs = [
             'table_name' => SourceValue::str($r['tableName'] ?? null),
@@ -114,19 +230,26 @@ class SalesSnapshotRepository
             $attrs['source_business_date'] = SourceValue::date($r['date'] ?? null);
         }
         $hash = SourceValue::hash($attrs);
-        $model = BillSnapshot::query()->where('quinos_sales_id', (int) $r['id'])->first();
+        $model = $preloaded ? $existing : BillSnapshot::query()->where('quinos_sales_id', (int) $r['id'])->first();
 
         if ($model === null) {
-            $model = BillSnapshot::query()->create($attrs + [
+            $create = $attrs + [
                 'quinos_sales_id' => (int) $r['id'], 'table_name_first_seen' => $attrs['table_name'], 'presence' => 'present',
                 'first_seen_at' => $now, 'last_seen_at' => $now, 'closed_seen_at' => $attrs['closed'] ? $now : null, 'row_hash' => $hash,
-            ] + ($business && $attrs['source_business_date'] !== null ? ['business_date_seen_at' => $now] : []));
+            ] + ($business && $attrs['source_business_date'] !== null ? ['business_date_seen_at' => $now] : []);
+            if ($this->seenBills !== null) {
+                $model = BulkInsert::prepare(BillSnapshot::class, $create);   // inserted by flushNewBills() (Phase 6C.2D)
+                $this->newBills[] = $model;
+            } else {
+                $model = BillSnapshot::query()->create($create);
+            }
 
             return ['model' => $model, 'new' => true, 'changes' => []];
         }
 
         $changes = [];
-        if ($model->row_hash !== $hash) {
+        $unchanged = $model->row_hash === $hash && ! $model->isDirty();
+        if (! $unchanged) {
             foreach (self::BILL_HISTORY_FIELDS as $field) {
                 if (! array_key_exists($field, $attrs)) {
                     continue;
@@ -156,7 +279,12 @@ class SalesSnapshotRepository
             $model->fill($attrs + ['row_hash' => $hash]);
         }
         $model->last_seen_at = $now;
-        $model->save();
+        if ($this->seenBills !== null && $unchanged) {
+            $this->seenBills[(int) $model->id] = true;   // only last_seen_at moves: written in bulk by flushSeenBills()
+            $model->syncOriginalAttributes(['last_seen_at']);
+        } else {
+            $model->save();
+        }
 
         return ['model' => $model, 'new' => false, 'changes' => $changes];
     }

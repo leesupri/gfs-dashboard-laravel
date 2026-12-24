@@ -134,9 +134,21 @@ final class ExceptionRecorder
             $to = (clone $children)->max('first_observed_at');
             $title = sprintf('%d × %s between %s and %s', $count, ExceptionCatalogue::title($code),
                 Carbon::parse($from)->format('H:i'), Carbon::parse($to)->format('H:i'));
-            $this->observe(['code' => 'BURST', 'origin' => 'system', 'fingerprint' => $fingerprint, 'title' => $title,
-                'details' => ['of_code' => $code, 'children' => $count, 'from' => $from, 'to' => $to], 'subject_at' => $from,
-                'findings' => [['finding_code' => 'BURST_DETECTED', 'summary' => $title . '. This usually means a collector, Quinos or configuration problem, not separate failures.',
+            // Phase 6C.2B: rows caught up after an outage are detected together long after they were sent, so the
+            // send-time range (what staff need) is named next to the detection range.
+            $sentFrom = (clone $children)->min('subject_at');
+            $sentTo = (clone $children)->max('subject_at');
+            if ($sentFrom !== null) {
+                $title .= sprintf(' (sent %s–%s)', Carbon::parse($sentFrom)->format('j M H:i'), Carbon::parse($sentTo)->format('j M H:i'));
+            }
+            $uncertain = in_array($code, ExceptionCatalogue::UNCERTAIN_CODES, true);
+            $this->observe(['code' => 'BURST', 'origin' => 'system', 'fingerprint' => $fingerprint, 'title' => mb_substr($title, 0, 255),
+                'severity' => $uncertain ? (ExceptionCatalogue::CODES[$code][2] ?? 'review') : null,
+                'details' => ['of_code' => $code, 'children' => $count, 'from' => $from, 'to' => $to, 'sent_from' => $sentFrom, 'sent_to' => $sentTo, 'uncertain' => $uncertain],
+                'subject_at' => $from,
+                'findings' => [['finding_code' => 'BURST_DETECTED', 'summary' => $title . ($uncertain
+                    ? '. These are uncertain findings (the routing or the bill at send time was not observed), not confirmed failures: review them together.'
+                    : '. This usually means a collector, Quinos or configuration problem, not separate failures.'),
                     'evidence_class' => 'inferred', 'source_kind' => 'rule', 'rule_code' => 'BURST', 'rule_version' => 1, 'observed_at' => $now]]], $now, $runId);
             $parent = ExceptionCase::query()->where('fingerprint', $fingerprint)->first();
             foreach ($recent as $child) {
@@ -149,8 +161,30 @@ final class ExceptionRecorder
                 $attached++;
             }
         }
+        $this->clearSpentBursts($codes, $now);
 
         return $attached;
+    }
+
+    /**
+     * Phase 6C.2C: a burst whose grouped exceptions all stopped holding (for example reassessed with new evidence)
+     * no longer shows a problem. Its children keep their own status and history.
+     *
+     * @param list<string> $codes
+     */
+    private function clearSpentBursts(array $codes, string $now): void
+    {
+        foreach ($codes as $code) {
+            $parents = ExceptionCase::query()->where('code', 'BURST')->where('fingerprint', 'like', 'BURST|' . $code . '|%')
+                ->whereNull('condition_cleared_at')->get();
+            foreach ($parents as $p) {
+                $children = ExceptionCase::query()->where('parent_exception_id', $p->id);
+                $holding = (clone $children)->whereNull('condition_cleared_at')->whereNotIn('status', ExceptionCatalogue::CLOSED)->exists();
+                if (! $holding && (clone $children)->exists()) {
+                    $this->conditionCleared($p, $now, 'None of the grouped exceptions holds any more.');
+                }
+            }
+        }
     }
 
     /**

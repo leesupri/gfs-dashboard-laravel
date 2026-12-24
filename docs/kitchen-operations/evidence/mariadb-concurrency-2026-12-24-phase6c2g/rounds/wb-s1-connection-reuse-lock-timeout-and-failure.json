@@ -1,0 +1,46 @@
+[
+ {
+  "result": "held",
+  "seconds": 7,
+  "ms": 7022.8
+ },
+ {
+  "action": "wbreuse",
+  "path": "lock_timeout",
+  "result": "error:lock_timeout",
+  "created": null,
+  "ms": 3023.7,
+  "lag_ms": 14.8,
+  "same_connection": true,
+  "open_transactions": 0,
+  "session_lock_wait_before": 2,
+  "session_lock_wait_after": 2,
+  "batch_lines_unbuilt": 450
+ },
+ {
+  "action": "wbreuse",
+  "path": "failure_halfway",
+  "result": "error:injected",
+  "created": null,
+  "ms": 561.9,
+  "lag_ms": 14.8,
+  "same_connection": true,
+  "open_transactions": 0,
+  "session_lock_wait_before": 2,
+  "session_lock_wait_after": 2,
+  "batch_lines_unbuilt": 450
+ },
+ {
+  "action": "wbreuse",
+  "path": "success",
+  "result": "synced",
+  "created": 630,
+  "ms": 553.8,
+  "lag_ms": 14.8,
+  "same_connection": true,
+  "open_transactions": 0,
+  "session_lock_wait_before": 2,
+  "session_lock_wait_after": 2,
+  "batch_lines_unbuilt": 0
+ }
+]

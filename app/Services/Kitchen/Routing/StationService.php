@@ -180,8 +180,9 @@ final class StationService
         $printers = (new ConfigTimeline())->currentPrinters();
         foreach ($adds as $a) {
             $p = $printers[(int) $a->quinos_printer_id] ?? null;
-            if ($a->role === 'prepare' && $p !== null && ! $p->kitchen_display) {
-                $warnings[] = "Printer #{$a->quinos_printer_id} \"{$p->name}\" is not a Kitchen Display printer in Quinos: it never produces kitchen records, so \"Prepare\" has no effect until Quinos changes. Paper expectation may be meant.";
+            if (in_array($a->role, ['prepare', 'information'], true) && $p !== null && ! $p->kitchen_display) {
+                $warnings[] = "Printer #{$a->quinos_printer_id} \"{$p->name}\" is not a Kitchen Display printer in Quinos: it never produces kitchen records, so \""
+                    . (\App\Models\Kitchen\StationPrinter::ROLES[$a->role][0] ?? $a->role) . "\" has no effect until Quinos changes. Paper expectation may be meant.";
             }
             if ($p !== null && $p->name !== $a->quinos_printer_name) {
                 $warnings[] = "Printer #{$a->quinos_printer_id} was renamed in Quinos since it was drafted (now \"{$p->name}\").";

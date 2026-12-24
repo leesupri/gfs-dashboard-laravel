@@ -53,9 +53,10 @@ final class AcknowledgementChecker
         if (! WorkItemBuilder::tablesReady()) {
             return ['skipped' => 'monitor tables not migrated'];
         }
-        $built = (new WorkItemBuilder((int) ($this->cfg['monitor']['timing_tolerance_seconds'] ?? 120)))->sync($now);
+        // Phase 6C.2G: the builder records modes from the same settings snapshot every checker of this run uses.
+        $built = (new WorkItemBuilder((int) ($this->cfg['monitor']['timing_tolerance_seconds'] ?? 120)))->sync($now, settings: $this->settings);
         // Phase 4: record source changes (cancellations, quantity changes, bill movements) against each work item.
-        $built['reconciled'] = (new WorkItemReconciler((int) ($this->cfg['monitor']['window_hours'] ?? 12)))->run($now);
+        $built['reconciled'] = (new WorkItemReconciler((int) ($this->cfg['monitor']['window_hours'] ?? 12), (int) ($this->cfg['monitor']['reconcile_chunk'] ?? 500)))->run($now);
         $global = CollectorState::query()->find(CollectorStateRepository::GLOBAL);
         $last = $global?->last_success_at;
         $maxLag = (int) $this->cfg['collector']['coverage_max_lag_seconds'];
@@ -84,7 +85,8 @@ final class AcknowledgementChecker
     /** @return array{0: array<string, array<string, mixed>>, 1: array<string, int>} */
     private function detect(string $now, string $since, string $lastSuccess): array
     {
-        $stats = ['untimed' => 0, 'not_yet_overdue' => 0, 'voided' => 0, 'inactive_station' => 0, 'removed' => 0];
+        $stats = ['untimed' => 0, 'not_yet_overdue' => 0, 'voided' => 0, 'inactive_station' => 0, 'removed' => 0, 'observation_only' => 0];
+        $stationMode = fn (int $sid): string => $this->settings->workflowMode($sid);
         $stations = Station::query()->get()->keyBy('id');
         $pending = WorkItem::query()->where('status', 'pending')->where('station_key', '>', 0)->where('assignment', 'mapped')
             ->where('eligible_at', '>=', $since)->where('eligible_at', '<=', $now)->orderBy('id')->get();
@@ -95,6 +97,11 @@ final class AcknowledgementChecker
             $station = $stations->get($w->station_key);
             if ($station === null || $station->status !== 'active') {
                 $stats['inactive_station']++;
+                continue;
+            }
+            // Phase 6C.2B: a station in observation only expects no acknowledgement.
+            if ($w->observationOnly($stationMode)) {
+                $stats['observation_only']++;
                 continue;
             }
             if (! in_array($w->timing_basis, ['observed', 'scheduled'], true)) {
@@ -198,12 +205,18 @@ final class AcknowledgementChecker
             ->whereNotIn('fingerprint', $holding === [] ? [''] : $holding)
             ->where(fn ($q) => $q->whereIn('status', ExceptionCatalogue::ACTIVE)->orWhere('last_observed_at', '>=', $since))->get();
         $cleared = 0;
+        $stationMode = fn (int $sid): string => $this->settings->workflowMode($sid);
         foreach ($candidates as $ex) {
             $ids = array_map('intval', (array) ($ex->details['work_items'] ?? []));
             $items = WorkItem::query()->whereIn('id', $ids)->get();
             $lines = SourceLine::query()->whereIn('id', $items->pluck('source_line_id'))->get()->keyBy('id');
             $void = $this->voids($lines);
             $open = $items->filter(fn ($w) => $w->status === 'pending' && ! in_array($void[$w->source_line_id]['state'] ?? 'unavailable', ['full', 'bill_void'], true));
+            if ($open->isNotEmpty() && $open->every(fn (WorkItem $w) => $w->observationOnly($stationMode))) {
+                $this->recorder->conditionCleared($ex, $now, 'The station is in observation only: no acknowledgement is expected for these items.');
+                $cleared++;
+                continue;
+            }
             if ($open->isNotEmpty()) {
                 continue;
             }

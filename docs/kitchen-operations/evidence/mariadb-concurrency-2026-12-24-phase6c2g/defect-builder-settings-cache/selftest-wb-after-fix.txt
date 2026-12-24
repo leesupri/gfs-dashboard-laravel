@@ -1,0 +1,259 @@
+check: {"selftest": true, "note": "no server, account or privilege checks in a self-test"}
+prepare: {"prepared": "selftest", "snapshot_sha256": "e31ed8fc8c27af92bbf23c5b3d49f9b1409880802a02f10a4e6b68c75f81058e"}
+Phase 6C.2G: work-item builder lock
+    [ok] WB setup: no kitchen line was waiting for the builder before the rounds
+  wb-r0-reference-single-builder: 1 calls {'synced': 1} | max 404.9 ms | late 0
+    [ok] wb-r0-reference-single-builder: the round ran
+    [ok] wb-r0-reference-single-builder: every worker completed
+    [ok] wb-r0-reference-single-builder: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r0-reference-single-builder: no deadlock, not even one the application retried
+    [ok] wb-r0-reference-single-builder: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R0: the single builder placed the whole batch
+    [ok] WB R0: wb-ref: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R0: wb-ref: no duplicate work items
+    [ok] WB R0: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R0: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r1-simultaneous-first-creation: 4 calls {'synced': 4} | max 1539.4 ms | late 0
+    [ok] wb-r1-simultaneous-first-creation: the round ran
+    [ok] wb-r1-simultaneous-first-creation: every worker completed
+    [ok] wb-r1-simultaneous-first-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r1-simultaneous-first-creation: no deadlock, not even one the application retried
+    [ok] wb-r1-simultaneous-first-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R1: exactly one builder created the work, the others none (no duplicate, no lost line)
+    [ok] WB R1: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R1: wb-r1: no duplicate work items
+    [ok] WB R1: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R1: wb-r1: placements identical to the single-builder reference
+    [ok] WB R1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a1-same-item-first-creation: 8 calls {'synced': 8} | max 988 ms | late 0
+    [ok] wb-a1-same-item-first-creation: the round ran
+    [ok] wb-a1-same-item-first-creation: every worker completed
+    [ok] wb-a1-same-item-first-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a1-same-item-first-creation: no deadlock, not even one the application retried
+    [ok] wb-a1-same-item-first-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A1: the one work item was created exactly once
+    [ok] WB A1: wb-a1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A1: wb-a1: no duplicate work items
+    [ok] WB A1: wb-a1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A1: wb-a1: placements identical to the single-builder reference
+  wb-r2-interleaved-batches-with-progress: 5 calls {'synced': 48, 'acknowledged_started': 4, 'partially_ready': 4} | max 782.1 ms | late 0
+    [ok] wb-r2-interleaved-batches-with-progress: the round ran
+    [ok] wb-r2-interleaved-batches-with-progress: every worker completed
+    [ok] wb-r2-interleaved-batches-with-progress: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r2-interleaved-batches-with-progress: no deadlock, not even one the application retried
+    [ok] wb-r2-interleaved-batches-with-progress: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R2: the interleaved builders together placed the batch exactly once
+    [ok] WB R2: every progress step was saved
+    [ok] WB R2: wb-r2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R2: wb-r2: no duplicate work items
+    [ok] WB R2: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R2: wb-r2: placements identical to the single-builder reference
+    [ok] WB R2: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R2: wb-r1: no duplicate work items
+    [ok] WB R2: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R2: wb-r1: placements identical to the single-builder reference
+    [ok] WB R2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r3-failure-halfway-second-waiting: 2 calls {'error:injected': 1, 'synced': 1} | max 566.9 ms | late 0
+    [ok] wb-r3-failure-halfway-second-waiting: the round ran
+    [ok] wb-r3-failure-halfway-second-waiting: every worker completed
+    [ok] wb-r3-failure-halfway-second-waiting: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r3-failure-halfway-second-waiting: no deadlock, not even one the application retried
+    [ok] wb-r3-failure-halfway-second-waiting: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R3: the failing builder rolled back and the waiting builder placed every line once
+    [ok] WB R3: wb-r3: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R3: wb-r3: no duplicate work items
+    [ok] WB R3: wb-r3: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R3: wb-r3: placements identical to the single-builder reference
+    [ok] WB R3: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r3b-failure-halfway-alone: 1 calls {'error:injected': 1} | max 337.1 ms | late 0
+    [ok] wb-r3b-failure-halfway-alone: the round ran
+    [ok] wb-r3b-failure-halfway-alone: every worker completed
+    [ok] wb-r3b-failure-halfway-alone: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r3b-failure-halfway-alone: no deadlock, not even one the application retried
+    [ok] wb-r3b-failure-halfway-alone: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R3b: the failed transaction left no work item (no partial transaction)
+    [ok] WB R3b after the failure: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+    [ok] WB R3b: the next run placed the whole batch
+    [ok] WB R3b: wb-r3b: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R3b: wb-r3b: no duplicate work items
+    [ok] WB R3b: wb-r3b: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R3b: wb-r3b: placements identical to the single-builder reference
+  wb-r4-lock-timeout: 2 calls {'held': 1, 'synced': 1} | max 1139.2 ms | late 0
+    [ok] wb-r4-lock-timeout: the round ran
+    [ok] wb-r4-lock-timeout: every worker completed
+    [ok] wb-r4-lock-timeout: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r4-lock-timeout: no deadlock, not even one the application retried
+    [ok] wb-r4-lock-timeout: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R4 (selftest): the builder ran
+    [ok] WB R4: wb-r4: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R4: wb-r4: no duplicate work items
+    [ok] WB R4: wb-r4: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R4: wb-r4: placements identical to the single-builder reference
+    [ok] WB R4: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r5-termination-while-holding-lock: holding=True second={'synced': 1} timing={"killed_after_s": 4.01, "second_builder_done_after_kill_s": 0.56, "second_builder_ms": 4192.9}
+    [ok] WB R5: the first builder was terminated while holding the lock with uncommitted rows
+    [ok] WB R5: the waiting builder took the lock after the termination and placed every line once
+    [ok] WB R5: wb-r5: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R5: wb-r5: no duplicate work items
+    [ok] WB R5: wb-r5: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R5: wb-r5: placements identical to the single-builder reference
+    [ok] WB R5: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-r6-repeated-requests-after-success: 4 calls {'synced': 9, 'acknowledged_started': 2, 'partially_ready': 2} | max 182.1 ms | late 0
+    [ok] wb-r6-repeated-requests-after-success: the round ran
+    [ok] wb-r6-repeated-requests-after-success: every worker completed
+    [ok] wb-r6-repeated-requests-after-success: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-r6-repeated-requests-after-success: no deadlock, not even one the application retried
+    [ok] wb-r6-repeated-requests-after-success: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB R6: repeated requests after success created nothing
+    [ok] WB R6: every progress step was saved
+    [ok] WB R6: wb-r1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R6: wb-r1: no duplicate work items
+    [ok] WB R6: wb-r1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R6: wb-r1: placements identical to the single-builder reference
+    [ok] WB R6: wb-r2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB R6: wb-r2: no duplicate work items
+    [ok] WB R6: wb-r2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB R6: wb-r2: placements identical to the single-builder reference
+    [ok] WB R6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a2-unrelated-orders: 4 calls {'synced': 48} | max 304.1 ms | late 0
+    [ok] wb-a2-unrelated-orders: the round ran
+    [ok] wb-a2-unrelated-orders: every worker completed
+    [ok] wb-a2-unrelated-orders: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a2-unrelated-orders: no deadlock, not even one the application retried
+    [ok] wb-a2-unrelated-orders: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A2: the orders were placed exactly once, by several builders
+    [ok] WB A2: wb-a2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A2: wb-a2: no duplicate work items
+    [ok] WB A2: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A2: wb-a2: placements identical to the single-builder reference
+    [ok] WB A2: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a6-collector-and-preparation: 5 calls {'collected': 4, 'synced': 24, 'acknowledged_started': 4, 'partially_ready': 4} | max 663.1 ms | late 0
+    [ok] wb-a6-collector-and-preparation: the round ran
+    [ok] wb-a6-collector-and-preparation: every worker completed
+    [ok] wb-a6-collector-and-preparation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a6-collector-and-preparation: no deadlock, not even one the application retried
+    [ok] wb-a6-collector-and-preparation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A6: every collector cycle saved its lines and their work
+    [ok] WB A6: every progress step was saved
+    [ok] WB A6: collector cycles and builders together placed each line once
+    [ok] WB A6: wb-a6-1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-1: no duplicate work items
+    [ok] WB A6: wb-a6-1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-1: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-2: no duplicate work items
+    [ok] WB A6: wb-a6-2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-2: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-3: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-3: no duplicate work items
+    [ok] WB A6: wb-a6-3: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-3: placements identical to the single-builder reference
+    [ok] WB A6: wb-a6-4: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a6-4: no duplicate work items
+    [ok] WB A6: wb-a6-4: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a6-4: placements identical to the single-builder reference
+    [ok] WB A6: wb-a2: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A6: wb-a2: no duplicate work items
+    [ok] WB A6: wb-a2: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A6: wb-a2: placements identical to the single-builder reference
+    [ok] WB A6: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a7-configuration-change-during-creation: 4 calls {'synced': 21, 'changed': 1} | max 993.6 ms | late 0
+    [ok] wb-a7-configuration-change-during-creation: the round ran
+    [ok] wb-a7-configuration-change-during-creation: every worker completed
+    [ok] wb-a7-configuration-change-during-creation: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a7-configuration-change-during-creation: no deadlock, not even one the application retried
+    [ok] wb-a7-configuration-change-during-creation: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A7: the operating-mode change was saved once while work was created
+    [ok] WB A7: the builders placed the batch exactly once
+    [ok] WB A7: wb-a7: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A7: wb-a7: no duplicate work items
+    [ok] WB A7: wb-a7: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A7: wb-a7: placements identical to the single-builder reference (ignoring workflow_mode)
+    [ok] WB A7: BAR work recorded the mode in force when it was created: full workflow, then acknowledgement only, never back
+    [ok] WB A7: every BAR item created after the change was saved records the new mode (builders that were already running included)
+    [ok] WB A7: work was created on both sides of the change (the round tested a change during creation)
+    [ok] WB A7: HOT work was not affected by the BAR change
+    [ok] WB A7: BAR restored; exactly two recorded changes (no duplicate audit); existing work kept the mode it was created with
+    [ok] WB A7: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a8-progress-during-repeated-collection: 4 calls {'collected': 1, 'synced': 1, 'nothing_to_do': 2} | max 6180.5 ms | late 0
+    [ok] wb-a8-progress-during-repeated-collection: the round ran
+    [ok] wb-a8-progress-during-repeated-collection: every worker completed
+    [ok] wb-a8-progress-during-repeated-collection: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a8-progress-during-repeated-collection: no deadlock, not even one the application retried
+    [ok] wb-a8-progress-during-repeated-collection: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A8 (selftest): the collector cycle ran
+    [ok] WB A8: wb-a8: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A8: wb-a8: no duplicate work items
+    [ok] WB A8: wb-a8: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A8: wb-a8: placements identical to the single-builder reference
+    [ok] WB A8: wb-a8-c-1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A8: wb-a8-c-1: no duplicate work items
+    [ok] WB A8: wb-a8-c-1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A8: wb-a8-c-1: placements identical to the single-builder reference
+    [ok] WB A8: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-a13-duplicate-responsibility-attempts: 9 calls {'refused_by_unique_key': 6, 'synced': 18} | max 1530.1 ms | late 0
+    [ok] wb-a13-duplicate-responsibility-attempts: the round ran
+    [ok] wb-a13-duplicate-responsibility-attempts: every worker completed
+    [ok] wb-a13-duplicate-responsibility-attempts: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-a13-duplicate-responsibility-attempts: no deadlock, not even one the application retried
+    [ok] wb-a13-duplicate-responsibility-attempts: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB A13: every duplicate responsibility was refused by the unique key, nothing left open
+    [ok] WB A13: the builders placed the batch exactly once
+    [ok] WB A13: wb-a13: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A13: wb-a13: no duplicate work items
+    [ok] WB A13: wb-a13: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A13: wb-a13: placements identical to the single-builder reference
+    [ok] WB A13: wb-ref: every line placed, nothing lost (work items = expected placements)
+    [ok] WB A13: wb-ref: no duplicate work items
+    [ok] WB A13: wb-ref: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB A13: wb-ref: placements identical to the single-builder reference
+    [ok] WB A13: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  wb-s1-connection-reuse-lock-timeout-and-failure: 2 calls {'held': 1, 'synced': 3} | max 381.8 ms | late 0
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: the round ran
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: every worker completed
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no unexpected database errors (deadlocks, other errors)
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no deadlock, not even one the application retried
+    [ok] wb-s1-connection-reuse-lock-timeout-and-failure: no request gave up as busy (all contention resolved inside the lock wait)
+    [ok] WB S1: every path gave its expected result on one connection
+    [ok] WB S1: no transaction left open after any path
+    [ok] WB S1: wb-s1: every line placed, nothing lost (work items = expected placements)
+    [ok] WB S1: wb-s1: no duplicate work items
+    [ok] WB S1: wb-s1: responsibilities as configured (multiple required stations, information only, two printers to one station)
+    [ok] WB S1: wb-s1: placements identical to the single-builder reference
+    [ok] WB S1: no leaked locks (builder lock and every work item of the round free at once, settings lock free)
+  builder phase server status delta: {"Innodb_deadlocks": null}
+    [ok] audit: recovery_cases_duplicated = 0
+    [ok] audit: attempt_request_ids_duplicated = 0
+    [ok] audit: work_items_in_two_active_attempts = 0
+    [ok] audit: work_items_in_two_delivered_attempts_without_repeat = 0
+    [ok] audit: recovery_events_duplicated = 0
+    [ok] audit: attempt_version_mismatch = 0
+    [ok] audit: case_attempt_count_mismatch = 0
+    [ok] audit: attempts_without_lines = 0
+    [ok] audit: cases_without_attempts = 0
+    [ok] audit: work_item_events_duplicated = 0
+    [ok] audit: rows_left_by_injected_failures = 0
+    [ok] audit: self_authorised_attempts = 0
+    [ok] audit: override_events_duplicated = 0
+    [ok] audit: override_events_without_audit = 0
+    [ok] audit: override_audit_without_event = 0
+    [ok] audit: copies_inside_cooldown_without_override = 0
+    [ok] audit: picked_items_mode_changed = 0
+    [ok] audit: service_events_duplicated = 0
+    [ok] audit: service_version_mismatch = 0
+    [ok] audit: service_counter_mismatch = 0
+    [ok] audit: service_over_collected_or_served = 0
+    [ok] audit: service_lines_without_events = 0
+    [ok] audit: service_negative_remaining = 0
+    [ok] audit: service_audit_mismatch = 0
+    [ok] audit: service_mode_conflicts = 0
+    [ok] audit: work_items_duplicated = 0
+    [ok] audit: wb_lines_without_work = 0
+    [ok] audit: wb_pattern_violations = 0
+    [ok] audit: wb_lines_outside_registered_batches = 0
+    [ok] audit: wb_batch_line_count_mismatch = 0
+    [ok] audit: wb_orders_without_lines = 0
+    [ok] audit: no lost work-item updates
+totals: {"calls": 57, "deadlocks": 0, "lock_timeouts": 0, "db_errors": 0, "worker_failures": 0} | server status delta: null
+expectations failed: none
+RESULT: PASS

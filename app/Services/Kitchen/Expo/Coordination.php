@@ -77,7 +77,9 @@ final class Coordination
     ];
 
     public const EXCLUSION_LABELS = [
-        'cancelled' => 'Cancelled', 'no_preparation' => 'No preparation (rule)', 'ignored' => 'Every printer set to Ignore', 'observer' => 'Expo or pass station (sees, does not prepare)',
+        'cancelled' => 'Cancelled', 'no_preparation' => 'No preparation (rule)', 'ignored' => 'Every printer set to Ignore or legacy', 'observer' => 'Expo or pass station (sees, does not prepare)',
+        'observation' => 'Station in observation only (no workflow recorded)',
+        'information' => 'Information only at this station (shown, never prepared here)',
     ];
 
     /** Exception codes meaning a sales line has no kitchen record: an order with one open is never declared complete. */
@@ -196,8 +198,8 @@ final class Coordination
             return $current[$sid];
         };
         $tracks = [];
-        $stationTracks = function (int $sid) use (&$tracks): bool {
-            return $tracks[$sid] ??= $this->settings->tracksPreparation($sid);
+        $stationTracks = function (int $sid) use (&$tracks): string {
+            return $tracks[$sid] ??= $this->settings->workflowMode($sid);
         };
 
         // ── Requirements (work items) ─────────────────────────────────────────────
@@ -281,6 +283,7 @@ final class Coordination
             // First: a station outside the viewer's scope is never described (not even whether its line was cancelled).
             $visible !== null && ! isset($visible[$w->station_key]) => 'hidden',
             $w->assignment === 'ignored' => 'excluded',
+            $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION => 'excluded',
             $w->station_key > 0 && $coord['role'] === WorkItem::ROLE_OBSERVER => 'excluded',
             $noPrep => 'excluded',
             $rd['phase'] === 'cancel_ack_outstanding' => 'cancel_pending',
@@ -299,6 +302,9 @@ final class Coordination
         if ($state === 'excluded') {
             $exclusion = match (true) {   // the same order as the conditions above
                 $w->assignment === 'ignored' => 'ignored',
+                // Phase 6C.2F: an information-only route is recorded as observation; it is named as what it is.
+                $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION && $mode['basis'] === \App\Services\Kitchen\Monitor\WorkItemBuilder::INFORMATION_BASIS => 'information',
+                $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION => 'observation',
                 $w->station_key > 0 && $coord['role'] === WorkItem::ROLE_OBSERVER => 'observer',
                 $noPrep => 'no_preparation',
                 default => 'cancelled',
@@ -322,7 +328,7 @@ final class Coordination
             'station' => $hidden || $station === null ? null : ['id' => $station->id, 'code' => $station->code, 'name' => $station->name],
             'state' => $state, 'label' => $exclusion !== null ? self::EXCLUSION_LABELS[$exclusion] : self::REQUIREMENT_LABELS[$state],
             'exclusion' => $exclusion, 'reason' => $hidden ? null : $reason,
-            'mode' => $tracked ? WorkItem::MODE_PREPARATION : WorkItem::MODE_ACKNOWLEDGEMENT, 'mode_recorded' => $mode['recorded'],
+            'mode' => $mode['mode'] === WorkItem::MODE_OBSERVATION ? WorkItem::MODE_OBSERVATION : ($tracked ? WorkItem::MODE_PREPARATION : WorkItem::MODE_ACKNOWLEDGEMENT), 'mode_recorded' => $mode['recorded'],
             'release' => $coord['release'], 'ack_completes' => $coord['ack_completes'], 'policy_recorded' => $coord['recorded'],
             'role' => $w->station_key > 0 ? $coord['role'] : WorkItem::ROLE_REQUIREMENT,
             'active' => $active, 'ready' => $hidden ? null : $readyQ, 'started' => $hidden ? null : (float) ($w->qty_started ?? 0),
@@ -379,7 +385,7 @@ final class Coordination
         $exclusion = null;
         if ($state === 'excluded') {
             $reasons = array_filter(array_map(static fn ($r) => $r['exclusion'], $reqs));
-            foreach (['cancelled', 'no_preparation', 'observer', 'ignored'] as $why) {
+            foreach (['cancelled', 'no_preparation', 'observer', 'information', 'ignored'] as $why) {
                 if (in_array($why, $reasons, true)) {
                     $exclusion = $why;
                     break;

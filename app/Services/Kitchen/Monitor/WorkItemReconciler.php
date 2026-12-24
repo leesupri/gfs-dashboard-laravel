@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class WorkItemReconciler
 {
-    public function __construct(private readonly int $windowHours = 12)
+    /** @param int $chunk work items reconciled together (Phase 6C.2C: memory stays bounded after a long catch-up) */
+    public function __construct(private readonly int $windowHours = 12, private readonly int $chunk = 500)
     {
     }
 
@@ -38,24 +39,26 @@ final class WorkItemReconciler
             return $stats;
         }
         $since = Carbon::parse($now)->subHours($this->windowHours)->format('Y-m-d H:i:s');
-        $items = WorkItem::query()->where(fn ($q) => $q->where('eligible_at', '>=', $since)
+        // Phase 6C.2C (P4): in chunks of $chunk work items (same items, same order). Work items created by a catch-up
+        // have no eligible time, so after a long outage every catch-up item is in the window by its creation time:
+        // three days of trading loaded at once exhausted 128 MB.
+        WorkItem::query()->where(fn ($q) => $q->where('eligible_at', '>=', $since)
             ->orWhere(fn ($q) => $q->whereNull('eligible_at')->where('created_at', '>=', $since)))
-            ->where('assignment', '!=', 'ignored')->orderBy('id')->get();
-        if ($items->isEmpty()) {
-            return $stats;
-        }
-        $lines = SourceLine::query()->whereIn('id', $items->pluck('source_line_id')->unique())->get()->keyBy('id');
-        $evidence = SourceEvidence::forLines($lines);
-        foreach ($items as $w) {
-            $e = $evidence[$w->source_line_id] ?? null;
-            if ($e === null) {
-                continue;
-            }
-            $stats['checked']++;
-            foreach ($this->one($w, $lines->get($w->source_line_id), $e, $now) as $k) {
-                $stats[$k]++;
-            }
-        }
+            ->where('assignment', '!=', 'ignored')
+            ->chunkById(max(1, $this->chunk), function ($items) use (&$stats, $now) {
+                $lines = SourceLine::query()->whereIn('id', $items->pluck('source_line_id')->unique())->get()->keyBy('id');
+                $evidence = SourceEvidence::forLines($lines);
+                foreach ($items as $w) {
+                    $e = $evidence[$w->source_line_id] ?? null;
+                    if ($e === null) {
+                        continue;
+                    }
+                    $stats['checked']++;
+                    foreach ($this->one($w, $lines->get($w->source_line_id), $e, $now) as $k) {
+                        $stats[$k]++;
+                    }
+                }
+            });
 
         return $stats;
     }

@@ -40,6 +40,8 @@ final class Acknowledgement
         $groups = WorkItemGroups::expand($requested);
         $results = [];
         $done = 0;
+        $settings = app(KitchenSettings::class);
+        $stationMode = fn (int $station): string => $settings->workflowMode($station);
         foreach ($ids as $id) {
             $id = (int) $id;
             $w = $requested->get($id);
@@ -49,6 +51,11 @@ final class Acknowledgement
             }
             if ($w->station_key === WorkItem::UNASSIGNED || ! $access->canAcknowledgeAt((int) $w->station_key)) {
                 $results[] = ['work_item_id' => $id, 'result' => 'not_permitted'];
+                continue;
+            }
+            // Phase 6C.2B: a station in observation only records no workflow (the mode the item was created with).
+            if ($w->observationOnly($stationMode)) {
+                $results[] = ['work_item_id' => $id, 'result' => 'observation_only', 'message' => 'This station is in observation only: nothing is acknowledged here.'];
                 continue;
             }
             foreach ($groups[$id] ?? [$w] as $member) {

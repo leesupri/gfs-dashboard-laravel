@@ -306,6 +306,62 @@ class ExceptionDetectionTest extends TestCase
         $this->assertCount(2, $this->ofCode('TXN_EXPECTED_NOT_OBSERVED'));
     }
 
+    public function test_a_kitchen_record_whose_line_left_by_a_logged_transfer_to_an_unnamed_bill_is_info_not_unlinked(): void
+    {
+        // Phase 6C.2C (the asian-printer history rows): the line was sent on bill 5010, then moved off it by a logged
+        // transfer whose target Quinos does not name ("#000000"). The portal saw bill 5010 only afterwards.
+        $this->bill(5010, 'HALL G01');
+        $this->kitchenOrder(310, 5010, 'KITCHEN', ['tableName' => 'HALL G01']);
+        $this->kitchenLine(410, 310, 'Nasi Goreng');
+        // Same table, no log: stays a kitchen record without a sales line.
+        $this->bill(5011, 'HALL G02');
+        $this->kitchenOrder(311, 5011, 'KITCHEN', ['tableName' => 'HALL G02']);
+        $this->kitchenLine(411, 311, 'Nasi Goreng');
+        // A logged transfer of ANOTHER item off bill 5011 is not evidence for this one.
+        $this->activity(9101, 'Transfer 1 Es Teh to  #000000 from  #5011', 5011, 'POS-1', Carbon::now()->addSeconds(30)->format('Y-m-d H:i:s'));
+        $this->activity(9102, 'Transfer 1.0 ~ Nasi Goreng to  #000000 from  #5010', 5010, 'POS-1', Carbon::now()->addSeconds(60)->format('Y-m-d H:i:s'));
+        $this->collect(60);
+        $this->pastGrace();
+        $this->check();
+
+        $moved = $this->ofCode('TXN_KITCHEN_LINE_MOVED_OUT')->sole();
+        $this->assertSame('info', $moved->severity);
+        $this->assertSame(5010, (int) $moved->quinos_sales_id);
+        $this->assertSame(410, $moved->details['kitchen_line']);
+        $this->assertSame('a bill the log does not name', $moved->details['to']);
+        $this->assertStringContainsString('it is not linked', $moved->findings()->where('finding_code', 'MOVED_BY_TRANSFER')->sole()->summary);
+        $unlinked = $this->ofCode('TXN_KITCHEN_LINE_UNLINKED')->sole();
+        $this->assertSame(411, $unlinked->details['kitchen_line']);
+        // Nothing was linked: both kitchen lines stay unlinked.
+        $this->assertSame(2, \App\Models\Kitchen\SourceLine::query()->where('match_status', 'unlinked')->count());
+    }
+
+    public function test_a_transfer_already_explained_by_a_linked_kitchen_record_is_not_used_again(): void
+    {
+        // Bill 5012: Es Teh sent twice to the kitchen, one sales line. The sales line then moves to bill 5013 by a
+        // logged table transfer. That one transfer belongs to the linked record; the second record stays unlinked.
+        $this->bill(5012, 'HALL G03');
+        $this->bill(5013, 'HALL G03');
+        $this->kitchenOrder(312, 5012, 'BAR', ['tableName' => 'HALL G03']);
+        $this->salesLine(9012, 5012, 102, 'Es Teh');
+        $this->kitchenLine(412, 312, 'Es Teh', 1, 'BAR');
+        $this->collect(30);
+        $this->kitchenOrder(313, 5012, 'BAR', ['tableName' => 'HALL G03']);
+        $this->kitchenLine(413, 313, 'Es Teh', 1, 'BAR');
+        $this->collect(30);
+        $this->quinos()->table('tbl_sales_lines')->where('id', 9012)->update(['sales_id' => 5013]);
+        $this->updateBill(5012, ['pax' => 1]);
+        $this->updateBill(5013, ['pax' => 1]);
+        $this->activity(9103, 'Transfer 1 Es Teh to TBL HALL G03 from TBL HALL G03', 5012, 'POS-1', Carbon::now()->addSeconds(30)->format('Y-m-d H:i:s'));
+        $this->collect(60);
+        $this->pastGrace();
+        $this->check();
+
+        $this->assertSame(5013, (int) \App\Models\Kitchen\SalesLineSnapshot::query()->where('quinos_sales_line_id', 9012)->value('quinos_sales_id'));
+        $this->assertSame(0, $this->ofCode('TXN_KITCHEN_LINE_MOVED_OUT')->count());
+        $this->assertSame('linked', \App\Models\Kitchen\SourceLine::query()->where('quinos_kitchen_order_line_id', 412)->value('match_status'));
+    }
+
     public function test_a_closed_exception_is_never_reopened_and_recurrence_goes_to_review(): void
     {
         $rec = app(ExceptionRecorder::class);

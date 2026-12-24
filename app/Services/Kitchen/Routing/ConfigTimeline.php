@@ -14,11 +14,15 @@ use Illuminate\Support\Carbon;
  * (database-design.md, 2.1). Read-only; one instance per request or check run.
  *
  * Every lookup returns its basis:
- *   snapshot_at_send  a snapshot covering that time was observed
- *   current_config    the time precedes the first snapshot: the earliest observed configuration is
- *                     shown, but it was observed AFTER that time and is never treated as confirmed
- *   none              no snapshot of that entity at all
- *   gone              the entity's last snapshot ended before that time
+ *   snapshot_at_send    a snapshot covering that time was observed
+ *   snapshot_bracketed  inside a configuration observation gap (collector outage), the same snapshot
+ *                       before and after it (ConfigObservation; treated as known)
+ *   config_unobserved   inside an observation gap the entity changed: the earlier state is returned,
+ *                       the later one is a candidate too (stateAt), and the result is never confirmed
+ *   current_config      the time precedes the first snapshot: the earliest observed configuration is
+ *                       shown, but it was observed AFTER that time and is never treated as confirmed
+ *   none                no snapshot of that entity at all
+ *   gone                the entity's last snapshot ended before that time
  */
 final class ConfigTimeline
 {
@@ -33,6 +37,13 @@ final class ConfigTimeline
 
     /** @var array<int, PrinterSnapshot>|null */
     private ?array $current = null;
+
+    private ?ConfigObservation $observation = null;
+
+    public function observation(): ConfigObservation
+    {
+        return $this->observation ??= new ConfigObservation();
+    }
 
     /** @return array<int, list<PrinterSnapshot>> */
     public function printerHistories(): array
@@ -63,7 +74,21 @@ final class ConfigTimeline
     /** @return array{0: ?PrinterSnapshot, 1: string} */
     public function printerAt(int $id, ?string $at): array
     {
-        return self::pick($this->printerHistories()[$id] ?? [], $at);
+        return $this->pickOne($this->printerHistories()[$id] ?? [], $at);
+    }
+
+    /** @return array{0: ?PrinterSnapshot, 1: string, 2: ?PrinterSnapshot} with the later candidate inside a gap */
+    public function printerStateAt(int $id, ?string $at): array
+    {
+        return $this->observation()->pick($this->printerHistories()[$id] ?? [], $at);
+    }
+
+    /** @return array{0: ?ItemRoutingSnapshot, 1: string, 2: ?ItemRoutingSnapshot} with the later candidate inside a gap */
+    public function itemStateAt(int $itemId, ?string $at): array
+    {
+        $this->loadItems([$itemId]);
+
+        return $this->observation()->pick($this->items[$itemId] ?? [], $at);
     }
 
     /** @return array<int, PrinterSnapshot> the current (latest) snapshot of every printer ever observed */
@@ -82,15 +107,21 @@ final class ConfigTimeline
         $out = [];
         $bases = [];
         foreach ($this->printerHistories() as $id => $history) {
-            [$snap, $basis] = self::pick($history, $at);
-            if ($snap === null) {
+            [$snap, $basis, $alt] = $this->observation()->pick($history, $at);
+            $states = array_values(array_filter([$snap, $alt]));
+            if ($basis === 'gone' || $states === []) {
                 continue;
             }
             $bases[$basis] = true;
-            $out[] = ['id' => (int) $id, 'name' => $snap->name, 'kds' => (bool) $snap->kitchen_display, 'active' => (bool) $snap->active];
+            // Inside an observation gap where the printer changed, both states are candidates.
+            $kds = array_reduce($states, static fn (bool $c, $p) => $c || (bool) $p->kitchen_display, false);
+            $active = array_reduce($states, static fn (bool $c, $p) => $c || (bool) $p->active, false);
+            foreach (array_values(array_unique(array_map(static fn ($p) => $p->name, $states))) as $name) {
+                $out[] = ['id' => (int) $id, 'name' => $name, 'kds' => $kds, 'active' => $active];
+            }
         }
 
-        return ['printers' => $out, 'basis' => $out === [] ? 'none' : (isset($bases['current_config']) ? 'current_config' : 'snapshot_at_send')];
+        return ['printers' => $out, 'basis' => $out === [] ? 'none' : RoutingResolver::combine(array_keys($bases))];
     }
 
     /** Preload item histories (one query per 500 items). */
@@ -112,7 +143,7 @@ final class ConfigTimeline
     {
         $this->loadItems([$itemId]);
 
-        return self::pick($this->items[$itemId] ?? [], $at);
+        return $this->pickOne($this->items[$itemId] ?? [], $at);
     }
 
     /** @return list<ItemRoutingSnapshot> */
@@ -130,7 +161,7 @@ final class ConfigTimeline
             return [null, 'none'];
         }
 
-        return self::pick($this->terminalHistories()[$name] ?? [], $at);
+        return $this->pickOne($this->terminalHistories()[$name] ?? [], $at);
     }
 
     /** @return array<string, TerminalSnapshot> current snapshot of every terminal still present */
@@ -155,8 +186,18 @@ final class ConfigTimeline
      */
     public function changesNear(int $itemId, string $at, int $seconds): array
     {
-        $from = Carbon::parse($at)->subSeconds($seconds)->format('Y-m-d H:i:s');
-        $to = Carbon::parse($at)->addSeconds($seconds)->format('Y-m-d H:i:s');
+        return $this->changesBetween($itemId, Carbon::parse($at)->subSeconds($seconds)->format('Y-m-d H:i:s'),
+            Carbon::parse($at)->addSeconds($seconds)->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * Configuration changes observed between two times (inclusive) that affect an item's Kitchen Display
+     * routing: its own snapshot boundaries and the Kitchen Display flag of the printers in its slots.
+     *
+     * @return list<array{entity: string, id: int, at: string}>
+     */
+    public function changesBetween(int $itemId, string $from, string $to): array
+    {
         $out = [];
         $history = $this->itemHistory($itemId);
         foreach (array_slice($history, 1) as $s) {   // the first snapshot is the start of monitoring, not a change
@@ -198,6 +239,22 @@ final class ConfigTimeline
     }
 
     /**
+     * Gap-aware single snapshot: inside an observation gap where the entity changed, the earlier state (or,
+     * before its first snapshot, the first one) with basis config_unobserved.
+     *
+     * @return array{0: mixed, 1: string}
+     */
+    private function pickOne(array $history, ?string $at): array
+    {
+        [$s, $basis, $alt] = $this->observation()->pick($history, $at);
+
+        return [$s ?? ($basis === ConfigObservation::UNOBSERVED ? $alt : null), $basis];
+    }
+
+    /**
+     * Gap-unaware lookup (the snapshot whose observed interval contains the time), kept for callers that
+     * only need the recorded interval.
+     *
      * @template T of PrinterSnapshot|ItemRoutingSnapshot|TerminalSnapshot
      * @param list<T> $history ordered by observed_from
      * @return array{0: T|null, 1: string}

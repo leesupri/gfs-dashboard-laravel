@@ -23,14 +23,16 @@ final class CohortState
     private const SERVICE_FIELDS = ['collected', 'returned', 'released', 'withdrawn', 'served', 'handed_over', 'direct',
         'served_total', 'in_hand', 'return_pending', 'not_left', 'excess_left', 'outstanding'];
 
-    private const ZERO_COUNTERS = ['collected' => 0, 'served' => 0, 'direct' => 0, 'returned' => 0, 'released' => 0, 'withdrawn' => 0];
+    public const ZERO_COUNTERS = ['collected' => 0, 'served' => 0, 'direct' => 0, 'returned' => 0, 'released' => 0, 'withdrawn' => 0];
 
     /** @var array<int, true> distinct bills at send (V1) */
     public array $bills = [];
 
     /** @var array<string, int> */
     public array $n = ['sends' => 0, 'sends_late' => 0, 'items' => 0, 'followers' => 0, 'void_lines' => 0, 'mismatch' => 0, 'partial' => 0,
-        'breaks' => 0, 'negative' => 0];
+        'breaks' => 0, 'negative' => 0,
+        // V10 (Phase 6C.2): each send's completion as of asOf, from its visible items (orderOutcome()).
+        'o_completed' => 0, 'o_outstanding' => 0, 'o_cancelled' => 0, 'o_undetermined' => 0, 'o_empty' => 0];
 
     /** @var array<string, array{first: int, label: string, linked: bool, lines: int, sent: int, active: int, cancelled: int}> */
     public array $customer = [];
@@ -60,7 +62,7 @@ final class CohortState
     public array $t = [];
 
     /** @var array<string, int> */
-    public array $q = ['ack_ok' => 0, 'ack_late' => 0, 'ack_overdue_open' => 0, 'prep_ready' => 0, 'prep_all' => 0, 'coll_done' => 0, 'coll_all' => 0,
+    public array $q = ['ack_ok' => 0, 'ack_late' => 0, 'ack_overdue_open' => 0, 'ack_in_warning' => 0, 'prep_ready' => 0, 'prep_all' => 0, 'coll_done' => 0, 'coll_all' => 0,
         'serve_done' => 0, 'serve_all' => 0, 'lines_cancelled' => 0, 'lines_partly' => 0, 'lines_all' => 0, 'high' => 0, 'linked' => 0,
         'rec_attempts' => 0, 'rec_handed' => 0, 'rec_reported' => 0, 'rec_unknown' => 0];
 
@@ -101,11 +103,81 @@ final class CohortState
             $this->q['rec_unknown'] += $recovery['unknown'];
         }
         foreach ($facts as $f) {
-            $this->addFact($f, $ctx['asOf'], $ctx['ack']);
+            $this->addFact($f, $ctx['asOf'], $ctx['ack'], $ctx['thresholds'] ?? null);
         }
+        $this->n['o_' . self::orderOutcome($facts)]++;
     }
 
-    private function addFact(array $f, int $asOf, int $ackThreshold): void
+    /**
+     * V10: the completion of one send as of asOf, judged from its items (analytics-metric-dictionary.md, V10).
+     *  - outstanding:   a fully visible, live item with a recorded service mode still has a quantity to serve
+     *                   (active - served - direct - withdrawn > 0), the rule of V8 "outstanding";
+     *  - undetermined:  otherwise, if any item cannot be judged: only partly visible under the scope, or live with no
+     *                   recorded service mode (work created before Phase 6B);
+     *  - cancelled:     every item is cancelled (no active quantity left);
+     *  - completed:     every live item is fully served (or withdrawn for good);
+     *  - empty:         the send has no customer-facing item (only void-send or follower lines).
+     * A send is never called completed on missing evidence.
+     */
+    public static function orderOutcome(array $facts): string
+    {
+        if ($facts === []) {
+            return 'empty';
+        }
+        $unknown = false;
+        $live = 0;
+        foreach ($facts as $f) {
+            if ($f['visibility'] !== 'full') {
+                $unknown = true;
+                continue;
+            }
+            if ($f['active_m'] <= 0) {
+                continue;
+            }
+            $live++;
+            if (($f['service_mode'] ?? null) === null) {
+                $unknown = true;
+                continue;
+            }
+            $c = $f['service']['counters_m'] ?? self::ZERO_COUNTERS;
+            if ($f['active_m'] - $c['served'] - $c['direct'] - $c['withdrawn'] > 0) {
+                return 'outstanding';
+            }
+        }
+
+        return match (true) {
+            $unknown => 'undetermined',
+            $live === 0 => 'cancelled',
+            default => 'completed',
+        };
+    }
+
+    /**
+     * The valid samples of one duration counted into buckets (exact: read from the frequency map). $edges are the
+     * bucket starts in seconds, ascending, the first one 0: bucket i is [edges[i], edges[i+1]), the last one open-ended.
+     * One count per edge, so the buckets match the labels one to one.
+     *
+     * @param list<int> $edges
+     * @return list<int>
+     */
+    public function distribution(string $k, array $edges): array
+    {
+        if ($edges === [] || $edges[0] !== 0) {
+            throw new \InvalidArgumentException('The first bucket starts at 0 seconds.');
+        }
+        $out = array_fill(0, count($edges), 0);
+        foreach ($this->t[$k]['c'] ?? [] as $seconds => $n) {
+            $i = count($edges) - 1;
+            while ($i > 0 && $seconds < $edges[$i]) {
+                $i--;
+            }
+            $out[$i] += $n;
+        }
+
+        return $out;
+    }
+
+    private function addFact(array $f, int $asOf, int $ackThreshold, ?AckThresholds $thresholds = null): void
     {
         $this->n['items']++;
         $this->n['mismatch'] += ($f['replay_mismatch'] ?? false) ? 1 : 0;
@@ -156,7 +228,7 @@ final class CohortState
                 $this->stationPrep[$sk][$key] = ($this->stationPrep[$sk][$key] ?? 0) + $active;
             }
             if ($live) {
-                $this->requirementTimes($r, $sk, $asOf, $ackThreshold);
+                $this->requirementTimes($r, $sk, $asOf, $ackThreshold, $thresholds);
             }
         }
 
@@ -257,18 +329,36 @@ final class CohortState
     }
 
     /** T2-T5 and Q1-Q2 for one live, counted, visible requirement. */
-    private function requirementTimes(array $r, int $sk, int $asOf, int $threshold): void
+    private function requirementTimes(array $r, int $sk, int $asOf, int $threshold, ?AckThresholds $thresholds = null): void
     {
         $eligible = $this->time($r['eligible_at']);
         $ack = $this->time($r['acknowledged_at']);
+        // Q1 against the thresholds in force at the station when the work became eligible (setting history), or, without
+        // a resolver, against one report parameter (the Phase 6C.1 behaviour). Warning counted only with the resolver.
+        $warning = null;
+        if ($thresholds !== null && $eligible !== null) {
+            ['warning' => $warning, 'overdue' => $threshold] = $thresholds->at($sk, $eligible);
+        }
         $prep = $this->time($r['prep_started_at']);
         $first = $this->time($r['first_ready_at']);
         $ready = $this->time($r['ready_at']);
         $corrected = $r['corrected'];
 
+        // Observation Only (Phase 6C.3 refinement): the station displays the work and records no staff action, so it owes no
+        // acknowledgement. Never a sample, never outstanding, never overdue: excluded `observation_only`, with no
+        // preparation figures (the work's recorded mode, kept as it was when the work was created).
+        if ($r['mode'] === 'observation') {
+            $this->exclude('T2', $sk, 'observation_only');
+
+            return;
+        }
         // T2 eligibility → acknowledgement (portal clock both ends)
         if ($ack === null) {
-            if ($eligible !== null && $eligible <= $asOf) {
+            if ($eligible !== null && $eligible <= $asOf && $r['timing_basis'] !== 'observed' && $r['timing_basis'] !== 'scheduled') {
+                // Phase 6C.3 refinement: work whose timing was not observed live (historical import, outside coverage,
+                // unavailable) is never counted as awaiting acknowledgement or overdue: the rule of live attention (L4).
+                $this->exclude('T2', $sk, 'not_observed_live');
+            } elseif ($eligible !== null && $eligible <= $asOf) {
                 $this->outstanding('T2', $sk);
                 $this->q['ack_overdue_open'] += $asOf - $eligible > $threshold ? 1 : 0;
             }
@@ -278,6 +368,7 @@ final class CohortState
             $this->exclude('T2', $sk, 'missing_timestamp');
         } elseif ($this->sample('T2', $eligible, $ack, $sk)) {
             $this->q[$ack - $eligible <= $threshold ? 'ack_ok' : 'ack_late']++;
+            $this->q['ack_in_warning'] += $warning !== null && $ack - $eligible <= $warning ? 1 : 0;
         }
 
         if (! $r['tracked']) {
@@ -583,7 +674,7 @@ final class CohortState
      *
      * @return array{volume: array<string, mixed>, time: array<string, mixed>, quality: array<string, mixed>, checks: array<string, int>}
      */
-    public function figures(?array $scope, int $ackThreshold): array
+    public function figures(?array $scope, int $ackThreshold, ?array $recordedThresholds = null): array
     {
         $qty = static fn (int $m): float => $m / 1000;   // as Quantity returns it (a float, also when whole)
         $stats = [];
@@ -635,11 +726,21 @@ final class CohortState
                 'V7_station_status' => $status,
                 'V8_service_quantity' => $service,
                 'V9_service_modes' => $this->modes,
+                'V10_order_completion' => ['completed' => $n['o_completed'], 'outstanding' => $n['o_outstanding'], 'cancelled' => $n['o_cancelled'],
+                    'not_determinable' => $n['o_undetermined'], 'without_items' => $n['o_empty']]
+                    + $rate($n['o_completed'], $n['o_completed'] + $n['o_outstanding'])
+                    + ['basis' => 'sends; an order is completed when every live item is fully served as recorded'],
             ],
             'time' => $stats,
             'quality' => [
-                'Q1_ack_compliance' => $rate($q['ack_ok'], $q['ack_ok'] + $q['ack_late'] + $q['ack_overdue_open']) + ['threshold_seconds' => $ackThreshold,
-                    'threshold_basis' => 'report parameter (not the threshold in force when the work was done)', 'late' => $q['ack_late'], 'overdue_open' => $q['ack_overdue_open']],
+                'Q1_ack_compliance' => $rate($q['ack_ok'], $q['ack_ok'] + $q['ack_late'] + $q['ack_overdue_open']) + ($recordedThresholds === null
+                    ? ['threshold_seconds' => $ackThreshold, 'threshold_basis' => 'report parameter (not the threshold in force when the work was done)',
+                        'late' => $q['ack_late'], 'overdue_open' => $q['ack_overdue_open']]
+                    : ['threshold_seconds' => null, 'threshold_basis' => $recordedThresholds['history']
+                        ? 'thresholds in force at the station when the work became eligible (setting history; defaults from the current configuration)'
+                        : 'reference target: the configured defaults (no setting history available)',
+                        'late' => $q['ack_late'], 'overdue_open' => $q['ack_overdue_open'], 'within_warning' => $q['ack_in_warning'],
+                        'acknowledged' => $q['ack_ok'] + $q['ack_late'], 'thresholds' => $recordedThresholds]),
                 'Q2_preparation_completion' => $rate($q['prep_ready'], $q['prep_all']),
                 'Q3_collection_completion' => $rate($q['coll_done'], $q['coll_all']),
                 'Q4_serving_completion' => $rate($q['serve_done'], $q['serve_all']),
@@ -669,7 +770,7 @@ final class CohortState
     {
         $s = new self();
         $s->bills = array_fill_keys(array_map('intval', $a['bills']), true);
-        $s->n = array_map('intval', $a['n']);
+        $s->n = array_map('intval', $a['n']) + $s->n;
         $s->customer = $a['customer'];
         $s->stationPrep = self::intKeys($a['station_prep']);
         $s->stationCounts = self::intKeys($a['station_counts']);

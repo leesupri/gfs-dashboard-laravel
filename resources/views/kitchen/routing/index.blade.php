@@ -116,6 +116,8 @@
                   </td>
                   <td class="px-3 py-2.5 text-xs" style="color:var(--text-secondary)">
                     @forelse ($r['stations'] as $s)<a href="{{ route('kitchen.stations.show', $s->id) }}" class="block whitespace-nowrap font-mono hover:underline">{{ $s->code }}</a>@empty<span style="color:var(--text-muted)">—</span>@endforelse
+                    @foreach ($r['rules'] ?? [] as $rule)<a href="{{ route('kitchen.routing-rules') }}" class="block whitespace-nowrap text-[11px] hover:underline" style="color:var(--text-muted)"
+                      title="{{ $rule->label() }}">rule #{{ $rule->id }}: {{ \App\Models\Kitchen\RoutingRule::ACTIONS[$rule->action][0] ?? $rule->action }}</a>@endforeach
                   </td>
                   <td class="px-4 py-2.5 sm:px-5">
                     <div class="flex max-w-xs flex-wrap gap-1">

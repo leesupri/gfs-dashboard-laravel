@@ -105,6 +105,31 @@ Mapping changes are versioned (`valid_from` / `valid_to`). Work items already cr
 
 **Phase 4:** each station's work item for a shared line has its own preparation progress, timings and cancellation notice ([phase4-implementation.md](phase4-implementation.md), section 3). Readiness at one station never marks the other station ready.
 
+**Phase 6C.2C: routing rules** ([phase6c2c-implementation.md](phase6c2c-implementation.md), Part 3). Category and item rules sit over the printer mappings. They are portal-side only: Quinos is never changed.
+
+- **Scopes and precedence.** item + printer > item + any printer > category + printer > category + any printer > printer mapping.
+- **Actions.**
+  - `station`: place at a station;
+  - `exclude`: no station work, missing-record detection unchanged;
+  - `follow_parent`: a modifier is placed with its parent;
+  - `instruction`: a serving instruction is shown with its parent, at the parent's stations.
+- **Evidence only.**
+  - A rule applies only to a kitchen line whose item is known from a pass 1–2 or supervisor-confirmed link.
+  - The category is the one at send time.
+  - Same-table (pass 3) or unlinked lines keep the printer mapping. Nothing is classified by description.
+- **Effective dating.**
+  - Draft → applied → ended, with `valid_from` / `valid_to` set at apply time.
+  - Existing work items never move.
+  - A rule whose station is inactive, or a parent-following line with no placed parent, falls back to the printer mapping, with a note on the work item.
+- **Preview and audit.**
+  - `/kitchen/routing-rules/apply` replays the last 7 days (at most 5,000 lines) with the applied rules and with the drafts, and lists every change.
+  - Applying needs the preview's hash.
+  - Every action is in `kitchen_routing_rule_events` and `staff_audit_logs`.
+- **Rule precedence over legacy.** A rule on a printer classified legacy is checked before the classification.
+- **Tables** (migration `2027_01_01_000001`): `kitchen_routing_rules`, `kitchen_routing_rule_events`, and `kitchen_work_items.routing_rule_id`.
+  - Until the migration is applied, the collector and the pages run without rules.
+  - The rules page answers "not migrated".
+
 ---
 
 ## 5. Ambiguity and configuration reports

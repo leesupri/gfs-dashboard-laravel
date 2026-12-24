@@ -1,0 +1,191 @@
+{
+ "inventory-before": {
+  "database": "gfs_kitchen_conc_disposable",
+  "account": {
+   "separate_from_app_and_quinos": true,
+   "grant_lines": 2,
+   "global_usage_only": true,
+   "grant_on_disposable_db": true,
+   "grants_elsewhere": 0,
+   "grant_option": false,
+   "missing_privileges": [],
+   "other_databases_visible": 0,
+   "default_test_schema_visible": true,
+   "unescaped_pattern_grant": false
+  },
+  "objects": {
+   "tables_and_views": 71,
+   "routines": 0,
+   "triggers": 0,
+   "events": 0
+  },
+  "tables": 71,
+  "unexpected_tables": [],
+  "views": [],
+  "prepared": {
+   "prepared_at": "2026-12-23 13:15:19",
+   "snapshot_sha256": "6ccbe8cb26996fc6c17d796b897f175da12d1211dd90116599ffc254b02f7e83"
+  },
+  "staff_accounts": 18,
+  "non_synthetic_staff": 0,
+  "foreign_staff_references": 0,
+  "rows_total": 13994,
+  "harness_owned": true,
+  "problems": [],
+  "server": {
+   "hostname_is_dev": true,
+   "port": 3306,
+   "version": "10.5.6-MariaDB",
+   "isolation": "REPEATABLE-READ",
+   "lock_wait_timeout": 50,
+   "same_as_dev_app_server": true
+  }
+ },
+ "inventory-immediately-before-reset": {
+  "database": "gfs_kitchen_conc_disposable",
+  "account": {
+   "separate_from_app_and_quinos": true,
+   "grant_lines": 2,
+   "global_usage_only": true,
+   "grant_on_disposable_db": true,
+   "grants_elsewhere": 0,
+   "grant_option": false,
+   "missing_privileges": [],
+   "other_databases_visible": 0,
+   "default_test_schema_visible": true,
+   "unescaped_pattern_grant": false
+  },
+  "objects": {
+   "tables_and_views": 71,
+   "routines": 0,
+   "triggers": 0,
+   "events": 0
+  },
+  "tables": 71,
+  "unexpected_tables": [],
+  "views": [],
+  "prepared": {
+   "prepared_at": "2026-12-23 13:15:19",
+   "snapshot_sha256": "6ccbe8cb26996fc6c17d796b897f175da12d1211dd90116599ffc254b02f7e83"
+  },
+  "staff_accounts": 18,
+  "non_synthetic_staff": 0,
+  "foreign_staff_references": 0,
+  "rows_total": 13994,
+  "harness_owned": true,
+  "problems": [],
+  "server": {
+   "hostname_is_dev": true,
+   "port": 3306,
+   "version": "10.5.6-MariaDB",
+   "isolation": "REPEATABLE-READ",
+   "lock_wait_timeout": 50,
+   "same_as_dev_app_server": true
+  }
+ },
+ "inventory-after": {
+  "database": "gfs_kitchen_conc_disposable",
+  "account": {
+   "separate_from_app_and_quinos": true,
+   "grant_lines": 2,
+   "global_usage_only": true,
+   "grant_on_disposable_db": true,
+   "grants_elsewhere": 0,
+   "grant_option": false,
+   "missing_privileges": [],
+   "other_databases_visible": 0,
+   "default_test_schema_visible": true,
+   "unescaped_pattern_grant": false
+  },
+  "objects": {
+   "tables_and_views": 74,
+   "routines": 0,
+   "triggers": 0,
+   "events": 0
+  },
+  "tables": 74,
+  "unexpected_tables": [],
+  "views": [],
+  "prepared": {
+   "prepared_at": "2026-12-24 16:20:58",
+   "snapshot_sha256": "320c4ced9d85648d4726df2e5cf8a4df43a79b40e713fa3e0047420ced0f1bf1"
+  },
+  "staff_accounts": 18,
+  "non_synthetic_staff": 0,
+  "foreign_staff_references": 0,
+  "rows_total": 25518,
+  "harness_owned": true,
+  "problems": [],
+  "server": {
+   "hostname_is_dev": true,
+   "port": 3306,
+   "version": "10.5.6-MariaDB",
+   "isolation": "REPEATABLE-READ",
+   "lock_wait_timeout": 50,
+   "same_as_dev_app_server": true
+  }
+ },
+ "reset": {
+  "reset": "gfs_kitchen_conc_disposable",
+  "tables_dropped": 71,
+  "objects_after": {
+   "tables_and_views": 0,
+   "routines": 0,
+   "triggers": 0,
+   "events": 0
+  },
+  "previous_preparation": {
+   "prepared_at": "2026-12-23 13:15:19",
+   "snapshot_sha256": "6ccbe8cb26996fc6c17d796b897f175da12d1211dd90116599ffc254b02f7e83"
+  }
+ },
+ "check_before": {
+  "server": {
+   "hostname_is_dev": true,
+   "port": 3306,
+   "version": "10.5.6-MariaDB",
+   "isolation": "REPEATABLE-READ",
+   "lock_wait_timeout": 50,
+   "same_as_dev_app_server": true
+  },
+  "database": "gfs_kitchen_conc_disposable",
+  "account": {
+   "separate_from_app_and_quinos": true,
+   "grant_lines": 2,
+   "global_usage_only": true,
+   "grant_on_disposable_db": true,
+   "grants_elsewhere": 0,
+   "grant_option": false,
+   "missing_privileges": [],
+   "other_databases_visible": 0,
+   "default_test_schema_visible": true,
+   "unescaped_pattern_grant": false
+  },
+  "objects": {
+   "tables_and_views": 71,
+   "routines": 0,
+   "triggers": 0,
+   "events": 0
+  },
+  "prepared": true,
+  "ready": true
+ },
+ "fp-independent-before": {
+  "taken_at": "2026-12-24 15:39:40",
+  "env_sha256": "05f0dab0c5579f36f9f1a46a5c9edc7dfecd7ecdf175a9d2b25cacb2ba2690d9",
+  "tables_per_schema": {
+   "db_gfs_dashboard": 74,
+   "db_gundaling": 133,
+   "test": 0
+  }
+ },
+ "fp-independent-after": {
+  "taken_at": "2026-12-24 16:33:24",
+  "env_sha256": "05f0dab0c5579f36f9f1a46a5c9edc7dfecd7ecdf175a9d2b25cacb2ba2690d9",
+  "tables_per_schema": {
+   "db_gfs_dashboard": 74,
+   "db_gundaling": 133,
+   "test": 0
+  }
+ }
+}

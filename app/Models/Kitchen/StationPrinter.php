@@ -20,6 +20,7 @@ class StationPrinter extends KitchenModel
         'prepare' => ['Prepare (Kitchen Display)', 'Kitchen Display records naming this printer belong to this station.'],
         'paper_expectation' => ['Paper expectation', 'Items printing to this paper printer are expected to be prepared at this station.'],
         'expo' => ['Expo', 'Order-level expo view, not a preparation station.'],
+        'information' => ['Information only', 'Kitchen Display records naming this printer are shown at this station for reference only: no preparation, never blocks Expo, no overdue alert (Phase 6C.2F).'],
         'ignore' => ['Ignore', 'Records naming this printer create no station work.'],
     ];
 

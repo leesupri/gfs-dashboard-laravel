@@ -62,7 +62,7 @@ final class StationResolver
         $hint = null;
         if (in_array($status, ['ambiguous', 'truncated'], true) && count($d['candidates']) > 1 && $expectedKds !== null) {
             $match = array_values(array_filter($d['candidates'], static fn ($c) => self::sameSet($c, $expectedKds['ids'])));
-            if (count($match) === 1 && $expectedKds['basis'] === 'snapshot_at_send') {
+            if (count($match) === 1 && ConfigObservation::confirmed($expectedKds['basis'])) {
                 $status = 'resolved_by_item_routing';
                 $ids = $match[0];
             } elseif (count($match) === 1) {
@@ -74,7 +74,7 @@ final class StationResolver
         $basis = $known['basis'];
         $class = match (true) {
             $status === 'empty' || $basis === 'none' => 'unavailable',
-            $status === 'exact' && $basis === 'snapshot_at_send', $status === 'resolved_by_item_routing' => 'inferred',
+            $status === 'exact' && ConfigObservation::confirmed($basis), $status === 'resolved_by_item_routing' => 'inferred',
             default => 'uncertain',
         };
 

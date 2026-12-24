@@ -74,15 +74,7 @@ final class CollectorHealth
         $since = $now->copy()->subDay()->format('Y-m-d H:i:s');
 
         $out += [
-            'collector' => [
-                'last_success_at' => $global?->last_success_at?->format('Y-m-d H:i:s'),
-                'last_activity_at' => $global?->last_activity_at?->format('Y-m-d H:i:s'),
-                'consecutive_failures' => (int) ($global?->consecutive_failures ?? 0),
-                'last_error_code' => $global?->last_error_code,
-                'last_error_at' => $global?->last_error_at?->format('Y-m-d H:i:s'),
-                'backoff_until' => $global?->backoff_until?->format('Y-m-d H:i:s'),
-                'circuit_open_since' => $global?->circuit_open_since?->format('Y-m-d H:i:s'),
-            ],
+            'collector' => self::collectorRow($global),
             'streams' => $streams,
             'coverage_gaps_24h' => array_merge(...array_map(fn ($s) => array_map(fn ($g) => ['stream' => $s] + $g,
                 $coverage->gaps($s, $since)), KitchenCollector::COVERAGE_STREAMS)),
@@ -105,6 +97,36 @@ final class CollectorHealth
         $out['status'] = $this->status($out, $now, $maxLag);
 
         return $out;
+    }
+
+    /**
+     * The collector's status and last success only (Phase 6C.2, the analytics dashboard): the same rule as report(),
+     * from the collector state row alone, without the 24-hour line counts, runs and clocks report() also reads.
+     *
+     * @return array{status: string, collector?: array<string, mixed>}
+     */
+    public function brief(): array
+    {
+        if (! $this->tablesReady()) {
+            return ['status' => 'not_migrated'];
+        }
+        $r = ['collector' => self::collectorRow(CollectorState::query()->find(CollectorStateRepository::GLOBAL))];
+
+        return $r + ['status' => $this->status($r, Carbon::now(), (int) config('kitchen.collector.coverage_max_lag_seconds'))];
+    }
+
+    /** @return array<string, mixed> */
+    private static function collectorRow(?CollectorState $global): array
+    {
+        return [
+            'last_success_at' => $global?->last_success_at?->format('Y-m-d H:i:s'),
+            'last_activity_at' => $global?->last_activity_at?->format('Y-m-d H:i:s'),
+            'consecutive_failures' => (int) ($global?->consecutive_failures ?? 0),
+            'last_error_code' => $global?->last_error_code,
+            'last_error_at' => $global?->last_error_at?->format('Y-m-d H:i:s'),
+            'backoff_until' => $global?->backoff_until?->format('Y-m-d H:i:s'),
+            'circuit_open_since' => $global?->circuit_open_since?->format('Y-m-d H:i:s'),
+        ];
     }
 
     private function status(array $r, Carbon $now, int $maxLag): string

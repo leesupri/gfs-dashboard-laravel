@@ -114,7 +114,7 @@ class KitchenServiceProvider extends ServiceProvider
                 $app->make(SourceConnectionFactory::class),
                 $app->make(SourceGuard::class),
                 $state,
-                new ConfigSync($app->make(ConfigSnapshotRepository::class), $state, $routing, (int) $cfg['slow_cycle_seconds']),
+                new ConfigSync($app->make(ConfigSnapshotRepository::class), $state, $routing, (int) $cfg['slow_cycle_seconds'], (int) $cfg['coverage_max_lag_seconds']),
                 new ActivitySync(new ActivityLogParser(), $app->make(ActivityEventRepository::class), $sales,
                     (int) $cfg['batch']['activity_logs'], $lookback),
                 new KitchenSync($app->make(KitchenRecordRepository::class), $routing, (array) $cfg['batch'], $lookback, (array) $cfg['recheck']),
@@ -169,6 +169,8 @@ class KitchenServiceProvider extends ServiceProvider
         // Phase 6A: Expo feed, its own counter (an Expo screen and a station screen on one login do not share one).
         RateLimiter::for('kitchen-expo-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.expo.feed_per_minute', 240)))->by($staffKey('kxf')($r)));
         RateLimiter::for('kitchen-recovery', fn (Request $r) => Limit::perMinute(30)->by($staffKey('krc')($r)));
+        // Phase 6C.2: the analytics dashboard (a manual refresh, never polled), its own counter per staff member.
+        RateLimiter::for('kitchen-analytics', fn (Request $r) => Limit::perMinute(30)->by($staffKey('kan')($r)));
         // Phase 6B: collection and runner feeds share one counter per staff member (krf); service actions have their own (ksa).
         RateLimiter::for('kitchen-service-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.feed_per_minute', 240)))->by($staffKey('krf')($r)));
         RateLimiter::for('kitchen-service-action', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.action_per_minute', 120)))->by($staffKey('ksa')($r)));

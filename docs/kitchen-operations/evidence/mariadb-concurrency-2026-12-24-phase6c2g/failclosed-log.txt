@@ -1,0 +1,146 @@
+check: {"selftest": true, "note": "no server, account or privilege checks in a self-test"}
+prepare: {"prepared": "selftest", "snapshot_sha256": "2c648541eb4a510bb578ed42c248477b858b84b342c8857541d58fdd40fdc941"}
+  fc-silent-exit: 2 calls {'acknowledged_started': 1, 'error:worker_no_result': 1} | max 673.2 ms | late 0
+    [ok] fc-silent-exit: the round ran
+    [FAIL] fc-silent-exit: every worker completed - {"acknowledged_started": 1, "error:worker_no_result": 1}
+    [ok] fc-silent-exit: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-silent-exit: no deadlock, not even one the application retried
+    [ok] fc-silent-exit: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-crash: 1 calls {'error:worker_no_result': 1} | max 0 ms | late 0
+    [ok] fc-crash: the round ran
+    [FAIL] fc-crash: every worker completed - {"error:worker_no_result": 1}
+    [ok] fc-crash: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-crash: no deadlock, not even one the application retried
+    [ok] fc-crash: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-partial-result: 1 calls {'acknowledged_started': 1, 'error:worker_incomplete': 1} | max 1097.4 ms | late 0
+    [ok] fc-partial-result: the round ran
+    [FAIL] fc-partial-result: every worker completed - {"acknowledged_started": 1, "error:worker_incomplete": 1}
+    [ok] fc-partial-result: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-partial-result: no deadlock, not even one the application retried
+    [ok] fc-partial-result: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-hang: 1 calls {'error:worker_timeout': 1} | max 0 ms | late 0
+    [ok] fc-hang: the round ran
+    [FAIL] fc-hang: every worker completed - {"error:worker_timeout": 1}
+    [ok] fc-hang: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-hang: no deadlock, not even one the application retried
+    [ok] fc-hang: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-empty-round: 0 calls {} | max 0 ms | late 0
+    [FAIL] fc-empty-round: the round ran - no calls: nothing to test in this round
+    [ok] fc-empty-round: every worker completed
+    [ok] fc-empty-round: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-empty-round: no deadlock, not even one the application retried
+    [ok] fc-empty-round: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-retried-deadlock: 1 calls {'collected': 1} | max 814.7 ms | late 0
+    [ok] fc-retried-deadlock: the round ran
+    [ok] fc-retried-deadlock: every worker completed
+    [ok] fc-retried-deadlock: no unexpected database errors (deadlocks, other errors)
+    [FAIL] fc-retried-deadlock: no deadlock, not even one the application retried - {"retried_deadlocks": 1}
+    [ok] fc-retried-deadlock: no request gave up as busy (all contention resolved inside the lock wait)
+  fc-unexpected-busy: 1 calls {'busy': 1} | max 46.1 ms | late 0
+    [ok] fc-unexpected-busy: the round ran
+    [ok] fc-unexpected-busy: every worker completed
+    [ok] fc-unexpected-busy: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-unexpected-busy: no deadlock, not even one the application retried
+    [FAIL] fc-unexpected-busy: no request gave up as busy (all contention resolved inside the lock wait) - {"busy": 1, "retried_lock_waits": 1}
+  fc-db-error: 1 calls {'error:db_1146': 1} | max 7.8 ms | late 0
+    [ok] fc-db-error: the round ran
+    [ok] fc-db-error: every worker completed
+    [FAIL] fc-db-error: no unexpected database errors (deadlocks, other errors) - {"error:db_1146": 1}
+    [ok] fc-db-error: no deadlock, not even one the application retried
+    [ok] fc-db-error: no request gave up as busy (all contention resolved inside the lock wait)
+fixture capacity: needed {"hot_min3": 20, "hot_min2": 55, "hot_min1": 107, "shared": 3} x 1000 | available {"hot_min3": 106, "hot_min2": 147, "hot_min1": 163, "shared": 13}
+    [FAIL] fixtures: enough synthetic sends for every Phase 6B round, with margin - {"hot_min3": [106, 20], "hot_min2": [147, 55], "hot_min1": [163, 107], "shared": [13, 3]}
+  capacity check stopped the run: stopped: not enough synthetic sends for the Phase 6B rounds (no round was started)
+  audit counter after reusing one request id on two items (must be 0): 0
+    [FAIL] fc-audit: service_audit_mismatch = 0 after an audit entry was deleted - 2
+  fc-wb-silent-builder: 1 calls {'error:worker_no_result': 1} | max 0 ms | late 0
+    [ok] fc-wb-silent-builder: the round ran
+    [FAIL] fc-wb-silent-builder: every worker completed - {"error:worker_no_result": 1}
+    [ok] fc-wb-silent-builder: no unexpected database errors (deadlocks, other errors)
+    [ok] fc-wb-silent-builder: no deadlock, not even one the application retried
+    [ok] fc-wb-silent-builder: no request gave up as busy (all contention resolved inside the lock wait)
+    [FAIL] FC WB: fc-wb-unbuilt: every line placed, nothing lost (work items = expected placements) - {"batch": "fc-wb-unbuilt", "lines": 10, "orders": 4, "expected_placements": 14, "work_items": 0, "duplicates": 0, "lines_without_work": 10, "unassigned": 0, "status": [], "modes": [], "patterns": {"lines": 10, "violations": 10, "violations_by_pattern": {"hot": 2, "bar": 2, "hot_bar": 2, "pastry_info_bar": 2, "hot_grill": 2}, "lines_by_pattern": {"hot": 2, "bar": 2, "hot_bar": 2, "pastry_info_bar": 2, "hot_grill": 2}, "information_only_ok": 0, "two_printers_one_station_ok": 0, "multiple_required_stations_ok": 0}}
+    [ok] FC WB: fc-wb-unbuilt: no duplicate work items
+    [FAIL] FC WB: fc-wb-unbuilt: responsibilities as configured (multiple required stations, information only, two printers to one station) - {"lines": 10, "violations": 10, "violations_by_pattern": {"hot": 2, "bar": 2, "hot_bar": 2, "pastry_info_bar": 2, "hot_grill": 2}, "lines_by_pattern": {"hot": 2, "bar": 2, "hot_bar": 2, "pastry_info_bar": 2, "hot_grill": 2}, "information_only_ok": 0, "two_printers_one_station_ok": 0, "multiple_required_stations_ok": 0}
+    [FAIL] fc-wb-audit: wb_lines_without_work = 0 with a batch nobody placed - 10
+    [FAIL] required round p4-r1-duplicates-and-stale completed - missing
+    [FAIL] required round p4-r2-overlapping-selections completed - missing
+    [FAIL] required round p4-r3-partial-same-version completed - missing
+    [FAIL] required round p4-r4-partial-unversioned completed - missing
+    [FAIL] required round p4-f1-lock-timeout completed - missing
+    [FAIL] required round p4-f2-injected-failure completed - missing
+    [FAIL] required round p5-r1-duplicate-and-overlapping-requests completed - missing
+    [FAIL] required round p5-r2-concurrent-authorisations completed - missing
+    [FAIL] required round p5-r3-stale-decisions completed - missing
+    [FAIL] required round p5-r4-simultaneous-handoffs completed - missing
+    [FAIL] required round p5-r5-simultaneous-receipts completed - missing
+    [FAIL] required round p5-f3-lock-timeout completed - missing
+    [FAIL] required round p5-f4-f5-injected-failures completed - missing
+    [FAIL] required round p4-r5-mode-switch-during-preparation completed - missing
+    [FAIL] required round p5-r6-cooldown-enforced completed - missing
+    [FAIL] required round p5-r7-concurrent-cooldown-overrides completed - missing
+    [FAIL] required round p5-r8-self-authorisation-race completed - missing
+    [FAIL] required round p5-c1-cooldown-expiry completed - missing
+    [FAIL] required round nl-r1-first-changes-at-different-stations completed - missing
+    [FAIL] required round p6b-r1-two-runners-same-portions completed - missing
+    [FAIL] required round p6b-r2-overlapping-partial-collections completed - missing
+    [FAIL] required round p6b-r3-simultaneous-serve completed - missing
+    [FAIL] required round p6b-r4-serve-during-return completed - missing
+    [FAIL] required round p6b-r5-repeated-mobile-requests completed - missing
+    [FAIL] required round p6b-r6-correction-during-delivery completed - missing
+    [FAIL] required round p6b-f1-lock-timeout completed - missing
+    [FAIL] required round p6b-f2-injected-failure completed - missing
+    [FAIL] required round p6b-r7-overlapping-bulk-collections completed - missing
+    [FAIL] required round p6b-r8-collection-during-cancellation completed - missing
+    [FAIL] required round p6b-r9-collection-during-table-transfer completed - missing
+    [FAIL] required round p6b-r10-retry-after-response-timeout completed - missing
+    [FAIL] required round p6b-r11-stale-browser-selection completed - missing
+    [FAIL] required round p6b-r12-collector-outage-during-collection completed - missing
+    [FAIL] required round p6b-r13-conflicting-workflow-policies completed - missing
+    [FAIL] required round p6b-r14-returned-release-and-withdraw completed - missing
+    [FAIL] required round p6b-r15-direct-and-takeaway completed - missing
+    [FAIL] required round p6b-r16-shared-station-item completed - missing
+    [FAIL] required round p6b-f3-bulk-failure-halfway completed - missing
+    [FAIL] required round p6b-s1-session-restored-on-every-path completed - missing
+    [FAIL] required round p6b-s2-connection-reuse completed - missing
+    [FAIL] required round p6b-r17-first-collections-different-items completed - missing
+    [FAIL] required round p6b-r18-first-collection-same-item completed - missing
+    [FAIL] required round p6b-r19-partial-overlapping-bulk completed - missing
+    [FAIL] required round p6b-r20-duplicate-after-lock-timeout completed - missing
+    [FAIL] required round p6b-f4-failure-before-commit-unknown-outcome completed - missing
+    [FAIL] required round p6b-f5-failure-after-commit-reconciled completed - missing
+    [FAIL] required round wb-r0-reference-single-builder completed - missing
+    [FAIL] required round wb-r1-simultaneous-first-creation completed - missing
+    [FAIL] required round wb-r2-interleaved-batches-with-progress completed - missing
+    [FAIL] required round wb-r3-failure-halfway-second-waiting completed - missing
+    [FAIL] required round wb-r3b-failure-halfway-alone completed - missing
+    [FAIL] required round wb-r4-lock-timeout completed - missing
+    [FAIL] required round wb-r5-termination-while-holding-lock completed - missing
+    [FAIL] required round wb-r6-repeated-requests-after-success completed - missing
+    [FAIL] required round wb-a1-same-item-first-creation completed - missing
+    [FAIL] required round wb-a2-unrelated-orders completed - missing
+    [FAIL] required round wb-a6-collector-and-preparation completed - missing
+    [FAIL] required round wb-a7-configuration-change-during-creation completed - missing
+    [FAIL] required round wb-a8-progress-during-repeated-collection completed - missing
+    [FAIL] required round wb-a13-duplicate-responsibility-attempts completed - missing
+    [FAIL] required round wb-s1-connection-reuse-lock-timeout-and-failure completed - missing
+totals: {"calls": 9, "deadlocks": 1, "lock_timeouts": 0, "db_errors": 1, "worker_failures": 5} | server status delta: null
+expectations failed: ['fc-silent-exit: every worker completed', 'fc-crash: every worker completed', 'fc-partial-result: every worker completed', 'fc-hang: every worker completed', 'fc-empty-round: the round ran', 'fc-retried-deadlock: no deadlock, not even one the application retried', 'fc-unexpected-busy: no request gave up as busy (all contention resolved inside the lock wait)', 'fc-db-error: no unexpected database errors (deadlocks, other errors)', 'fixtures: enough synthetic sends for every Phase 6B round, with margin', 'fc-audit: service_audit_mismatch = 0 after an audit entry was deleted', 'fc-wb-silent-builder: every worker completed', 'FC WB: fc-wb-unbuilt: every line placed, nothing lost (work items = expected placements)', 'FC WB: fc-wb-unbuilt: responsibilities as configured (multiple required stations, information only, two printers to one station)', 'fc-wb-audit: wb_lines_without_work = 0 with a batch nobody placed', 'required round p4-r1-duplicates-and-stale completed', 'required round p4-r2-overlapping-selections completed', 'required round p4-r3-partial-same-version completed', 'required round p4-r4-partial-unversioned completed', 'required round p4-f1-lock-timeout completed', 'required round p4-f2-injected-failure completed', 'required round p5-r1-duplicate-and-overlapping-requests completed', 'required round p5-r2-concurrent-authorisations completed', 'required round p5-r3-stale-decisions completed', 'required round p5-r4-simultaneous-handoffs completed', 'required round p5-r5-simultaneous-receipts completed', 'required round p5-f3-lock-timeout completed', 'required round p5-f4-f5-injected-failures completed', 'required round p4-r5-mode-switch-during-preparation completed', 'required round p5-r6-cooldown-enforced completed', 'required round p5-r7-concurrent-cooldown-overrides completed', 'required round p5-r8-self-authorisation-race completed', 'required round p5-c1-cooldown-expiry completed', 'required round nl-r1-first-changes-at-different-stations completed', 'required round p6b-r1-two-runners-same-portions completed', 'required round p6b-r2-overlapping-partial-collections completed', 'required round p6b-r3-simultaneous-serve completed', 'required round p6b-r4-serve-during-return completed', 'required round p6b-r5-repeated-mobile-requests completed', 'required round p6b-r6-correction-during-delivery completed', 'required round p6b-f1-lock-timeout completed', 'required round p6b-f2-injected-failure completed', 'required round p6b-r7-overlapping-bulk-collections completed', 'required round p6b-r8-collection-during-cancellation completed', 'required round p6b-r9-collection-during-table-transfer completed', 'required round p6b-r10-retry-after-response-timeout completed', 'required round p6b-r11-stale-browser-selection completed', 'required round p6b-r12-collector-outage-during-collection completed', 'required round p6b-r13-conflicting-workflow-policies completed', 'required round p6b-r14-returned-release-and-withdraw completed', 'required round p6b-r15-direct-and-takeaway completed', 'required round p6b-r16-shared-station-item completed', 'required round p6b-f3-bulk-failure-halfway completed', 'required round p6b-s1-session-restored-on-every-path completed', 'required round p6b-s2-connection-reuse completed', 'required round p6b-r17-first-collections-different-items completed', 'required round p6b-r18-first-collection-same-item completed', 'required round p6b-r19-partial-overlapping-bulk completed', 'required round p6b-r20-duplicate-after-lock-timeout completed', 'required round p6b-f4-failure-before-commit-unknown-outcome completed', 'required round p6b-f5-failure-after-commit-reconciled completed', 'required round wb-r0-reference-single-builder completed', 'required round wb-r1-simultaneous-first-creation completed', 'required round wb-r2-interleaved-batches-with-progress completed', 'required round wb-r3-failure-halfway-second-waiting completed', 'required round wb-r3b-failure-halfway-alone completed', 'required round wb-r4-lock-timeout completed', 'required round wb-r5-termination-while-holding-lock completed', 'required round wb-r6-repeated-requests-after-success completed', 'required round wb-a1-same-item-first-creation completed', 'required round wb-a2-unrelated-orders completed', 'required round wb-a6-collector-and-preparation completed', 'required round wb-a7-configuration-change-during-creation completed', 'required round wb-a8-progress-during-repeated-collection completed', 'required round wb-a13-duplicate-responsibility-attempts completed', 'required round wb-s1-connection-reuse-lock-timeout-and-failure completed']
+RESULT: FAIL
+fail-closed checks detected: 16/16; positive control (reused request id) counter = 0 (must be 0); overall exit code 1 (must be 1)
+   detected  fc-silent-exit: every worker completed
+   detected  fc-crash: every worker completed
+   detected  fc-partial-result: every worker completed
+   detected  fc-hang: every worker completed
+   detected  fc-empty-round: the round ran
+   detected  required round p4-r1-duplicates-and-stale completed
+   detected  fc-retried-deadlock: no deadlock, not even one the application retried
+   detected  fc-unexpected-busy: no request gave up as busy (all contention resolved inside the lock wait)
+   detected  fc-db-error: no unexpected database errors (deadlocks, other errors)
+   detected  fixtures: enough synthetic sends for every Phase 6B round, with margin
+   detected  fc-audit: service_audit_mismatch = 0 after an audit entry was deleted
+   detected  required round p6b-s1-session-restored-on-every-path completed
+   detected  fc-wb-silent-builder: every worker completed
+   detected  FC WB: fc-wb-unbuilt: every line placed, nothing lost (work items = expected placements)
+   detected  fc-wb-audit: wb_lines_without_work = 0 with a batch nobody placed
+   detected  required round wb-r5-termination-while-holding-lock completed

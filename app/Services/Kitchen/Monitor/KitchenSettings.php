@@ -38,6 +38,10 @@ final class KitchenSettings
             'Acknowledged items stay on the station view this long, then leave the monitor (the record stays in Order Investigation).'],
         'monitor.window_hours' => ['Monitor window', 'kitchen.monitor.window_hours', 1, 48, false, 'h',
             'Kitchen lines first observed within this many hours are shown on the monitor.'],
+        'monitor.operating_mode' => ['Station operating mode', 'kitchen.monitor.operating_mode', 1, 3, true, '1-3',
+            '1 Observation only: records are collected and investigated, no staff interaction and no acknowledgement, preparation, collection or Expo alerts. '
+            . '2 Acknowledgement only: staff acknowledge incoming orders. 3 Full workflow: acknowledge, prepare, ready and service tracking. '
+            . 'Missing kitchen records and routing findings are investigated in every mode. New work records the mode in force when it is created.'],
         'monitor.track_preparation' => ['Track preparation (Preparing, Ready)', 'kitchen.monitor.track_preparation', 0, 1, true, '0/1',
             '1: staff start preparation and mark items ready. 0: acknowledgement only (Phase 3 behaviour). A change applies to new work only: each item keeps the mode it was created with.'],
         'monitor.prep_warning_seconds' => ['Preparation warning after', 'kitchen.monitor.prep.warning_seconds', 0, 14400, true, 's',
@@ -88,10 +92,19 @@ final class KitchenSettings
             'Printer, item and terminal snapshots older than this are reported as stale (CFG_SNAPSHOT_STALE).'],
         'routing.change_window_seconds' => ['Configuration change window', 'kitchen.routing.change_window_seconds', 0, 1800, false, 's',
             'A configuration change this close to a send makes the routing at send time uncertain (TXN_ROUTING_UNCERTAIN).'],
+        'routing.terminal_cache_seconds' => ['Terminal configuration caching window', 'kitchen.routing.terminal_cache_seconds', 0, 172800, false, 's',
+            'After an observed routing change, POS terminals may keep the previous routing until restarted. For this long the previous routing is a candidate: kitchen records that follow it are not routing errors, and a line it would not route is a possible (not confirmed) missing record. 0 = off.'],
     ];
 
     /** Settings that exist only per station (explicit configuration): no system-wide value can be saved. */
     public const STATION_ONLY = ['service.release_partial_groups'];
+
+    /**
+     * Phase 6C.2B: settings kept for stored rows and compatibility but no longer offered on the settings page.
+     * monitor.track_preparation is superseded by monitor.operating_mode (a stored 0 reads as acknowledgement only,
+     * 1 as full workflow, wherever no operating mode is set at the same scope).
+     */
+    public const LEGACY = ['monitor.track_preparation'];
 
     /** @var array<string, int>|null scope|id|key => value */
     private ?array $rows = null;
@@ -130,6 +143,9 @@ final class KitchenSettings
     /** @return array{value: int, source: string} source: station, system or default */
     public function describe(string $key, ?int $stationId = null): array
     {
+        if ($key === 'monitor.operating_mode') {
+            return $this->describeOperatingMode($stationId);
+        }
         $rows = $this->rows();
         if ($stationId !== null && isset($rows["station|{$stationId}|{$key}"])) {
             return ['value' => $rows["station|{$stationId}|{$key}"], 'source' => 'station'];
@@ -153,9 +169,66 @@ final class KitchenSettings
         return ['warning' => $this->get('monitor.prep_warning_seconds', $stationId), 'overdue' => $this->get('monitor.prep_overdue_seconds', $stationId)];
     }
 
+    public const MODE_OBSERVATION = 1;
+
+    public const MODE_ACKNOWLEDGEMENT = 2;
+
+    public const MODE_FULL = 3;
+
+    /** Phase 6C.2G: the operating mode names shown to staff (as on Monitor Settings). */
+    public const MODE_LABELS = [self::MODE_OBSERVATION => 'Observation only', self::MODE_ACKNOWLEDGEMENT => 'Acknowledgement only', self::MODE_FULL => 'Full preparation workflow'];
+
+    /**
+     * Phase 6C.2B: the station's operating mode (1 observation only, 2 acknowledgement only, 3 full workflow).
+     * An explicit operating mode (station, then system) wins. Before this phase the only choice was
+     * monitor.track_preparation: a station or system row of it still counts as an explicit activation
+     * (0 = acknowledgement only, 1 = full workflow). With neither, the configured default applies, which is
+     * observation only: a newly configured station never raises workflow alerts until it is switched on.
+     */
+    public function operatingMode(?int $stationId): int
+    {
+        $rows = $this->rows();
+        foreach ($stationId !== null ? ["station|{$stationId}|", 'system|0|'] : ['system|0|'] as $scope) {
+            if (isset($rows[$scope . 'monitor.operating_mode'])) {
+                return max(1, min(3, $rows[$scope . 'monitor.operating_mode']));
+            }
+            if (isset($rows[$scope . 'monitor.track_preparation'])) {
+                return $rows[$scope . 'monitor.track_preparation'] === 1 ? self::MODE_FULL : self::MODE_ACKNOWLEDGEMENT;
+            }
+        }
+
+        return max(1, min(3, (int) config('kitchen.monitor.operating_mode', self::MODE_OBSERVATION)));
+    }
+
+    /** @return array{value: int, source: string} where the operating mode comes from: station, system, legacy (track_preparation) or default */
+    public function describeOperatingMode(?int $stationId): array
+    {
+        $rows = $this->rows();
+        foreach ($stationId !== null ? ['station' => "station|{$stationId}|", 'system' => 'system|0|'] : ['system' => 'system|0|'] as $src => $scope) {
+            if (isset($rows[$scope . 'monitor.operating_mode'])) {
+                return ['value' => $this->operatingMode($stationId), 'source' => $src];
+            }
+            if (isset($rows[$scope . 'monitor.track_preparation'])) {
+                return ['value' => $this->operatingMode($stationId), 'source' => 'legacy_' . $src];
+            }
+        }
+
+        return ['value' => $this->operatingMode($stationId), 'source' => 'default'];
+    }
+
+    /** The work item workflow mode a station gives new work (WorkItem::MODE_*). */
+    public function workflowMode(?int $stationId): string
+    {
+        return match ($this->operatingMode($stationId)) {
+            self::MODE_FULL => \App\Models\Kitchen\WorkItem::MODE_PREPARATION,
+            self::MODE_ACKNOWLEDGEMENT => \App\Models\Kitchen\WorkItem::MODE_ACKNOWLEDGEMENT,
+            default => \App\Models\Kitchen\WorkItem::MODE_OBSERVATION,
+        };
+    }
+
     public function tracksPreparation(?int $stationId): bool
     {
-        return $this->get('monitor.track_preparation', $stationId) === 1;
+        return $this->operatingMode($stationId) === self::MODE_FULL;
     }
 
     /** config('kitchen') with the system settings applied, for the services that take the whole array. */
@@ -256,6 +329,16 @@ final class KitchenSettings
                     . ($sid === null ? '.' : " for station #{$sid}."));
             }
         }
+    }
+
+    /**
+     * Phase 6C.2G: forget the rows read so far, so the next read takes the stored values. The collector calls it at the
+     * start of every cycle: within a cycle every service shares one snapshot, and a change saved by staff (another
+     * process) takes effect by the next cycle instead of when the long-running collector process exits.
+     */
+    public function refresh(): void
+    {
+        $this->rows = null;
     }
 
     /** @return array<string, int> */

@@ -1,0 +1,207 @@
+[
+ {
+  "step": "success",
+  "result": "changed",
+  "ms": 36.4,
+  "value_before": 15,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 1,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": [
+   true
+  ]
+ },
+ {
+  "step": "early return: same value",
+  "result": "changed",
+  "ms": 1.4,
+  "value_before": 16,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "early return: reset without a row",
+  "result": "changed",
+  "ms": 1.5,
+  "value_before": 0,
+  "value_after": 0,
+  "row_after": false,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "stale refusal",
+  "result": "refused:stale",
+  "ms": 2.2,
+  "value_before": 16,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "validation rollback",
+  "result": "refused:invalid",
+  "ms": 3.6,
+  "value_before": 120,
+  "value_after": 120,
+  "row_after": false,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "exception rollback",
+  "result": "error:injected",
+  "ms": 3.8,
+  "value_before": 16,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "called inside a transaction",
+  "result": "refused:inside_transaction",
+  "ms": 0.3,
+  "value_before": 16,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [],
+  "release_levels": [],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "lock held by another session",
+  "result": "refused:busy",
+  "ms": 1012.3,
+  "value_before": 16,
+  "value_after": 16,
+  "row_after": true,
+  "changes_added": 0,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [],
+  "held_by_this_session_while_writing": []
+ },
+ {
+  "step": "connection reused after contention",
+  "result": "changed",
+  "ms": 5.1,
+  "value_before": 16,
+  "value_after": 21,
+  "row_after": true,
+  "changes_added": 1,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": [
+   true
+  ]
+ },
+ {
+  "step": "restore the default",
+  "result": "changed",
+  "ms": 4.2,
+  "value_before": 21,
+  "value_after": 15,
+  "row_after": false,
+  "changes_added": 1,
+  "transaction_level_after": 0,
+  "lock_free_main": true,
+  "lock_free_other": true,
+  "same_connection": true,
+  "get_lock_levels": [
+   0
+  ],
+  "release_levels": [
+   0
+  ],
+  "held_by_this_session_while_writing": [
+   true
+  ]
+ },
+ {
+  "step": "free for another session at the end",
+  "result": "acquired",
+  "lock_name_scoped": true
+ }
+]

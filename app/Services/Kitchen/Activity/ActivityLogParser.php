@@ -57,6 +57,10 @@ final class ActivityLogParser
             'Print checker' => 'print_checker',
             'Print guest check' => 'print_guest_check',
             'OPEN : printerMaintenance' => 'printer_maintenance',
+            // Phase 6C.2C: the Back Office item screen and the Back Office login, context for configuration saves.
+            'OPEN : itemMaintenance' => 'item_maintenance',
+            'LOGIN to Back Office' => 'backoffice_login',
+            // "SAVE / UPDATE: <printer or item>": printers "name" or "name-code", items "name-code" (ConfigChangeLog).
             'SAVE / UPDATE:' => 'backoffice_save',
         ];
         foreach ($prefixes as $prefix => $type) {

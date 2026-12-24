@@ -55,6 +55,33 @@
     </x-kitchen.section>
   </div>
 
+  {{-- Phase 6C.2B: portal classification (no Quinos change). --}}
+  <x-kitchen.section title="Portal classification" hint="How the portal treats records naming this printer when no station assignment covers it. Quinos and the printer are not changed.">
+    <p class="text-sm" style="color:var(--text-primary)">
+      @if ($classification === \App\Services\Kitchen\Routing\PrinterClassification::LEGACY)
+        <span class="{{ $chip }} bg-gray-100 text-gray-700 ring-gray-300">Legacy printer</span>
+        Records naming it, with no station assignment in force, create no station work and are shown as legacy routing. Missing kitchen records are still investigated.
+      @else
+        <span class="{{ $chip }} bg-white text-gray-700 ring-gray-300">Not classified</span>
+        @if ($p->kitchen_display) An unmapped Kitchen Display printer: its records belong to no station and are reported as unmapped. @endif
+      @endif
+    </p>
+    <p class="mt-1 text-[11px]" style="color:var(--text-muted)">Inactive is not legacy: Quinos ignores the active flag when it writes kitchen records. A printer kept for a future station (for example a future Gelato Bar) is not legacy either; give it a station in observation only instead.</p>
+    @if ($canManage)
+      <form method="POST" action="{{ route('kitchen.printers.classify', $printerId) }}" class="mt-3 flex flex-wrap items-end gap-2">@csrf
+        <input type="hidden" name="expected" value="{{ $classification ?? 0 }}">
+        <label class="w-56"><span class="sr-only">Classification</span>
+          <select name="class" class="w-full rounded-xl border bg-white px-3 py-2 text-sm" style="border-color:var(--card-border); color:var(--text-primary)">
+            <option value="0" @selected($classification === null)>Not classified</option>
+            <option value="{{ \App\Services\Kitchen\Routing\PrinterClassification::LEGACY }}" @selected($classification === \App\Services\Kitchen\Routing\PrinterClassification::LEGACY)>Legacy printer</option>
+          </select></label>
+        <label class="min-w-48 flex-1"><span class="sr-only">Reason</span>
+          <input name="reason" required minlength="5" maxlength="255" placeholder="Reason for the change" class="w-full rounded-xl border bg-white px-3 py-2 text-sm" style="border-color:var(--card-border); color:var(--text-primary)"></label>
+        <button class="rounded-xl bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700">Save</button>
+      </form>
+    @endif
+  </x-kitchen.section>
+
   <x-kitchen.section title="Configuration history" :count="count($history)" hint="Each version as observed by the collector. Before the first, the configuration is unknown.">
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-left text-sm">

@@ -67,7 +67,8 @@ final class ItemRouting
         return ['slots' => $slots, 'kds_printer_ids' => array_values(array_unique($kds)), 'kds_slot56_ids' => array_values(array_unique(array_diff($kds56, $kds))),
             'unknown_printer_ids' => array_values(array_unique($unknown)), 'inactive_printer_ids' => array_values(array_unique($inactive)),
             'slot_printer_ids' => array_values(array_unique($ids)), 'slots_1_4_full' => $full,
-            'printer_basis' => isset($bases['current_config']) ? 'current_config' : (isset($bases['none']) || isset($bases['gone']) ? 'none' : 'snapshot_at_send')];
+            'printer_basis' => isset($bases['current_config']) ? 'current_config' : (isset($bases[ConfigObservation::UNOBSERVED]) ? ConfigObservation::UNOBSERVED
+                : (isset($bases['none']) || isset($bases['gone']) ? 'none' : (isset($bases[ConfigObservation::BRACKETED]) ? ConfigObservation::BRACKETED : 'snapshot_at_send')))];
     }
 
     /**

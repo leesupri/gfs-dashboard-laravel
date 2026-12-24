@@ -6,6 +6,8 @@ use App\Repositories\Kitchen\CollectorStateRepository;
 use App\Repositories\Kitchen\ConfigSnapshotRepository;
 use App\Services\Kitchen\Collector\CycleContext;
 use App\Models\Kitchen\CategorySnapshot;
+use App\Models\Kitchen\CoveragePeriod;
+use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Routing\RoutingResolver;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -24,6 +26,7 @@ final class ConfigSync
         private readonly CollectorStateRepository $state,
         private readonly RoutingResolver $routing,
         private readonly int $everySeconds,
+        private readonly int $coverageLagSeconds = 300,
     ) {
     }
 
@@ -36,6 +39,7 @@ final class ConfigSync
 
     public function run(CycleContext $c): void
     {
+        $this->observed($c->now);
         $printers = $c->src->printers();
         $items = $c->src->items();
         $terminals = $c->src->terminals();
@@ -56,8 +60,26 @@ final class ConfigSync
             }
         }
         $c->count('config_changes', $changes);
-        if ($changes > 0) {
-            $this->routing->refresh();
+        // Always: the observation gaps may have changed even when no snapshot did (ConfigObservation).
+        $this->routing->refresh();
+    }
+
+    /**
+     * Phase 6C.2B: record this read as coverage of the configuration (ConfigObservation). Reads normally
+     * come every slow cycle, so the coverage lag is that interval plus the collector's coverage lag. The
+     * first recorded read after earlier, unrecorded reads (history before this phase) keeps the last of them
+     * as a zero-length observation, so an outage before it is a gap and not silently covered.
+     */
+    private function observed(string $now): void
+    {
+        $before = $this->state->get(self::STREAM);
+        $lag = $this->everySeconds + $this->coverageLagSeconds;
+        $last = $before->last_success_at;
+        if ($last !== null && ! CoveragePeriod::query()->where('stream', self::STREAM)->exists()) {
+            $continuous = Carbon::parse($now)->diffInSeconds($last, true) <= $lag;
+            CoveragePeriod::query()->create(['stream' => self::STREAM, 'covered_from' => $last->format('Y-m-d H:i:s')]
+                + ($continuous ? [] : ['covered_to' => $last->format('Y-m-d H:i:s'), 'ended_reason' => 'collector_stopped']));
         }
+        (new CoverageTracker($lag))->succeeded(self::STREAM, $now, $before);
     }
 }

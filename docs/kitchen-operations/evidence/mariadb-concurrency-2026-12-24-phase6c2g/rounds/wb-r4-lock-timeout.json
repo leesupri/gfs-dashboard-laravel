@@ -1,0 +1,16 @@
+[
+ {
+  "result": "held",
+  "seconds": 8,
+  "ms": 8014.2
+ },
+ {
+  "action": "wbsync",
+  "worker": 16604,
+  "call": 0,
+  "limit": 5000,
+  "result": "error:lock_timeout",
+  "ms": 3025.2,
+  "lag_ms": 2.7
+ }
+]

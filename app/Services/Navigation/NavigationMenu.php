@@ -117,6 +117,13 @@ final class NavigationMenu
         ['key' => 'kitchen-ops', 'label' => 'Kitchen Operations', 'icon' => 'pot', 'items' => [
             ['label' => 'Operations Overview', 'route' => 'kitchen.overview',      'icon' => 'gauge', 'short' => 'Kitchen', 'permission' => 'kitchen.exceptions.view',
                 'desc' => 'Open exceptions, monitoring coverage and collector status'],
+            // Phase 6C.2: Kitchen Analytics dashboard (application database only; station scope enforced server-side).
+            ['label' => 'Kitchen Analytics',   'route' => 'kitchen.analytics',     'icon' => 'chart', 'short' => 'Analytics', 'permission' => 'kitchen.analytics.view', 'also' => ['kitchen.analytics.earlier'],
+                'desc' => 'Preparation, service and operational performance.'],
+            // Phase 6C.3: one hub for the twelve detailed Kitchen Reports (no sidebar item per report).
+            ['label' => 'Kitchen Reports',     'route' => 'kitchen.reports',       'icon' => 'list', 'short' => 'Reports', 'permission' => 'kitchen.analytics.view',
+                'also' => ['kitchen.reports.show', 'kitchen.reports.journey'],
+                'desc' => 'Order journeys, missing records, stations, items and service.'],
             // Phase 3: Live Kitchen Monitor (application database only).
             ['label' => 'Live Kitchen Monitor', 'route' => 'kitchen.monitor',      'icon' => 'grid', 'short' => 'Monitor',
                 'permission' => ['kitchen.monitor.station', 'kitchen.monitor.all'], 'also' => ['kitchen.monitor.station', 'kitchen.monitor.history'],
@@ -152,7 +159,7 @@ final class NavigationMenu
                 'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.stations.show', 'kitchen.stations.preview'],
                 'desc' => 'Portal stations and their printer assignments'],
             ['label' => 'Printers & Routing',  'route' => 'kitchen.routing',       'icon' => 'route', 'short' => 'Routing',
-                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show'],
+                'permission' => ['kitchen.stations.view', 'kitchen.stations.manage'], 'also' => ['kitchen.printers', 'kitchen.printers.show', 'kitchen.routing-rules', 'kitchen.routing-rules.preview', 'kitchen.routing-matrix'],
                 'desc' => 'Kitchen printer inventory and routing diagnostics'],
             ['label' => 'Monitor Settings',    'route' => 'kitchen.monitor.settings', 'icon' => 'sliders', 'short' => 'Mon. set', 'permission' => 'kitchen.monitor.configure',
                 'desc' => 'Thresholds, refresh and station staff'],

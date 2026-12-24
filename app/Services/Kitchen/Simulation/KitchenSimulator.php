@@ -98,17 +98,20 @@ final class KitchenSimulator
     /** Phase 5: a supervisor reviews, authorises, hands off and confirms (requests come from the station). */
     public const RECOVERY_SUPERVISOR = ['kitchen.recovery.view', 'kitchen.recovery.review', 'kitchen.recovery.authorise', 'kitchen.recovery.handoff', 'kitchen.recovery.confirm'];
 
+    /** Phase 6C.2: the Kitchen Analytics dashboard, every section. */
+    public const ANALYTICS = ['kitchen.analytics.view', 'kitchen.analytics.performance', 'kitchen.analytics.diagnostics', 'kitchen.analytics.allStations'];
+
     /** username => [name, permissions, stations] (simulation accounts only: real permissions are assigned by hand) */
     public const STAFF = [
         'sim_supervisor' => ['Sim Supervisor', [...self::MONITOR_ALL, ...self::KITCHEN_SUPERVISOR, ...self::RECOVERY_SUPERVISOR, 'kitchen.expo.supervise',
-            'kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.history'], []],
+            'kitchen.service.view', 'kitchen.service.correct', 'kitchen.service.history', ...self::ANALYTICS], []],
         'sim_manager' => ['Sim Duty Manager', [...self::RECOVERY_SUPERVISOR, 'kitchen.exceptions.view', 'kitchen.investigation.view'], []],   // a second supervisor
         'sim_hot' => ['Sim Hot Cook', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],
         'sim_hot2' => ['Sim Hot Cook 2', [...self::COOK, ...self::RECOVERY_COOK], ['HOT']],               // a second cook on the same orders
         'sim_bar' => ['Sim Barista', [...self::COOK, ...self::RECOVERY_COOK], ['BAR']],
         'sim_pastry' => ['Sim Pastry Cook', self::COOK, ['PASTRY']],
         'sim_restricted' => ['Sim Ack Only', ['kitchen.monitor.station', 'kitchen.monitor.acknowledge'], ['HOT']],
-        'sim_viewer' => ['Sim Viewer', ['kitchen.monitor.station', 'kitchen.recovery.view'], ['HOT']],   // display only; may read recovery pages
+        'sim_viewer' => ['Sim Viewer', ['kitchen.monitor.station', 'kitchen.recovery.view', 'kitchen.analytics.view'], ['HOT']],   // display only; may read recovery pages and HOT analytics
         'sim_expo_bar' => ['Sim Bar Runner', ['kitchen.expo.view'], ['BAR']],   // Phase 6A: Expo limited to the bar (partial view)
         // Phase 6B: collection, runner and serving.
         'sim_runner' => ['Sim Runner', self::SERVICE_RUNNER, ['HOT', 'BAR', 'PASTRY']],
@@ -224,6 +227,12 @@ final class KitchenSimulator
                 $service->apply($s, $s->version, $service->preview($s)['hash'], $admin);
             }
             $this->stations[$code] = $s->refresh();
+        }
+        // Phase 6C.2B: stations default to observation only; the simulated kitchen runs the full workflow (a system
+        // setting in the simulation database, recorded like any other), and individual scenarios set other modes.
+        $settings = app(KitchenSettings::class);
+        if ($settings->describeOperatingMode(null)['source'] === 'default') {
+            $settings->set($admin, 'monitor.operating_mode', KitchenSettings::MODE_FULL, null, 'Simulation: full workflow for the simulated kitchen', null);
         }
         foreach (self::STAFF as $username => [$name, $permissions, $stations]) {
             $u = StaffUser::query()->where('username', $username)->first();
@@ -357,6 +366,12 @@ final class KitchenSimulator
             $this->serviceOutageAndConcurrency(); // S54, S55
             $this->serviceAccountsAndEvidence(); // S56
             $this->serviceAcceptance();          // S57 (Phase 6B acceptance decisions)
+            // Phase 6C.2: analytics dashboard over everything above.
+            $this->analyticsDashboard();         // S58
+            // Phase 6C.2B: station operating modes (after the analytics checks, which cover everything above).
+            $this->observationOnlyStation();     // S59
+            // Phase 6C.2C: a station configured through portal routing rules only.
+            $this->gelatoBarByRules();           // S60
         } finally {
             Carbon::setTestNow();
         }
@@ -2453,6 +2468,149 @@ final class KitchenSimulator
         foreach (array_keys(self::STATIONS) as $code) {
             $this->stations[$code] = Station::query()->where('code', $code)->firstOrFail();
         }
+    }
+
+    // ── Phase 6C.2: Kitchen Analytics dashboard (S58) ────────────────────────────────
+
+    /** Phase 6C.2B: a station in observation only records no workflow and raises no workflow alert, while a missing record is still found. */
+    private function observationOnlyStation(): void
+    {
+        $s = 'S59 observation-only station (Phase 6C.2B)';
+        $this->setting('monitor.operating_mode', KitchenSettings::MODE_OBSERVATION, 'BAR');
+        $this->advance(20);
+        $this->bill(9999, 'T99');
+        $this->salesLine(50998, 9999, 102, 'Es Teh Manis', 1);
+        $this->salesLine(50999, 9999, 107, 'Jus Alpukat', 1);   // never sent to the kitchen
+        $this->kitchenOrder(7999, 9999, 'BAR-KDS', 'T99');
+        $this->kitchenLine(80999, 7999, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $w = $this->work(80999)->sole();
+        $r = $this->ack('sim_bar', [$w->id], 'item');
+        $w->refresh();
+        $this->check($s, 'new work records observation only and is never a requirement for the Expo; acknowledgement is refused',
+            $w->workflow_mode === WorkItem::MODE_OBSERVATION && $w->coord_role === WorkItem::ROLE_OBSERVER && $w->status === 'pending'
+            && ($r['results'][0]['result'] ?? null) === 'observation_only',
+            "mode {$w->workflow_mode}, role {$w->coord_role}, status {$w->status}, ack " . ($r['results'][0]['result'] ?? '?'));
+        $this->advance(400, 60);   // past the acknowledgement threshold and the missing-record grace period
+        $ack = app(AcknowledgementChecker::class)->run($this->now());
+        app(IntegrityChecker::class)->run($this->now());
+        $overdue = ExceptionCase::query()->where('code', AcknowledgementChecker::CODE)->get()->filter(fn ($e) => (int) ($e->details['kitchen_order'] ?? 0) === 7999)->count();
+        $expo = ExceptionCase::query()->where('code', 'EXPO_PROGRESS_UNAVAILABLE')->where('quinos_sales_id', 9999)->count();
+        $missing = ExceptionCase::query()->where('code', 'TXN_EXPECTED_NOT_OBSERVED')->where('quinos_sales_id', 9999)->whereNull('condition_cleared_at')->exists();
+        $req = (($this->expoGroups(7999)[0] ?? [])['items'][0]['requirements'][0] ?? []);
+        $this->check($s, 'no acknowledgement or Expo alert, the Expo shows it excluded as observation only, a missing kitchen record is still found',
+            $overdue === 0 && $expo === 0 && $missing && ($req['exclusion'] ?? null) === 'observation',
+            "WF_ACK_OVERDUE {$overdue}, EXPO_PROGRESS_UNAVAILABLE {$expo}, missing " . ($missing ? 'found' : 'not found') . ', expo ' . ($req['exclusion'] ?? $req['state'] ?? '?')
+            . ', skipped observation ' . (int) ($ack['skipped']['observation_only'] ?? $ack['observation_only'] ?? 0));
+        $this->setting('monitor.operating_mode', null, 'BAR');
+    }
+
+    /**
+     * Phase 6C.2C: a Gelato Bar set up on the portal only: a new station in observation only, a category rule on the
+     * BAR printer, an instruction rule for a modifier and a retail exclusion. Quinos is unchanged; names and ids are
+     * simulation data (nothing in the code knows them).
+     */
+    private function gelatoBarByRules(): void
+    {
+        $s = 'S60 Gelato Bar by portal routing rules (Phase 6C.2C)';
+        if (! \App\Services\Kitchen\Routing\RoutingRules::tablesReady()) {
+            $this->check($s, 'routing-rule tables exist in the simulation database', false, 'migration 2027_01_01_000001 not applied');
+
+            return;
+        }
+        $q = $this->q();
+        $q->table('tbl_categories')->updateOrInsert(['id' => 20], ['code' => 'GEL', 'name' => 'Gelato']);
+        $q->table('tbl_categories')->updateOrInsert(['id' => 21], ['code' => 'MER', 'name' => 'Merchandise']);
+        foreach ([301 => ['Gelato Cup', 20, 0], 302 => ['T.Skip', 20, 1], 303 => ['Tumbler', 21, 0]] as $id => [$name, $cat, $mod]) {
+            $q->table('tbl_items')->updateOrInsert(['id' => $id], ['name' => $name, 'active' => 1, 'sales' => 1, 'modifier' => $mod, 'category_id' => $cat,
+                'prepTime' => 0, 'image' => 'SIM-NEVER-READ', 'printer1_id' => 2]);
+        }
+        $quinosBefore = json_encode($q->table('tbl_items')->orderBy('id')->get(['id', 'printer1_id', 'printer2_id', 'printer3_id', 'printer4_id'])->all());
+        $this->advance(310, 60);   // past the 300 s configuration cycle: snapshots of the new items and categories
+        $admin = $this->staff['sim_supervisor'];
+        $stations = app(StationService::class);
+        $gel = Station::query()->where('code', 'GELATO')->first() ?? $stations->create(['code' => 'GELATO', 'name' => 'Gelato Bar', 'description' => 'Simulation',
+            'kind' => 'preparation', 'sort_order' => 5], $admin);
+        if ($gel->status === 'draft') {
+            $stations->apply($gel->refresh(), $gel->version, $stations->preview($gel)['hash'], $admin);   // published with no printer of its own
+        }
+        $this->stations['GELATO'] = $gel->refresh();
+        $this->setting('monitor.operating_mode', KitchenSettings::MODE_OBSERVATION, 'GELATO');
+        $rules = app(\App\Services\Kitchen\Routing\RoutingRuleService::class);
+        if (\App\Models\Kitchen\RoutingRule::query()->where('state', 'applied')->doesntExist()) {
+            $rules->draft(['scope' => 'category', 'category' => 20, 'printer' => 2, 'action' => 'station', 'station' => $gel->id, 'reason' => 'Simulation: gelato to the Gelato Bar'], $admin);
+            $rules->draft(['scope' => 'item', 'item' => 302, 'action' => 'instruction', 'reason' => 'Simulation: topping instruction'], $admin);
+            $rules->draft(['scope' => 'category', 'category' => 21, 'printer' => 2, 'action' => 'exclude', 'reason' => 'Simulation: retail, no preparation'], $admin);
+        }
+        $preview = $rules->preview();
+        if ($preview['adds']->isNotEmpty()) {
+            $rules->apply($preview['hash'], $admin);
+        }
+        $this->advance(20);
+        $this->bill(9998, 'G1');
+        $this->salesLine(50990, 9998, 301, 'Gelato Cup', 1);
+        $this->salesLine(50991, 9998, 302, 'T.Skip', 1, ['parent_id' => 50990]);
+        $this->salesLine(50992, 9998, 303, 'Tumbler', 1);
+        $this->salesLine(50993, 9998, 102, 'Es Teh Manis', 1);
+        $this->kitchenOrder(7998, 9998, 'BAR-KDS', 'G1');
+        $this->kitchenLine(80990, 7998, 'Gelato Cup', 1, 'BAR-KDS', 0, ['modifiers' => 'Strawberry|T.Skip']);
+        $this->kitchenLine(80991, 7998, 'T.Skip', 1, 'BAR-KDS', 0, ['parent_id' => 80990]);
+        $this->kitchenLine(80992, 7998, 'Tumbler', 1, 'BAR-KDS');
+        $this->kitchenLine(80993, 7998, 'Es Teh Manis', 1, 'BAR-KDS');
+        $this->collect(10);
+        $this->collect(10);   // a repeated cycle creates nothing twice
+        $at = fn (int $line) => $this->work($line)->map(fn ($w) => $w->assignment === 'ignored' ? 'excluded' : (Station::query()->find($w->station_id)?->code ?? 'unassigned'))->implode('+');
+        $cup = $this->work(80990)->first();
+        $this->check($s, 'the cup and its topping line go to the Gelato Bar by rule, retail is excluded, other drinks stay at the Bar',
+            $at(80990) === 'GELATO' && $at(80991) === 'GELATO' && $at(80992) === 'excluded' && $at(80993) === 'BAR' && $cup?->routing_rule_id !== null,
+            "cup {$at(80990)}, T.Skip {$at(80991)}, tumbler {$at(80992)}, tea {$at(80993)}");
+        $this->check($s, 'the Gelato Bar records observation only (no workflow, never an Expo requirement); nothing is duplicated',
+            $cup?->workflow_mode === WorkItem::MODE_OBSERVATION && $cup?->coord_role === WorkItem::ROLE_OBSERVER
+            && $this->work(80990)->count() === 1 && $this->work(80991)->count() === 1,
+            "mode {$cup?->workflow_mode}, role {$cup?->coord_role}, cup items " . $this->work(80990)->count());
+        $this->check($s, 'Quinos item routing is unchanged by the portal rules',
+            $quinosBefore === json_encode($q->table('tbl_items')->orderBy('id')->get(['id', 'printer1_id', 'printer2_id', 'printer3_id', 'printer4_id'])->all()), 'tbl_items printer slots compared');
+    }
+
+    private function analyticsDashboard(): void
+    {
+        $s = 'S58 analytics dashboard: one calculation, station scope, live attention';
+        $app = (string) config('kitchen.app_connection');
+        $foreign = 0;
+        DB::listen(function ($q) use ($app, &$foreign) {
+            $foreign += $q->connectionName !== $app ? 1 : 0;
+        });
+        $metrics = app(\App\Services\Kitchen\Analytics\KitchenMetrics::class);
+        $dashboard = app(\App\Services\Kitchen\Analytics\AnalyticsDashboard::class);
+        // Yesterday and today: S57 moves the frozen clock past midnight, so the scenarios above span two days.
+        $today = Carbon::now('Asia/Jakarta')->format('Y-m-d');
+        $query = \App\Services\Kitchen\Analytics\AnalyticsQuery::fromInput(['preset' => 'custom', 'from' => Carbon::now('Asia/Jakarta')->subDay()->format('Y-m-d'), 'to' => $today]);
+        $sup = new \App\Services\Kitchen\Analytics\AnalyticsAccess($this->staff['sim_supervisor']);
+        $view = new \App\Services\Kitchen\Analytics\AnalyticsAccess($this->staff['sim_viewer']);
+        $whole = $dashboard->build($query, $sup, $sup->scope([]));
+        $ref = $metrics->cohort($query->window(), []);
+        $this->check($s, 'the dashboard shows the KitchenMetrics figures of the same selection', $whole['kpis']['orders']['value'] === $ref['volume']['V1_bills']
+            && $whole['kpis']['sends']['value'] === $ref['volume']['V2_sends'] && $whole['kpis']['items']['value'] === $ref['volume']['V3_order_lines']
+            && $whole['kpis']['completed']['value'] === $ref['volume']['V10_order_completion']['completed'] && array_sum($whole['hourly']['sends']) + $whole['hourly']['without_send_time'] === $ref['volume']['V2_sends']
+            && ($whole['kpis']['prep']['median'] ?? null) === $ref['time']['T5']['median'] && array_sum($whole['daily']['sends']) === $ref['volume']['V2_sends']
+            && $ref['volume']['V2_sends'] > 0,
+            "V1 {$ref['volume']['V1_bills']}, V2 {$ref['volume']['V2_sends']}, V3 {$ref['volume']['V3_order_lines']} ({$query->from}, as of " . $query->window()->asOfString() . ', now ' . Carbon::now()->format('Y-m-d H:i:s') . ')');
+        $hot = $this->stations['HOT']->id;
+        $scoped = $dashboard->build($query, $view, $view->scope([]));
+        $this->check($s, 'a HOT-only viewer sees HOT only, and no whole-kitchen section', $view->scope([]) === [$hot] && array_keys($scoped['stations']) === [$hot]
+            && ! isset($scoped['oversight']) && ! isset($scoped['coverage']) && $scoped['attention']['L1_open_exceptions'] === null && $scoped['journey'] === null
+            && $scoped['kpis']['sends']['value'] <= $whole['kpis']['sends']['value'], json_encode(array_keys($scoped['stations'])));
+        $refused = false;
+        try {
+            $view->scope([$this->stations['BAR']->id]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            $refused = $e->getStatusCode() === 403;
+        }
+        $this->check($s, 'a station outside the viewer\'s scope is refused, never dropped', $refused, $refused ? '403' : 'accepted');
+        $two = $ref;   // the selection is the live horizon (yesterday and today)
+        $this->check($s, 'live outstanding orders equal the outstanding sends of yesterday and today', $whole['attention']['L7_longest_outstanding']['count'] === $two['volume']['V10_order_completion']['outstanding'],
+            $whole['attention']['L7_longest_outstanding']['count'] . ' / ' . $two['volume']['V10_order_completion']['outstanding']);
+        $this->check($s, 'the dashboard never queries Quinos', $foreign === 0, "{$foreign} foreign queries");
     }
 
     private function check(string $scenario, string $check, bool $pass, string $detail): void

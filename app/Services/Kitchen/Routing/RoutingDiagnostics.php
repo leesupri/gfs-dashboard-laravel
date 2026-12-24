@@ -150,6 +150,10 @@ final class RoutingDiagnostics
         $mapping = $this->map->mapping();
         $departments = $this->departments();
         $unexpected = $this->unexpectedRecordItems();
+        // Phase 6C.2C: the routing rules in force now (item over category, a printer over any printer).
+        $routingRules = RoutingRules::load();
+        $nowAt = \Illuminate\Support\Carbon::now()->format('Y-m-d H:i:s');
+        $stationsById = $this->map->stations();
 
         $rows = [];
         $counts = array_fill_keys(array_keys(self::ISSUES), 0);
@@ -177,7 +181,22 @@ final class RoutingDiagnostics
                 }
             }
             $stations = [];
+            $applied = [];
             foreach ($a['slot_printer_ids'] as $pid) {
+                $rule = in_array($pid, $a['kds_printer_ids'], true)
+                    ? $routingRules->match($id, $item->category_id === null ? null : (int) $item->category_id, (int) $pid, $nowAt) : null;
+                if ($rule !== null) {
+                    $applied[$rule->id] = $rule;
+                    if ($rule->action !== 'station') {
+                        continue;   // excluded, or placed with its parent line
+                    }
+                    $st = $stationsById[(int) $rule->station_id] ?? null;
+                    if ($st !== null && $st->status === 'active') {
+                        $stations[$st->id] = $st;
+                        continue;
+                    }
+                    // the rule's station is not active: the printer mapping applies, as in WorkItemBuilder
+                }
                 foreach ($mapping[$pid] ?? [] as $e) {
                     $stations[$e['station']->id] = $e['station'];
                 }
@@ -213,7 +232,7 @@ final class RoutingDiagnostics
                 $issues[] = 'unexpected_record';
             }
             $row = ['item' => $item, 'id' => $id, 'analysis' => $a, 'excluded' => $excluded, 'paper_terminals' => $paperTerminals,
-                'stations' => array_values($stations), 'department' => $departments[$id] ?? [], 'issues' => $issues,
+                'stations' => array_values($stations), 'rules' => array_values($applied), 'department' => $departments[$id] ?? [], 'issues' => $issues,
                 'unexpected' => $unexpected[$id] ?? 0];
             if (! $this->matches($row, $f)) {
                 continue;

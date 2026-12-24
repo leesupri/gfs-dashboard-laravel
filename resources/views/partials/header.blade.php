@@ -58,6 +58,8 @@
     'settings.reportSchedule.history'      => 'Report Email History',
     'log-viewer.index'                     => 'Log Viewer',
     'kitchen.overview'                     => 'Operations Overview',
+    'kitchen.analytics'                    => 'Kitchen Analytics',
+    'kitchen.analytics.earlier'            => 'Earlier unresolved work',
     'kitchen.exceptions'                   => 'Exception Centre',
     'kitchen.exceptions.show'              => 'Exception Detail',
     'kitchen.rules'                        => 'Exception Rules',
@@ -77,6 +79,9 @@
     'kitchen.printers'                     => 'Printer Inventory',
     'kitchen.printers.show'                => 'Printer',
     'kitchen.routing'                      => 'Routing Diagnostics',
+    'kitchen.routing-rules'                => 'Routing Rules',
+    'kitchen.routing-rules.preview'        => 'Apply Routing Rules',
+    'kitchen.routing-matrix'               => 'Routing Matrix',
   ];
 
   $routeName  = request()->route()?->getName() ?? '';

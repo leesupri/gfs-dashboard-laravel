@@ -5,10 +5,13 @@ namespace App\Http\Controllers\Kitchen;
 use App\Models\Kitchen\ItemRoutingSnapshot;
 use App\Models\Kitchen\Station;
 use App\Models\Kitchen\StationPrinter;
+use App\Services\Kitchen\Monitor\StaleSetting;
+use App\Services\Kitchen\Routing\PrinterClassification;
 use App\Services\Kitchen\Routing\RoutingDiagnostics;
 use App\Services\Kitchen\Routing\StationMap;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 
 /**
  * Printer inventory and routing diagnostics (Phase 2) from the local configuration snapshots.
@@ -50,7 +53,9 @@ class RoutingController extends KitchenController
             $data['mappings'] = $diag->terminalMappings();
         }
 
-        return view('kitchen.routing.index', $data + ['issues' => RoutingDiagnostics::ISSUES, 'tabs' => self::TABS]);
+        $title = $tab === 'items' ? 'Routing diagnostics' : 'Routing diagnostics: ' . self::TABS[$tab];
+
+        return view('kitchen.routing.index', $data + ['title' => $title, 'issues' => RoutingDiagnostics::ISSUES, 'tabs' => self::TABS]);
     }
 
     public function printers(RoutingDiagnostics $diag)
@@ -60,7 +65,7 @@ class RoutingController extends KitchenController
             return $view;
         }
 
-        return view('kitchen.routing.printers', ['rows' => $diag->printers(), 'freshness' => $diag->freshness(), 'tabs' => self::TABS]);
+        return view('kitchen.routing.printers', ['title' => 'Printer inventory', 'rows' => $diag->printers(), 'freshness' => $diag->freshness(), 'tabs' => self::TABS]);
     }
 
     public function printer(Request $request, int $printerId, RoutingDiagnostics $diag)
@@ -72,16 +77,35 @@ class RoutingController extends KitchenController
         $history = $diag->timeline()->printerHistories()[$printerId] ?? null;
         abort_if($history === null, 404);
         $row = collect($diag->printers())->firstWhere('id', $printerId);
+        $name = trim((string) ($row['snapshot']->name ?? ''));
         $items = ItemRoutingSnapshot::query()->whereNull('observed_to')->where(function ($q) use ($printerId) {
             foreach (range(1, 6) as $slot) {
                 $q->orWhere("printer{$slot}_id", $printerId);
             }
         })->orderBy('name')->paginate((int) config('kitchen.routing.per_page'))->withQueryString();
 
-        return view('kitchen.routing.printer', ['row' => $row, 'history' => array_reverse($history), 'items' => $items, 'printerId' => $printerId,
+        return view('kitchen.routing.printer', ['title' => 'Printer #' . $printerId . ($name === '' ? '' : ' · ' . $name), 'row' => $row, 'history' => array_reverse($history), 'items' => $items, 'printerId' => $printerId,
             'printers' => $diag->timeline()->currentPrinters(), 'freshness' => $diag->freshness(),
             'assignments' => StationPrinter::query()->where('quinos_printer_id', $printerId)->whereIn('state', ['draft', 'applied', 'ended'])
-                ->with('station:id,code,name,status')->orderByDesc('id')->get()]);
+                ->with('station:id,code,name,status')->orderByDesc('id')->get(),
+            'classification' => PrinterClassification::all()[$printerId] ?? null,
+            'canManage' => $this->staff()->hasAccess(self::PERM_STATIONS_MANAGE)]);
+    }
+
+    /** Phase 6C.2B: classify a printer on the portal (legacy, or not classified). Audited; Quinos unchanged. */
+    public function classify(Request $request, int $printerId, RoutingDiagnostics $diag, PrinterClassification $classes)
+    {
+        $staff = $this->need(self::PERM_STATIONS_MANAGE);
+        abort_if(($diag->timeline()->printerHistories()[$printerId] ?? null) === null, 404);
+        $data = $request->validate(['class' => ['required', 'integer', Rule::in([0, PrinterClassification::LEGACY])],
+            'reason' => ['required', 'string', 'min:5', 'max:255'], 'expected' => ['nullable', 'integer']]);
+        try {
+            $classes->set($staff, $printerId, (int) $data['class'] === 0 ? null : (int) $data['class'], $data['reason'], isset($data['expected']) ? (int) $data['expected'] : null);
+        } catch (StaleSetting|\InvalidArgumentException $e) {
+            return back()->withErrors(['class' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'Printer classification saved. It applies to kitchen records processed from now on; Quinos is unchanged.');
     }
 
     private function notReadyRouting(string $title)
