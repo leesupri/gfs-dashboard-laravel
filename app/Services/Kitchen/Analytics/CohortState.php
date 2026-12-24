@@ -64,10 +64,35 @@ final class CohortState
     /** @var array<string, int> */
     public array $q = ['ack_ok' => 0, 'ack_late' => 0, 'ack_overdue_open' => 0, 'ack_in_warning' => 0, 'prep_ready' => 0, 'prep_all' => 0, 'coll_done' => 0, 'coll_all' => 0,
         'serve_done' => 0, 'serve_all' => 0, 'lines_cancelled' => 0, 'lines_partly' => 0, 'lines_all' => 0, 'high' => 0, 'linked' => 0,
-        'rec_attempts' => 0, 'rec_handed' => 0, 'rec_reported' => 0, 'rec_unknown' => 0];
+        'rec_attempts' => 0, 'rec_handed' => 0, 'rec_reported' => 0, 'rec_unknown' => 0,
+        // Phase 6C.4: work outside the compliance denominators, by reason (disclosed with Q2-Q4).
+        'prep_not_live' => 0, 'coll_x_not_observed_live' => 0, 'coll_x_observation_only' => 0, 'serve_x_not_observed_live' => 0, 'serve_x_observation_only' => 0];
 
     /** @var array<string, ?int> date => Unix time of its midnight (null: a day with a clock change, parsed in full) */
     private array $ts = [];
+
+    /**
+     * Phase 6D: a timing projection (timing()): only these duration keys keep their samples, without the per-station
+     * breakdown. Every other key is null in figures(), never a zero. Null: a complete state (the default).
+     *
+     * @var array<string, true>|null
+     */
+    private ?array $timed = null;
+
+    /**
+     * A state for a breakdown row that shows only some durations (an item or category row of a report): every count,
+     * quantity, exclusion and outstanding figure is kept as in a complete state; the duration samples (the only large
+     * part, one histogram per key and station) are kept for $keys only. Exact for the kept keys. Never stored.
+     *
+     * @param list<string> $keys
+     */
+    public static function timing(array $keys): self
+    {
+        $s = new self();
+        $s->timed = array_fill_keys(array_values(array_intersect($keys, self::T_KEYS)), true);
+
+        return $s;
+    }
 
     public function __construct()
     {
@@ -135,7 +160,9 @@ final class CohortState
                 continue;
             }
             $live++;
-            if (($f['service_mode'] ?? null) === null) {
+            if (($f['service_mode'] ?? null) === null || self::serviceIneligible($f) !== null) {
+                // No recorded service mode, or no operational service to judge (Phase 6C.4): a historical import or
+                // Observation Only work is never "outstanding" nor "completed".
                 $unknown = true;
                 continue;
             }
@@ -276,17 +303,60 @@ final class CohortState
             $this->bases[$b] = ($this->bases[$b] ?? 0) + $n;
         }
 
+        // Phase 6C.4: collection and serving compliance (Q3, Q4) judge eligible work only: never a historical import
+        // (recorded after the fact, never on a screen) nor Observation Only work (no readiness, no pass workflow).
+        $ineligible = self::serviceIneligible($f);
         if ($live && ($mode === 'full' || $mode === 'takeaway')) {
-            $this->q['coll_all']++;
-            $this->q['coll_done'] += $left >= $active ? 1 : 0;
+            if ($ineligible !== null) {
+                $this->q['coll_x_' . $ineligible]++;
+            } else {
+                $this->q['coll_all']++;
+                $this->q['coll_done'] += $left >= $active ? 1 : 0;
+            }
         }
         if ($live && $mode !== 'not_recorded') {
-            $this->q['serve_all']++;
-            $this->q['serve_done'] += $servedTotal >= $active ? 1 : 0;
+            if ($ineligible !== null) {
+                $this->q['serve_x_' . $ineligible]++;
+            } else {
+                $this->q['serve_all']++;
+                $this->q['serve_done'] += $servedTotal >= $active ? 1 : 0;
+            }
         }
         if ($live) {
-            $this->itemTimes($f, $counted, $mode);
+            $this->itemTimes($f, $counted, $mode, $ineligible);
         }
+    }
+
+    /**
+     * Phase 6C.4: why an item has no operational service to judge (Q3, Q4, T6-T11, V10), or null when it has one:
+     *  - not_observed_live: the send was recorded after the fact (V2a) and no staff action or service event is recorded
+     *                       on the item: a historical import, never on a screen;
+     *  - observation_only:  a counted station of the item records work in Observation Only (the mode recorded on the
+     *                       work when it was created): no readiness, so no collection or service is owed.
+     */
+    public static function serviceIneligible(array $f): ?string
+    {
+        $acted = ($f['service']['timeline'] ?? []) !== [];
+        foreach ($f['requirements'] as $r) {
+            if ($r['counted'] && $r['mode'] === 'observation') {
+                return 'observation_only';
+            }
+            $acted = $acted || ($r['counted'] && self::actedOn($r));
+        }
+
+        return ($f['observed_late'] ?? false) && ! $acted ? 'not_observed_live' : null;
+    }
+
+    /** A staff action is recorded on the work (acknowledgement, preparation start or readiness). */
+    public static function actedOn(array $r): bool
+    {
+        return $r['acknowledged_at'] !== null || $r['prep_started_at'] !== null || $r['first_ready_at'] !== null || $r['ready_at'] !== null;
+    }
+
+    /** Work whose timing a screen observed live (the T2 rule): timing basis observed or scheduled. */
+    public static function observedLive(array $r): bool
+    {
+        return $r['timing_basis'] === 'observed' || $r['timing_basis'] === 'scheduled';
     }
 
     // ── Durations (rules: KitchenMetrics, analytics-metric-dictionary.md section 3) ──────────────
@@ -374,6 +444,15 @@ final class CohortState
         if (! $r['tracked']) {
             return;   // acknowledgement only: preparation is not recorded, so T3-T5 do not apply
         }
+        if (! self::observedLive($r) && ! self::actedOn($r)) {
+            // Phase 6C.4: preparation completion (Q2) judges eligible work only. Work not observed live with no staff
+            // action recorded (a historical import: never on a screen) is outside Q2, never "not ready". Work that
+            // appeared late (outside coverage) and was then worked on is judged as usual; its durations are portal
+            // actions observed live (T3-T5 unchanged: without timestamps there is no sample anyway).
+            $this->q['prep_not_live']++;
+
+            return;
+        }
         $this->q['prep_all']++;
         $this->q['prep_ready'] += $r['status'] === 'ready' ? 1 : 0;
         foreach ([['T3', $ack, $prep], ['T4', $prep, $first], ['T5', $prep, $ready]] as [$k, $a, $b]) {
@@ -391,8 +470,8 @@ final class CohortState
         }
     }
 
-    /** T6-T12 for one live, fully visible logical item. */
-    private function itemTimes(array $f, array $counted, string $mode): void
+    /** T6-T12 for one live, fully visible logical item. $ineligible: why the item has no service to judge (or null). */
+    private function itemTimes(array $f, array $counted, string $mode, ?string $ineligible = null): void
     {
         $svc = $f['service'];
         $timeline = $svc['timeline'] ?? [];
@@ -502,6 +581,21 @@ final class CohortState
 
             return;
         }
+        if ($ineligible !== null) {
+            // Phase 6C.4: no operational service to time. A recorded event is excluded with the reason, never a sample;
+            // T12 keeps its own rule for late observation (observed_late), as before.
+            if ($timeline !== []) {
+                foreach (array_diff(self::ITEM_T, ['T12']) as $k) {
+                    $this->t[$k]['x'][$ineligible] = ($this->t[$k]['x'][$ineligible] ?? 0) + 1;
+                }
+                if ($fullServed !== null) {
+                    $reason = $f['observed_late'] || $f['first_seen_at'] === null ? 'observed_late' : $ineligible;
+                    $this->t['T12']['x'][$reason] = ($this->t['T12']['x'][$reason] ?? 0) + 1;
+                }
+            }
+
+            return;
+        }
         if ($mode === 'full' || $mode === 'takeaway') {
             $this->pair('T6', $readyAt, $firstCollected, $noReady, $corrected);
             $this->pair('T7', $readyAt, $fullCollected, $noReady, $corrected);
@@ -562,6 +656,13 @@ final class CohortState
             return false;
         }
         $d = $b - $a;
+        if ($this->timed !== null) {
+            if (isset($this->timed[$k])) {
+                $this->t[$k]['c'][$d] = ($this->t[$k]['c'][$d] ?? 0) + 1;
+            }
+
+            return true;   // a projected state keeps no per-station samples
+        }
         $this->t[$k]['c'][$d] = ($this->t[$k]['c'][$d] ?? 0) + 1;
         if ($station !== null) {
             $this->t[$k]['s'][$station] ??= ['c' => [], 'x' => [], 'o' => 0];
@@ -574,7 +675,7 @@ final class CohortState
     private function exclude(string $k, ?int $station, string $reason): void
     {
         $this->t[$k]['x'][$reason] = ($this->t[$k]['x'][$reason] ?? 0) + 1;
-        if ($station !== null) {
+        if ($station !== null && $this->timed === null) {
             $this->t[$k]['s'][$station] ??= ['c' => [], 'x' => [], 'o' => 0];
             $this->t[$k]['s'][$station]['x'][$reason] = ($this->t[$k]['s'][$station]['x'][$reason] ?? 0) + 1;
         }
@@ -583,6 +684,9 @@ final class CohortState
     private function outstanding(string $k, int $station): void
     {
         $this->t[$k]['o']++;
+        if ($this->timed !== null) {
+            return;
+        }
         $this->t[$k]['s'][$station] ??= ['c' => [], 'x' => [], 'o' => 0];
         $this->t[$k]['s'][$station]['o']++;
     }
@@ -615,6 +719,9 @@ final class CohortState
     /** Add another state's components to this one (exact: every component is a count, a sum, a set or a frequency map). */
     public function merge(self $o): self
     {
+        if ($this->timed !== $o->timed) {
+            throw new \LogicException('States with different timing projections cannot be merged.');
+        }
         $this->bills += $o->bills;
         foreach ($o->n as $k => $v) {
             $this->n[$k] += $v;
@@ -679,6 +786,11 @@ final class CohortState
         $qty = static fn (int $m): float => $m / 1000;   // as Quantity returns it (a float, also when whole)
         $stats = [];
         foreach ($this->t as $k => $m) {
+            if ($this->timed !== null) {
+                $stats[$k] = isset($this->timed[$k]) ? DurationStats::ofCounts($m['c'], $m['x'], $m['o']) : null;
+
+                continue;
+            }
             $stats[$k] = DurationStats::ofCounts($m['c'], $m['x'], $m['o']);
             if ($m['s'] !== []) {
                 $byStation = $m['s'];
@@ -741,9 +853,11 @@ final class CohortState
                         : 'reference target: the configured defaults (no setting history available)',
                         'late' => $q['ack_late'], 'overdue_open' => $q['ack_overdue_open'], 'within_warning' => $q['ack_in_warning'],
                         'acknowledged' => $q['ack_ok'] + $q['ack_late'], 'thresholds' => $recordedThresholds]),
-                'Q2_preparation_completion' => $rate($q['prep_ready'], $q['prep_all']),
-                'Q3_collection_completion' => $rate($q['coll_done'], $q['coll_all']),
-                'Q4_serving_completion' => $rate($q['serve_done'], $q['serve_all']),
+                'Q2_preparation_completion' => $rate($q['prep_ready'], $q['prep_all']) + ['excluded' => ['not_observed_live' => $q['prep_not_live']]],
+                'Q3_collection_completion' => $rate($q['coll_done'], $q['coll_all'])
+                    + ['excluded' => ['not_observed_live' => $q['coll_x_not_observed_live'], 'observation_only' => $q['coll_x_observation_only']]],
+                'Q4_serving_completion' => $rate($q['serve_done'], $q['serve_all'])
+                    + ['excluded' => ['not_observed_live' => $q['serve_x_not_observed_live'], 'observation_only' => $q['serve_x_observation_only']]],
                 'Q5_cancellation' => $rate($q['lines_cancelled'], $q['lines_all']) + ['partly_cancelled_lines' => $q['lines_partly']],
                 'Q7_recovery_requests' => $rate($q['rec_attempts'], $n['sends']) + ['handed_off' => $q['rec_handed'], 'outcome_unknown' => $q['rec_unknown']],
                 'Q8_recovery_receipt_reported' => $rate($q['rec_reported'], $q['rec_handed']) + ['evidence' => 'staff statement (not printer confirmation)'],
@@ -761,6 +875,10 @@ final class CohortState
     /** A plain array of the components (no memo), to store or compare a state. */
     public function toArray(): array
     {
+        if ($this->timed !== null) {
+            throw new \LogicException('A timing projection is never stored: it holds only some durations.');
+        }
+
         return ['bills' => array_keys($this->bills), 'n' => $this->n, 'customer' => $this->customer, 'station_prep' => $this->stationPrep,
             'station_counts' => $this->stationCounts, 'status' => $this->status, 'excluded_reqs' => $this->excludedReqs, 'service' => $this->service,
             'modes' => $this->modes, 'bases' => $this->bases, 't' => $this->t, 'q' => $this->q];
@@ -785,7 +903,7 @@ final class CohortState
                 $s->t[$k]['s'][(int) $sk] = ['c' => self::intKeys($st['c']), 'x' => $st['x'], 'o' => (int) $st['o']];
             }
         }
-        $s->q = $a['q'];
+        $s->q = $a['q'] + $s->q;
 
         return $s;
     }

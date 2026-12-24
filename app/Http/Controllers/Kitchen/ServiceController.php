@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Kitchen;
 
 use App\Models\Kitchen\Station;
 use App\Services\Kitchen\Monitor\KitchenSettings;
+use App\Services\Kitchen\Monitor\MonitorFeed;
 use App\Services\Kitchen\Service\ServiceAccess;
 use App\Services\Kitchen\Service\ServiceActions;
 use App\Services\Kitchen\Service\ServiceChecker;
 use App\Services\Kitchen\Service\ServiceFeed;
+use App\Services\Kitchen\Support\FeedGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -69,12 +71,15 @@ class ServiceController extends KitchenController
             'q' => ['nullable', 'string', 'max:80'],
             'station' => ['nullable', 'integer', 'min:1'],
             'filter' => ['nullable', Rule::in(ServiceFeed::FILTERS)],
-            'since' => ['nullable', 'string', 'max:40'],
+            'since' => ['nullable', 'string', 'max:200'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
         $station = isset($data['station']) ? (int) $data['station'] : null;
         abort_if($station !== null && ! $access->allStations() && ! in_array($station, $access->stationIds(), true), 403);
 
-        return $this->reply($feed->collection($access, ['q' => $data['q'] ?? null, 'station' => $station, 'filter' => $data['filter'] ?? 'all'], $this->now()), $data['since'] ?? null);
+        $opt = ['q' => $data['q'] ?? null, 'station' => $station, 'filter' => $data['filter'] ?? 'all', 'page' => (int) ($data['page'] ?? 1)];
+
+        return $this->reply('collection', $access, $opt, $data['since'] ?? null, fn (string $now) => $feed->collection($access, $opt, $now));
     }
 
     public function runnerFeed(Request $request, ServiceFeed $feed): JsonResponse
@@ -82,9 +87,9 @@ class ServiceController extends KitchenController
         $access = $this->access();
         abort_unless($access->canView(), 403);
         abort_unless(ServiceChecker::ready(), 503);
-        $data = $request->validate(['since' => ['nullable', 'string', 'max:40']]);
+        $data = $request->validate(['since' => ['nullable', 'string', 'max:200']]);
 
-        return $this->reply($feed->runner($access, $this->now()), $data['since'] ?? null);
+        return $this->reply('runner', $access, [], $data['since'] ?? null, fn (string $now) => $feed->runner($access, $now));
     }
 
     /** One service action on one or more items: all or nothing. */
@@ -154,10 +159,35 @@ class ServiceController extends KitchenController
         return Carbon::now()->format('Y-m-d H:i:s');
     }
 
-    private function reply(array $result, ?string $since): JsonResponse
+    /**
+     * Phase 6D: the version check before the board is built (FeedGate). The scope is the viewer, the stations and every
+     * service permission resolved for this request, the parameters, and the collection health (provisional while stale,
+     * which a stopped collector never writes): a token never matches another viewer or scope.
+     *
+     * @param \Closure(string $now): array<string, mixed> $build
+     */
+    private function reply(string $feed, ServiceAccess $access, array $params, ?string $since, \Closure $build): JsonResponse
     {
         $headers = ['Cache-Control' => 'no-store, private', 'X-Kitchen-Source' => 'application-database'];
-        if ($since !== null && hash_equals($result['version'], $since)) {
+        $now = $this->now();
+        $nowC = Carbon::parse($now);
+        $health = app(MonitorFeed::class)->health($nowC);
+        $provisional = in_array($health['collector']['state'], ['stale', 'unavailable'], true);
+        $scope = FeedGate::scope($feed, (int) $access->staff()->id, ['params' => $params, 'stations' => $access->stationIds(), 'all' => $access->allStations(),
+            'permissions' => array_map(fn (string $p) => $access->has($p), ServiceAccess::PERMISSIONS), 'links' => $access->links(), 'provisional' => $provisional]);
+        $gate = app(FeedGate::class);
+        $generation = $gate->generation();
+        $reuse = max(1, (int) config('kitchen.expo.feed_reuse_seconds', 10));
+        if ($gate->reusable($since, $scope, $generation, $nowC->getTimestamp(), $reuse)) {
+            return response()->json(['unchanged' => true, 'version' => $since, 'server_time' => $nowC->toIso8601String(), 'health' => $health,
+                'provisional' => $provisional], 200, $headers);
+        }
+
+        $result = $build($now);
+        $hash = $result['version'];
+        $result['version'] = $gate->token($scope, $generation, $hash, null, $nowC->getTimestamp(), $reuse);
+        $since = FeedGate::contentHash($since);
+        if ($since !== null && hash_equals($hash, $since)) {
             return response()->json(['unchanged' => true, 'version' => $result['version'], 'server_time' => $result['server_time'], 'health' => $result['health'],
                 'settings' => $result['settings'], 'provisional' => $result['provisional']], 200, $headers);
         }

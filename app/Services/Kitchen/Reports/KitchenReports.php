@@ -6,6 +6,8 @@ use App\Services\Kitchen\Analytics\AckThresholds;
 use App\Services\Kitchen\Analytics\AnalyticsAccess;
 use App\Services\Kitchen\Analytics\AnalyticsWindow;
 use App\Services\Kitchen\Analytics\CohortState;
+use App\Services\Kitchen\Exports\KitchenWorkbook;
+use App\Services\Kitchen\Exports\RowSpool;
 use App\Services\Kitchen\Analytics\KitchenMetrics;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
 use App\Services\Kitchen\Expo\Coordination;
@@ -27,6 +29,12 @@ use Illuminate\Support\Facades\DB;
 final class KitchenReports
 {
     public const PERM_DETAILS = 'kitchen.analytics.details';
+
+    /**
+     * Phase 6C.4: Excel exports of the reports and the per-bill investigation workbook. It never grants a report, a
+     * station or a detail by itself: every export also needs kitchen.analytics.view and the report's own permissions.
+     */
+    public const PERM_EXPORT = 'kitchen.analytics.export';
 
     /**
      * key => [title, summary, needs]. needs: view (kitchen.analytics.view, always), performance, details, exceptions
@@ -117,8 +125,11 @@ final class KitchenReports
      *
      * @return array{all: ?CohortState, groups: array<string, CohortState>, figures: ?array}
      */
-    private function pass(AnalyticsWindow $w, array $opt, ReportContext $ctx, ?callable $groups = null, ?callable $row = null): array
+    private function pass(AnalyticsWindow $w, array $opt, ReportContext $ctx, ?callable $groups = null, ?callable $row = null, ?array $timed = null): array
     {
+        // Phase 6D: $timed lists the only durations the breakdown rows show; their group states keep those samples only
+        // (CohortState::timing). 'all' (the totals and reconciliation) is always a complete state.
+        $make = $timed === null ? null : static fn (string $key): CohortState => $key === 'all' ? new CohortState() : CohortState::timing($timed);
         $states = $this->metrics->cohortGroups($w, $opt, function (array $s, array $facts) use ($ctx, $groups, $row) {
             $facts = $ctx->keep($s, $facts);
             if ($facts === null) {
@@ -134,7 +145,7 @@ final class KitchenReports
             }
 
             return $out;
-        }, fn (array $chunk) => $ctx->prepare($chunk));
+        }, fn (array $chunk) => $ctx->prepare($chunk), $make);
         $all = $states['all'] ?? null;
         unset($states['all']);
 
@@ -190,20 +201,29 @@ final class KitchenReports
         $keys = array_column(array_filter($table['columns'], static fn ($c) => ($c['sort'] ?? true) && ($c['format'] ?? '') !== 'links'), 'key');
         $sort = in_array($req->sort, $keys, true) ? $req->sort : $defaultSort;
         $dir = $req->dir !== '' ? $req->dir : $defaultDir;
-        $rows = $table['rows'];
-        usort($rows, static function ($a, $b) use ($sort, $dir) {
-            $x = $a[$sort] ?? null;
-            $y = $b[$sort] ?? null;
-            // A cell's own sort value, even when it is null (unavailable): never its label.
-            $x = is_array($x) ? (array_key_exists('sort', $x) ? $x['sort'] : ($x['text'] ?? null)) : $x;
-            $y = is_array($y) ? (array_key_exists('sort', $y) ? $y['sort'] : ($y['text'] ?? null)) : $y;
+        // A cell's own sort value, even when it is null (unavailable): never its label.
+        $key = static function (array $r) use ($sort) {
+            $x = $r[$sort] ?? null;
+
+            return is_array($x) ? (array_key_exists('sort', $x) ? $x['sort'] : ($x['text'] ?? null)) : $x;
+        };
+        $compare = static function ($x, $y) use ($dir) {
             if ($x === null || $y === null) {
                 return ($x === null) <=> ($y === null);
             }
             $c = is_string($x) || is_string($y) ? strnatcasecmp((string) $x, (string) $y) : $x <=> $y;
 
             return $dir === 'asc' ? $c : -$c;
-        });
+        };
+        $rows = $table['rows'];
+        if ($rows instanceof RowSpool) {
+            // Phase 6D: an export's rows on disk, sorted by the same rule; every row, never a page of them.
+            $rows->sortBy($key, $compare);
+
+            return array_replace($table, ['rows' => $rows, 'main' => true, 'total' => count($rows), 'page' => 1, 'pages' => 1, 'per_page' => $req->perPage,
+                'sort' => $sort, 'dir' => $dir]);
+        }
+        usort($rows, static fn ($a, $b) => $compare($key($a), $key($b)));
         $total = count($rows);
         $pages = max(1, (int) ceil($total / $req->perPage));
         $page = min($req->page, $pages);
@@ -215,6 +235,15 @@ final class KitchenReports
     private static function label(array $send): string
     {
         return $send['send_at'] === null ? '' : Carbon::parse($send['send_at'], config('app.timezone'))->setTimezone(AnalyticsWindow::TIMEZONE)->format('Y-m-d H:i');
+    }
+
+    /**
+     * Phase 6D: the main rows of a report whose table grows with the trade (one row per send or per item). For an export
+     * they are kept on disk (RowSpool, refused past kitchen.exports.max_rows rows), for the page in memory as before.
+     */
+    private static function rowStore(ReportRequest $req): array|RowSpool
+    {
+        return $req->export ? new RowSpool(KitchenWorkbook::maxRows()) : [];
     }
 
     private function journeyLinks(int $bill, array $can, ReportRequest $req): array
@@ -239,7 +268,7 @@ final class KitchenReports
 
     private function orderJourney(array $vm, ReportRequest $req, AnalyticsWindow $w, array $opt, ReportContext $ctx, array $can): array
     {
-        $rows = [];
+        $rows = self::rowStore($req);
         $r = $this->pass($w, $opt, $ctx, null, function (array $s, array $facts) use (&$rows, $ctx, $can, $req) {
             $l = $ctx->sendLabels($s);
             $req_ = ['all' => 0, 'acknowledged' => 0, 'ready' => 0, 'observation' => 0, 'not_live' => 0, 'untracked' => 0];
@@ -279,7 +308,7 @@ final class KitchenReports
                 'outcome' => ['text' => self::OUTCOMES[$outcome], 'sort' => $outcome, 'tone' => self::OUTCOME_TONE[$outcome]],
                 'coverage' => ['text' => ReportRequest::COVERAGE[$l['coverage']], 'tone' => $l['coverage'] === 'live' ? 'ok' : 'warn', 'sort' => $l['coverage']],
                 'findings' => $can['exceptions'] ? self::findings($ex) : null,
-                'links' => $this->journeyLinks($s['bill'], $can, $req)];
+                'links' => $req->export ? [] : $this->journeyLinks($s['bill'], $can, $req)];
         });
         $vm = $this->cohortCards($vm, $r['figures'], $req);
         $v10 = $r['figures']['volume']['V10_order_completion'];
@@ -527,7 +556,7 @@ final class KitchenReports
             }
 
             return $g;
-        });
+        }, null, ['T3', 'T5']);
         $vm = $this->cohortCards($vm, $r['figures'], $req);
         $q2 = $r['figures']['quality']['Q2_preparation_completion'];
         $vm['cards'][] = ['id' => 'Q2', 'label' => 'Preparation completed', 'value' => $q2['rate'], 'format' => 'pct', 'sub' => $q2['numerator'] . ' of ' . $q2['denominator'] . ' tracked station work'];
@@ -579,7 +608,7 @@ final class KitchenReports
             $local = Carbon::parse($s['send_at'], config('app.timezone'))->setTimezone(AnalyticsWindow::TIMEZONE);
 
             return ['hour|' . $local->format('H') => null, 'day|' . ($w->basis === AnalyticsWindow::BUSINESS ? (string) $s['business_date'] : $w->operationalDate($s['send_at'])) => null];
-        });
+        }, null, ['T2']);
         return $this->ackFromPass($vm, $req, $w, $opt, $ctx, $can, $r);
     }
 
@@ -647,7 +676,7 @@ final class KitchenReports
             }
 
             return $g;
-        });
+        }, null, ['T3', 'T5']);
         $vm = $this->cohortCards($vm, $r['figures'], $req);
         $t = $r['figures']['time'];
         foreach (['T3' => 'Acknowledgement → start', 'T4' => 'Start → first ready', 'T5' => 'Start → fully ready'] as $k => $l) {
@@ -695,7 +724,7 @@ final class KitchenReports
 
     private function coordination(array $vm, ReportRequest $req, AnalyticsWindow $w, array $opt, ReportContext $ctx, array $can): array
     {
-        $rows = [];
+        $rows = self::rowStore($req);
         $c = $this->metrics->coordination($w, $opt, function (array $s, array $facts) use ($ctx, &$rows, $can, $req) {
             $facts = $ctx->keep($s, $facts) ?? [];
             foreach ($facts as $f) {
@@ -715,7 +744,7 @@ final class KitchenReports
                 $rows[] = ['send_at' => ['text' => self::label($s), 'sort' => $s['send_at']], 'bill' => $can['details'] ? $s['bill'] : null, 'table' => $can['details'] ? $l['table'] : null,
                     'item' => $f['description'], 'stations' => implode(' · ', array_map(fn ($sk, $q) => $ctx->station((int) $sk) . ': ' . ($q['visible'] ? (self::STAGES[$f['active_m'] > 0 ? $q['status'] : 'cancelled'] ?? $q['status']) : 'not in your scope'), array_keys($st), $st)),
                     'visibility' => ['text' => $f['visibility'] === 'full' ? 'Every station' : 'Partly visible', 'tone' => $f['visibility'] === 'full' ? null : 'warn', 'sort' => $f['visibility']],
-                    'links' => $can['details'] ? $this->journeyLinks($s['bill'], $can, $req) : []];
+                    'links' => $can['details'] && ! $req->export ? $this->journeyLinks($s['bill'], $can, $req) : []];
             }
 
             return $facts;

@@ -37,8 +37,17 @@ final class AckThresholds
 
     private bool $history;
 
-    /** @var array<string, array{warning: int, overdue: int, basis: string}> */
+    /** @var array<string, array{warning: int, overdue: int, basis: string}> "station|segment" => thresholds */
     private array $memo = [];
+
+    /**
+     * Phase 6D: station => the ascending times at which any value that station's thresholds rest on changed (its own and
+     * the system's, both keys). Between two such times the thresholds cannot differ, so the memo holds one entry per
+     * station and interval (a handful) instead of one per distinct moment (was up to 50,000 entries, ~23 MB per request).
+     *
+     * @var array<int, list<int>>
+     */
+    private array $bounds = [];
 
     public function __construct(?Connection $db = null, ?array $defaults = null)
     {
@@ -72,7 +81,7 @@ final class AckThresholds
      */
     public function at(int $station, int $at): array
     {
-        $key = $station . '|' . $at;
+        $key = $station . '|' . $this->segment($station, $at);
         if (isset($this->memo[$key])) {
             return $this->memo[$key];
         }
@@ -91,11 +100,41 @@ final class AckThresholds
                 $out['basis'] = $basis;
             }
         }
-        if (count($this->memo) > 50000) {
-            $this->memo = [];
+        return $this->memo[$key] = ['warning' => $out['warning'], 'overdue' => $out['overdue'], 'basis' => $out['basis']];
+    }
+
+    /**
+     * The interval of $at between the change times of the station's values: the number of those times at or before
+     * $at (valueAt() applies a change from its own time on). Equal segments give equal thresholds.
+     */
+    private function segment(int $station, int $at): int
+    {
+        if (! $this->history) {
+            return 0;
+        }
+        if (! isset($this->bounds[$station])) {
+            $times = [];
+            foreach (self::KEYS as $setting) {
+                foreach ([...($station > 0 ? ($this->changes["station|{$station}|{$setting}"] ?? []) : []), ...($this->changes["system|0|{$setting}"] ?? [])] as [$t]) {
+                    $times[$t] = true;
+                }
+            }
+            $times = array_keys($times);
+            sort($times);
+            $this->bounds[$station] = $times;
+        }
+        $b = $this->bounds[$station];
+        [$lo, $hi] = [0, count($b)];
+        while ($lo < $hi) {   // first index whose time is after $at
+            $mid = intdiv($lo + $hi, 2);
+            if ($b[$mid] <= $at) {
+                $lo = $mid + 1;
+            } else {
+                $hi = $mid;
+            }
         }
 
-        return $this->memo[$key] = ['warning' => $out['warning'], 'overdue' => $out['overdue'], 'basis' => $out['basis']];
+        return $lo;
     }
 
     /** The value of one stored setting at $at, or null when none was stored then. */

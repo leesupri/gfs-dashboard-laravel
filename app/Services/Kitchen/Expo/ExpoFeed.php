@@ -109,13 +109,17 @@ final class ExpoFeed
 
             return [$front($a), $rank[$a['state']], $a['eligible_at'] ?? ''] <=> [$front($b), $rank[$b['state']], $b['eligible_at'] ?? ''];
         });
-        $max = (int) config('kitchen.expo.max_groups', 200);
+        // Phase 6D: every group stays reachable: pages of max_groups, never a silent cut.
+        $max = max(1, (int) config('kitchen.expo.max_groups', 200));
+        $pages = max(1, (int) ceil(count($filtered) / $max));
+        $page = min($pages, max(1, (int) ($opt['page'] ?? 1)));
 
         $content = [
             'scope' => $scope,
-            'groups' => array_slice($filtered, 0, $max),
-            'truncated' => count($filtered) > $max,
+            'groups' => array_slice($filtered, ($page - 1) * $max, $max),
+            'truncated' => count($filtered) > $max,   // more than one page
             'total' => count($filtered),
+            'page' => $page, 'pages' => $pages, 'per_page' => $max,
             'counts' => $counts,
             // Outstanding view: completed work past the display boundary, and imported records outside coverage.
             'outstanding' => [

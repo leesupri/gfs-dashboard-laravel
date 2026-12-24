@@ -58,8 +58,11 @@ final class OrderInvestigation
     {
     }
 
-    /** @return array<string, mixed>|null null when the portal holds nothing about the bill */
-    public function build(int $salesId, int $timelinePage = 1): ?array
+    /**
+     * @param bool $fullTimeline also return every timeline event ('timeline_all'): the per-bill export (Phase 6C.4)
+     * @return array<string, mixed>|null null when the portal holds nothing about the bill
+     */
+    public function build(int $salesId, int $timelinePage = 1, bool $fullTimeline = false): ?array
     {
         $this->now = Carbon::now()->format('Y-m-d H:i:s');
         $this->coverage = new CoverageTracker((int) $this->cfg['collector']['coverage_max_lag_seconds']);
@@ -111,6 +114,7 @@ final class OrderInvestigation
             'cancellations' => $this->cancellations($lines, $lineHistory, $activity, $bills, $billHistory),
             'timeline' => new LengthAwarePaginator(array_slice($timelineAll, ($timelinePage - 1) * $perPage, $perPage), count($timelineAll), $perPage, $timelinePage,
                 ['path' => request()->url(), 'query' => request()->query(), 'pageName' => 'tl']),
+            'timeline_all' => $fullTimeline ? $timelineAll : null,
             'findings' => $this->findings($salesId, $bills, $lines, $links, $kitchenLines, $orders, $span),
             'exceptions' => $exceptions,
         ];
@@ -438,6 +442,14 @@ final class OrderInvestigation
         foreach ($relations as $r) {
             $line = $r->sales_line_snapshot_id ? $lineById->get($r->sales_line_snapshot_id) : null;
             [$label, $class, $why] = match (true) {
+                // Phase 6D reliability (P1): relations taken from the activity log are labelled by that evidence
+                $r->relation === 'join_table' => ['Table join (activity log)', 'uncertain', 'Quinos logged "Join table"; which bills and lines were joined is not recorded, so nothing is inferred from it.'],
+                $r->relation === 'transfer_item' && $r->to_quinos_sales_id === null => ['Item transfer, target bill not identified (activity log)', 'uncertain',
+                    'Quinos logged "Transfer item … to TBL …": the table is named, not the bill.'],
+                $r->relation === 'transfer_item' => ['Item transfer (activity log)', 'confirmed', 'Quinos logged "Transfer item … to SalesID …" with no quantity: the whole line is taken to have moved.'],
+                $r->evidence === 'activity_log' && $r->to_quinos_sales_id === null => ['Item transfer, target bill not identified (activity log)', 'uncertain',
+                    'Quinos logged the transfer to a table or a new bill; the target bill could not be identified.'],
+                $r->evidence === 'activity_log' => ['Item transfer (activity log)', 'confirmed', 'Quinos logged "Transfer N item to … from …" in the activity log.'],
                 $r->relation === 'transfer_full' => ['Whole-bill transfer', 'confirmed', 'Recorded by Quinos in the line remark (TRNS FROM).'],
                 $r->relation === 'transfer_partial' => ['Partial transfer', 'confirmed', 'Recorded by Quinos in the line remark (Trans from TBL).'],
                 $r->relation === 'merge' && $r->evidence !== 'line_moved' => ['Merge', 'confirmed', 'Recorded by Quinos.'],
@@ -448,11 +460,15 @@ final class OrderInvestigation
                 'line' => $line, 'at' => $r->observed_at,
                 'evidence' => self::ev($class, 'kitchen_bill_relations #' . $r->id . ' (' . $r->evidence . ')', null, $r->observed_at, $why, ['relation', $r->id])];
         }
-        foreach ($activity->whereIn('event_type', ['transfer', 'change_table']) as $a) {
-            $rows[] = ['kind' => $a->event_type === 'transfer' ? 'Transfer (activity log)' : 'Table change (activity log)',
+        foreach ($activity->whereIn('event_type', ['transfer', 'transfer_item', 'join_table', 'change_table']) as $a) {
+            $rows[] = ['kind' => match ($a->event_type) {
+                'transfer', 'transfer_item' => 'Transfer (activity log)', 'join_table' => 'Table join (activity log, ambiguous)', default => 'Table change (activity log)'},
                 'from' => $a->quinos_sales_id, 'to' => $a->target_sales_id, 'from_table' => $a->from_table, 'to_table' => $a->to_table, 'line' => null,
                 'at' => $a->source_at, 'description' => $a->description_raw,
-                'evidence' => self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at, null, ['activity', $a->id])];
+                // a logged table join is a recorded row, but it does not say which bills or lines were joined: it is never shown as a confirmed movement
+                'evidence' => $a->event_type === 'join_table'
+                    ? self::ev('uncertain', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at, 'Quinos logged a table join; which bills and lines were joined is not recorded, so nothing is inferred from it.', ['activity', $a->id])
+                    : self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at, null, ['activity', $a->id])];
         }
         $billBySnapshot = $bills->keyBy('id');
         foreach ($history->where('field', 'table_name') as $h) {
@@ -510,7 +526,9 @@ final class OrderInvestigation
     {
         $offsets = $this->offsets();
         $ev = [];
-        $add = function (?Carbon $at, string $kind, string $label, array $evidence, ?string $terminal = null, bool $sourceTime = true) use (&$ev, $offsets) {
+        // 'plain' (Phase 6C.4): the label without staff names or free text copied from Quinos, for the per-bill export;
+        // 'private_note': the evidence note is staff-written (an exception reason), left out of the export.
+        $add = function (?Carbon $at, string $kind, string $label, array $evidence, ?string $terminal = null, bool $sourceTime = true, ?string $plain = null, bool $privateNote = false) use (&$ev, $offsets) {
             if ($at === null) {
                 return;
             }
@@ -521,7 +539,7 @@ final class OrderInvestigation
                 $corrected = true;
             }
             $ev[] = ['at' => $at, 'est' => $est, 'corrected' => $corrected, 'time_kind' => $sourceTime ? 'source' : 'observed', 'terminal' => $terminal,
-                'kind' => $kind, 'label' => $label, 'evidence' => $evidence, 'order_uncertain' => false];
+                'kind' => $kind, 'label' => $label, 'plain' => $plain ?? $label, 'private_note' => $privateNote, 'evidence' => $evidence, 'order_uncertain' => false];
         };
         $sBill = $bills->keyBy('id');
         foreach ($bills as $b) {
@@ -582,9 +600,11 @@ final class OrderInvestigation
             $label = sprintf('Kitchen line %d at %s: %s%s%s%s', $k?->quinos_kitchen_order_line_id, $w?->station?->code ?? 'station #' . $w?->station_id,
                 str_replace('_', ' ', $we->event), $we->quantity !== null ? ' (' . self::qty($we->quantity) . ')' : '',
                 $system ? ' — observed from Quinos' : ' by ' . ($we->actor?->name ?? 'staff #' . $we->actor_id), $we->reason ? ' — reason: ' . $we->reason : '');
+            $plain = sprintf('Kitchen line %d at %s: %s%s%s', $k?->quinos_kitchen_order_line_id, $w?->station?->code ?? 'station #' . $w?->station_id,
+                str_replace('_', ' ', $we->event), $we->quantity !== null ? ' (' . self::qty($we->quantity) . ')' : '', $system ? ' — observed from Quinos' : ' by staff #' . $we->actor_id);
             $add(Carbon::parse($we->created_at), 'portal', $label,
                 self::ev($system ? 'inferred' : 'confirmed', 'kitchen_work_item_events #' . $we->id, null, Carbon::parse($we->created_at),
-                    $system ? 'Portal observation of a source change. The work item was not changed by staff.' : 'Portal record (portal clock). Quinos unchanged; not proof of printing.'), null, false);
+                    $system ? 'Portal observation of a source change. The work item was not changed by staff.' : 'Portal record (portal clock). Quinos unchanged; not proof of printing.'), null, false, $plain);
         }
         // Collection and service (Phase 6B): who collected, served, handed over or returned, and on what basis.
         foreach ($service as $lineId => $sv) {
@@ -594,20 +614,26 @@ final class OrderInvestigation
                     $se->quantity !== null ? ' (' . self::qty($se->quantity) . ')' : '', $se->table_at_action ? ' — table ' . $se->table_at_action : '',
                     ' — ' . ($se->handler?->name ?? 'staff #' . $se->handler_staff_id) . ($se->handler_basis !== 'self_reported' ? ' (' . (\App\Models\Kitchen\ServiceEvent::BASIS_LABELS[$se->handler_basis] ?? $se->handler_basis) . ($se->actor && (int) $se->actor_staff_id !== (int) $se->handler_staff_id ? ', recorded by ' . $se->actor->name : '') . ')' : ''),
                     $se->reason ? ' — reason: ' . $se->reason : '');
+                $plain = sprintf('Kitchen line %d: %s%s%s — staff #%s%s', $k?->quinos_kitchen_order_line_id, \App\Models\Kitchen\ServiceEvent::LABELS[$se->event] ?? $se->event,
+                    $se->quantity !== null ? ' (' . self::qty($se->quantity) . ')' : '', $se->table_at_action ? ' — table ' . $se->table_at_action : '', $se->handler_staff_id,
+                    $se->handler_basis !== 'self_reported' ? ' (' . (\App\Models\Kitchen\ServiceEvent::BASIS_LABELS[$se->handler_basis] ?? $se->handler_basis) . ')' : '');
                 $provisional = ($se->details['evidence'] ?? null) === 'provisional';
                 if ($provisional) {
-                    $label .= ' — PROVISIONAL' . (! empty($se->details['already_taken']) ? ' (recorded as already taken; supervisor review)' : '');
+                    $suffix = ' — PROVISIONAL' . (! empty($se->details['already_taken']) ? ' (recorded as already taken; supervisor review)' : '');
+                    $label .= $suffix;
+                    $plain .= $suffix;
                 }
                 $add(Carbon::parse($se->created_at), 'portal', $label, self::ev($provisional ? 'uncertain' : 'confirmed', 'kitchen_service_events #' . $se->id, null, Carbon::parse($se->created_at),
                     $provisional ? 'Portal record of a staff action made while collection from Quinos was stale: cancellations and bill movements at that time were not known. Provisional, not verified.'
-                        : 'Portal record of a staff action (portal clock). Not inferred from payment, bill closure, time or Quinos.'), null, false);
+                        : 'Portal record of a staff action (portal clock). Not inferred from payment, bill closure, time or Quinos.'), null, false, $plain);
             }
         }
         foreach ($activity as $a) {
             $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));
             $add($a->source_at, isset(self::PRINT_EVENTS[$a->event_type]) ? 'print' : 'activity', $label . ': ' . mb_strimwidth((string) $a->description_raw, 0, 120, '…'),
                 self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
-                    isset(self::PRINT_EVENTS[$a->event_type]) ? 'Requested. The physical result is not observable.' : null, ['activity', $a->id]), $a->terminal);
+                    isset(self::PRINT_EVENTS[$a->event_type]) ? 'Requested. The physical result is not observable.' : null, ['activity', $a->id]), $a->terminal, true,
+                $label . ($a->terminal ? ' (POS ' . $a->terminal . ')' : ''));
         }
         foreach ($relations as $r) {
             $add($r->observed_at, 'movement', sprintf('Bill relation %s: %s → %s', $r->relation, $r->from_quinos_sales_id ?? $r->from_table ?? '?', $r->to_quinos_sales_id ?? '?'),
@@ -617,7 +643,8 @@ final class OrderInvestigation
         foreach (ExceptionEvent::query()->whereIn('exception_id', $exIds)->with('actor:id,name')->orderBy('id')->limit(300)->get() as $e) {
             $ref = collect($exceptions)->firstWhere('exception.id', $e->exception_id)['exception']->reference ?? '';
             $add($e->created_at, 'portal', "{$ref}: " . str_replace('_', ' ', $e->event) . ($e->to_value ? ' → ' . $e->to_value : '') . ($e->actor && $e->actor->name !== $e->to_value ? ' (' . $e->actor->name . ')' : ''),
-                self::ev('confirmed', 'kitchen_exception_events #' . $e->id, null, $e->created_at, $e->reason), null, false);
+                self::ev('confirmed', 'kitchen_exception_events #' . $e->id, null, $e->created_at, $e->reason), null, false,
+                "{$ref}: " . str_replace('_', ' ', $e->event) . (in_array($e->event, ['assigned', 'reassigned'], true) || $e->to_value === null ? '' : ' → ' . $e->to_value), true);
         }
         foreach ($this->gaps($span) as $g) {
             $add(Carbon::parse($g['from']), 'coverage', 'Monitoring gap until ' . $g['to'] . ' (' . ($g['reason'] ?? 'unknown') . ')',

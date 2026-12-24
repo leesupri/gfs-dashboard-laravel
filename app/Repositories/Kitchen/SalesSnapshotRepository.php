@@ -303,6 +303,17 @@ class SalesSnapshotRepository
         return $q->first() ?? BillRelation::query()->create($key + ['observed_at' => $now]);
     }
 
+    /**
+     * Phase 6D reliability: the bill an invoice belongs to, when exactly one observed bill carries it (a transfer
+     * "to Invoice n" names its target this way). Rare (a few rows a year), so no index is needed.
+     */
+    public function billIdForInvoice(int $invoiceId): ?int
+    {
+        $ids = BillSnapshot::query()->where('quinos_invoice_id', $invoiceId)->limit(2)->pluck('quinos_sales_id')->all();
+
+        return count($ids) === 1 ? (int) $ids[0] : null;
+    }
+
     /** Bills related to these bills (either direction), plus the bills themselves. */
     public function relatedBillIds(array $billIds): array
     {

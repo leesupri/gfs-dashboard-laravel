@@ -36,17 +36,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ExcelExport
 {
-    // GFS brand palette
-    private const COLOR_HEADER_BG   = '0F1117';
-    private const COLOR_HEADER_TEXT = 'FFFFFF';
-    private const COLOR_COL_BG      = '1A2035';
-    private const COLOR_COL_TEXT    = 'FFFFFF';
-    private const COLOR_INFO_TEXT   = '4B5563';
-    private const COLOR_STRIPE      = 'F5F4F1';
-    private const COLOR_BORDER      = 'E5E7EB';
-    private const COLOR_SECTION_BG  = '22C55E';
-    private const COLOR_TOTAL_BG    = 'E8EFE3';
-    private const COLOR_SUBTOTAL_BG = 'F3F6F0';
+    // GFS brand palette (public: the Kitchen Reports workbooks use the same colours, App\Services\Kitchen\Exports\KitchenWorkbook)
+    public const COLOR_HEADER_BG   = '0F1117';
+    public const COLOR_HEADER_TEXT = 'FFFFFF';
+    public const COLOR_COL_BG      = '1A2035';
+    public const COLOR_COL_TEXT    = 'FFFFFF';
+    public const COLOR_INFO_TEXT   = '4B5563';
+    public const COLOR_STRIPE      = 'F5F4F1';
+    public const COLOR_BORDER      = 'E5E7EB';
+    public const COLOR_SECTION_BG  = '22C55E';
+    public const COLOR_TOTAL_BG    = 'E8EFE3';
+    public const COLOR_SUBTOTAL_BG = 'F3F6F0';
 
     /** Columns whose values are identifiers, never numbers or dates (matched on the header). */
     private const TEXT_HEADER = '/(\bcode\b|\bid\b|invoice|order\s*#|\bbill\b|barcode|\bplu\b|receipt|\bref\b|phone|\bno\.?$|#)/i';

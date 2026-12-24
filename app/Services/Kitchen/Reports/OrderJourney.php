@@ -240,6 +240,8 @@ final class OrderJourney
             $observation = $mode === 'observation';
             $na = static fn (string $why) => ['state' => 'not_applicable', 'note' => $why];
             $at = static fn (?string $t, string $none = 'Not recorded') => $t === null ? ['state' => 'not_recorded', 'note' => $none] : ['state' => 'recorded', 'at' => self::local($t)];
+            $optional = static fn (?string $t, string $none) => $t === null ? $na($none)
+                : ['state' => 'recorded', 'at' => self::local($t), 'note' => 'Optional (Observation Only): recorded for information, not measured'];
             $live = ! $f['observed_late'];
             $stations[] = [
                 'station' => $ctx->station((int) $q['station_key']), 'assignment' => str_replace('_', ' ', (string) $q['assignment']), 'counted' => $q['counted'],
@@ -247,9 +249,13 @@ final class OrderJourney
                 'status' => $q['status'],
                 'screen' => isset($screen[$q['work_item_id']]) && $screen[$q['work_item_id']] !== null ? ['state' => 'recorded', 'at' => self::local((string) $screen[$q['work_item_id']]), 'note' => 'A screen showed it (not a staff action)']
                     : ['state' => 'not_recorded', 'note' => $live ? 'No screen observation recorded' : 'Historical import: never on a screen'],
-                'acknowledged' => $observation ? $na('Observation-only station: no staff action is recorded') : $at($q['acknowledged_at']),
-                'started' => $observation || $mode === 'acknowledgement' ? $na('The station does not record preparation') : $at($q['prep_started_at']),
-                'ready' => $observation || ! $q['tracked'] ? $na('The station does not record readiness') : $at($q['ready_at']),
+                // Phase 6D: Observation Only owes no action. A time recorded anyway (a supervisor correction, work recorded
+                // in another way) is shown as optional information, never measured, and never hidden.
+                'acknowledged' => $observation ? $optional($q['acknowledged_at'], 'Observation-only station: no staff action is owed') : $at($q['acknowledged_at']),
+                'started' => $observation ? $optional($q['prep_started_at'], 'The station does not record preparation')
+                    : ($mode === 'acknowledgement' ? $na('The station does not record preparation') : $at($q['prep_started_at'])),
+                'ready' => $observation ? $optional($q['ready_at'], 'The station does not record readiness')
+                    : (! $q['tracked'] ? $na('The station does not record readiness') : $at($q['ready_at'])),
                 'cancel_notice' => $q['cancel_notice'],
                 'timing_note' => $live ? null : 'Historical import: times are not used for any timing figure',
             ];
@@ -265,14 +271,17 @@ final class OrderJourney
             return null;
         };
         $full = $f['visibility'] === 'full';
+        // Phase 6D: service recorded on Observation Only work (for example direct service at an observation station) is
+        // optional: shown, never measured for collection or serving (CohortState::serviceIneligible).
+        $unmeasured = CohortState::serviceIneligible($f) === 'observation_only' ? ' · Observation Only: not measured' : '';
         $c = $svc['counters_m'] ?? CohortState::ZERO_COUNTERS;
         $st['collected'] = ! $full ? ['state' => 'not_applicable', 'note' => 'Other stations of this item are outside your scope']
             : ($svc === null ? ['state' => 'not_recorded', 'note' => 'No pass service recorded'] : ['state' => $c['collected'] > 0 ? 'recorded' : 'not_recorded',
-                'at' => self::local($first($svc['timeline'], ['collected'])), 'note' => Quantity::show($c['collected'] / 1000) . ' collected']);
+                'at' => self::local($first($svc['timeline'], ['collected'])), 'note' => Quantity::show($c['collected'] / 1000) . ' collected' . $unmeasured]);
         $served = $c['served'] + $c['direct'];
         $st['served'] = ! $full ? ['state' => 'not_applicable', 'note' => 'Other stations of this item are outside your scope']
             : ($svc === null ? ['state' => 'not_recorded', 'note' => 'No service recorded'] : ['state' => $served > 0 || ($svc['handed_over_m'] ?? 0) > 0 ? 'recorded' : 'not_recorded',
-                'at' => self::local($first($svc['timeline'], ['served', 'served_direct', 'handed_over'])), 'note' => Quantity::show($served / 1000) . ' served'
+                'at' => self::local($first($svc['timeline'], ['served', 'served_direct', 'handed_over'])), 'note' => Quantity::show($served / 1000) . ' served' . $unmeasured
                     . (($svc['handed_over_m'] ?? 0) > 0 ? ' · ' . Quantity::show($svc['handed_over_m'] / 1000) . ' handed over' : '')]);
 
         return ['line_id' => $f['line_id'], 'description' => $f['description'], 'sent' => $f['sent_m'] / 1000, 'active' => $f['active_m'] / 1000, 'cancelled' => $f['cancelled_m'] / 1000,

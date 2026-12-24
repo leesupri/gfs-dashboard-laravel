@@ -40,6 +40,14 @@
 <div x-data="{ filtersOpen: {{ ! $req->valid() || $investigating ? 'true' : 'false' }}, preset: @js($query->preset) }" class="space-y-5" id="kitchen-report" data-report="{{ $report }}">
 
   <x-kitchen.page-head :title="$title" icon="list" :subtitle="$summary" :back="route('kitchen.reports')" back-label="Kitchen Reports">
+    @if ($canExport && $vm)
+      {{-- Phase 6C.4: every matching row you may see, as an Excel workbook (authorised again on the request). --}}
+      <a href="{{ route('kitchen.reports.export', [$report] + $req->toQuery()) }}" data-export
+        class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50" style="color:var(--text-secondary)" title="Excel workbook of this selection: every matching row you may see, with its summary, data quality and definitions">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+        Export XLSX
+      </a>
+    @endif
     <a href="{{ $selfUrl }}" @click="loading = true"
       class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50" style="color:var(--text-secondary)">
       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 15a7 7 0 0011.8 2.4M18.4 9A7 7 0 006.6 6.6"/></svg>

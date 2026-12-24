@@ -226,7 +226,7 @@ Corrections: a `corrected` event sets the counters to the recorded `after` value
 | | |
 |---|---|
 | Definition | Each send of the cohort judged from its items as of `asOf`: `completed`, `outstanding`, `cancelled`, `not_determinable`, `without_items`; with the rate completed ÷ (completed + outstanding) |
-| Formula | `CohortState::orderOutcome()`. No visible item: `without_items`. Any live item (active > 0) with active − served_total − withdrawn > 0: **outstanding** (decided at once). Otherwise, if any item is partly visible or has no recorded service mode: `not_determinable`. Otherwise, no live item: `cancelled`; else `completed` |
+| Formula | `CohortState::orderOutcome()`. No visible item: `without_items`. Any live item (active > 0) with active − served_total − withdrawn > 0: **outstanding** (decided at once). Otherwise, if any item is partly visible, has no recorded service mode, or is service-ineligible (Observation Only work, or a historical item never acted on: Phase 6C.4, never counted as outstanding): `not_determinable`. Otherwise, no live item: `cancelled`; else `completed` |
 | Scope | A partly visible item makes the send `not_determinable` (unless another item already makes it outstanding), so a station viewer never learns the outcome of another station's work |
 | Example | Send with Nasi (served) and Es teh (cancelled): completed. Send with one item collected but not served: outstanding. Old send with no recorded workflow: not determinable |
 | Reconciles | completed + outstanding + cancelled + not_determinable + without_items = V2 (visible sends). Outstanding sends of yesterday and today = L7 count (simulator S58) |
@@ -255,6 +255,8 @@ All T metrics: unit seconds, output in section 2, live items only (active > 0). 
 | **T12** | **End to end**: first observation of the send → item fully served or handed over | Item | Portal | Any recorded mode | `observed_late`, `corrected` | B |
 
 **Item fully ready** = the latest `ready_at` across the item's counted requirements, only when every counted requirement is at a real station, tracks preparation and is ready.
+
+**Service eligibility (T6–T12, Phase 6C.4):** an item whose counted work includes an Observation Only requirement (recorded mode, not the current setting) is excluded from T6–T11 as `observation_only`; an item imported after the fact (historical) on which no staff action and no service event was ever recorded is excluded as `not_observed_live`. T12 excludes them as `observed_late` (no live first observation) or by the same reason. Late-observed work that staff did act on live stays in every T metric: its own portal times are live evidence.
 
 **Missing evidence, partial and cancellations (all T):** a step not started is outside the population; started and not finished is outstanding; finished with no usable start is excluded by reason. A fully cancelled item (active 0) is outside every T metric, so a cancelled pending item is not "waiting for acknowledgement". A partly cancelled item uses its active quantity for "full" thresholds.
 
@@ -288,15 +290,15 @@ All rates: `{numerator, denominator, rate}`, rate rounded to 4 decimals, `null` 
 
 ### Q2 Preparation completion: `Q2_preparation_completion` (cohort, grade B)
 
-Ready requirements ÷ live, counted, visible requirements that track preparation, as of `asOf`. Acknowledgement-only work is outside. Example: a partly cancelled item still preparing → 0 / 1. Unrecorded workflow and no preparation start → not tracked → 0 / 0, rate `null`.
+Ready requirements ÷ live, counted, visible requirements that track preparation, as of `asOf`. Acknowledgement-only work is outside. **Phase 6C.4:** a tracked requirement whose timing was not observed live (historical import, outside coverage) and on which no staff action was ever recorded (no acknowledgement, start or readiness) is outside the denominator, counted in `excluded.not_observed_live`; it still counts in the volumes (V3–V6). Example: a partly cancelled item still preparing → 0 / 1. Unrecorded workflow and no preparation start → not tracked → 0 / 0, rate `null`.
 
 ### Q3 Collection completion: `Q3_collection_completion` (cohort, grade B)
 
-Items whose left-the-pass quantity ≥ active ÷ live, fully visible items with mode `full` or `takeaway`.
+Items whose left-the-pass quantity ≥ active ÷ live, fully visible items with mode `full` or `takeaway`. **Phase 6C.4:** items with Observation Only work (`excluded.observation_only`) and historical items with no recorded staff action or service event (`excluded.not_observed_live`) are outside numerator and denominator.
 
 ### Q4 Serving completion: `Q4_serving_completion` (cohort, grade B)
 
-Items with served_total ≥ active ÷ live, fully visible items with a recorded mode. Example: Ayam fully served, Ikan returned and withdrawn → 1 / 2 = 0.5 (a withdrawn item was not served).
+Items with served_total ≥ active ÷ live, fully visible items with a recorded mode. **Phase 6C.4:** the same two exclusions as Q3 (`excluded` map), outside numerator and denominator. Example: Ayam fully served, Ikan returned and withdrawn → 1 / 2 = 0.5 (a withdrawn item was not served).
 
 ### Q5 Cancellation: `Q5_cancellation` (cohort, grade A)
 

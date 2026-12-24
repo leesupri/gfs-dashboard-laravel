@@ -28,6 +28,21 @@ use Illuminate\Support\Carbon;
  *    A line sent before the FIRST save of the entity in the gap, by more than evidence_tolerance_seconds, was
  *    sent with the earlier state. A save never shows that a terminal used the new state: after it, both states
  *    stay candidates until kitchen records show which one was in use.
+ *  - Phase 6D reliability (P7): a read is not proof that terminals routed with it across an outage. Five things are
+ *    kept apart: the last confirmed configuration (the read before the outage), a Back Office save (dated, but not
+ *    proof that a terminal loaded it), the first observed new configuration (the read after the outage), kitchen
+ *    records showing which routing a terminal used, and an unknown effective configuration. Three bounded cases add a
+ *    candidate to a send whose basis is otherwise confirmed:
+ *      a) the item or a printer was saved inside an outage before the send, and the only later change of it was first
+ *         observed at the end of an outage, with no save in between: the first observed new configuration may already
+ *         have applied (reads between them that still show the earlier state contradict the save, so the send is
+ *         kept uncertain rather than confirmed);
+ *      b) a change first observed at the end of an outage: its time is unknown, so the routing of the last confirmed
+ *         read stays a cached candidate (dated by the last save in the outage, else by the first observation);
+ *      c) the reads around an outage are identical, but the item or printer was saved more than once inside it
+ *         before the send: an intermediate state cannot be excluded (unknown effective configuration).
+ *    A kitchen record from the sending terminal routed the earlier way, after the save and before the send, shows
+ *    the routing it used: the send stays routed, as an inference (probable).
  *
  * A missing kitchen record is then:
  *  - confirmed  every candidate routes the line to at least one Kitchen Display printer, without inference;
@@ -90,11 +105,30 @@ final class ExpectedRouting
             return ['level' => self::NONE, 'candidates' => [], 'printers' => $stored, 'reasons' => ['routing_basis_unavailable'], 'evidence' => [], 'basis' => $basis];
         }
 
+        $outage = [];
         if ($itemId !== null && $at !== null && ConfigObservation::confirmed($basis)) {
             $previous = $this->previousRouting($itemId, $at, $s->terminal);
             if ($previous !== null) {
                 $reasons[] = 'terminal_may_use_previous_routing';
-                $candidates[] = ['printers' => $previous['printers'], 'label' => 'previous routing (terminal not yet shown to use the change at ' . $previous['changed_at'] . ')'];
+                $candidates[] = ['printers' => $previous['printers'], 'label' => $previous['label']
+                    ?? 'previous routing (terminal not yet shown to use the change at ' . $previous['changed_at'] . ')'];
+                if (isset($previous['outage'])) {
+                    $outage[] = $previous['outage'];
+                }
+            }
+            foreach ([$this->savedBeforeLaterChange($itemId, $at, $s->terminal, $stored), $this->resavedInsideGap($itemId, $at, $s->terminal, $basis, $stored)] as $u) {
+                if ($u === null) {
+                    continue;
+                }
+                $outage[] = $u;
+                if ($u['used_earlier']) {
+                    $inferred = true;
+                    $evidence[] = $u['routing_evidence'];
+
+                    continue;
+                }
+                $reasons[] = $u['reason'];
+                $candidates[] = ['printers' => $u['printers'], 'label' => $u['label']];
             }
         }
 
@@ -118,7 +152,110 @@ final class ExpectedRouting
         sort($union);
 
         return ['level' => $level, 'candidates' => $candidates, 'printers' => $level === self::CONFIRMED && count($candidates) === 1 ? $stored : $union,
-            'reasons' => $reasons, 'evidence' => $evidence, 'basis' => $basis];
+            'reasons' => $reasons, 'evidence' => $evidence, 'basis' => $basis] + ($outage === [] ? [] : ['outage' => $outage]);
+    }
+
+    /**
+     * P7 case a: a save logged inside an outage before this send, then a change first observed only at the end of a
+     * later outage, with no save in between. Null when not applicable or when the routing would not differ.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function savedBeforeLaterChange(int $itemId, string $at, ?string $terminal, array $stored): ?array
+    {
+        $obs = $this->timeline->observation();
+        $next = Carbon::parse($at)->addSecond()->format('Y-m-d H:i:s');
+        $changes = array_values(array_filter($this->timeline->changesBetween($itemId, $next, '9999-12-31 23:59:59'),
+            static fn ($c) => $obs->gapAt(Carbon::parse($c['at'])->subSecond()->format('Y-m-d H:i:s')) !== null));
+        if ($changes === []) {
+            return null;
+        }
+        usort($changes, static fn ($a, $b) => strcmp($a['at'], $b['at']));
+        $tolerant = Carbon::parse($at)->addSeconds($this->toleranceSeconds)->format('Y-m-d H:i:s');
+        foreach ($changes as $c) {
+            $type = $c['entity'] === 'item' ? ConfigChangeLog::ITEM : ConfigChangeLog::PRINTER;
+            $inForce = $type === ConfigChangeLog::ITEM ? $this->timeline->itemAt($itemId, $at)[0] : $this->timeline->printerAt((int) $c['id'], $at)[0];
+            if ($inForce === null) {
+                continue;
+            }
+            $saves = array_values(array_filter($this->log->savesOf($type, (int) $c['id'], $inForce->observed_from->format('Y-m-d H:i:s'), $tolerant),
+                static fn ($v) => $obs->gapAt($v['at']) !== null));
+            if ($saves === [] || $this->log->savesOf($type, (int) $c['id'], Carbon::parse($tolerant)->addSecond()->format('Y-m-d H:i:s'), $c['at']) !== []) {
+                continue;
+            }
+            $new = $this->kdsAt($itemId, $c['at']);
+            if ($new === null || $new === $stored) {
+                continue;
+            }
+            $save = end($saves);
+            $gap = $obs->gapAt(Carbon::parse($c['at'])->subSecond()->format('Y-m-d H:i:s'));
+            $used = $terminal !== null && $this->terminalAdopted($terminal, $save['at'], $at, $itemId, $stored, $new);
+            $entity = "{$type} #{$c['id']} (\"{$save['label']}\")";
+
+            return [
+                'case' => 'saved_before_later_change', 'reason' => 'backoffice_save_before_send_unconfirmed', 'used_earlier' => $used,
+                'printers' => $new,
+                'label' => 'first observed new configuration (read ' . $c['at'] . ', after a Back Office save of ' . $entity . ' at ' . $save['at'] . ')',
+                'last_confirmed' => 'Routing read for this send: ' . self::printerText($stored) . '.',
+                'saved' => "Back Office log: {$entity} saved at {$save['at']}" . ($save['terminal'] ? " on {$save['terminal']}" : '')
+                    . ', inside an outage and before this send. A save is not proof that a terminal loaded it.',
+                'first_observed' => 'First observed new configuration: ' . self::printerText($new) . " at {$c['at']}, at the end of an outage from {$gap['from']}; no save is logged in between.",
+                'routing_evidence' => $used
+                    ? "Kitchen records from {$terminal} after the save and before this send were routed the earlier way, so it was still using the earlier configuration."
+                    : ($terminal ?? 'The terminal') . ' has no kitchen record after the save showing which configuration it used.',
+                'effective' => $used ? 'Earlier configuration, inferred from kitchen records.' : 'Unknown: either configuration may have applied.',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * P7 case c: identical reads around the outage, but the item or one of its printers was saved more than once inside
+     * it before this send, so an intermediate state cannot be excluded. Null otherwise.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function resavedInsideGap(int $itemId, string $at, ?string $terminal, string $basis, array $stored): ?array
+    {
+        if ($basis !== ConfigObservation::BRACKETED || ($gap = $this->timeline->observation()->gapAt($at)) === null) {
+            return null;
+        }
+        $tolerant = Carbon::parse($at)->addSeconds($this->toleranceSeconds)->format('Y-m-d H:i:s');
+        [$item] = $this->timeline->itemAt($itemId, $at);
+        $entities = [[ConfigChangeLog::ITEM, $itemId]];
+        foreach ([1, 2, 3, 4] as $slot) {
+            if ($item !== null && $item->{"printer{$slot}_id"} !== null) {
+                $entities[] = [ConfigChangeLog::PRINTER, (int) $item->{"printer{$slot}_id"}];
+            }
+        }
+        foreach ($entities as [$type, $id]) {
+            $saves = $this->log->savesOf($type, $id, $gap['from'], $gap['to']);
+            if (count($saves) < 2 || $saves[0]['at'] > $tolerant) {
+                continue;
+            }
+            $used = $terminal !== null && $this->terminalAdopted($terminal, $saves[0]['at'], $at, $itemId, $stored, ['unknown']);
+            $entity = "{$type} #{$id} (\"{$saves[0]['label']}\")";
+
+            return [
+                'case' => 'resaved_inside_gap', 'reason' => 'saved_repeatedly_inside_outage', 'used_earlier' => $used, 'printers' => [],
+                'label' => 'unknown effective configuration (' . $entity . ' saved ' . count($saves) . ' times inside the outage)',
+                'last_confirmed' => "Last confirmed configuration: the reads at {$gap['from']} and {$gap['to']} are identical (" . self::printerText($stored) . ').',
+                'saved' => "Back Office log: {$entity} saved " . count($saves) . " times inside the outage, first at {$saves[0]['at']}. A save is not proof that a terminal loaded it.",
+                'first_observed' => 'No different configuration was observed: an intermediate state between the saves cannot be excluded.',
+                'routing_evidence' => $used
+                    ? "Kitchen records from {$terminal} after the first save and before this send were routed as read, so it was using that configuration."
+                    : ($terminal ?? 'The terminal') . ' has no kitchen record after the first save showing which configuration it used.',
+                'effective' => $used ? 'As read, inferred from kitchen records.' : 'Unknown.',
+            ];
+        }
+
+        return null;
+    }
+
+    private static function printerText(array $printers): string
+    {
+        return $printers === [] ? 'no Kitchen Display printer' : 'Kitchen Display printer(s) #' . implode(', #', $printers);
     }
 
     /**
@@ -256,24 +393,54 @@ final class ExpectedRouting
         $t = Carbon::parse($at);
         $from = $t->copy()->subSeconds($this->cacheSeconds)->format('Y-m-d H:i:s');
         $to = $t->copy()->subSeconds($this->changeWindowSeconds)->format('Y-m-d H:i:s');
-        $changes = array_values(array_filter($this->timeline->changesBetween($itemId, $from, $to),
-            fn ($c) => $this->timeline->observation()->gapAt(Carbon::parse($c['at'])->subSecond()->format('Y-m-d H:i:s')) === null));
+        $obs = $this->timeline->observation();
+        $changes = [];
+        foreach ($this->timeline->changesBetween($itemId, $from, $to) as $c) {
+            $gap = $obs->gapAt(Carbon::parse($c['at'])->subSecond()->format('Y-m-d H:i:s'));
+            if ($gap !== null) {
+                // P7 case b: first observed at the end of an outage, so the change time is unknown. It is dated by the last
+                // save of the entity inside the outage, else by its first observation (the latest it can have happened).
+                $saves = $this->log->savesOf($c['entity'] === 'item' ? ConfigChangeLog::ITEM : ConfigChangeLog::PRINTER, (int) $c['id'], $gap['from'], $c['at']);
+                $save = $saves === [] ? null : end($saves);
+                if ($save !== null && $save['at'] < $from) {
+                    continue;
+                }
+                $c += ['gap' => $gap, 'save' => $save, 'dated' => $save['at'] ?? $c['at']];
+            }
+            $changes[] = $c;
+        }
         if ($changes === []) {
             return null;
         }
         usort($changes, static fn ($a, $b) => strcmp($b['at'], $a['at']));
-        $changedAt = $changes[0]['at'];
-        $before = Carbon::parse($changedAt)->subSecond()->format('Y-m-d H:i:s');
-        $old = $this->kdsAt($itemId, $before);
+        $change = $changes[0];
+        $changedAt = $change['at'];
+        $old = $this->kdsAt($itemId, isset($change['gap']) ? $change['gap']['from'] : Carbon::parse($changedAt)->subSecond()->format('Y-m-d H:i:s'));
         $new = $this->kdsAt($itemId, $at);
         if ($old === null || $new === null || $old === $new) {
             return null;
         }
-        if ($terminal !== null && $this->terminalAdopted($terminal, $changedAt, $at, $itemId, $new, $old)) {
+        if ($terminal !== null && $this->terminalAdopted($terminal, $change['dated'] ?? $changedAt, $at, $itemId, $new, $old)) {
             return null;
         }
+        if (! isset($change['gap'])) {
+            return ['printers' => $old, 'changed_at' => $changedAt];
+        }
+        $save = $change['save'];
+        $gap = $change['gap'];
 
-        return ['printers' => $old, 'changed_at' => $changedAt];
+        return ['printers' => $old, 'changed_at' => $changedAt,
+            'label' => "last confirmed routing (read {$gap['from']}), before a change first observed at {$changedAt}"
+                . ($save !== null ? " and saved in Back Office at {$save['at']}" : ', with no Back Office save logged') . '; terminal not yet shown to use the change',
+            'outage' => [
+                'case' => 'change_after_outage', 'reason' => 'terminal_may_use_previous_routing', 'used_earlier' => false, 'printers' => $old,
+                'last_confirmed' => "Last confirmed configuration: read at {$gap['from']}, " . self::printerText($old) . '.',
+                'saved' => $save !== null ? "Back Office log: {$change['entity']} #{$change['id']} saved at {$save['at']}" . ($save['terminal'] ? " on {$save['terminal']}" : '')
+                    . ' inside the outage. A save is not proof that a terminal loaded it.' : 'No Back Office save of the changed entity is logged inside the outage.',
+                'first_observed' => "First observed new configuration: read at {$changedAt}, " . self::printerText($new) . '.',
+                'routing_evidence' => ($terminal ?? 'The terminal') . ' has no kitchen record since the change showing it routed the new way.',
+                'effective' => 'Unknown: the terminal may still use the configuration it loaded before the change.',
+            ]];
     }
 
     /** Kitchen Display printers of an item at a time from the observed snapshots (null when unknown). */
@@ -307,7 +474,7 @@ final class ExpectedRouting
      */
     private function terminalAdopted(string $terminal, string $changedAt, string $at, int $itemId, array $new, array $old): bool
     {
-        $key = $terminal . '|' . $itemId . '|' . $changedAt . '|' . $at;
+        $key = $terminal . '|' . $itemId . '|' . $changedAt . '|' . $at . '|' . implode(',', $new) . '|' . implode(',', $old);
         if (isset($this->adopted[$key])) {
             return $this->adopted[$key];
         }

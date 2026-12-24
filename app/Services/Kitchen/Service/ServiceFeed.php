@@ -96,8 +96,13 @@ final class ServiceFeed
 
             return [$rank($a), $a['ready_since'] ?? $a['eligible_at'] ?? ''] <=> [$rank($b), $b['ready_since'] ?? $b['eligible_at'] ?? ''];
         });
-        $max = (int) config('kitchen.service.max_items', 200);
-        $content = ['groups' => array_slice($out, 0, $max), 'truncated' => count($out) > $max || $this->outstandingTruncated, 'totals' => $totals, 'provisional' => $ctx['provisional']];
+        // Phase 6D: every order stays reachable: pages of max_items, never a silent cut ('truncated': more than one
+        // page, or the open-service bound below was reached, which the screen states).
+        $max = max(1, (int) config('kitchen.service.max_items', 200));
+        $pages = max(1, (int) ceil(count($out) / $max));
+        $page = min($pages, max(1, (int) ($opt['page'] ?? 1)));
+        $content = ['groups' => array_slice($out, ($page - 1) * $max, $max), 'truncated' => count($out) > $max || $this->outstandingTruncated, 'totals' => $totals, 'provisional' => $ctx['provisional'],
+            'total' => count($out), 'page' => $page, 'pages' => $pages, 'per_page' => $max, 'open_service_bound' => $this->outstandingTruncated ? self::OUTSTANDING_SENDS : null];
 
         return $this->wrap($content, $ctx, $now);
     }

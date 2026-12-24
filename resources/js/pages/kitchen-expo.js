@@ -67,6 +67,9 @@ export default function registerKitchenExpo(Alpine) {
         provisional: false,
         total: 0,
         truncated: false,
+        page: 1,                // Phase 6D: every group is reachable, page by page
+        pages: 1,
+        perPage: 200,
         version: null,
         loaded: false,
         lastOk: null,
@@ -106,6 +109,7 @@ export default function registerKitchenExpo(Alpine) {
             const p = new URLSearchParams({ mode: this.mode === 'supervisor' ? 'supervisor' : 'operational' });
             for (const [k, v] of Object.entries(this.filters)) if (String(v).trim() !== '') p.set(k, String(v).trim());
             if (this.scope !== 'active') p.set('scope', this.scope);
+            if (this.page > 1) p.set('page', String(this.page));
             if (this.version && !force) p.set('since', this.version);
             return p;
         },
@@ -141,6 +145,9 @@ export default function registerKitchenExpo(Alpine) {
                     this.attention = data.attention || null;
                     this.total = data.total || 0;
                     this.truncated = !!data.truncated;
+                    this.page = data.page || 1;
+                    this.pages = data.pages || 1;
+                    this.perPage = data.per_page || this.perPage;
                 }
                 this.version = data.version;
                 this.lastOk = received;
@@ -176,7 +183,12 @@ export default function registerKitchenExpo(Alpine) {
             this.newlyReady = fresh;
         },
 
-        apply() { this.version = null; this.poll(true); },
+        apply() { this.page = 1; this.version = null; this.poll(true); },
+        goPage(n) {
+            const next = Math.min(this.pages, Math.max(1, n));
+            if (next === this.page) return;
+            this.page = next; this.version = null; this.poll(true);
+        },
         setState(s) { this.filters.state = this.filters.state === s ? '' : s; this.apply(); },
         setScope(s) { if (this.scope === s) return; this.scope = s; this.groups = []; this.loaded = false; this.apply(); },
         // Exactly the groups the Outstanding view lists (one server computation; fully cancelled or dispatched groups excluded).

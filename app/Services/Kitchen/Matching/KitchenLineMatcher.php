@@ -2,6 +2,7 @@
 
 namespace App\Services\Kitchen\Matching;
 
+use App\Models\Kitchen\ActivityEvent;
 use App\Models\Kitchen\BillHistory;
 use App\Models\Kitchen\BillRelation;
 use App\Models\Kitchen\BillSnapshot;
@@ -25,8 +26,19 @@ use Illuminate\Support\Collection;
  *  Remark    a kitchen line whose text is a sales line's remark (instruction).
  *  Pass 2    a bill linked by recorded evidence (transfer, line moved, arRemark), same quantity, within
  *            pass2_window, one candidate only: medium.
+ *  Split     Phase 6D reliability (P3): a kitchen line whose quantity was split across bills. Quinos keeps the original
+ *            line's creation time and terminal on every part of a split, so the parts are the sales lines of the item with
+ *            that same creation second and terminal. Linked (medium) only when exactly one such family exists, its
+ *            quantities add up to the kitchen quantity exactly, and a transfer is recorded for it (arRemark, a bill
+ *            relation, or an activity-log transfer of the item off the kitchen line's bill).
  *  Pass 3    same table, within pass3_window, one candidate only: low.
+ *  Children  Phase 6D reliability (P5): a kitchen line that is a modifier of another kitchen line (quinos_parent_line_id)
+ *            follows its parent outside its own bill: it is linked to the same-named child of the parent's sales line,
+ *            never to an unrelated line of the same name.
  *  Modifier  child sales lines named in the parent kitchen line's pipe-separated modifiers text.
+ *
+ * Pass 2 measures the time from the last entry of the line (the line or its last modifier: a send follows the whole
+ * entry) and, among several candidates, keeps the one whose modifiers are exactly the kitchen line's modifiers text.
  *
  * Several equally good candidates: no link (match_status = ambiguous, candidates recorded).
  * Supervisor decisions (state confirmed / rejected) are never changed; auto links are recomputed.
@@ -78,6 +90,27 @@ final class KitchenLineMatcher
     /** @var array<int, int> sales-line snapshot => kitchen line, links a supervisor confirmed */
     private array $confirmedSales = [];
 
+    /** @var array<int, true> kitchen lines with a confirmed item link */
+    private array $confirmedKitchen = [];
+
+    /** @var array<int, list<SalesLineSnapshot>> Quinos parent line id => child sales lines (modifiers), in id order */
+    private array $childrenOf = [];
+
+    /** @var array<int, SourceLine> Quinos kitchen order line id => kitchen line of this run */
+    private array $kitchenByQuinosId = [];
+
+    /** @var array<int, int> sales-line snapshot => kitchen line outside this run it is linked to (auto, pass 1 or 2) */
+    private array $external = [];
+
+    /** @var list<int> bills of the current run; bills it linked into, matched once more afterwards */
+    private array $runBills = [];
+
+    /** @var list<int> */
+    private array $followUp = [];
+
+    /** @var array<int, array<string, true>> bill => item descriptions an activity-log transfer moved off it */
+    private array $transferredOff = [];
+
     public function __construct(
         private readonly SalesSnapshotRepository $salesRepo,
         private readonly array $cfg,
@@ -94,7 +127,15 @@ final class KitchenLineMatcher
     public function matchBills(array $billIds): array
     {
         try {
-            return $this->match($billIds);
+            $stats = $this->match($billIds);
+            // Phase 6D reliability (P3): bills this run linked into (a split part, a moved line) are matched once more in the
+            // same cycle, so their own groups count the line as accounted for elsewhere (external links). Once only.
+            $more = array_values(array_diff($this->followUp, $this->runBills));
+            if ($more !== []) {
+                $this->match($more);
+            }
+
+            return $stats;
         } finally {
             $this->release();
         }
@@ -105,6 +146,8 @@ final class KitchenLineMatcher
     {
         $stats = ['lines' => 0, 'linked' => 0, 'ambiguous' => 0, 'unlinked' => 0, 'groups' => 0];
         $bills = $this->salesRepo->relatedBillIds($billIds);
+        $this->followUp = [];
+        $this->runBills = $bills;
         $this->orders = $bills === [] ? new Collection() : SourceOrder::query()->whereIn('quinos_sales_id_at_send', $bills)->get()->keyBy('id');
         $lines = $this->orders->isEmpty() ? new Collection()
             : SourceLine::query()->whereIn('source_order_id', $this->orders->keys())->orderBy('id')->get();
@@ -116,16 +159,33 @@ final class KitchenLineMatcher
         $existing = LineLink::query()->whereIn('source_line_id', $lines->pluck('id'))->get();
         $this->loadCandidates($bills, $lines, $existing);
         $this->indexSales();
+        $this->loadExternalLinks($lines);
         $confirmed = $this->applyDecisions($existing);
+        $this->confirmedKitchen = $confirmed;
         $this->open = $lines->filter(fn (SourceLine $k) => ! isset($confirmed[$k->id]));
+
+        $this->kitchenByQuinosId = [];
+        foreach ($lines as $k) {
+            $this->kitchenByQuinosId[(int) $k->quinos_kitchen_order_line_id] = $k;
+        }
+        $this->loadTransfersOff($bills);
 
         $this->passSameBill();
         $this->passRemarks();
         $this->passMovedBill();
+        $this->passSplit();
+        $this->passKitchenChildren();
         $this->passSameTable();
+        $this->passKitchenChildren();
         $this->finaliseGroups();
         $this->passModifiers($lines, $existing);
 
+        foreach ($this->desired as $d) {
+            if ($d['pass'] >= 2) {
+                $this->followUp[] = (int) $this->sales[$d['sales_line_snapshot_id']]->quinos_sales_id;
+            }
+        }
+        $this->followUp = array_values(array_unique(array_filter($this->followUp)));
         $groupIds = $this->saveGroups($bills);
         $stats['groups'] = count($this->groups);
         $this->saveLinks($existing, $groupIds);
@@ -161,21 +221,26 @@ final class KitchenLineMatcher
     private function reset(): void
     {
         $this->used = $this->rejected = $this->linked = $this->ambiguous = $this->desired = $this->groups = $this->confirmedSales = [];
+        $this->kitchenByQuinosId = $this->transferredOff = $this->confirmedKitchen = $this->external = [];
     }
 
     private function release(): void
     {
         $this->reset();
+        $this->runBills = $this->followUp = [];
         $this->orders = new Collection();
         $this->open = new Collection();
         $this->sales = new Collection();
-        $this->salesByBill = $this->salesByDesc = [];
+        $this->salesByBill = $this->salesByDesc = $this->childrenOf = [];
     }
 
     private function indexSales(): void
     {
-        $this->salesByBill = $this->salesByDesc = [];
+        $this->salesByBill = $this->salesByDesc = $this->childrenOf = [];
         foreach ($this->sales as $id => $s) {
+            if ($s->quinos_parent_id !== null) {
+                $this->childrenOf[(int) $s->quinos_parent_id][] = $s;
+            }
             $bill = (int) $s->quinos_sales_id;
             $first = (int) $s->quinos_sales_id_first_seen;
             $this->salesByBill[$bill][$id] = $s;
@@ -221,7 +286,7 @@ final class KitchenLineMatcher
             ->get()->keyBy('id');
         $this->sales = $this->sales
             ->union($this->sameTableCandidates($lines, array_flip($bills)))
-            ->union($this->transferredCandidates($lines));
+            ->union($this->withChildren($this->transferredCandidates($lines)));
         $linked = array_values(array_diff($existing->pluck('sales_line_snapshot_id')->map(fn ($v) => (int) $v)->unique()->all(), $this->sales->keys()->all()));
         if ($linked !== []) {
             $this->sales = $this->sales->union($this->withChildren(SalesLineSnapshot::query()->whereIn('id', $linked)->get()->keyBy('id')));
@@ -389,24 +454,56 @@ final class KitchenLineMatcher
     private function finaliseGroups(): void
     {
         $elsewhere = [];
-        $salesLinkedTo = $this->confirmedSales;
+        $sameBill = [];
+        $salesLinkedTo = $this->confirmedSales + $this->external;
+        $linkedSales = $this->confirmedSales + $this->external;
         foreach ($this->desired as $d) {
             if ($d['pass'] >= 2) {
                 $elsewhere[$d['source_line_id']] = true;
+            } elseif ($d['pass'] === 1) {
+                $sameBill[$d['source_line_id']] = true;
             }
             if ($d['pass'] <= 2 && in_array($d['link_kind'], ['item', 'void'], true)) {
                 $salesLinkedTo[(int) $d['sales_line_snapshot_id']] ??= (int) $d['source_line_id'];
             }
+            if (in_array($d['link_kind'], ['item', 'void'], true)) {
+                $linkedSales[(int) $d['sales_line_snapshot_id']] = (int) $d['source_line_id'];
+            }
+        }
+        // Phase 6D reliability (P3): a kitchen line linked on its own bill and, for the rest of its quantity, to the parts
+        // of a split on other bills stays in its own bill's count; the split parts' quantity counts towards it.
+        $splitQty = [];
+        foreach ($this->desired as $d) {
+            if (in_array('split', $d['criteria']['held'], true) && isset($sameBill[$d['source_line_id']])) {
+                $splitQty[$d['source_line_id']] = ($splitQty[$d['source_line_id']] ?? 0) + (float) $this->sales[$d['sales_line_snapshot_id']]->quantity;
+            }
+        }
+        $byQuinosLine = [];
+        foreach ($this->sales as $id => $s) {
+            $byQuinosLine[(int) $s->quinos_sales_line_id] = $id;
         }
         foreach ($this->groups as $ref => $g) {
-            $kitchen = array_values(array_filter($g['kitchen'], fn ($k) => ! isset($elsewhere[$k->id])));
+            $kitchen = array_values(array_filter($g['kitchen'], fn ($k) => ! isset($elsewhere[$k->id]) || isset($sameBill[$k->id])));
             $ids = array_flip(array_map(fn ($k) => $k->id, $g['kitchen']));
             $sales = $g['sales']->filter(fn ($s) => ! isset($salesLinkedTo[$s->id]) || isset($ids[$salesLinkedTo[$s->id]]));
             $nK = count($kitchen);
             $nS = $sales->count();
             $kQty = array_sum(array_map(fn ($k) => (float) ($k->quantity_sent ?? 0), $kitchen));
-            $sQty = (float) $sales->sum(fn ($s) => (float) $s->quantity);
+            $sQty = (float) $sales->sum(fn ($s) => (float) $s->quantity)
+                + array_sum(array_map(fn ($k) => $splitQty[$k->id] ?? 0, $kitchen));
             $outcome = self::outcome($nK, $nS, $g['paired'], $kQty, $sQty);
+            if (in_array($outcome, ['short', 'surplus'], true)) {
+                // Phase 6D reliability (P5): modifier lines whose parent has no kitchen record (sales side) or whose parent
+                // kitchen line was linked nowhere (kitchen side) belong to the parent's finding. Only when leaving them
+                // out accounts for the whole difference is the group's outcome follows_parent; otherwise the modifier
+                // difference is genuine and reported as before.
+                $k2 = array_values(array_filter($kitchen, fn ($k) => ! $this->followsUnlinkedKitchenParent($k)));
+                $s2 = $sales->filter(fn ($s) => ! self::followsUnlinkedSalesParent($s, $byQuinosLine, $linkedSales));
+                $folded = ($outcome === 'short' && $s2->count() < $nS) || ($outcome === 'surplus' && count($k2) < $nK);
+                if ($folded && count($k2) === $s2->count()) {
+                    $outcome = 'follows_parent';
+                }
+            }
             $this->groups[$ref] = ['quinos_sales_id' => $g['quinos_sales_id'], 'group_key' => $g['group_key'],
                 'sales_line_count' => $nS, 'kitchen_line_count' => $nK, 'sales_quantity_total' => $sQty,
                 'kitchen_quantity_total' => $kQty, 'outcome' => $outcome];
@@ -421,6 +518,34 @@ final class KitchenLineMatcher
                 }
             }
         }
+    }
+
+    /**
+     * Phase 6D reliability (P5): a kitchen modifier line whose parent kitchen line was linked nowhere follows its parent
+     * (reported with it), so it is not counted on its own in a group of the modifier's name.
+     */
+    private function followsUnlinkedKitchenParent(SourceLine $k): bool
+    {
+        $parent = $k->quinos_parent_line_id !== null ? ($this->kitchenByQuinosId[(int) $k->quinos_parent_line_id] ?? null) : null;
+
+        return $parent !== null && ! isset($this->linked[$parent->id]) && ! isset($this->confirmedKitchen[$parent->id]);
+    }
+
+    /**
+     * Phase 6D reliability (P5): a modifier sales line whose parent sales line has no kitchen record is part of the
+     * parent's missing record, not a missing (or short) modifier of its own.
+     *
+     * @param array<int, int> $byQuinosLine Quinos sales line id => snapshot id
+     * @param array<int, int> $linkedSales  snapshot id => kitchen line, every item link of this run and the confirmed ones
+     */
+    private static function followsUnlinkedSalesParent(SalesLineSnapshot $s, array $byQuinosLine, array $linkedSales): bool
+    {
+        if ($s->quinos_parent_id === null) {
+            return false;
+        }
+        $parent = $byQuinosLine[(int) $s->quinos_parent_id] ?? null;
+
+        return $parent !== null && ! isset($linkedSales[$parent]);
     }
 
     /**
@@ -500,21 +625,235 @@ final class KitchenLineMatcher
     private function passMovedBill(): void
     {
         $relations = $this->relationsByBill(array_values(array_unique($this->orders->pluck('quinos_sales_id_at_send')->map(fn ($v) => (int) $v)->all())));
+        $w = (int) $this->cfg['pass2_window_seconds'];
         foreach ($this->unresolved() as $k) {
+            if ($this->hasKitchenParent($k)) {
+                continue;   // Phase 6D reliability (P5): follows its parent (passKitchenChildren)
+            }
             $bill = $this->billOf($k);
             $related = $relations[$bill] ?? [];
-            $this->single($k, $this->sameDescriptionCandidates($k)->filter(function (SalesLineSnapshot $s) use ($k, $bill, $related) {
+            $candidates = $this->sameDescriptionCandidates($k)->filter(function (SalesLineSnapshot $s) use ($k, $bill, $related, $w) {
                 $evidence = in_array((int) $s->quinos_sales_id, $related, true) || in_array((int) $s->quinos_sales_id_first_seen, $related, true)
                     || self::transferRemark($s);
 
                 return $evidence && (int) $s->quinos_sales_id !== $bill && $this->sameLine($k, $s)
-                    && abs($this->delta($k, $s)) <= $this->cfg['pass2_window_seconds'] && self::quantityMatches($k, $s);
-            }), function (SalesLineSnapshot $s) use ($k) {
-                $this->add($this->link($k, $s, self::sign($k->quantity_sent) < 0 ? 'void' : 'item', 2, 'medium', false,
-                    ['moved_bill', self::transferRemark($s) ? 'ar_remark' : 'bill_relation', 'same_description', 'same_quantity'], [], null));
+                    && $this->withinEntryWindow($k, $s, $w) && self::quantityMatches($k, $s) && $this->free($k, $s);
             });
+            $signature = false;
+            if ($candidates->count() > 1) {
+                // Phase 6D reliability (P3): identical items moved together (bill 186190: seven gelato portions) are told apart
+                // by their modifiers when exactly one candidate's modifiers are the kitchen line's modifiers text.
+                $same = $candidates->filter(fn (SalesLineSnapshot $s) => $this->sameModifiers($k, $s));
+                if ($same->count() === 1) {
+                    $candidates = $same;
+                    $signature = true;
+                }
+            }
+            $this->single($k, $candidates, function (SalesLineSnapshot $s) use ($k, $signature, $w) {
+                $notes = abs($this->delta($k, $s)) <= $w ? [] : ['timed_from_last_modifier'];
+                $this->add($this->link($k, $s, self::sign($k->quantity_sent) < 0 ? 'void' : 'item', 2, 'medium', false,
+                    ['moved_bill', self::transferRemark($s) ? 'ar_remark' : 'bill_relation', 'same_description', 'same_quantity',
+                        ...($signature ? ['modifier_signature'] : [])], $notes, null));
+            }, false);
         }
     }
+
+    // ── Split: one kitchen line, its quantity on several bills ─────────────────────
+
+    /**
+     * Phase 6D reliability (P3). Two cases:
+     *  - anchored: the kitchen line was linked on its own bill to a line of smaller quantity; the rest of the quantity is
+     *    on lines of the same origin (creation second and terminal) on other bills (bill 186166: Tasak Telu 2 = 1 + 1);
+     *  - unanchored: nothing is left on the kitchen line's bill; two or more lines of one origin elsewhere add up to the
+     *    kitchen quantity (bill 186148: Hot Tea Markisa 2 = 1 + 1; bill 186192: Singkong Goreng 3 = 2 + 1).
+     * The total must equal the kitchen quantity exactly, exactly one family may fit, and a transfer must be recorded.
+     * Nothing is linked when two families fit (left for a supervisor), or when the quantities do not add up.
+     */
+    private function passSplit(): void
+    {
+        $w = (int) $this->cfg['pass1_extended_window_seconds'];
+        $relations = $this->relationsByBill(array_values(array_unique($this->orders->pluck('quinos_sales_id_at_send')->map(fn ($v) => (int) $v)->all())));
+        $anchors = [];
+        foreach ($this->desired as $i => $d) {
+            if ($d['link_kind'] === 'item' && $d['pass'] === 1 && ! $d['quantity_matches']) {
+                $anchors[$d['source_line_id']] = $i;
+            }
+        }
+        foreach ($this->open as $k) {
+            $q = (float) ($k->quantity_sent ?? 0);
+            if ($q <= 0 || $this->hasKitchenParent($k) || isset($this->ambiguous[$k->id])) {
+                continue;
+            }
+            $anchorAt = $anchors[$k->id] ?? null;
+            if (isset($this->linked[$k->id]) && $anchorAt === null) {
+                continue;
+            }
+            $anchor = $anchorAt !== null ? $this->sales[$this->desired[$anchorAt]['sales_line_snapshot_id']] : null;
+            if ($anchor !== null && ((float) $anchor->quantity >= $q || $anchor->source_created_at === null)) {
+                continue;
+            }
+            $bill = $this->billOf($k);
+            $this->loadSplitParts($k, $anchor, $w);
+            $families = [];
+            foreach ($this->sameDescriptionCandidates($k) as $s) {
+                if ($s->source_created_at === null || (float) $s->quantity <= 0 || ! $this->sameLine($k, $s) || ! $this->free($k, $s) || isset($this->external[$s->id])
+                    || abs($this->delta($k, $s)) > $w || ($anchor !== null && ($s->id === $anchor->id || ! self::sameOrigin($s, $anchor)))) {
+                    continue;
+                }
+                $families[self::originKey($s)][] = $s;
+            }
+            $fits = [];
+            foreach ($families as $members) {
+                $total = array_sum(array_map(fn ($s) => (float) $s->quantity, $members)) + ($anchor !== null ? (float) $anchor->quantity : 0);
+                $parts = count($members) + ($anchor !== null ? 1 : 0);
+                if ($parts < 2 || abs($total - $q) >= 1e-6) {
+                    continue;
+                }
+                $evidence = $this->splitEvidence($k, $bill, $relations[$bill] ?? [], $anchor !== null ? [$anchor, ...$members] : $members);
+                if ($evidence !== []) {
+                    $fits[] = [$members, $evidence];
+                }
+            }
+            if (count($fits) !== 1) {
+                continue;
+            }
+            [$members, $evidence] = $fits[0];
+            foreach ($members as $s) {
+                $link = $this->link($k, $s, 'item', 2, 'medium', false, ['split', 'same_origin_time', 'same_terminal', 'same_description', ...$evidence], [], null);
+                $link['criteria']['notes'] = array_values(array_unique([...array_diff($link['criteria']['notes'], ['quantity_differs']), 'split_quantity_conserved']));
+                $this->add($link);
+            }
+            if ($anchorAt !== null) {
+                $notes = $this->desired[$anchorAt]['criteria']['notes'];
+                $this->desired[$anchorAt]['criteria']['notes'] = array_values(array_unique([...array_diff($notes, ['quantity_differs']), 'split_quantity_conserved']));
+            }
+        }
+    }
+
+    /**
+     * The lines a split of this kitchen line may have left on bills outside the run: the same description, created at
+     * the anchor's second (anchored) or within the window before the send (unanchored), with their modifier children.
+     */
+    private function loadSplitParts(SourceLine $k, ?SalesLineSnapshot $anchor, int $w): void
+    {
+        $q = SalesLineSnapshot::query()->where('description', (string) $k->description)->where('quantity', '>', 0);
+        if ($anchor !== null) {
+            $q->where('source_created_at', $anchor->source_created_at->format('Y-m-d H:i:s'));
+        } else {
+            $t = $this->kTime($k);
+            $q->whereBetween('source_created_at', [date('Y-m-d H:i:s', $t - $w), date('Y-m-d H:i:s', $t + (int) $this->cfg['pass2_window_seconds'])]);
+        }
+        $known = $this->sales->keys()->all();
+        $found = $q->limit(200)->get()->keyBy('id')->diffKeys(array_flip($known));
+        if ($found->isEmpty()) {
+            return;
+        }
+        $found = $this->withChildren($found)->diffKeys(array_flip($known));
+        foreach ($found as $id => $s) {
+            $this->sales[$id] = $s;
+            $bill = (int) $s->quinos_sales_id;
+            $this->salesByBill[$bill][$id] = $s;
+            if ((int) $s->quinos_sales_id_first_seen !== $bill) {
+                $this->salesByBill[(int) $s->quinos_sales_id_first_seen][$id] = $s;
+            }
+            $this->salesByDesc[(string) $s->description][$id] = $s;
+            if ($s->quinos_parent_id !== null) {
+                $this->childrenOf[(int) $s->quinos_parent_id][] = $s;
+            }
+        }
+        $this->loadExternalLinks(null, $found->keys()->all());
+    }
+
+    /**
+     * Phase 6D reliability (P3): candidates already linked (auto, pass 1 or 2, item or void) to a kitchen line that is not part
+     * of this run. Such a line is accounted for by that kitchen line: it does not count as missing in its group here, and it
+     * is never taken as a split part.
+     *
+     * @param list<int>|null $salesIds default: every candidate
+     */
+    private function loadExternalLinks(?Collection $lines, ?array $salesIds = null): void
+    {
+        $own = $lines !== null ? $lines->pluck('id')->all() : array_map(fn (SourceLine $k) => $k->id, array_values($this->kitchenByQuinosId));
+        foreach (array_chunk($salesIds ?? $this->sales->keys()->all(), 1000) as $chunk) {
+            foreach (LineLink::query()->whereIn('sales_line_snapshot_id', $chunk)->whereNotIn('source_line_id', $own ?: [0])
+                ->where('state', 'auto')->where('pass', '<=', 2)->whereIn('link_kind', ['item', 'void'])
+                ->get(['sales_line_snapshot_id', 'source_line_id']) as $l) {
+                $this->external[(int) $l->sales_line_snapshot_id] ??= (int) $l->source_line_id;
+            }
+        }
+    }
+
+    /**
+     * The recorded transfer evidence for a split family (empty: none, not linked): a transfer mark on one of its lines,
+     * a recorded relation between the kitchen line's bill and a part's bill, or an activity-log transfer of the item off
+     * the kitchen line's bill (or a bill related to it).
+     *
+     * @param list<int> $related
+     * @param list<SalesLineSnapshot> $parts
+     * @return list<string>
+     */
+    private function splitEvidence(SourceLine $k, int $bill, array $related, array $parts): array
+    {
+        $out = [];
+        foreach ($parts as $s) {
+            if (self::transferRemark($s)) {
+                $out[] = 'ar_remark';
+            }
+            if ((int) $s->quinos_sales_id !== $bill && (in_array((int) $s->quinos_sales_id, $related, true) || in_array((int) $s->quinos_sales_id_first_seen, $related, true))) {
+                $out[] = 'bill_relation';
+            }
+        }
+        $name = trim((string) $k->description);
+        foreach ([$bill, ...$related] as $b) {
+            if (isset($this->transferredOff[$b][$name])) {
+                $out[] = 'activity_transfer';
+                break;
+            }
+        }
+
+        return array_values(array_unique($out));
+    }
+
+    // ── Kitchen modifier lines follow their parent ──────────────────────────────────
+
+    /**
+     * Phase 6D reliability (P5): a kitchen line that is a modifier of another kitchen line, still unresolved, is linked to
+     * the same-named child of the sales line its parent was linked to, with the parent's confidence. Several same-named
+     * children of that parent are interchangeable (one is taken, marked so). A parent linked nowhere leaves its modifier
+     * lines unlinked: they are reported with the parent, not on their own.
+     */
+    private function passKitchenChildren(): void
+    {
+        $parentLink = [];
+        foreach ($this->desired as $d) {
+            if (in_array($d['link_kind'], ['item', 'void'], true)) {
+                $parentLink[$d['source_line_id']] ??= $d;
+            }
+        }
+        $confirmedBy = array_flip($this->confirmedSales);
+        foreach ($this->unresolved() as $k) {
+            if (! $this->hasKitchenParent($k)) {
+                continue;
+            }
+            $parent = $this->kitchenByQuinosId[(int) $k->quinos_parent_line_id];
+            $pl = $parentLink[$parent->id] ?? (isset($confirmedBy[$parent->id])
+                ? ['sales_line_snapshot_id' => $confirmedBy[$parent->id], 'pass' => 1, 'confidence' => 'high'] : null);
+            $ps = $pl !== null ? ($this->sales[$pl['sales_line_snapshot_id']] ?? null) : null;
+            if ($ps === null) {
+                continue;
+            }
+            $children = array_values(array_filter($this->childrenOf[(int) $ps->quinos_sales_line_id] ?? [],
+                fn (SalesLineSnapshot $c) => $this->sameLine($k, $c) && $this->free($k, $c)));
+            if ($children === []) {
+                continue;
+            }
+            $sameBill = (int) $ps->quinos_sales_id === $this->billOf($k) || (int) $ps->quinos_sales_id_first_seen === $this->billOf($k);
+            $this->add($this->link($k, $children[0], self::sign($k->quantity_sent) < 0 ? 'void' : 'item', $sameBill ? 1 : max(2, (int) $pl['pass']), $pl['confidence'],
+                count($children) > 1, ['parent_link', 'same_description'], [], null));
+        }
+    }
+
+    // ── Pass 3: same table ──────────────────────────────────────────────────────────
 
     // ── Pass 3: same table ──────────────────────────────────────────────────────────
 
@@ -522,6 +861,9 @@ final class KitchenLineMatcher
     {
         $tableOf = $this->tablesByBill(array_values(array_unique($this->sales->pluck('quinos_sales_id')->filter()->map(fn ($v) => (int) $v)->all())));
         foreach ($this->unresolved() as $k) {
+            if ($this->hasKitchenParent($k)) {
+                continue;   // Phase 6D reliability (P5): follows its parent
+            }
             $table = $this->orders[$k->source_order_id]->table_name_at_send;
             if ($table === null || $table === '') {
                 continue;
@@ -622,6 +964,58 @@ final class KitchenLineMatcher
             'time_delta_seconds' => $kind === 'modifier' ? null : $this->delta($k, $s),
             'group_ref' => $groupRef,
         ];
+    }
+
+    /** Phase 6D reliability (P5): a kitchen modifier line whose parent kitchen line is part of this run. */
+    private function hasKitchenParent(SourceLine $k): bool
+    {
+        return $k->quinos_parent_line_id !== null && isset($this->kitchenByQuinosId[(int) $k->quinos_parent_line_id]);
+    }
+
+    /**
+     * Phase 6D reliability: within $w seconds of the line's creation, or of its last modifier's creation. A send follows the
+     * whole entry, so a line whose modifiers took over a minute to enter (bill 186168: 76 s) is timed from its last modifier.
+     */
+    private function withinEntryWindow(SourceLine $k, SalesLineSnapshot $s, int $w): bool
+    {
+        if (abs($this->delta($k, $s)) <= $w) {
+            return true;
+        }
+        $last = 0;
+        foreach ($this->childrenOf[(int) $s->quinos_sales_line_id] ?? [] as $c) {
+            $last = max($last, self::ts($c->source_created_at));
+        }
+
+        return $last > 0 && abs($this->kTime($k) - $last) <= $w;
+    }
+
+    /**
+     * The kitchen line's modifiers text names exactly the sales line's child lines (as multisets). Unknown, never equal,
+     * when the text was cut at 255 characters.
+     */
+    private function sameModifiers(SourceLine $k, SalesLineSnapshot $s): bool
+    {
+        $raw = (string) $k->modifiers_raw;
+        if (mb_strlen($raw) >= self::TRUNCATION_LENGTH) {
+            return false;
+        }
+        $kitchen = array_values(array_filter(array_map('trim', explode('|', $raw)), fn ($v) => $v !== ''));
+        $sales = array_map(fn ($c) => trim((string) $c->description), $this->childrenOf[(int) $s->quinos_sales_line_id] ?? []);
+        sort($kitchen);
+        sort($sales);
+
+        return $kitchen === $sales;
+    }
+
+    /** Phase 6D reliability (P3): the parts of a split keep the original line's creation second and terminal. */
+    private static function sameOrigin(SalesLineSnapshot $a, SalesLineSnapshot $b): bool
+    {
+        return self::originKey($a) === self::originKey($b);
+    }
+
+    private static function originKey(SalesLineSnapshot $s): string
+    {
+        return self::ts($s->source_created_at) . '|' . (string) $s->terminal;
     }
 
     private function free(SourceLine $k, SalesLineSnapshot $s): bool
@@ -764,6 +1158,22 @@ final class KitchenLineMatcher
             ->where(fn ($q) => $q->where('ar_remark', 'like', 'TRNS FROM%')->orWhere('ar_remark', 'like', 'Trans from%'))
             ->whereBetween('source_created_at', [date('Y-m-d H:i:s', $times->min() - $w), date('Y-m-d H:i:s', $times->max() + $w)])
             ->get()->keyBy('id');
+    }
+
+    /**
+     * Phase 6D reliability (P3): the item descriptions an activity-log transfer (either form) moved off each of these bills.
+     *
+     * @param list<int> $bills
+     */
+    private function loadTransfersOff(array $bills): void
+    {
+        $this->transferredOff = [];
+        foreach (array_chunk($bills, 1000) as $chunk) {
+            foreach (ActivityEvent::query()->whereIn('quinos_sales_id', $chunk)->whereIn('event_type', ['transfer', 'transfer_item'])
+                ->get(['quinos_sales_id', 'item_description']) as $e) {
+                $this->transferredOff[(int) $e->quinos_sales_id][trim((string) $e->item_description)] = true;
+            }
+        }
     }
 
     /** @return array<int, list<int>> bill => related bills (either direction) */

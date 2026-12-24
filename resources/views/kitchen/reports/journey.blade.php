@@ -28,6 +28,13 @@
     @if ($links['investigation'])
       <a href="{{ route('kitchen.investigation.show', $j['bill']) }}" class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50" style="color:var(--text-secondary)">Order Investigation</a>
     @endif
+    @if ($canExport)
+      <a href="{{ route('kitchen.reports.journey.export', [$j['bill']] + ($scope !== null && request()->query('stations') ? ['stations' => (array) request()->query('stations')] : [])) }}" data-export
+        class="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium transition hover:bg-gray-50" style="color:var(--text-secondary)" title="Excel investigation workbook of this bill (the sheets your permissions allow)">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+        Export XLSX
+      </a>
+    @endif
   </x-kitchen.page-head>
 
   <div class="gfs-card grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 text-xs sm:grid-cols-3 lg:grid-cols-6" style="color:var(--text-secondary)">

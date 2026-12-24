@@ -36,10 +36,14 @@ use App\Services\Kitchen\Sync\ActivitySync;
 use App\Services\Kitchen\Sync\ConfigSync;
 use App\Services\Kitchen\Sync\KitchenSync;
 use App\Services\Kitchen\Sync\SalesSync;
+use App\Services\Kitchen\Support\FeedChanges;
 use App\Services\Kitchen\Support\KitchenMigrationGuard;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -61,6 +65,8 @@ class KitchenServiceProvider extends ServiceProvider
         SimulationMode::apply($this->app);
 
         $this->app->bind(Sleeper::class, RealSleeper::class);
+        // Phase 6D: one change generation per process for the kitchen screens' version gate (FeedGate).
+        $this->app->singleton(FeedChanges::class);
         $this->app->singleton(SourceGuard::class);
         $this->app->singleton(SourceConnectionFactory::class);
 
@@ -171,9 +177,16 @@ class KitchenServiceProvider extends ServiceProvider
         RateLimiter::for('kitchen-recovery', fn (Request $r) => Limit::perMinute(30)->by($staffKey('krc')($r)));
         // Phase 6C.2: the analytics dashboard (a manual refresh, never polled), its own counter per staff member.
         RateLimiter::for('kitchen-analytics', fn (Request $r) => Limit::perMinute(30)->by($staffKey('kan')($r)));
+        // Phase 6C.4: Excel exports (each one calculates a whole selection), their own low counter per staff member.
+        RateLimiter::for('kitchen-export', fn (Request $r) => Limit::perMinute(10)->by($staffKey('kex')($r)));
         // Phase 6B: collection and runner feeds share one counter per staff member (krf); service actions have their own (ksa).
         RateLimiter::for('kitchen-service-feed', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.feed_per_minute', 240)))->by($staffKey('krf')($r)));
         RateLimiter::for('kitchen-service-action', fn (Request $r) => Limit::perMinute(max(30, (int) config('kitchen.service.action_per_minute', 120)))->by($staffKey('ksa')($r)));
+
+        // Phase 6D: every committed write to the kitchen tables renews the screens' change generation (FeedChanges).
+        Event::listen(QueryExecuted::class, fn (QueryExecuted $e) => $this->app->make(FeedChanges::class)->observe($e));
+        Event::listen(TransactionCommitted::class, fn (TransactionCommitted $e) => $this->app->make(FeedChanges::class)->committed($e));
+        Event::listen(TransactionRolledBack::class, fn (TransactionRolledBack $e) => $this->app->make(FeedChanges::class)->rolledBack($e));
 
         // Never let a migrate command touch Quinos (it would create Laravel's migrations table there).
         Event::listen(CommandStarting::class, function (CommandStarting $e) {

@@ -175,10 +175,13 @@ final class KitchenMetrics
      *
      * @param callable(array $send, list<array<string, mixed>> $facts): array<string, list<array<string, mixed>>> $groups
      * @param callable(array $chunk): void|null $prepare
+     * @param \Closure(string $key): CohortState|null $make the state of a new group (Phase 6D: a timing projection for
+     *     breakdown rows that show only some durations, CohortState::timing()); default a complete state
      * @return array<string, CohortState> in the order the groups were first seen
      */
-    public function cohortGroups(AnalyticsWindow $w, array $opt, callable $groups, ?callable $prepare = null): array
+    public function cohortGroups(AnalyticsWindow $w, array $opt, callable $groups, ?callable $prepare = null, ?\Closure $make = null): array
     {
+        $make ??= static fn (string $key): CohortState => new CohortState();
         $scope = $opt['scope'] ?? null;
         $filter = $opt['filter'] ?? null;
         $ctx = ['asOf' => $w->asOfTimestamp(), 'ack' => $this->ackThreshold($opt), 'thresholds' => $opt['ack_thresholds'] ?? null, 'tolerance' => (int) ($opt['clock_tolerance_seconds'] ?? 60),
@@ -195,7 +198,7 @@ final class KitchenMetrics
             $recovery = $this->recovery(array_column($chunk['sends'], 'id'), $w, $scope);
             foreach ($chunk['sends'] as $s) {
                 foreach ($groups($s, $bySend[$s['id']] ?? []) as $key => $facts) {
-                    ($states[(string) $key] ??= new CohortState())->addSend($s, $facts, $ctx, $recovery[$s['id']] ?? null);
+                    ($states[(string) $key] ??= $make((string) $key))->addSend($s, $facts, $ctx, $recovery[$s['id']] ?? null);
                 }
             }
         }

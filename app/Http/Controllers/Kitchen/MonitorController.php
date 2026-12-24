@@ -20,6 +20,7 @@ use App\Services\Kitchen\Monitor\SourceEvidence;
 use App\Services\Kitchen\Monitor\StaleSetting;
 use App\Services\Kitchen\Monitor\StationAccess;
 use App\Services\Kitchen\Monitor\WorkItemBuilder;
+use App\Services\Kitchen\Support\FeedGate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -87,13 +88,13 @@ class MonitorController extends KitchenController
     }
 
     /** JSON feed for the screens. Local database only; repeated polls with an unchanged version get a tiny reply. */
-    public function feed(Request $request, MonitorFeed $feed): JsonResponse
+    public function feed(Request $request, MonitorFeed $feed, FeedGate $gate): JsonResponse
     {
         $access = $this->access();
         abort_unless($access->anyView(), 403);
         abort_unless(WorkItemBuilder::tablesReady(), 503);
         $data = $request->validate(['station' => ['required', 'string', 'max:20'], 'q' => ['nullable', 'string', 'max:80'],
-            'since' => ['nullable', 'string', 'max:40'], 'screen' => ['nullable', 'boolean']]);
+            'since' => ['nullable', 'string', 'max:200'], 'screen' => ['nullable', 'boolean'], 'page' => ['nullable', 'integer', 'min:1', 'max:10000']]);
         $now = Carbon::now()->format('Y-m-d H:i:s');
 
         if ($data['station'] === 'all' || $data['station'] === 'unassigned') {
@@ -115,17 +116,34 @@ class MonitorController extends KitchenController
         }
 
         $staff = $this->staff();
-        $result = $feed->build($ids, $opt + [
+        $build = $opt + [
             'q' => $access->all() ? ($data['q'] ?? null) : null,
             'viewer_id' => $staff->id,
             'ack_station_ids' => array_values(array_filter($ids, fn ($id) => $access->canAcknowledgeAt($id))),
             'actions' => collect($ids)->mapWithKeys(fn ($id) => [$id => $access->actionsAt((int) $id)])->all(),
             'links' => ['investigation' => $staff->hasAccess(self::PERM_INVESTIGATE), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
                 'recovery' => $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)],
-        ], $now);
-
+            'page' => (int) ($data['page'] ?? 1),
+        ];
         $headers = ['Cache-Control' => 'no-store, private', 'X-Kitchen-Source' => 'application-database'];
-        if (($data['since'] ?? null) !== null && hash_equals($result['version'], (string) $data['since'])) {
+
+        // Phase 6D: the version check before the board is built (FeedGate). The scope is what THIS request resolved
+        // (viewer, stations, permissions, filters, page): a token never matches another viewer or scope.
+        $scope = FeedGate::scope('monitor', (int) $staff->id, ['stations' => $ids, 'opt' => $build]);
+        $generation = $gate->generation();
+        $nowC = Carbon::parse($now);
+        $reuse = max(1, (int) config('kitchen.monitor.feed_reuse_seconds', 30));
+        if ($gate->reusable($data['since'] ?? null, $scope, $generation, $nowC->getTimestamp(), $reuse)) {
+            return response()->json(['unchanged' => true, 'version' => $data['since'], 'server_time' => $nowC->toIso8601String(), 'health' => $feed->health($nowC),
+                'screen_seen' => collect($ids)->mapWithKeys(fn ($id) => [(string) $id => MonitorFeed::screenSeen((int) $id)])->all()], 200, $headers);
+        }
+
+        $result = $feed->build($ids, $build, $now);
+        $hash = $result['version'];
+        $result['version'] = $gate->token($scope, $generation, $hash, $result['next_change_at'], $nowC->getTimestamp(), $reuse);
+        unset($result['next_change_at']);
+        $since = FeedGate::contentHash($data['since'] ?? null);
+        if ($since !== null && hash_equals($hash, $since)) {
             return response()->json(['unchanged' => true, 'version' => $result['version'], 'server_time' => $result['server_time'],
                 'health' => $result['health'], 'settings' => $result['settings'], 'stations' => $result['stations']], 200, $headers);
         }
@@ -142,9 +160,10 @@ class MonitorController extends KitchenController
             'ids' => ['required', 'array', 'min:1', 'max:100'], 'ids.*' => ['integer', 'min:1'],
             'request_id' => ['required', 'string', 'min:8', 'max:64', 'regex:/^[A-Za-z0-9\-_]+$/'],
             'via' => ['required', Rule::in(['item', 'order'])],
-            'version' => ['nullable', 'string', 'max:40'],
+            'version' => ['nullable', 'string', 'max:200'],
         ]);
-        $r = $ack->acknowledge($this->staff(), $access, $data['ids'], $data['request_id'], $data['via'], $data['version'] ?? null, Carbon::now()->format('Y-m-d H:i:s'));
+        // The board the screen showed: its content hash (Phase 6D tokens carry it), recorded with the acknowledgement.
+        $r = $ack->acknowledge($this->staff(), $access, $data['ids'], $data['request_id'], $data['via'], FeedGate::contentHash($data['version'] ?? null), Carbon::now()->format('Y-m-d H:i:s'));
         $refused = array_filter($r['results'], fn ($x) => $x['result'] === 'not_permitted');
 
         return response()->json($r, $refused !== [] && $r['acknowledged'] === 0 ? 403 : 200, ['Cache-Control' => 'no-store']);

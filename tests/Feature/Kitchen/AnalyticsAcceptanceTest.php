@@ -412,6 +412,34 @@ class AnalyticsAcceptanceTest extends TestCase
         $this->assertStringContainsString('setting history', $html);
     }
 
+    public function test_the_threshold_memo_is_exact_at_every_change_and_stays_small(): void
+    {
+        // Phase 6D: the memo is keyed by the interval between recorded changes, not by the moment. One reused instance
+        // must answer exactly as a fresh instance (no memo) at every change time, one second either side, and across the day.
+        $this->kitchen();
+        DB::table('kitchen_setting_changes')->insert(['scope' => 'system', 'scope_id' => 0, 'key' => 'monitor.ack_overdue_seconds', 'old_value' => null,
+            'new_value' => '240', 'reason' => 'test', 'actor_id' => 1, 'created_at' => self::D . ' 13:30:00']);
+        $times = [];
+        foreach (DB::table('kitchen_setting_changes')->pluck('created_at') as $c) {
+            $t = strtotime((string) $c);
+            array_push($times, $t - 1, $t, $t + 1);
+        }
+        for ($t = strtotime(self::D . ' 00:00:00'); $t < strtotime(self::D . ' 23:59:59'); $t += 977) {
+            $times[] = $t;
+        }
+        $reused = new AckThresholds();
+        $stations = [...array_values($this->stations), 0];
+        foreach ($times as $t) {
+            foreach ($stations as $sid) {
+                $this->assertSame((new AckThresholds())->at((int) $sid, $t), $reused->at((int) $sid, $t), "station {$sid} at " . date('H:i:s', $t));
+            }
+        }
+        $memo = (fn () => count($this->memo))->call($reused);
+        $changes = DB::table('kitchen_setting_changes')->count();
+        $this->assertLessThanOrEqual(count($stations) * ($changes + 1), $memo, 'one entry per station and interval');
+        $this->assertGreaterThan(1, $memo);
+    }
+
     public function test_pending_work_now_uses_the_current_threshold_of_each_station(): void
     {
         $this->kitchen();

@@ -97,6 +97,43 @@
     </div>
   </div>
 
+  {{-- Phase 6D reliability (Part E): a diagnostic only. Nothing is changed on any terminal, in Windows or in Quinos. --}}
+  <x-kitchen.section title="Terminal clocks compared" hint="From the order in which Quinos wrote its activity log. A diagnostic only: no clock, setting or Quinos time is changed.">
+    <form method="get" class="mb-3 flex flex-wrap items-end gap-2 text-xs">
+      <label class="flex flex-col gap-1" style="color:var(--text-muted)">Day
+        <input type="date" name="clock_date" value="{{ $clocks['date'] ?? '' }}" class="rounded-lg border px-2 py-1 text-sm" style="border-color:var(--card-border)">
+      </label>
+      <button type="submit" class="rounded-lg border px-3 py-1.5 text-sm" style="border-color:var(--card-border); color:var(--text-primary)">Show</button>
+    </form>
+    @if ($clocks === null || ($clocks['terminals'] ?? []) === [])
+      <p class="text-xs" style="color:var(--text-muted)">No activity rows stored for this day.</p>
+    @else
+      @php($clockLabels = ['measured' => 'Measured', 'bounded' => 'Bounded (range too wide to use)', 'one_sided' => 'One bound only', 'inconsistent' => 'Inconsistent (not used)', 'unknown' => 'Unknown', 'reference' => 'Reference'])
+      <p class="mb-2 text-xs" style="color:var(--text-secondary)">Relative to <span class="font-mono">{{ $clocks['reference'] }}</span> (the terminal with most activity that day), from {{ number_format($clocks['events']) }} rows.
+        A positive offset means the terminal's clock is ahead of it. Only <span class="font-medium">measured</span> offsets are used to place times on one clock (bursts and bill incidents); stored times are never changed, and durations still use the portal's own clock.</p>
+      <div class="-mx-4 overflow-x-auto sm:-mx-5">
+        <table class="min-w-full text-sm">
+          <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
+            <th class="px-4 py-2 text-left sm:px-5">Terminal</th><th class="px-3 py-2 text-right">Offset</th><th class="px-3 py-2 text-right">Range</th><th class="px-3 py-2 text-right">Pairs</th><th class="px-3 py-2 text-right">Rows</th><th class="px-3 py-2 text-left">Confidence</th><th class="px-4 py-2 text-left sm:px-5">Collector bound vs portal</th></tr></thead>
+          <tbody>
+            @foreach ($clocks['terminals'] as $name => $tco)
+              @php($cb = $clockBounds[$name] ?? null)
+              <tr class="border-b last:border-b-0" style="border-color:var(--card-border)">
+                <td class="px-4 py-2 font-mono text-xs sm:px-5" style="color:var(--text-primary)">{{ $name }}</td>
+                <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-primary)">{{ $tco['offset'] === null ? '—' : sprintf('%+d s', $tco['offset']) }}</td>
+                <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $tco['confidence'] === 'reference' ? '—' : (($tco['lo'] === null ? '?' : sprintf('%+d', $tco['lo'])) . ' … ' . ($tco['hi'] === null ? '?' : sprintf('%+d', $tco['hi'])) . ' s') }}</td>
+                <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $tco['pairs_below'] }} / {{ $tco['pairs_above'] }}</td>
+                <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ number_format($tco['events']) }}</td>
+                <td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">{{ $clockLabels[$tco['confidence']] ?? $tco['confidence'] }}</td>
+                <td class="px-4 py-2 text-xs tabular-nums sm:px-5" style="color:var(--text-muted)">{{ $cb === null ? 'no samples' : (($cb['min'] ?? '?') . ' … ' . ($cb['max'] ?? '?') . ' s · ' . $cb['samples'] . ' samples') }}</td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    @endif
+  </x-kitchen.section>
+
   <x-kitchen.section title="Collector runs" :count="$runs->total()" hint="Kept for 30 days.">
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-sm">

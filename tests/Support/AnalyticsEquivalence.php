@@ -43,7 +43,9 @@ trait AnalyticsEquivalence
     }
 
     /**
-     * The frozen reference with the Phase 6C.3 T2/Q1 refinement applied (phase6c3-implementation.md, Part D): an
+     * The frozen reference with the Phase 6C.3 T2/Q1 refinement and the Phase 6C.4 eligible-work rule for Q2-Q4 applied
+     * (phase6c4-implementation.md, Part B: a historical import with no staff action leaves Q2, Q3 and Q4, disclosed as
+     * excluded; the reference itself is never edited). The 6C.3 rule (phase6c3-implementation.md, 6.3): an
      * unacknowledged live requirement whose timing basis is not observed/scheduled (historical import, outside coverage,
      * replayed, unavailable) was counted by the reference as T2 outstanding (and Q1 overdue when past the threshold); it
      * is now excluded `not_observed_live`, never awaiting acknowledgement. Observation Only work is excluded
@@ -56,17 +58,32 @@ trait AnalyticsEquivalence
         $asOf = $w->asOfTimestamp();
         $moved = [];
         $overdue = 0;
+        // Phase 6C.4 (eligible work only): the rule restated here from its definition, independently of CohortState.
+        $acted = static fn (array $r): bool => $r['acknowledged_at'] !== null || $r['prep_started_at'] !== null || $r['first_ready_at'] !== null || $r['ready_at'] !== null;
+        $live = static fn (array $r): bool => in_array($r['timing_basis'], ['observed', 'scheduled'], true);
+        $prep = ['n' => 0, 'ready' => 0];
+        $coll = ['n' => 0, 'done' => 0];
+        $serve = ['n' => 0, 'done' => 0];
         foreach ((new AnalyticsDataset())->cohort($w, $scope, null) as $chunk) {
             foreach ($chunk['items'] as $f) {
                 if ($f['active_m'] <= 0) {
                     continue;
                 }
+                $anyAction = ($f['service']['timeline'] ?? []) !== [];
                 foreach ($f['requirements'] as $r) {
-                    if (! $r['counted'] || ! $r['visible']) {
+                    if (! $r['counted']) {
+                        continue;
+                    }
+                    $anyAction = $anyAction || $acted($r);
+                    if (! $r['visible']) {
                         continue;
                     }
                     $this->assertNotSame('observation', $r['mode'], 'the frozen reference predates Observation Only');
-                    if ($r['acknowledged_at'] !== null || $r['eligible_at'] === null || in_array($r['timing_basis'], ['observed', 'scheduled'], true)) {
+                    if ($r['tracked'] && ! $live($r) && ! $acted($r)) {
+                        $prep['n']++;
+                        $prep['ready'] += $r['status'] === 'ready' ? 1 : 0;
+                    }
+                    if ($r['acknowledged_at'] !== null || $r['eligible_at'] === null || $live($r)) {
                         continue;
                     }
                     $eligible = strtotime($r['eligible_at']);
@@ -76,8 +93,35 @@ trait AnalyticsEquivalence
                     $moved[$r['station_key']] = ($moved[$r['station_key']] ?? 0) + 1;
                     $overdue += $asOf - $eligible > $threshold ? 1 : 0;
                 }
+                // Item level: a historical import (observed late, no staff action, no service event) has no service to judge.
+                if ($f['visibility'] !== 'full' || ! $f['observed_late'] || $anyAction) {
+                    continue;
+                }
+                $mode = $f['service_mode'] ?? 'not_recorded';
+                $c = $f['service']['counters_m'] ?? \App\Services\Kitchen\Analytics\CohortState::ZERO_COUNTERS;
+                if ($mode === 'full' || $mode === 'takeaway') {
+                    $coll['n']++;
+                    $coll['done'] += $c['collected'] - $c['released'] + $c['direct'] >= $f['active_m'] ? 1 : 0;
+                }
+                if ($mode !== 'not_recorded') {
+                    $serve['n']++;
+                    $serve['done'] += $c['served'] + $c['direct'] >= $f['active_m'] ? 1 : 0;
+                }
             }
         }
+        $less = static function (array $q, int $n, int $num): array {
+            $q['numerator'] -= $num;
+            $q['denominator'] -= $n;
+            $q['rate'] = $q['denominator'] > 0 ? round($q['numerator'] / $q['denominator'], 4) : null;
+
+            return $q;
+        };
+        $ref['quality']['Q2_preparation_completion'] = $less($ref['quality']['Q2_preparation_completion'], $prep['n'], $prep['ready'])
+            + ['excluded' => ['not_observed_live' => $prep['n']]];
+        $ref['quality']['Q3_collection_completion'] = $less($ref['quality']['Q3_collection_completion'], $coll['n'], $coll['done'])
+            + ['excluded' => ['not_observed_live' => $coll['n'], 'observation_only' => 0]];
+        $ref['quality']['Q4_serving_completion'] = $less($ref['quality']['Q4_serving_completion'], $serve['n'], $serve['done'])
+            + ['excluded' => ['not_observed_live' => $serve['n'], 'observation_only' => 0]];
         if ($moved === []) {
             return $ref;
         }

@@ -17,6 +17,8 @@ final class ExceptionCatalogue
             'A saved sales line has no matching kitchen record, inside monitoring coverage. The configuration at send time was not observed (collector outage), but kitchen records written at the time show the line\'s printers were Kitchen Display printers. Inferred, not confirmed.'],
         'TXN_POSSIBLE_NOT_OBSERVED' => ['Possible missing kitchen record (routing unknown)', 'transaction', 'review',
             'A saved sales line has no matching kitchen record, but whether it was routed to Kitchen Display at send time is unknown: the configuration was not observed (collector outage), or the sending terminal may still have used the previous routing after a change. Kept for investigation; not counted as a confirmed failure.'],
+        'TXN_SALES_LINE_ORPHANED' => ['Sales line without an identifiable bill', 'transaction', 'review',
+            'A saved sales line whose bill cannot be identified (Quinos sales_id 0, or a bill the collector never observed). Its table, sends and transfers cannot be checked, so it is kept for investigation as orphaned or incomplete evidence and never counted as a missing kitchen record.'],
         'TXN_UNLOGGED_MOVE_CANDIDATE' => ['Possible bill movement without a transfer record', 'transaction', 'review',
             'A kitchen record on one bill and a sales line on another bill have the same item and quantity, the sales line has no kitchen record, and the first bill no longer has that item. Quinos may have moved the line without a transfer record. Nothing is linked automatically.'],
         'TXN_GROUP_SHORT' => ['Kitchen records short for a repeated item', 'transaction', 'warning',
@@ -135,7 +137,9 @@ final class ExceptionCatalogue
         'COL_COLLECTOR_STALE' => ['Collector not running', 'coverage', 'error',
             'No successful collection for longer than the coverage limit. Monitoring is currently not reliable.'],
         'BURST' => ['Burst of exceptions', 'burst', 'error',
-            'Many exceptions of one type in a short time. This usually means a collector, Quinos or configuration problem rather than separate failures.'],
+            'Many exceptions of one type that happened in a short time (grouped by when they happened, not when they were found). This usually means a collector, Quinos or configuration problem rather than separate failures.'],
+        'BILL_INCIDENT' => ['Bill incident: items without kitchen records', 'transaction', 'warning',
+            'Two or more missing-record findings on one bill that happened close together (one incident). Lists the items, the modifiers that follow them and the save batches; every line keeps its own finding and status, and a decision here changes none of them. Separate incidents on the same bill are kept apart.'],
     ];
 
     /** Suggested investigation steps for each code (shown with every finding unless a finding has its own). */
@@ -146,6 +150,8 @@ final class ExceptionCatalogue
             'Check the kitchen records written around the same time from the same terminal.', 'Ask the station whether the item was prepared.'],
         'TXN_POSSIBLE_NOT_OBSERVED' => ['Check whether the item was routed to Kitchen Display at that time (Routing diagnostics, change history).',
             'Check whether the sending terminal was restarted after the last configuration change.', 'Ask the station whether the item arrived.'],
+        'TXN_SALES_LINE_ORPHANED' => ['Look the line up in Quinos (Back Office) by its sales line id: find whether its bill was voided, deleted or never saved.',
+            'Ask the terminal\'s cashier what happened to the order at that time.', 'Resolve as "Cannot determine" when the bill cannot be found; nothing is counted as missing.'],
         'TXN_UNLOGGED_MOVE_CANDIDATE' => ['Open both bills in Order Investigation and compare their timelines.',
             'Ask the cashier whether the bills were merged or moved.', 'Resolve as "Configuration is intended" or "Cannot determine"; nothing is linked automatically.'],
         'TXN_KITCHEN_LINE_MOVED_OUT' => ['Open the bill in Order Investigation: the transfer is on its timeline.', 'Find the bill the item went to (same table or a split bill) if the kitchen work needs to be traced.'],
@@ -222,6 +228,8 @@ final class ExceptionCatalogue
         'COL_COVERAGE_GAP' => ['Check System Health for the cause of the gap.', 'Treat missing records in the gap as cannot be assessed.'],
         'COL_COLLECTOR_STALE' => ['Check System Health and the collector logs.'],
         'BURST' => ['Check System Health and recent configuration changes before working the individual exceptions.'],
+        'BILL_INCIDENT' => ['Open the bill in Order Investigation: the save batches and the kitchen sends are on its timeline.',
+            'Ask the terminal\'s cashier and the station whether the items were prepared; record the outcome on each line.'],
         'INCIDENT' => ['Open the suggested records and accept those that belong to the report.', 'Ask the reporter and the station for details; add notes.'],
     ];
 
@@ -242,13 +250,13 @@ final class ExceptionCatalogue
     public const CLOSED = ['rejected', 'resolved', 'auto_cleared'];
 
     /** Parents that only group other exceptions; they are not counted as exceptions themselves. */
-    public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE', 'MONITOR_CAUSE'];
+    public const GROUP_CODES = ['BURST', 'ROUTING_CAUSE', 'MONITOR_CAUSE', 'BILL_INCIDENT'];
 
     /**
      * Phase 6C.2B: findings that are uncertain by definition (the routing or the bill at send time is not known).
      * A burst of them keeps their own severity and says so: it is never shown as a confirmed failure.
      */
-    public const UNCERTAIN_CODES = ['TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE'];
+    public const UNCERTAIN_CODES = ['TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_SALES_LINE_ORPHANED'];
 
     /**
      * Staff transitions: target => [allowed from statuses, permission level, reason required].

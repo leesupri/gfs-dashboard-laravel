@@ -41,10 +41,13 @@ use Illuminate\Support\Facades\DB;
 final class IntegrityChecker
 {
     /** Codes whose condition can stop holding. Coverage gaps, removals, routing and bursts are historical facts. */
-    public const CLEARABLE = ['TXN_EXPECTED_NOT_OBSERVED', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_GROUP_SHORT', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_QUANTITY_MISMATCH',
+    public const CLEARABLE = ['TXN_SALES_LINE_ORPHANED', 'TXN_EXPECTED_NOT_OBSERVED', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_GROUP_SHORT', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_QUANTITY_MISMATCH',
         'TXN_LINK_LOW_CONFIDENCE', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_KITCHEN_LINE_MOVED_OUT', 'COL_COLLECTOR_STALE', 'TXN_ROUTING_UNCERTAIN'];
 
     /** Codes folded into bursts. */
+    /** Phase 6D reliability (P6): missing-record findings grouped per bill and incident (BILL_INCIDENT). */
+    public const INCIDENT_CODES = ['TXN_EXPECTED_NOT_OBSERVED', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_GROUP_SHORT'];
+
     public const BURST_CODES = ['TXN_EXPECTED_NOT_OBSERVED', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_LINK_LOW_CONFIDENCE', 'TXN_SOURCE_REMOVED_UNEXPECTEDLY'];
 
     /** Resolver results raised as ROUTING_STATION_UNRESOLVED. */
@@ -135,11 +138,14 @@ final class IntegrityChecker
             }
             [$cleared, $held] = $this->clear(array_keys($detections), $since);
             $pending = $this->savePending($now);
-            $grouped = $this->recorder->groupBursts(self::BURST_CODES, $now, $runId);
+            // Phase 6D reliability (P6): a bill's missing-record findings that happened together form one incident; bursts are then
+            // grouped by when things happened (bill incidents included), never by when they were found.
+            $byBill = $this->recorder->groupBillIncidents(self::INCIDENT_CODES, $since, $now, $runId);
+            $grouped = $this->recorder->groupBursts([...self::BURST_CODES, 'BILL_INCIDENT'], $now, $runId);
             $byCause = $this->recorder->groupByCause(['TXN_ROUTING_UNCERTAIN', 'ROUTING_STATION_UNRESOLVED', 'TXN_POSSIBLE_NOT_OBSERVED'], $since, $now, $runId);
 
             return ['run' => $runId, 'detections' => count($detections)] + $results
-                + ['cleared' => $cleared, 'held_evidence_pending' => $held, 'grouped_in_bursts' => $grouped, 'grouped_by_cause' => $byCause, 'skipped' => $skipped,
+                + ['cleared' => $cleared, 'held_evidence_pending' => $held, 'grouped_in_bursts' => $grouped, 'grouped_by_bill' => $byBill, 'grouped_by_cause' => $byCause, 'skipped' => $skipped,
                     'scope_since' => $since, 'scope_widened' => $since !== $windowSince, 'evidence_pending' => $pending];
         });
     }
@@ -160,6 +166,7 @@ final class IntegrityChecker
             (int) $this->cfg['routing']['change_window_seconds'], (int) ($this->cfg['routing']['evidence_tolerance_seconds'] ?? 900));
         $this->moveCandidates = [];
         $this->unlinkedByDesc = null;
+        $this->followingParent = [];
         // A kitchen-line backlog (catch-up still reading) means a missing record may simply not be collected yet.
         $this->kitchenBacklog = (bool) ((CollectorState::query()->find(KitchenSync::LINES)?->extra ?? [])['backlog'] ?? false);
         $this->backlog = ['kitchen' => $this->kitchenBacklog,
@@ -170,7 +177,7 @@ final class IntegrityChecker
         $this->changeLog = new ConfigChangeLog();
         $this->stats = ['outside_coverage' => 0, 'within_grace' => 0, 'excluded_by_rule' => 0, 'routing_basis_unavailable' => 0,
             'bill_voided' => 0, 'in_short_group' => 0, 'routing_changed_near_send' => 0, 'not_routed' => 0, 'not_routed_before_logged_change' => 0, 'kitchen_backlog' => 0,
-            'activity_backlog' => 0, 'sales_backlog' => 0, 'unlogged_move_candidate' => 0];
+            'activity_backlog' => 0, 'sales_backlog' => 0, 'unlogged_move_candidate' => 0, 'short_group_move_candidate' => 0];
     }
 
     private function skip(string $why): void
@@ -249,6 +256,10 @@ final class IntegrityChecker
                     if (isset($linked[$s->id]) || $s->effectiveQuantity() <= 0) {
                         continue;
                     }
+                    // Phase 6D reliability (P4): a line whose bill cannot be identified (Quinos sales_id 0, or a bill never
+                    // observed) is not a missing kitchen send. It passes the same gates as any line (routing, grace, coverage,
+                    // pending evidence), and where a missing record would have been raised it is kept as orphaned evidence.
+                    $orphan = (int) $s->quinos_sales_id === 0 ? 'no_bill_id' : ($bills->has($s->quinos_sales_id) ? null : 'bill_not_observed');
                     $changes = $this->changesNear($s);
                     $eval = $this->expected->evaluate($s);
                     if ($eval['level'] === ExpectedRouting::NONE && $changes === []) {
@@ -287,7 +298,7 @@ final class IntegrityChecker
                             $this->skip($why);
                             continue;
                         }
-                        $hist = $changes === [] ? $this->historicalMove($s) : null;
+                        $hist = $changes === [] && $orphan === null ? $this->historicalMove($s) : null;
                         if ($hist !== null) {
                             $this->skip('historical_move_candidate');
                             $d = $this->moveDetection($s, $hist['records'], $hist);
@@ -300,6 +311,12 @@ final class IntegrityChecker
                     // re-evaluated once the kitchen records (and, Phase 6C.2D, transfers and Back Office saves) have caught up
                     if (($why = $this->evidencePending('sales_line', $s->id, $s->first_seen_at, ['kitchen', 'activity'])) !== null) {
                         $this->skip($why);
+                        continue;
+                    }
+                    if ($orphan !== null) {
+                        $this->skip('orphaned_line');
+                        $d = $this->orphanDetection($s, $orphan);
+                        $out[$d['fingerprint']] = $d;
                         continue;
                     }
                     if ($changes !== []) {
@@ -503,9 +520,13 @@ final class IntegrityChecker
         $code = $probable ? 'TXN_PROBABLE_NOT_OBSERVED' : 'TXN_POSSIBLE_NOT_OBSERVED';
         $created = $s->source_created_at?->format('Y-m-d H:i:s');
         $printers = $this->printerList($eval['printers']);
-        $why = in_array('config_unobserved', $eval['reasons'], true)
-            ? 'The Quinos configuration at send time was not observed: the collector was not reading it (outage), and it changed before the next read.'
-            : 'A routing change was observed shortly before the send, and Quinos terminals keep the configuration they loaded at start-up, so this terminal may still have used the previous routing.';
+        $why = match (true) {
+            in_array('config_unobserved', $eval['reasons'], true) => 'The Quinos configuration at send time was not observed: the collector was not reading it (outage), and it changed before the next read.',
+            in_array('backoffice_save_before_send_unconfirmed', $eval['reasons'], true) => 'A Back Office save of the item or one of its printers was logged inside a monitoring outage before the send, and the only later change was first observed after another outage: the configuration a terminal used at send time is not established.',
+            in_array('saved_repeatedly_inside_outage', $eval['reasons'], true) => 'The reads around the monitoring outage are identical, but the item or one of its printers was saved more than once inside it before the send: an intermediate configuration cannot be excluded.',
+            ($eval['outage'] ?? []) !== [] => 'A routing change was first observed at the end of a monitoring outage (its time is unknown), and Quinos terminals keep the configuration they loaded at start-up, so this terminal may still have used the last confirmed routing.',
+            default => 'A routing change was observed shortly before the send, and Quinos terminals keep the configuration they loaded at start-up, so this terminal may still have used the previous routing.',
+        };
         $cands = implode('; ', array_map(fn ($c) => $c['label'] . ': ' . ($this->printerList($c['printers']) ?? 'no Kitchen Display printer'), $eval['candidates']));
         $findings = [
             ['finding_code' => 'SALES_LINE_SAVED', 'evidence_class' => 'confirmed', 'source_kind' => 'quinos_snapshot',
@@ -518,6 +539,12 @@ final class IntegrityChecker
                 'source_table' => 'kitchen_item_routing_snapshots', 'source_id' => $s->routing_snapshot_id, 'source_at' => $created,
                 'rule_code' => 'ROUTING_CANDIDATES', 'rule_version' => 1, 'observed_at' => $this->now],
         ];
+        foreach ((array) ($eval['outage'] ?? []) as $o) {
+            // Phase 6D reliability (P7): what is known across the outage, kept apart
+            $findings[] = ['finding_code' => 'CONFIG_ACROSS_OUTAGE', 'evidence_class' => $o['used_earlier'] ? 'inferred' : 'uncertain', 'source_kind' => 'rule',
+                'summary' => mb_substr(implode(' ', [$o['last_confirmed'], $o['saved'], $o['first_observed'], $o['routing_evidence'], 'Effective configuration: ' . $o['effective']]), 0, 1000),
+                'source_table' => 'kitchen_coverage_periods', 'rule_code' => 'CONFIG_ACROSS_OUTAGE', 'rule_version' => 1, 'observed_at' => $this->now];
+        }
         foreach ($eval['evidence'] as $e) {
             $findings[] = ['finding_code' => 'ROUTING_INFERRED_FROM_RECORDS', 'evidence_class' => 'inferred', 'source_kind' => 'rule', 'summary' => $e,
                 'source_table' => 'kitchen_source_lines', 'rule_code' => 'ROUTING_RECORD_EVIDENCE', 'rule_version' => 1, 'observed_at' => $this->now];
@@ -542,7 +569,7 @@ final class IntegrityChecker
                 'routing_basis' => $eval['basis'], 'candidates' => array_map(fn ($c) => ['label' => $c['label'], 'printers' => $c['printers']], $eval['candidates']),
                 'grace_seconds' => (int) $this->cfg['integrity']['grace_seconds'],
                 'cause_key' => in_array('config_unobserved', $eval['reasons'], true) ? 'config_unobserved' : 'terminal_cache:item:' . (int) $s->quinos_item_id,
-                'configuration' => $this->configEvidence($s, $eval)],
+                'configuration' => $this->configEvidence($s, $eval)] + $this->modifierDetails([$s]),
             'findings' => $findings,
         ];
     }
@@ -563,7 +590,7 @@ final class IntegrityChecker
                 ['type' => 'item', 'id' => (int) $s->quinos_item_id, 'role' => 'related']],
             'details' => ['sales_line' => (int) $s->quinos_sales_line_id, 'bill' => (int) $s->quinos_sales_id, 'description' => $s->description,
                 'quantity' => (float) $s->quantity, 'kds_printers' => $printers, 'grace_seconds' => $grace]
-                + ($eval !== null ? ['configuration' => $this->configEvidence($s, $eval)] : []),
+                + ($eval !== null ? ['configuration' => $this->configEvidence($s, $eval)] : []) + $this->modifierDetails([$s]),
             'findings' => [
                 ['finding_code' => 'SALES_LINE_SAVED', 'evidence_class' => 'confirmed', 'source_kind' => 'quinos_snapshot',
                     'summary' => sprintf('Sales line %d on bill %d: %s × %s, created %s at %s.', $s->quinos_sales_line_id, $s->quinos_sales_id,
@@ -585,6 +612,95 @@ final class IntegrityChecker
                 self::paperFinding($this->now),
             ],
         ];
+    }
+
+    /**
+     * Phase 6D reliability (P4): TXN_SALES_LINE_ORPHANED. A saved line whose bill cannot be identified is evidence to keep,
+     * not a missing kitchen send: without the bill, its table, its other sends and its transfers cannot be checked.
+     */
+    private function orphanDetection(SalesLineSnapshot $s, string $why): array
+    {
+        $created = $s->source_created_at?->format('Y-m-d H:i:s');
+        $summary = $why === 'no_bill_id'
+            ? 'Quinos holds this line without a bill (sales_id 0): it was never attached to a bill, or its bill was removed. Its table, its other sends and any transfer cannot be checked.'
+            : sprintf('The line names bill %d, but the collector never observed that bill. Its table, its other sends and any transfer cannot be checked.', (int) $s->quinos_sales_id);
+
+        return [
+            'code' => 'TXN_SALES_LINE_ORPHANED',
+            'fingerprint' => 'TXN_SALES_LINE_ORPHANED|sales_line:' . $s->quinos_sales_line_id,
+            'title' => 'Sales line without an identifiable bill: ' . $s->description,
+            'quinos_sales_id' => (int) $s->quinos_sales_id ?: null, 'station' => $this->printerList($s->kds_printer_ids), 'terminal' => $s->terminal, 'subject_at' => $created,
+            'subjects' => [['type' => 'sales_line', 'id' => $s->id], ['type' => 'item', 'id' => (int) $s->quinos_item_id, 'role' => 'related']],
+            'details' => ['sales_line' => (int) $s->quinos_sales_line_id, 'bill' => (int) $s->quinos_sales_id ?: null, 'description' => $s->description,
+                'quantity' => (float) $s->quantity, 'reason' => $why, 'kds_printers' => $this->printerList($s->kds_printer_ids)] + $this->modifierDetails([$s]),
+            'findings' => [
+                ['finding_code' => 'SALES_LINE_SAVED', 'evidence_class' => 'confirmed', 'source_kind' => 'quinos_snapshot',
+                    'summary' => sprintf('Sales line %d: %s × %s, created %s at %s.', $s->quinos_sales_line_id, self::qty($s->quantity), $s->description,
+                        $created ?? 'unknown time', $s->terminal ?? 'an unknown terminal'),
+                    'source_table' => 'tbl_sales_lines', 'source_id' => (int) $s->quinos_sales_line_id, 'source_at' => $created,
+                    'source_terminal' => $s->terminal, 'observed_at' => $s->first_seen_at->format('Y-m-d H:i:s')],
+                ['finding_code' => 'BILL_NOT_IDENTIFIED', 'evidence_class' => 'uncertain', 'source_kind' => 'rule', 'summary' => $summary
+                    . ' It is kept for investigation and not counted as a missing kitchen record.',
+                    'source_table' => 'kitchen_sales_line_snapshots', 'source_id' => $s->id, 'rule_code' => 'ORPHANED_LINE', 'rule_version' => 1, 'observed_at' => $this->now],
+            ],
+        ];
+    }
+
+    /**
+     * Phase 6D reliability (P5): the modifier lines of these items (children on the same bill). They follow their parent's
+     * evidence: a modifier of an item without a kitchen record has none either, and is listed here, not raised on its own.
+     *
+     * @param iterable<SalesLineSnapshot> $parents
+     * @return array{modifiers?: list<array<string, mixed>>}
+     */
+    private function modifierDetails(iterable $parents): array
+    {
+        $out = [];
+        foreach ($parents as $p) {
+            foreach (SalesLineSnapshot::query()->where('quinos_parent_id', $p->quinos_sales_line_id)->where('presence', 'present')->orderBy('id')
+                ->get(['quinos_sales_line_id', 'description', 'quantity', 'kds_printer_ids']) as $c) {
+                $out[] = ['parent_sales_line' => (int) $p->quinos_sales_line_id, 'sales_line' => (int) $c->quinos_sales_line_id,
+                    'description' => trim((string) $c->description), 'quantity' => (float) $c->quantity, 'routed_to_kds' => ! empty($c->kds_printer_ids)];
+            }
+        }
+
+        return $out === [] ? [] : ['modifiers' => $out];
+    }
+
+    /** The sales lines of a group without an item or void link. */
+    /**
+     * The move candidates of a short group's missing lines, when every missing line has one and they account for the whole
+     * shortfall; null otherwise (and no record is then marked as a move candidate).
+     *
+     * @return list<array{0: SalesLineSnapshot, 1: list<SourceLine>}>|null
+     */
+    private function groupMoveCandidates(MatchGroup $g, Collection $sales): ?array
+    {
+        $missing = $this->unlinkedOf($sales);
+        if ($missing->isEmpty() || $missing->count() !== max(0, (int) $g->sales_line_count - (int) $g->kitchen_line_count)) {
+            return null;
+        }
+        $marked = $this->moveCandidates;
+        $out = [];
+        foreach ($missing as $s) {
+            $records = $this->moveCandidate($s);
+            if ($records === null) {
+                $this->moveCandidates = $marked;
+
+                return null;
+            }
+            $out[] = [$s, $records];
+        }
+
+        return $out;
+    }
+
+    private function unlinkedOf(Collection $sales): Collection
+    {
+        $linked = LineLink::query()->whereIn('sales_line_snapshot_id', $sales->pluck('id'))->where('state', '!=', 'rejected')
+            ->whereIn('link_kind', ['item', 'void'])->pluck('sales_line_snapshot_id')->flip();
+
+        return $sales->filter(fn ($s) => ! isset($linked[$s->id]) && $s->quinos_parent_id === null)->values();
     }
 
     /**
@@ -635,7 +751,7 @@ final class IntegrityChecker
 
         $effective = 'Not observable directly: a Quinos terminal routes with the configuration it loaded at start-up.';
         if (in_array('terminal_may_use_previous_routing', $eval['reasons'], true)) {
-            $label = collect($eval['candidates'])->pluck('label')->first(fn ($l) => str_starts_with((string) $l, 'previous routing'));
+            $label = collect($eval['candidates'])->pluck('label')->first(fn ($l) => str_starts_with((string) $l, 'previous routing') || str_starts_with((string) $l, 'last confirmed routing'));
             $effective .= ' ' . ($s->terminal ?? 'The terminal') . ' has not yet shown, in a kitchen record, which routing it used' . ($label ? ' (' . $label . ')' : '') . '.';
         }
         foreach ($eval['evidence'] as $e) {
@@ -644,7 +760,18 @@ final class IntegrityChecker
             }
         }
 
-        return ['saved' => mb_substr($saved, 0, 1000), 'observed' => $observed, 'effective_at_terminal' => mb_substr($effective, 0, 1000)];
+        // Phase 6D reliability (P7): the five things kept apart across an outage, per case that applied.
+        $outage = [];
+        foreach ((array) ($eval['outage'] ?? []) as $o) {
+            $outage[] = ['case' => $o['case']] + array_map(static fn ($v) => mb_substr((string) $v, 0, 500),
+                array_intersect_key($o, array_flip(['last_confirmed', 'saved', 'first_observed', 'routing_evidence', 'effective'])));
+        }
+        if ($outage !== []) {
+            $observed .= ' This read is not taken as proof of the routing used across the monitoring outage (see across_outage).';
+        }
+
+        return ['saved' => mb_substr($saved, 0, 1000), 'observed' => $observed, 'effective_at_terminal' => mb_substr($effective, 0, 1000)]
+            + ($outage === [] ? [] : ['across_outage' => $outage]);
     }
 
     private function voidedWithinGrace(BillSnapshot $bill, SalesLineSnapshot $s): bool
@@ -710,6 +837,16 @@ final class IntegrityChecker
                     $this->skip('outside_coverage');
                     continue;
                 }
+                // Phase 6D reliability (P5): a shortfall whose every missing line has an unlinked kitchen record on another bill
+                // (the move-candidate rule) is the same uncertain move as a single line, not a confirmed group shortfall.
+                if ($g->outcome === 'short' && ($moves = $this->groupMoveCandidates($g, $sales)) !== null) {
+                    foreach ($moves as [$line, $records]) {
+                        $d = $this->moveDetection($line, $records);
+                        $out[$d['fingerprint']] = $d;
+                    }
+                    $this->skip('short_group_move_candidate');
+                    continue;
+                }
             } elseif (($why = $this->evidencePending('match_group', $g->id, $g->updated_at, ['activity'])) !== null) {
                 // Phase 6C.2D: a surplus disappears when a transfer still being read shows one record belongs elsewhere.
                 $this->skip($why);
@@ -747,7 +884,8 @@ final class IntegrityChecker
                 'details' => ['bill' => (int) $g->quinos_sales_id, 'description' => $desc, 'sales_lines' => $n, 'kitchen_lines' => $k,
                     'sales_quantity' => (float) $g->sales_quantity_total, 'kitchen_quantity' => (float) $g->kitchen_quantity_total, 'outcome' => $g->outcome]
                     + ($groupLevel !== ExpectedRouting::CONFIRMED ? ['level' => $groupLevel, 'reason' => 'routing at send time not confirmed for every line of the group'] : [])
-                    + ($g->outcome === 'surplus' ? ['duplicate_rule' => 2, 'duplicate_pairs' => $duplicate['pairs_detail'], 'explained_records' => $duplicate['explained_detail']] : []),
+                    + ($g->outcome === 'surplus' ? ['duplicate_rule' => 2, 'duplicate_pairs' => $duplicate['pairs_detail'], 'explained_records' => $duplicate['explained_detail']]
+                        : $this->modifierDetails($this->unlinkedOf($sales))),
                 'findings' => [
                     ...($g->outcome === 'surplus' ? [$duplicate['finding']] : []),
                     ['finding_code' => 'GROUP_' . strtoupper($g->outcome), 'evidence_class' => 'inferred', 'source_kind' => 'rule',
@@ -768,6 +906,9 @@ final class IntegrityChecker
 
     /** @var array<int, string> match group id => why its surplus is not a duplicate (Phase 6C.2F), for the clear reason */
     private array $surplusReasons = [];
+
+    /** @var array<int, int> kitchen modifier line => its parent's Quinos kitchen line id (Phase 6D reliability, P5), for the clear reason */
+    private array $followingParent = [];
 
     /**
      * Phase 6C.2F: positive evidence that a surplus group holds a duplicate kitchen record (order-integrity.md, 3.4).
@@ -835,16 +976,17 @@ final class IntegrityChecker
         $name = trim((string) $k->description);
         $tolerance = (int) ($this->cfg['routing']['evidence_tolerance_seconds'] ?? 900);
         $sent = $k->source_created_at;
-        $events = ActivityEvent::query()->where('quinos_sales_id', $bill)->whereIn('event_type', ['transfer', 'void_before_done', 'reprint_order'])
+        $events = ActivityEvent::query()->where('quinos_sales_id', $bill)->whereIn('event_type', ['transfer', 'transfer_item', 'void_before_done', 'reprint_order'])
             ->where('source_at', '>=', $sent->copy()->subSeconds($tolerance)->format('Y-m-d H:i:s'))->orderBy('source_at')->get()
             ->filter(fn (ActivityEvent $e) => trim((string) $e->item_description) === $name);
         foreach ($events as $e) {
             $at = $e->source_at?->format('Y-m-d H:i:s');
-            if ($e->event_type === 'transfer' && (float) $e->quantity >= (float) ($k->quantity_sent ?? 1)) {
+            // Phase 6D reliability: an item transfer ("Transfer item ...") records no quantity: the whole line moved.
+            if (in_array($e->event_type, ['transfer', 'transfer_item'], true) && ($e->quantity === null || (float) $e->quantity >= (float) ($k->quantity_sent ?? 1))) {
                 return sprintf('a transfer of %s × %s off the bill was logged at %s (activity log %d); the record may belong to the transfer\'s target.',
-                    self::qty($e->quantity), $name, $at, $e->quinos_activity_log_id);
+                    $e->quantity === null ? 'the line' : self::qty($e->quantity), $name, $at, $e->quinos_activity_log_id);
             }
-            if ($e->event_type !== 'transfer' && abs($e->source_at->diffInSeconds($sent, true)) <= $tolerance) {
+            if (! in_array($e->event_type, ['transfer', 'transfer_item'], true) && abs($e->source_at->diffInSeconds($sent, true)) <= $tolerance) {
                 return sprintf('a %s of %s × %s on the bill was logged at %s (activity log %d).', $e->event_type === 'reprint_order' ? 'reprint' : 'void before saving',
                     self::qty($e->quantity), $name, $at, $e->quinos_activity_log_id);
             }
@@ -864,7 +1006,24 @@ final class IntegrityChecker
             $low = LineLink::query()->whereIn('source_line_id', $chunk->pluck('id'))->where('state', 'auto')->where('pass', 3)
                 ->whereIn('link_kind', ['item', 'void', 'remark'])->get()->keyBy('source_line_id');
             $orders = SourceOrder::query()->whereIn('id', $chunk->pluck('source_order_id')->filter()->unique())->get()->keyBy('id');
+            // Phase 6D reliability (P5): kitchen modifier lines (quinos_parent_line_id) and their parents, both ways.
+            $parentIds = $chunk->pluck('quinos_parent_line_id')->filter()->unique()->values()->all();
+            $parents = $parentIds === [] ? collect() : SourceLine::query()->whereIn('quinos_kitchen_order_line_id', $parentIds)
+                ->get(['id', 'quinos_kitchen_order_line_id', 'match_status', 'source_order_id'])->keyBy('quinos_kitchen_order_line_id');
+            $childLines = SourceLine::query()->whereIn('quinos_parent_line_id', $chunk->pluck('quinos_kitchen_order_line_id')->filter()->all() ?: [0])
+                ->get(['id', 'quinos_kitchen_order_line_id', 'quinos_parent_line_id', 'description', 'match_status', 'source_order_id'])->groupBy('quinos_parent_line_id');
             foreach ($chunk as $k) {
+                $parent = $k->quinos_parent_line_id !== null ? $parents->get($k->quinos_parent_line_id) : null;
+                if ($parent !== null && (int) $parent->source_order_id === (int) $k->source_order_id && in_array($k->match_status, ['unlinked', 'ambiguous'], true)
+                    && in_array($parent->match_status, ['unlinked', 'ambiguous'], true) && $k->presence === 'present') {
+                    // follows its parent: the parent's finding lists it (modifier_lines)
+                    $this->skip('modifier_follows_parent');
+                    $this->followingParent[$k->id] = (int) $parent->quinos_kitchen_order_line_id;
+                    continue;
+                }
+                $mods = ($childLines->get($k->quinos_kitchen_order_line_id) ?? collect())
+                    ->filter(fn ($c) => (int) $c->source_order_id === (int) $k->source_order_id && in_array($c->match_status, ['unlinked', 'ambiguous'], true))
+                    ->map(fn ($c) => ['kitchen_line' => (int) $c->quinos_kitchen_order_line_id, 'description' => trim((string) $c->description)])->values()->all();
                 $order = $orders->get($k->source_order_id);
                 $bill = $order ? (int) $order->quinos_sales_id_at_send : null;
                 $base = ['quinos_sales_id' => $bill, 'station' => $k->station_raw, 'subject_at' => $k->source_created_at?->format('Y-m-d H:i:s'),
@@ -889,7 +1048,7 @@ final class IntegrityChecker
                     $out[$fp] = $base + ['code' => 'TXN_LINK_LOW_CONFIDENCE', 'fingerprint' => $fp,
                         'title' => ($k->match_status === 'ambiguous' ? 'Ambiguous kitchen match: ' : 'Low-confidence kitchen match: ') . $k->description,
                         'details' => ['kitchen_line' => (int) $k->quinos_kitchen_order_line_id, 'description' => $k->description, 'match_status' => $k->match_status,
-                            'candidates' => $n, 'low_link' => $lowLink?->sales_line_snapshot_id],
+                            'candidates' => $n, 'low_link' => $lowLink?->sales_line_snapshot_id] + ($mods !== [] ? ['modifier_lines' => $mods] : []),
                         'findings' => [$record, ['finding_code' => $k->match_status === 'ambiguous' ? 'MATCH_AMBIGUOUS' : 'MATCH_PASS3',
                             'evidence_class' => 'uncertain', 'source_kind' => 'rule',
                             'summary' => $k->match_status === 'ambiguous'
@@ -910,7 +1069,7 @@ final class IntegrityChecker
                         'title' => 'Kitchen record of a line moved to an unnamed bill: ' . $k->description,
                         'details' => ['kitchen_line' => (int) $k->quinos_kitchen_order_line_id, 'description' => $k->description,
                             'transfer_activity' => (int) $moved->quinos_activity_log_id, 'transfer_at' => $moved->source_at?->format('Y-m-d H:i:s'),
-                            'to' => $moved->to_table !== null ? 'table ' . $moved->to_table : 'a bill the log does not name'],
+                            'to' => $moved->to_table !== null ? 'table ' . $moved->to_table : 'a bill the log does not name'] + ($mods !== [] ? ['modifier_lines' => $mods] : []),
                         'findings' => [$record, ['finding_code' => 'MOVED_BY_TRANSFER', 'evidence_class' => 'inferred', 'source_kind' => 'quinos_snapshot',
                             'summary' => sprintf('Quinos logged "%s" at %s from bill %s, after this kitchen record was written. The sales line left the bill; the log does not name where it went, so it is not linked.',
                                 $moved->description_raw, $moved->source_at?->format('Y-m-d H:i:s') ?? '?', $bill ?? '?'),
@@ -920,7 +1079,7 @@ final class IntegrityChecker
                     $fp = 'TXN_KITCHEN_LINE_UNLINKED|source_line:' . $k->quinos_kitchen_order_line_id;
                     $out[$fp] = $base + ['code' => 'TXN_KITCHEN_LINE_UNLINKED', 'fingerprint' => $fp,
                         'title' => 'Kitchen record without a sales line: ' . $k->description,
-                        'details' => ['kitchen_line' => (int) $k->quinos_kitchen_order_line_id, 'description' => $k->description],
+                        'details' => ['kitchen_line' => (int) $k->quinos_kitchen_order_line_id, 'description' => $k->description] + ($mods !== [] ? ['modifier_lines' => $mods] : []),
                         'findings' => [$record, ['finding_code' => 'MATCH_NONE', 'evidence_class' => 'uncertain', 'source_kind' => 'rule',
                             'summary' => 'No sales line on the bill at send time, a related bill or the same table matches this kitchen line.',
                             'source_table' => 'kitchen_source_lines', 'source_id' => $k->id, 'rule_code' => 'MATCH_NONE',
@@ -1386,7 +1545,7 @@ final class IntegrityChecker
             ->where('subject_type', $type)->where('role', 'primary')->pluck('subject_id')->all();
 
         return match ($code) {
-            'TXN_EXPECTED_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE' => $this->notObserved(SalesLineSnapshot::query()->whereIn('id', $subjects('sales_line'))),
+            'TXN_EXPECTED_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_SALES_LINE_ORPHANED' => $this->notObserved(SalesLineSnapshot::query()->whereIn('id', $subjects('sales_line'))),
             'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED' => $this->notObserved(SalesLineSnapshot::query()->whereIn('id', $subjects('sales_line')))
                 + $this->groups(MatchGroup::query()->whereIn('id', $subjects('match_group'))),
             'TXN_GROUP_SHORT', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_QUANTITY_MISMATCH' => $this->groups(MatchGroup::query()->whereIn('id', $subjects('match_group'))),
@@ -1445,10 +1604,18 @@ final class IntegrityChecker
                         . ' The original finding and its evidence are kept.', 0, 1000);
                 }
                 $g = MatchGroup::query()->find($primary?->subject_id);
+                if ($g?->outcome === 'follows_parent') {
+                    return 'Reassessed: the difference is the modifier lines of items that have no kitchen record themselves; they are now listed with their parent item\'s finding, not raised on their own. The original finding and its evidence are kept.';
+                }
 
                 return 'The group outcome is now ' . ($g?->outcome ?? 'gone') . ($g && $g->state !== 'auto' ? ' (decided by a supervisor)' : '') . '.';
             case 'COL_COLLECTOR_STALE':
                 return 'Collection resumed.';
+            case 'TXN_SALES_LINE_ORPHANED':
+                $s = SalesLineSnapshot::query()->find($primary?->subject_id);
+
+                return $s !== null && (int) $s->quinos_sales_id > 0 ? sprintf('The line is now on bill %d and is checked as any other line.', $s->quinos_sales_id)
+                    : 'The line no longer meets the check conditions.';
             case 'TXN_ROUTING_UNCERTAIN':
                 return $primary?->subject_type === 'sales_line'
                     ? 'A kitchen record is now linked to the sales line, or it no longer meets the check conditions.'
@@ -1459,6 +1626,9 @@ final class IntegrityChecker
                     // Phase 6C.2F: the record is now explained, as a possibility, by a move without a transfer record.
                     return 'Reassessed: this kitchen record is now reported with a sales line on another bill as a possible move without a transfer '
                         . 'record (TXN_UNLOGGED_MOVE_CANDIDATE, for a supervisor to decide). Nothing is linked. The original finding and its evidence are kept.';
+                }
+                if ($k !== null && isset($this->followingParent[$k->id])) {
+                    return 'Reassessed: this is a modifier line of kitchen line ' . $this->followingParent[$k->id] . ', which has the same problem; it is now listed with that line\'s finding. The original finding and its evidence are kept.';
                 }
 
                 return 'The kitchen line is now ' . ($k?->match_status ?? 'gone') . '.';
@@ -1487,7 +1657,7 @@ final class IntegrityChecker
         $name = trim((string) $k->description);
         $key = $bill . '|' . $name;
         if (! isset($this->movedOutBudget[$key])) {
-            $events = ActivityEvent::query()->where('event_type', 'transfer')->where('quinos_sales_id', $bill)->whereNull('target_sales_id')
+            $events = ActivityEvent::query()->whereIn('event_type', ['transfer', 'transfer_item'])->where('quinos_sales_id', $bill)->whereNull('target_sales_id')
                 ->orderBy('source_at')->orderBy('quinos_activity_log_id')->get()
                 ->filter(fn (ActivityEvent $e) => trim((string) $e->item_description) === $name)->values()->all();
             $moved = $events === [] ? 0 : DB::connection((string) config('kitchen.app_connection'))->table('kitchen_source_lines as k')
@@ -1503,7 +1673,7 @@ final class IntegrityChecker
         $after = $k->source_created_at->copy()->subSeconds((int) ($this->cfg['routing']['evidence_tolerance_seconds'] ?? 900));
         $available = array_slice($budget['events'], $budget['used']);
         foreach ($available as $e) {
-            if ($e->source_at !== null && $e->source_at->gte($after) && (float) $e->quantity >= (float) ($k->quantity_sent ?? 1)) {
+            if ($e->source_at !== null && $e->source_at->gte($after) && ($e->quantity === null || (float) $e->quantity >= (float) ($k->quantity_sent ?? 1))) {
                 $budget['used']++;
 
                 return $e;

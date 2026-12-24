@@ -69,6 +69,9 @@ export default function registerKitchenMonitor(Alpine) {
         version: null,
         truncated: false,
         cardTotal: 0,
+        page: 1,                // Phase 6D: every card is reachable, page by page
+        pages: 1,
+        perPage: 200,
         loaded: false,
         lastOk: null,           // client time of the last successful refresh
         failures: 0,
@@ -114,6 +117,7 @@ export default function registerKitchenMonitor(Alpine) {
             const params = new URLSearchParams({ station: this.mode === 'supervisor' ? (this.filter === 'unassigned' ? 'unassigned' : 'all') : this.station });
             if (this.mode !== 'supervisor') params.set('screen', '1');
             if (this.mode === 'supervisor' && this.q.trim() !== '') params.set('q', this.q.trim());
+            if (this.page > 1) params.set('page', String(this.page));
             if (this.version && !force) params.set('since', this.version);
             const sent = Date.now();
             try {
@@ -138,7 +142,14 @@ export default function registerKitchenMonitor(Alpine) {
                     this.unassigned = data.unassigned;
                     this.truncated = !!data.truncated;
                     this.cardTotal = data.card_total || 0;
+                    this.page = data.page || 1;
+                    this.pages = data.pages || 1;
+                    this.perPage = data.per_page || this.perPage;
                     this.sendReceipts();
+                } else if (data.screen_seen) {
+                    // Phase 6D: an unchanged board answered without a rebuild still brings each screen's last poll.
+                    this.stations = this.stations.map((st) => (Object.prototype.hasOwnProperty.call(data.screen_seen, String(st.id))
+                        ? { ...st, screen_seen_at: data.screen_seen[String(st.id)] } : st));
                 }
                 this.version = data.version;
                 this.lastOk = received;
@@ -155,7 +166,16 @@ export default function registerKitchenMonitor(Alpine) {
             }
         },
 
+        goPage(n) {
+            const next = Math.min(this.pages, Math.max(1, n));
+            if (next === this.page) return;
+            this.page = next;
+            this.version = null;
+            this.poll(true);
+        },
+
         search() {
+            this.page = 1;
             this.version = null;
             this.poll(true);
         },
@@ -163,7 +183,7 @@ export default function registerKitchenMonitor(Alpine) {
         setFilter(f) {
             const refetch = (f === 'unassigned') !== (this.filter === 'unassigned');
             this.filter = f;
-            if (refetch) { this.version = null; this.poll(true); }
+            if (refetch) { this.page = 1; this.version = null; this.poll(true); }
         },
 
         // ── Time and state ──────────────────────────────────────────────────

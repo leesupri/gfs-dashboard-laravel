@@ -45,8 +45,17 @@
 </div>
 
 {{-- Never hide orders silently: the list is bounded, the totals above count every order (section 21.6) --}}
-<template x-if="data && data.truncated">
-  <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Showing <span class="tabular-nums" x-text="data.groups.length"></span> of <span class="tabular-nums" x-text="data.totals.orders"></span> orders: under review, returned and the longest waiting first. The totals above count every order. Choose a station or a filter to see the rest.</div>
+<template x-if="data && data.pages > 1">
+  <nav aria-label="Order pages" class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+    <span role="status">Orders <span class="tabular-nums" x-text="(data.page - 1) * data.per_page + 1"></span>–<span class="tabular-nums" x-text="(data.page - 1) * data.per_page + data.groups.length"></span> of <span class="tabular-nums" x-text="data.total"></span> (page <span class="tabular-nums" x-text="data.page"></span> of <span class="tabular-nums" x-text="data.pages"></span>): under review, returned and the longest waiting first. The totals above count every order.</span>
+    <span class="ml-auto flex gap-2">
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="data.page <= 1" @click="goPage(data.page - 1)">Previous</button>
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="data.page >= data.pages" @click="goPage(data.page + 1)">Next</button>
+    </span>
+  </nav>
+</template>
+<template x-if="data && data.open_service_bound">
+  <div role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">More than <span class="tabular-nums" x-text="data.open_service_bound"></span> orders have portions in hand or under review: the oldest <span class="tabular-nums" x-text="data.open_service_bound"></span> are loaded. Complete or resolve them to bring the rest in.</div>
 </template>
 
 <template x-if="loaded && groups().length === 0">

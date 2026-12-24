@@ -181,8 +181,11 @@ return [
         'timing_tolerance_seconds' => 120,
         // A screen counts as connected while it polled within this many seconds (cache only).
         'screen_seen_seconds' => 60,
-        // Cards per feed response before the screen asks to filter.
+        // Cards per page of a feed response (Phase 6D: further cards are on further pages, never hidden).
         'max_cards' => 200,
+        // Phase 6D (FeedGate): an unchanged poll is answered without rebuilding the board for at most this many seconds
+        // after it was built, unless a kitchen record changed or a warning, overdue or visibility moment came first.
+        'feed_reuse_seconds' => 30,
         // Phase 5A: seconds a settings change waits for another to finish (MySQL / MariaDB named lock), then it is
         // refused and writes nothing. Fixed here, clamped to 1-30 s (SettingsWriteLock).
         'settings_lock_seconds' => 10,
@@ -235,8 +238,11 @@ return [
         // decision (section 13). Reported only after the bill has been seen closed for the grace period.
         'closed_bill_check' => 0,
         'closed_bill_grace_minutes' => 15,
-        // Groups per feed response before the screen asks to filter.
+        // Groups per page of a feed response (Phase 6D: further groups are on further pages, never hidden).
         'max_groups' => 200,
+        // Phase 6D (FeedGate): the Expo, collection and runner boards hold no computed time deadline, so an unchanged
+        // poll reuses the board for at most this many seconds (their timers run in the browser from recorded times).
+        'feed_reuse_seconds' => 10,
         'feed_per_minute' => (int) env('KITCHEN_EXPO_FEED_PER_MINUTE', 240),
     ],
 
@@ -333,6 +339,16 @@ return [
         // but is NOT active: it needs verification first, and it is always labelled a portal-defined operational day,
         // never the Quinos business date (analytics-architecture.md, section 4).
         'operational_day_starts_at' => '00:00',
+    ],
+
+    'exports' => [
+        // Phase 6D: the export safety measure is the row volume, not the number of days: one table of a Kitchen Reports
+        // workbook holds at most this many rows (a larger selection is refused whole before the file is written).
+        // Measured peak memory at 50,000 rows stays under the 96 MB target (phase6d-implementation.md, Part B).
+        'max_rows' => 60000,
+        // Phase 6C.4: an optional ceiling on the cells of one workbook. null = none. The request's own memory_limit is
+        // never raised: while writing, a workbook about to reach it is refused whole, never cut short.
+        'max_cells' => null,
     ],
 
     'migrations' => [

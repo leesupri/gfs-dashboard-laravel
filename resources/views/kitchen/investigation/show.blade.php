@@ -20,6 +20,14 @@
 <div class="space-y-5">
   <x-kitchen.page-head :title="'Bill #' . $salesId" icon="search" :back="route('kitchen.investigation')" back-label="Order Investigation"
     :subtitle="$d ? 'Local snapshots only, assembled ' . $t($d['generated_at']) . '. Bills linked by recorded movements or matched kitchen records are included: ' . implode(', ', $d['bill_ids']) . '.' : null">
+    @if ($d && $can['export'])
+      <a href="{{ route('kitchen.reports.journey.export', $salesId) }}" data-export
+        class="inline-flex items-center gap-1.5 rounded-xl border bg-white px-3 py-1.5 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-primary)"
+        title="Excel investigation workbook of this bill (the sheets your permissions allow)">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+        Export XLSX
+      </a>
+    @endif
     @if ($can['report'])
       <a href="{{ route('kitchen.incidents.create', ['bill_ref' => $salesId]) }}" class="inline-flex items-center rounded-xl border bg-white px-3 py-1.5 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-primary)">Report an incident</a>
     @endif

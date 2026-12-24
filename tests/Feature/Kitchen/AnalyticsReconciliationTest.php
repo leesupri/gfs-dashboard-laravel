@@ -202,7 +202,7 @@ class AnalyticsReconciliationTest extends TestCase
             $s['item:701']['withdrawn'], $s['item:701']['served_total'], $s['item:701']['in_hand'], $s['item:701']['outstanding']]);
         // Ikan: collected 1, returned 1, withdrawn 1: never served, nothing more to serve from this line.
         $this->assertSame([1.0, 1.0, 0.0, 0.0, 0.0], [$s['item:702']['withdrawn'], $s['item:702']['returned'], $s['item:702']['served_total'], $s['item:702']['return_pending'], $s['item:702']['outstanding']]);
-        $this->assertSame(['numerator' => 1, 'denominator' => 2, 'rate' => 0.5], $r['quality']['Q4_serving_completion']);
+        $this->assertSame(['numerator' => 1, 'denominator' => 2, 'rate' => 0.5], array_diff_key($r['quality']['Q4_serving_completion'], ['excluded' => 1]));
         // T10 (first in, first out): the return took one of the 16:11 portions; the 16:15 service starts from the other 16:11 portion → 240 s.
         $this->assertSame(['n' => 1, 'min' => 240, 'median' => 240, 'max' => 240], $this->samples($r['time']['T10']));
     }
@@ -248,7 +248,7 @@ class AnalyticsReconciliationTest extends TestCase
         $this->assertSame([1.0, 1.0, 0.0], [$v['V8_service_quantity']['item:903']['in_hand'], $v['V8_service_quantity']['item:903']['excess_left'], $v['V8_service_quantity']['item:903']['outstanding']]);
         $this->assertSame(0, $r['time']['T2']['outstanding'], 'a cancelled pending item is not waiting for acknowledgement');
         $this->assertSame(1, $r['time']['T5']['outstanding'], 'the partly cancelled item is still being prepared');
-        $this->assertSame(['numerator' => 0, 'denominator' => 1, 'rate' => 0.0], $r['quality']['Q2_preparation_completion']);
+        $this->assertSame(['numerator' => 0, 'denominator' => 1, 'rate' => 0.0], array_diff_key($r['quality']['Q2_preparation_completion'], ['excluded' => 1]));
     }
 
     public function test_missing_records_staff_reports_recovery_coverage_and_open_investigations(): void
@@ -400,7 +400,7 @@ class AnalyticsReconciliationTest extends TestCase
         $r = $this->cohort();
         $this->assertSame(['full' => 1, 'direct' => 0, 'takeaway' => 0, 'not_recorded' => 1], $r['volume']['V9_service_modes']);
         $this->assertSame(0, $r['time']['T3']['n'] + $r['time']['T3']['outstanding'], 'preparation tracking not recorded and not started: no preparation duration');
-        $this->assertSame(['numerator' => 0, 'denominator' => 0, 'rate' => null], $r['quality']['Q2_preparation_completion']);
+        $this->assertSame(['numerator' => 0, 'denominator' => 0, 'rate' => null], array_diff_key($r['quality']['Q2_preparation_completion'], ['excluded' => 1]));
     }
 
     // ── Method and safety ─────────────────────────────────────────────────────────────────────────

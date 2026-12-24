@@ -18,7 +18,7 @@ class KitchenParsingTest extends TestCase
     {
         $p = new ActivityLogParser();
         $this->assertSame(['event_type' => 'transfer', 'quantity' => 1.0, 'item_description' => 'Carnivore Pizza',
-            'target_sales_id' => 185028, 'from_sales_id' => 185006, 'from_table' => null, 'to_table' => null],
+            'target_sales_id' => 185028, 'from_sales_id' => 185006, 'from_table' => null, 'to_table' => null, 'target_invoice_id' => null],
             $p->parse('Transfer 1  Carnivore Pizza to  SalesID 185028 from  SalesID 185006'));
 
         $newBill = $p->parse('Transfer 1.0 ~ Spaghetti to  #000000 from  #184902');
@@ -27,6 +27,32 @@ class KitchenParsingTest extends TestCase
         $byTable = $p->parse('Transfer 2.0 Air Hangat to TBL Balkon B07 from TBL Balkon B05');
         $this->assertSame([2.0, 'Air Hangat', 'Balkon B05', 'Balkon B07', null], [$byTable['quantity'], $byTable['item_description'],
             $byTable['from_table'], $byTable['to_table'], $byTable['target_sales_id']]);
+    }
+
+    /** Phase 6D reliability (P1): the forms first seen on 24 Dec 2026, and the invoice forms the old pattern dropped. */
+    public function test_item_transfer_join_table_and_invoice_forms(): void
+    {
+        $p = new ActivityLogParser();
+        // "Transfer item" (activity type 0): the row's bill is the source; no quantity, so the whole line is taken to move
+        $this->assertSame(['event_type' => 'transfer_item', 'quantity' => null, 'item_description' => 'Tasak Telu', 'target_sales_id' => 186176,
+            'to_table' => null, 'target_invoice_id' => null], $p->parse('Transfer item Tasak Telu to  SalesID 186176'));
+        $toTable = $p->parse('Transfer item Hot Tea Markisa to TBL Balkon A15');
+        $this->assertSame([null, 'Balkon A15'], [$toTable['target_sales_id'], $toTable['to_table']], 'a table names no bill');
+        $this->assertSame(40123, $p->parse('Transfer item ~ Spaghetti to Invoice 40123')['target_invoice_id']);
+        $this->assertSame('Spaghetti', $p->parse('Transfer item ~ Spaghetti to Invoice 40123')['item_description']);
+        // "Join table": ambiguous (which bills and lines), kept as evidence only
+        $this->assertSame(['event_type' => 'join_table', 'from_table' => 'Balkon B05', 'to_table' => 'Balkon B04'], $p->parse('Join table Balkon B05 with Balkon B04'));
+        // a split to a new bill (000000) keeps its source
+        $split = $p->parse('Transfer 1.0 Tasak Telu to  SalesID 000000 from  SalesID 186166');
+        $this->assertSame([1.0, null, 186166], [$split['quantity'], $split['target_sales_id'], $split['from_sales_id']]);
+        // invoice numbers are never taken as bill ids
+        $inv = $p->parse('Transfer 2 Iced Tea to INV 40125 from SalesID 186100');
+        $this->assertSame([null, 186100, 40125], [$inv['target_sales_id'], $inv['from_sales_id'], $inv['target_invoice_id']]);
+        $both = $p->parse('Transfer 1  Gelato to Invoice 40125 from Invoice 40120');
+        $this->assertSame([null, null, 40125], [$both['target_sales_id'], $both['from_sales_id'], $both['target_invoice_id']]);
+        // only the stored keys reach the activity table
+        $this->assertSame([], array_diff(array_keys(array_diff_key($inv, ['target_invoice_id' => 1])), ActivityLogParser::STORED));
+        $this->assertNull($p->parse('Transfer something unrelated'));
     }
 
     public function test_table_change_reprint_void_and_print_requests(): void

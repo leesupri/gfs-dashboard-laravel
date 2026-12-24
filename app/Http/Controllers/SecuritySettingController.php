@@ -108,6 +108,7 @@ class SecuritySettingController extends Controller
         'kitchen.analytics.diagnostics' => 'Kitchen — Analytics: data quality detail (exclusions by reason, reconciliation checks, timing evidence)',
         'kitchen.analytics.allStations' => 'Kitchen — Analytics: every station in analytics (whole-kitchen figures). Analytics only: no station action, monitor, investigation, recovery or export access',
         'kitchen.analytics.details'     => 'Kitchen — Reports: restricted row-level details (bill, invoice, order number and table rows, the Order Journey of a bill) at the stations in scope. Never granted by default',
+        'kitchen.analytics.export'      => 'Kitchen — Reports: download Kitchen Reports and the per-bill investigation workbook as Excel files. Grants no report, station or detail by itself: each export also needs Analytics view and the report\'s own permissions. Never granted by default',
         'print.receipt'      => 'Print — Receipt',
         'print.itemSales'    => 'Print — Item Sales',
         'print.summarySales' => 'Print — Summary Sales',

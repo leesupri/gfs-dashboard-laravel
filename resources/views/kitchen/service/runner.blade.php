@@ -115,6 +115,9 @@
             <button type="button" x-show="i.actions.serve_direct" class="{{ $btn }} shrink-0 bg-green-700 text-white" @click="open('serve_direct', i)">Served directly</button>
           </article>
         </template>
+        {{-- Phase 6D: never a silent cut: the oldest 60 per station are listed, the count above is every item. --}}
+        <p x-show="st.count > st.items.length" role="status" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          x-text="'Showing the ' + st.items.length + ' longest waiting of ' + st.count + '. Pass collection lists every one, page by page.'"></p>
       </div>
     </template>
   </section>

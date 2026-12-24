@@ -42,7 +42,18 @@ final class ReportRequest
         public readonly int $perPage,
         public readonly array $errors,
         public readonly array $ignored,
+        public readonly bool $export = false,
     ) {
+    }
+
+    /**
+     * Phase 6C.4: the same selection with every matching row on one page (the Excel export: all authorised rows, sorted
+     * as on the page, never only the current page). Phase 6D: marked as an export, so a report keeps a large table's rows
+     * on disk (RowSpool) and leaves out what the workbook does not hold (portal links).
+     */
+    public function forExport(): self
+    {
+        return new self($this->query, $this->filters, $this->sort, $this->dir, 1, PHP_INT_MAX, $this->errors, $this->ignored, true);
     }
 
     /** @param array<string, mixed> $in */

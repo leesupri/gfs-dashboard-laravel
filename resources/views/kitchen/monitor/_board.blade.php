@@ -78,8 +78,15 @@
   <a x-show="cfgHistory" :href="cfgHistory" class="{{ $t['meta'] }} ml-auto underline" style="color:var(--text-muted)">Station history</a>
 </div>
 
-<template x-if="truncated">
-  <p class="text-xs text-amber-700">Showing the oldest <span x-text="cards.length"></span> of <span x-text="cardTotal"></span> cards. Filter by station or search to see the rest.</p>
+{{-- Phase 6D: never a silent cut. Every card is on a page; live work and the oldest first. --}}
+<template x-if="pages > 1">
+  <nav aria-label="Card pages" class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+    <span role="status">Cards <span class="tabular-nums" x-text="(page - 1) * perPage + 1"></span>–<span class="tabular-nums" x-text="(page - 1) * perPage + cards.length"></span> of <span class="tabular-nums" x-text="cardTotal"></span> (page <span class="tabular-nums" x-text="page"></span> of <span class="tabular-nums" x-text="pages"></span>). Live work and the oldest first.</span>
+    <span class="ml-auto flex gap-2">
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="page <= 1" @click="goPage(page - 1)">Previous</button>
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="page >= pages" @click="goPage(page + 1)">Next</button>
+    </span>
+  </nav>
 </template>
 
 {{-- Cards --}}

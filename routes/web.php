@@ -406,6 +406,12 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     // only; every report's own permission, the station scope and the restricted details are enforced in the controller.
     Route::get('/reports', [\App\Http\Controllers\Kitchen\ReportController::class, 'index'])
         ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('reports');
+    // Phase 6C.4 (docs/kitchen-operations/phase6c4-implementation.md): XLSX exports. Every permission, the station scope
+    // and the report's own access are checked in the controller (so refused requests are audited too).
+    Route::get('/reports/journey/{bill}/export', [\App\Http\Controllers\Kitchen\ReportExportController::class, 'bill'])->whereNumber('bill')
+        ->middleware(['throttle:kitchen-export'])->name('reports.journey.export');
+    Route::get('/reports/{report}/export', [\App\Http\Controllers\Kitchen\ReportExportController::class, 'report'])->where('report', '[a-z-]+')
+        ->middleware(['throttle:kitchen-export'])->name('reports.export');
     Route::get('/reports/journey/{bill}', [\App\Http\Controllers\Kitchen\ReportController::class, 'journey'])->whereNumber('bill')
         ->middleware(['kitchen.permission:kitchen.analytics.view', 'throttle:kitchen-analytics'])->name('reports.journey');
     Route::get('/reports/{report}', [\App\Http\Controllers\Kitchen\ReportController::class, 'show'])->where('report', '[a-z-]+')

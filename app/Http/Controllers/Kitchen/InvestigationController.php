@@ -68,7 +68,11 @@ class InvestigationController extends KitchenController
         return view('kitchen.investigation.show', ['salesId' => $salesId, 'd' => $data,
             'recovery' => $data !== null ? $this->recovery($data['bill_ids'] ?? [$salesId]) : null,
             'can' => ['raw' => $staff->hasAccess(self::PERM_RAW), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
-                'report' => $staff->hasAccess(self::PERM_REPORT), 'recovery' => $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)],
+                'report' => $staff->hasAccess(self::PERM_REPORT),
+                // Phase 6C.4: the per-bill workbook (the Order Journey export) needs Kitchen Analytics, its details and the export permission.
+                'export' => $staff->hasAccess(\App\Services\Kitchen\Analytics\AnalyticsAccess::PERM_VIEW) && $staff->hasAccess(\App\Services\Kitchen\Reports\KitchenReports::PERM_EXPORT)
+                    && $staff->hasAccess(\App\Services\Kitchen\Reports\KitchenReports::PERM_DETAILS),
+                'recovery' => $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)],
             'liveLookup' => (bool) config('kitchen.investigation.live_lookup_enabled')]);
     }
 

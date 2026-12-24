@@ -106,8 +106,15 @@
     <span x-text="scope === 'outstanding' ? 'No outstanding work past the display boundary' : 'Nothing on the Expo'"></span><span x-show="filters.q || filters.station || filters.type || filters.state"> for this filter</span>.
   </div>
 </template>
-<template x-if="truncated">
-  <div class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Showing the first <span x-text="groups.length"></span> of <span x-text="total"></span> groups: narrow the filter.</div>
+{{-- Phase 6D: never a silent cut. Every group is on a page, in the board's order. --}}
+<template x-if="pages > 1">
+  <nav aria-label="Group pages" class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+    <span role="status">Groups <span class="tabular-nums" x-text="(page - 1) * perPage + 1"></span>–<span class="tabular-nums" x-text="(page - 1) * perPage + groups.length"></span> of <span class="tabular-nums" x-text="total"></span> (page <span class="tabular-nums" x-text="page"></span> of <span class="tabular-nums" x-text="pages"></span>).</span>
+    <span class="ml-auto flex gap-2">
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="page <= 1" @click="goPage(page - 1)">Previous</button>
+      <button type="button" class="min-h-[44px] rounded-lg border border-amber-300 bg-white px-3 font-medium disabled:opacity-40" :disabled="page >= pages" @click="goPage(page + 1)">Next</button>
+    </span>
+  </nav>
 </template>
 
 <template x-for="sec in sections()" :key="sec.key">

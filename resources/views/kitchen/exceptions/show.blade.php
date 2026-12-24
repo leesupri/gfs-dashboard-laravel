@@ -189,6 +189,49 @@
         </x-kitchen.section>
       @endif
 
+      @php($xd = (array) ($ex->details ?? []))
+      @if ($ex->code === 'BILL_INCIDENT' && ! empty($xd['lines']))
+        {{-- Phase 6D reliability (P6): one bill incident, its items, the modifiers that follow them and the save batches --}}
+        <x-kitchen.section title="Items in this incident" :count="(int) ($xd['items'] ?? 0)" hint="Times as stamped by the terminal; corrected only where its clock offset was measured.">
+          <div class="-mx-4 overflow-x-auto sm:-mx-5">
+            <table class="min-w-full text-sm">
+              <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
+                <th class="px-4 py-2 text-left sm:px-5">Item</th><th class="px-3 py-2 text-right">Lines</th><th class="px-3 py-2 text-left">Finding</th><th class="px-3 py-2 text-left">Terminal</th><th class="px-3 py-2 text-left">Saved (terminal clock)</th><th class="px-4 py-2 text-left sm:px-5">Corrected</th></tr></thead>
+              <tbody>
+                @foreach ($xd['lines'] as $li)
+                  <tr class="border-b last:border-b-0" style="border-color:var(--card-border)">
+                    <td class="px-4 py-2 sm:px-5" style="color:var(--text-primary)"><a href="{{ route('kitchen.exceptions.show', $li['exception']) }}" class="hover:underline">{{ $li['description'] }}</a></td>
+                    <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $li['lines'] }}</td>
+                    <td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">{{ \App\Services\Kitchen\Exceptions\ExceptionCatalogue::title($li['code']) }}@if (($li['holds'] ?? true) === false)<span class="ml-1" style="color:var(--text-muted)">(no longer holds)</span>@endif</td>
+                    <td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">{{ $li['terminal'] ?? '—' }}</td>
+                    <td class="px-3 py-2 text-xs tabular-nums" style="color:var(--text-secondary)">{{ $li['source_at'] ?? '—' }}</td>
+                    <td class="px-4 py-2 text-xs tabular-nums sm:px-5" style="color:var(--text-muted)">{{ $li['corrected_at'] ?? 'not corrected' }} · {{ str_replace('_', ' ', $li['confidence'] ?? 'unknown') }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+          @if (! empty($xd['modifiers']))
+            <div class="mt-3 text-xs" style="color:var(--text-secondary)">
+              <div class="mb-1 font-medium" style="color:var(--text-primary)">Modifiers that follow these items ({{ count($xd['modifiers']) }})</div>
+              @foreach ($xd['modifiers'] as $m)<div>· {{ $m['description'] }} × {{ \App\Http\Controllers\Kitchen\ExceptionController::qty($m['quantity'] ?? 1) }} <span style="color:var(--text-muted)">(sales line {{ $m['sales_line'] }}, of {{ $m['parent_sales_line'] }}{{ ! empty($m['routed_to_kds']) ? ', routed to Kitchen Display' : '' }})</span></div>@endforeach
+            </div>
+          @endif
+          @if (! empty($xd['batches']))
+            <div class="mt-3 text-xs" style="color:var(--text-secondary)">
+              <div class="mb-1 font-medium" style="color:var(--text-primary)">Save batches ({{ count($xd['batches']) }})</div>
+              @foreach ($xd['batches'] as $b)<div>· {{ $b['terminal'] ?? 'unknown terminal' }}: {{ $b['lines'] }} line(s), {{ $b['from'] }}{{ $b['to'] !== $b['from'] ? ' – ' . substr($b['to'], 11) : '' }}</div>@endforeach
+            </div>
+          @endif
+        </x-kitchen.section>
+      @elseif (! empty($xd['modifiers']) && $ex->code !== 'BURST')
+        <x-kitchen.section title="Modifiers that follow this item" :count="count($xd['modifiers'])" hint="They have no kitchen record of their own and are not raised separately.">
+          <ul class="space-y-1 text-xs" style="color:var(--text-secondary)">
+            @foreach ($xd['modifiers'] as $m)<li>· {{ $m['description'] }} × {{ \App\Http\Controllers\Kitchen\ExceptionController::qty($m['quantity'] ?? 1) }} <span style="color:var(--text-muted)">(sales line {{ $m['sales_line'] }}{{ ! empty($m['routed_to_kds']) ? ', routed to Kitchen Display' : '' }})</span></li>@endforeach
+          </ul>
+        </x-kitchen.section>
+      @endif
+
       <x-kitchen.section title="Subjects" :count="$subjectCount">
         <ul class="space-y-1.5 text-sm">
           @foreach ($subjects as $sub)

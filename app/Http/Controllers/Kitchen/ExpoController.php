@@ -6,6 +6,8 @@ use App\Models\Kitchen\Station;
 use App\Services\Kitchen\Expo\CoordinationChecker;
 use App\Services\Kitchen\Expo\ExpoAccess;
 use App\Services\Kitchen\Expo\ExpoFeed;
+use App\Services\Kitchen\Monitor\MonitorFeed;
+use App\Services\Kitchen\Support\FeedGate;
 use App\Services\Kitchen\Monitor\KitchenSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,7 +61,7 @@ class ExpoController extends KitchenController
     }
 
     /** JSON feed for the Expo screens. Application database only; an unchanged version gets a tiny reply. */
-    public function feed(Request $request, ExpoFeed $feed): JsonResponse
+    public function feed(Request $request, ExpoFeed $feed, FeedGate $gate): JsonResponse
     {
         $access = $this->access();
         abort_unless($access->canView(), 403);
@@ -71,7 +73,8 @@ class ExpoController extends KitchenController
             'type' => ['nullable', 'string', 'max:40'],
             'state' => ['nullable', Rule::in(ExpoFeed::FILTER_STATES)],
             'scope' => ['nullable', Rule::in(ExpoFeed::SCOPES)],
-            'since' => ['nullable', 'string', 'max:40'],
+            'since' => ['nullable', 'string', 'max:200'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:10000'],
         ]);
         $supervisor = ($data['mode'] ?? 'operational') === 'supervisor';
         abort_if($supervisor && ! $access->canSupervise(), 403);
@@ -80,13 +83,33 @@ class ExpoController extends KitchenController
         // A station filter outside the scope is refused, not silently widened or narrowed.
         abort_if($station !== null && ! $access->allStations() && ! in_array($station, $ids, true), 403);
 
-        $result = $feed->build($access->allStations() ? null : $ids, [
+        $now = Carbon::now()->format('Y-m-d H:i:s');
+        $visible = $access->allStations() ? null : $ids;
+        $opt = [
             'q' => $data['q'] ?? null, 'station' => $station, 'type' => $data['type'] ?? null, 'state' => $data['state'] ?? null,
-            'scope' => $data['scope'] ?? 'active', 'supervisor' => $supervisor, 'links' => $access->links(),
-        ], Carbon::now()->format('Y-m-d H:i:s'));
-
+            'scope' => $data['scope'] ?? 'active', 'supervisor' => $supervisor, 'links' => $access->links(), 'page' => (int) ($data['page'] ?? 1),
+        ];
         $headers = ['Cache-Control' => 'no-store, private', 'X-Kitchen-Source' => 'application-database'];
-        if (($data['since'] ?? null) !== null && hash_equals($result['version'], (string) $data['since'])) {
+
+        // Phase 6D: the version check before the board is built (FeedGate). The board's content depends on the collection
+        // health (provisional while stale), which a stopped collector never writes: it is part of the scope, read fresh.
+        $nowC = Carbon::parse($now);
+        $health = app(MonitorFeed::class)->health($nowC);
+        $provisional = in_array($health['collector']['state'], ['stale', 'unavailable'], true);
+        $scope = FeedGate::scope('expo', (int) $access->staff()->id, ['visible' => $visible, 'all' => $access->allStations(), 'opt' => $opt, 'provisional' => $provisional,
+            'supervise' => $access->canSupervise()]);
+        $generation = $gate->generation();
+        $reuse = max(1, (int) config('kitchen.expo.feed_reuse_seconds', 10));
+        if ($gate->reusable($data['since'] ?? null, $scope, $generation, $nowC->getTimestamp(), $reuse)) {
+            return response()->json(['unchanged' => true, 'version' => $data['since'], 'server_time' => $nowC->toIso8601String(), 'health' => $health,
+                'provisional' => $provisional], 200, $headers);
+        }
+
+        $result = $feed->build($visible, $opt, $now);
+        $hash = $result['version'];
+        $result['version'] = $gate->token($scope, $generation, $hash, null, $nowC->getTimestamp(), $reuse);
+        $since = FeedGate::contentHash($data['since'] ?? null);
+        if ($since !== null && hash_equals($hash, $since)) {
             return response()->json(['unchanged' => true, 'version' => $result['version'], 'server_time' => $result['server_time'],
                 'health' => $result['health'], 'settings' => $result['settings'], 'provisional' => $result['provisional']], 200, $headers);
         }

@@ -1123,8 +1123,13 @@ class ServiceWorkflowTest extends TestCase
         $this->assertTrue($feed['truncated']);
         $this->assertCount(1, $feed['groups']);
         $this->assertSame(2, $feed['totals']['orders'], 'the totals count every order, also those not listed');
-        foreach ([route('kitchen.expo.collection'), route('kitchen.service')] as $page) {
-            $this->actingAsStaff($this->runner)->get($page)->assertOk()->assertSee('data.truncated', false);
-        }
+        // Phase 6D: the cut is a page, not a loss: page 2 lists the order page 1 does not, and the pages say so.
+        $this->assertSame([1, 2, 1, 2], [$feed['page'], $feed['pages'], $feed['per_page'], $feed['total']]);
+        $second = $this->collectionFeed(null, ['page' => 2]);
+        $this->assertSame(2, $second['page']);
+        $this->assertCount(1, $second['groups']);
+        $this->assertNotSame(array_column($feed['groups'], 'key'), array_column($second['groups'], 'key'), 'each page lists other orders');
+        $this->actingAsStaff($this->runner)->get(route('kitchen.expo.collection'))->assertOk()->assertSee('data.pages > 1', false);
+        $this->actingAsStaff($this->runner)->get(route('kitchen.service'))->assertOk()->assertSee('data.truncated', false);
     }
 }

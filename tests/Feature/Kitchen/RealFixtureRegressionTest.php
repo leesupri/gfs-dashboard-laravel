@@ -54,9 +54,24 @@ class RealFixtureRegressionTest extends TestCase
         $open = $this->open();
         $this->assertSame(['Expected kitchen record not observed: BBQ Chicken Wings', 'Expected kitchen record not observed: Chicken and Mushroom Pizza',
             'Expected kitchen record not observed: Pepperoni Pizza', 'Expected kitchen record not observed: Sliced Klepon Cake'], $open['TXN_EXPECTED_NOT_OBSERVED']);
-        // The steak, its condiment and one soup were sent again later: "1 of 2" groups, not single missing records.
-        $this->assertSame(['1 of 2 not observed: Gundaling Farm Steak', '1 of 2 not observed: Mushroom Cream Soup ', '1 of 2 not observed: Steak Condiment'], $open['TXN_GROUP_SHORT']);
-        $this->assertSame(['TXN_EXPECTED_NOT_OBSERVED', 'TXN_GROUP_SHORT'], array_keys($open));
+        // The steak and one soup were sent again later: "1 of 2" groups, not single missing records. Phase 6D reliability (P5):
+        // the Steak Condiment is the unsent steak's modifier, so it follows the steak instead of raising a group of its own.
+        $this->assertSame(['1 of 2 not observed: Gundaling Farm Steak', '1 of 2 not observed: Mushroom Cream Soup '], $open['TXN_GROUP_SHORT']);
+        $steak = ExceptionCase::query()->where('code', 'TXN_GROUP_SHORT')->where('title', 'like', '%Steak')->sole();
+        $mods = collect($steak->details['modifiers']);
+        $this->assertSame(['Steak Condiment', '~ Medium Rare', '- Mushroom', '~ Potato Wedges'], $mods->pluck('description')->all());
+        $this->assertSame(['Steak Condiment'], $mods->where('routed_to_kds', true)->pluck('description')->values()->all(), 'only the condiment goes to Kitchen Display');
+        $this->assertSame([1408825], $mods->pluck('parent_sales_line')->unique()->values()->all());
+        // P6: one bill-level incident: 6 items and the condiment that follows the steak (7 missing kitchen lines in all).
+        $this->assertSame(['BILL_INCIDENT', 'TXN_EXPECTED_NOT_OBSERVED', 'TXN_GROUP_SHORT'], array_keys($open));
+        $incident = ExceptionCase::query()->where('code', 'BILL_INCIDENT')->sole();
+        $this->assertSame(6, $incident->details['items']);
+        $this->assertSame(1, $incident->details['modifiers_following']);
+        $children = ExceptionCase::query()->where('parent_exception_id', $incident->id);
+        $this->assertSame(6, (clone $children)->whereNull('condition_cleared_at')->count(), 'every line keeps its own finding');
+        // the soup's first finding (raised before its second send arrived) stays in the incident's history, cleared
+        $this->assertSame(['Expected kitchen record not observed: Mushroom Cream Soup '], (clone $children)->whereNotNull('condition_cleared_at')->pluck('title')->all());
+        $this->assertStringStartsWith('Bill 186108: 6 items without a kitchen record (+1 modifier)', $incident->title);
         // Modifiers without a Kitchen Display printer (~ Medium Rare, - Mushroom, ...) raise nothing.
         $this->assertSame(0, ExceptionCase::query()->where('title', 'like', '%~ %')->orWhere('title', 'like', '%: - %')->count());
         $this->assertAllKitchenLinesLinked(16);
@@ -69,8 +84,14 @@ class RealFixtureRegressionTest extends TestCase
     {
         $this->replayRealFixture($this->loadRealFixture('bill-186094'));
 
-        $this->assertSame(['TXN_EXPECTED_NOT_OBSERVED' => ['Expected kitchen record not observed: Avocado Mouse',
-            'Expected kitchen record not observed: Sliced Pineapple Cake']], $this->open());
+        $open = $this->open();
+        $this->assertSame(['Expected kitchen record not observed: Avocado Mouse', 'Expected kitchen record not observed: Sliced Pineapple Cake'],
+            $open['TXN_EXPECTED_NOT_OBSERVED']);
+        // Phase 6D reliability (P6): both lines were saved together, so they form one bill-level incident.
+        $this->assertSame(['BILL_INCIDENT', 'TXN_EXPECTED_NOT_OBSERVED'], array_keys($open));
+        $incident = ExceptionCase::query()->where('code', 'BILL_INCIDENT')->sole();
+        $this->assertSame(2, $incident->details['items']);
+        $this->assertSame(1, $incident->details['save_batches']);
         // The first send went out on HALL C03; the bill then moved to Balkon B02. Nothing else is raised.
         $this->assertSame('HALL C03', \App\Models\Kitchen\SourceOrder::query()->where('quinos_kitchen_order_id', 573)->value('table_name_at_send'));
         $this->assertAllKitchenLinesLinked(11);

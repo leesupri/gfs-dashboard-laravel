@@ -75,6 +75,7 @@ export default function registerKitchenService(Alpine) {
         hiddenRefresh: 60,
         data: null,
         version: null,
+        page: 1,                // Phase 6D: collection orders are reachable page by page
         loaded: false,
         lastOk: null,
         failures: 0,
@@ -107,6 +108,7 @@ export default function registerKitchenService(Alpine) {
         params(force) {
             const p = new URLSearchParams();
             if (this.view === 'collection') for (const [k, v] of Object.entries(this.filters)) if (String(v).trim() !== '' && !(k === 'filter' && v === 'all')) p.set(k, String(v).trim());
+            if (this.view === 'collection' && this.page > 1) p.set('page', String(this.page));
             if (this.version && !force) p.set('since', this.version);
             return p;
         },
@@ -131,6 +133,7 @@ export default function registerKitchenService(Alpine) {
                 }
                 if (!d.unchanged) {
                     this.data = d;
+                    this.page = d.page || 1;
                     this.pruneSelection();
                 } else if (this.data) {
                     this.data.health = d.health;
@@ -150,7 +153,12 @@ export default function registerKitchenService(Alpine) {
                 this.schedule();
             }
         },
-        apply() { this.version = null; this.poll(true); },
+        apply() { this.page = 1; this.version = null; this.poll(true); },
+        goPage(n) {
+            const next = Math.min(this.data?.pages || 1, Math.max(1, n));
+            if (next === this.page) return;
+            this.page = next; this.version = null; this.poll(true);
+        },
         setFilter(f) { this.filters.filter = f; this.apply(); },
 
         // ── Time and state ──────────────────────────────────────────────────

@@ -3,6 +3,7 @@
 namespace App\Repositories\Kitchen;
 
 use App\Models\Kitchen\ActivityEvent;
+use App\Services\Kitchen\Activity\ActivityLogParser;
 use App\Services\Kitchen\Support\BulkInsert;
 use App\Services\Kitchen\Support\SourceValue;
 
@@ -52,6 +53,8 @@ class ActivityEventRepository
         }
 
         $fromSales = $parsed['from_sales_id'] ?? null;
+        // Phase 6D reliability: only the stored columns (the parser also returns values used when the row is handled).
+        $parsed = array_intersect_key($parsed, array_flip(ActivityLogParser::STORED));
         unset($parsed['from_sales_id']);
 
         $values = $parsed + [

@@ -130,6 +130,35 @@ final class MonitorFeed
         // ── Item views ───────────────────────────────────────────────────────────────
         $ackable = array_flip($opt['ack_station_ids'] ?? []);
         $views = [];
+        // Phase 6D: the first moment time alone changes this board (FeedGate deadline). Every included item adds the
+        // moments its state or visibility depends on; a moment already past is not one. Exact to the second: the window
+        // and visibility bounds are inclusive ('>='), so an item leaves one second after its bound.
+        $nowTs = $nowC->getTimestamp();
+        $next = null;
+        $soon = static function (?int $t) use (&$next, $nowTs): void {
+            if ($t !== null && $t > $nowTs && ($next === null || $t < $next)) {
+                $next = $t;
+            }
+        };
+        $windowSec = 3600 * (int) $this->settings->get('monitor.window_hours');
+        $ackSec = 60 * (int) $this->settings->get('monitor.acknowledged_visible_minutes');
+        $readySec = 60 * (int) $this->settings->get('monitor.ready_visible_minutes');
+        foreach ($items as $w) {
+            $el = $w->eligible_at?->getTimestamp();
+            if ($el !== null) {
+                if ($w->status === 'pending') {   // state(): only pending work is scheduled, normal, warning or overdue
+                    $th = $thresholds[$w->station_key] ?? $thresholds[0];
+                    $soon($el);
+                    $soon($el + (int) $th['warning']);
+                    $soon($el + (int) $th['overdue']);
+                }
+                $soon($el + $windowSec + 1);
+            }
+            $soon($w->acknowledged_at === null ? null : $w->acknowledged_at->getTimestamp() + $ackSec + 1);
+            $soon($w->ready_at === null ? null : $w->ready_at->getTimestamp() + $readySec + 1);
+            $created = $lines->get($w->source_line_id)?->source_created_at;
+            $soon($created === null ? null : $created->getTimestamp() + $windowSec + 1);
+        }
         foreach ($items as $w) {
             $l = $lines->get($w->source_line_id);
             $itemLink = $linkBy->get($l->id)?->firstWhere('link_kind', 'item');
@@ -260,7 +289,10 @@ final class MonitorFeed
         $out = $this->filter($out, $opt);
         $live = static fn ($c) => in_array($c['state'], self::ACTIVE_STATES, true) ? 1 : 0;
         usort($out, static fn ($a, $b) => [$live($b), $a['eligible_at'] ?? ''] <=> [$live($a), $b['eligible_at'] ?? '']);
-        $max = (int) config('kitchen.monitor.max_cards', 200);
+        // Phase 6D: every card stays reachable: pages of max_cards (oldest live work first), never a silent cut.
+        $max = max(1, (int) config('kitchen.monitor.max_cards', 200));
+        $pages = max(1, (int) ceil(count($out) / $max));
+        $page = min($pages, max(1, (int) ($opt['page'] ?? 1)));
 
         $counts = [];
         foreach ([...$stationIds, ...(($opt['unassigned'] ?? false) ? [0] : [])] as $sid) {
@@ -283,13 +315,15 @@ final class MonitorFeed
                 'counts' => $counts[$sid] ?? [], 'screen_seen_at' => self::screenSeen($sid),
             ], $stationIds)),
             'unassigned' => ($opt['unassigned'] ?? false) ? ['counts' => $counts[0]] : null,
-            'cards' => array_slice($out, 0, $max),
-            'truncated' => count($out) > $max,
+            'cards' => array_slice($out, ($page - 1) * $max, $max),
+            'truncated' => count($out) > $max,   // more than one page
             'card_total' => count($out),
+            'page' => $page, 'pages' => $pages, 'per_page' => $max,
         ];
 
         return $content + [
             'version' => sha1(json_encode($content)),
+            'next_change_at' => $next,
             'server_time' => $nowC->toIso8601String(),
             'health' => $this->health($nowC),
             'settings' => ['refresh_seconds' => $this->settings->get('monitor.refresh_seconds'),

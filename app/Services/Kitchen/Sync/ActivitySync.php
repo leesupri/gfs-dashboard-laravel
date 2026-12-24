@@ -77,19 +77,35 @@ final class ActivitySync
     {
         $c->count('activity_events');
         $c->count('activity_events_late', $late ? 1 : 0);
-        $c->touch($event->quinos_sales_id, $event->target_sales_id);
 
-        if ($event->event_type === 'transfer' && $event->quinos_sales_id !== null) {
-            $this->sales->relate([
-                'from_quinos_sales_id' => (int) $event->quinos_sales_id,
-                'to_quinos_sales_id' => $event->target_sales_id,
-                'from_table' => $event->from_table,
-                'to_table' => $event->to_table,
-                'relation' => 'transfer_partial',
-                'evidence' => 'activity_log',
-                'activity_event_id' => $event->id,
-            ], $c->now);
-            $c->count('bill_relations');
+        if (! in_array($event->event_type, ['transfer', 'transfer_item', 'join_table'], true) || $event->quinos_sales_id === null) {
+            $c->touch($event->quinos_sales_id, $event->target_sales_id);
+
+            return;
         }
+        // Phase 6D reliability (P1/P2): a target bill named only by its invoice is resolved when that bill has been observed
+        // (the invoice id is never taken for a bill id). The stored event keeps the original text in description_raw.
+        $target = $event->target_sales_id !== null ? (int) $event->target_sales_id : null;
+        if ($target === null && $event->event_type !== 'join_table') {
+            $invoice = $this->parser->parse($event->description_raw)['target_invoice_id'] ?? null;
+            $target = $invoice !== null ? $this->sales->billIdForInvoice((int) $invoice) : null;
+        }
+        $c->touch($event->quinos_sales_id, $target);
+
+        // A join names two tables, not bills: kept as unresolved evidence (no target bill), never a confirmed relation.
+        $this->sales->relate([
+            'from_quinos_sales_id' => (int) $event->quinos_sales_id,
+            'to_quinos_sales_id' => $event->event_type === 'join_table' ? null : $target,
+            'from_table' => $event->from_table,
+            'to_table' => $event->to_table,
+            'relation' => match ($event->event_type) {
+                'transfer_item' => 'transfer_item',
+                'join_table' => 'join_table',
+                default => 'transfer_partial',
+            },
+            'evidence' => 'activity_log',
+            'activity_event_id' => $event->id,
+        ], $c->now);
+        $c->count('bill_relations');
     }
 }
