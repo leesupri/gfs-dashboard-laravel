@@ -24,6 +24,7 @@ use App\Models\Kitchen\WorkItemEvent;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
 use App\Services\Kitchen\Monitor\WorkItemBuilder;
+use App\Services\Kitchen\Privacy\QuinosText;
 use App\Services\Kitchen\Sync\KitchenSync;
 use App\Services\Kitchen\Routing\ConfigTimeline;
 use App\Services\Kitchen\Routing\ItemRouting;
@@ -464,7 +465,7 @@ final class OrderInvestigation
             $rows[] = ['kind' => match ($a->event_type) {
                 'transfer', 'transfer_item' => 'Transfer (activity log)', 'join_table' => 'Table join (activity log, ambiguous)', default => 'Table change (activity log)'},
                 'from' => $a->quinos_sales_id, 'to' => $a->target_sales_id, 'from_table' => $a->from_table, 'to_table' => $a->to_table, 'line' => null,
-                'at' => $a->source_at, 'description' => $a->description_raw,
+                'at' => $a->source_at, 'description' => QuinosText::instance()->activityText($a->description_raw, $a->event_type),
                 // a logged table join is a recorded row, but it does not say which bills or lines were joined: it is never shown as a confirmed movement
                 'evidence' => $a->event_type === 'join_table'
                     ? self::ev('uncertain', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at, 'Quinos logged a table join; which bills and lines were joined is not recorded, so nothing is inferred from it.', ['activity', $a->id])
@@ -504,7 +505,7 @@ final class OrderInvestigation
                 'evidence' => self::ev('confirmed', 'kitchen_sales_line_history #' . $h->id, null, $h->observed_at, 'Seen between two snapshots.')];
         }
         foreach ($activity->where('event_type', 'void_before_done') as $a) {
-            $rows[] = ['kind' => 'Void before done (context only)', 'line' => null, 'quantity' => $a->quantity, 'reason' => $a->item_description, 'at' => $a->source_at,
+            $rows[] = ['kind' => 'Void before done (context only)', 'line' => null, 'quantity' => $a->quantity, 'reason' => QuinosText::instance()->activityItem($a->description_raw, $a->event_type, $a->item_description), 'at' => $a->source_at,
                 'evidence' => self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
                     'A line removed on the POS before it was saved. It never reached the database and is not a kitchen issue.', ['activity', $a->id])];
         }
@@ -630,7 +631,7 @@ final class OrderInvestigation
         }
         foreach ($activity as $a) {
             $label = self::PRINT_EVENTS[$a->event_type] ?? ucfirst(str_replace('_', ' ', $a->event_type));
-            $add($a->source_at, isset(self::PRINT_EVENTS[$a->event_type]) ? 'print' : 'activity', $label . ': ' . mb_strimwidth((string) $a->description_raw, 0, 120, '…'),
+            $add($a->source_at, isset(self::PRINT_EVENTS[$a->event_type]) ? 'print' : 'activity', $label . ': ' . mb_strimwidth(QuinosText::instance()->activityText($a->description_raw, $a->event_type), 0, 120, '…'),
                 self::ev('confirmed', 'tbl_activity_logs #' . $a->quinos_activity_log_id, $a->source_at, $a->observed_at,
                     isset(self::PRINT_EVENTS[$a->event_type]) ? 'Requested. The physical result is not observable.' : null, ['activity', $a->id]), $a->terminal, true,
                 $label . ($a->terminal ? ' (POS ' . $a->terminal . ')' : ''));

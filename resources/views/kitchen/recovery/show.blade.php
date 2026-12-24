@@ -228,7 +228,7 @@
       </ul>
       @if ($reprints->isNotEmpty())
         <div class="mt-3 text-xs"><div class="font-medium">Quinos reprint requests observed for this bill</div>
-          @foreach ($reprints as $ev)<div style="color:var(--text-muted)">{{ $t($ev->source_at) }} · {{ $ev->terminal ?? 'terminal ?' }} · Reprint order {{ Q::show($ev->quantity) }} {{ $ev->item_description }}</div>@endforeach
+          @foreach ($reprints as $ev)<div style="color:var(--text-muted)">{{ $t($ev->source_at) }} · {{ $ev->terminal ?? 'terminal ?' }} · Reprint order {{ Q::show($ev->quantity) }} {{ \App\Services\Kitchen\Privacy\QuinosText::instance()->activityItem($ev->description_raw, $ev->event_type, $ev->item_description) }}</div>@endforeach
           <div class="mt-1" style="color:var(--text-muted)">A Quinos reprint request is not evidence that paper came out.</div></div>
       @endif
     </x-kitchen.section>

@@ -359,8 +359,11 @@ final class KitchenReports
         $codes = [...Coordination::MISSING_RECORD_CODES, ...ExceptionCatalogue::UNCERTAIN_CODES];
         $rows = $db->table('kitchen_exceptions')->whereNull('merged_into_id')->where('created_at', '<=', $w->asOfString())->whereIn('code', $codes)
             ->where('subject_at', '>=', $w->fromString())->where('subject_at', '<', $w->toString())->orderBy('subject_at')
-            ->get(['id', 'reference', 'code', 'status', 'quinos_sales_id', 'station', 'terminal', 'subject_at', 'first_observed_at'])->all();
+            ->get(['id', 'reference', 'code', 'status', 'quinos_sales_id', 'station', 'terminal', 'subject_at', 'first_observed_at', 'details'])->all();
         $ids = array_map(static fn ($e) => (int) $e->id, $rows);
+        // Phase 6D reliability: findings consistent with the accepted direct-payment practice (annotation only, never a resolution)
+        $direct = app(\App\Services\Kitchen\Exceptions\DirectPaymentPattern::class)->assess($rows);
+        $directBills = $otherMissingBills = [];
         // The sales lines each finding names (primary subject first), in one query; their descriptions in one more.
         $subjects = [];
         foreach (array_chunk($ids, 1000) as $chunk) {
@@ -409,6 +412,13 @@ final class KitchenReports
             $at = substr((string) $e->subject_at, 0, 19);
             $hm = Carbon::parse($at, config('app.timezone'))->setTimezone(AnalyticsWindow::TIMEZONE)->format('H:i');
             $cov = $covered($at);
+            if ($kind === 'missing' && ! in_array((string) $e->status, ['rejected', 'auto_cleared'], true) && (int) $e->quinos_sales_id > 0) {
+                if (isset($direct[(int) $e->id])) {
+                    $directBills[(int) $e->quinos_sales_id] = true;
+                } else {
+                    $otherMissingBills[(int) $e->quinos_sales_id] = true;
+                }
+            }
             if ((isset($f['bill']) && (int) $e->quinos_sales_id !== $f['bill']) || (isset($f['invoice']) && (int) ($b?->quinos_invoice_id ?? 0) !== $f['invoice'])
                 || (isset($f['table']) && mb_stripos((string) ($b?->table_name ?? ''), $f['table']) === false) || (isset($f['item']) && mb_stripos($items, $f['item']) === false)
                 || (isset($f['exception']) && (string) $e->reference !== $f['exception']) || (isset($f['terminal']) && mb_stripos((string) $e->terminal, $f['terminal']) === false)
@@ -431,11 +441,17 @@ final class KitchenReports
                 'bill' => $can['details'] ? ((int) $e->quinos_sales_id ?: null) : null, 'table' => $can['details'] ? (trim((string) ($b?->table_name ?? '')) ?: null) : null,
                 'items' => $items ?: null, 'terminal' => trim((string) $e->terminal) ?: null,
                 'coverage' => ['text' => $cov === null ? 'Unknown' : ($cov ? 'Monitored' : 'Not monitored'), 'tone' => $cov ? 'ok' : 'warn', 'sort' => (int) $cov],
+                'context' => isset($direct[(int) $e->id]) ? \App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL : null,
                 'links' => (int) $e->quinos_sales_id > 0 ? $this->journeyLinks((int) $e->quinos_sales_id, $can, $req) : []];
         }
         $q6 = $o['Q6_missing_kitchen_records'];
         $vm['cards'][] = ['id' => 'Q6', 'label' => 'Bills with missing records', 'value' => $q6['numerator'], 'format' => 'int',
             'sub' => 'system-detected, of ' . number_format($q6['denominator']) . ' bills opened' . ($q6['rate'] === null ? '' : ' (' . round($q6['rate'] * 100, 1) . '%)'), 'tone' => $q6['numerator'] > 0 ? 'bad' : 'ok'];
+        // of the bills with missing records, those whose every missing finding matches the accepted direct-payment practice
+        // (part of Q6, never subtracted from it: the records are missing; the cause is not established)
+        $dpOnly = count(array_diff_key($directBills, $otherMissingBills));
+        $vm['cards'][] = ['id' => 'Q6d', 'label' => 'Of which: accepted direct payment pattern', 'value' => $dpOnly, 'format' => 'int',
+            'sub' => 'included in the figure above; not a confirmed printer failure, still open for investigation', 'tone' => null];
         $vm['cards'][] = ['id' => 'U', 'label' => 'Bills with uncertain records', 'value' => count($uncertainBills), 'format' => 'int', 'sub' => 'inferred, never counted as a failure',
             'tone' => $uncertainBills ? 'warn' : null];
         $vm['cards'][] = ['id' => 'Q6b', 'label' => 'Staff-reported incidents', 'value' => array_sum($o['Q6b_staff_reported_incidents']['by_category']), 'format' => 'int',
@@ -455,7 +471,8 @@ final class KitchenReports
                 ['key' => 'kind', 'label' => 'Evidence', 'format' => 'badge'], ['key' => 'finding', 'label' => 'Finding', 'format' => 'text'], ['key' => 'status', 'label' => 'Status', 'format' => 'text'],
                 ...($can['details'] ? [['key' => 'bill', 'label' => 'Bill', 'format' => 'id'], ['key' => 'table', 'label' => 'Table', 'format' => 'text']] : []),
                 ['key' => 'items', 'label' => 'Items', 'format' => 'text'], ['key' => 'terminal', 'label' => 'POS terminal', 'format' => 'text'],
-                ['key' => 'coverage', 'label' => 'At the time', 'format' => 'badge'], ['key' => 'links', 'label' => '', 'format' => 'links', 'sort' => false]],
+                ['key' => 'coverage', 'label' => 'At the time', 'format' => 'badge'], ['key' => 'context', 'label' => 'Context', 'format' => 'text'],
+                ['key' => 'links', 'label' => '', 'format' => 'links', 'sort' => false]],
             'rows' => $table, 'empty' => 'No missing or uncertain kitchen record was found in this period.'], $req, 'subject_at', 'asc');
         $vm['tables'][] = ['id' => 'by-day', 'title' => 'By day', 'hint' => 'Q6 by the sale time; staff-reported incidents by the report time. Two series, never added together.',
             'columns' => [['key' => 'day', 'label' => 'Day', 'format' => 'text'], ['key' => 'missing', 'label' => 'Bills with missing records', 'format' => 'int'],
@@ -463,6 +480,8 @@ final class KitchenReports
         if (! $can['details']) {
             $vm['hidden'][] = 'Bill and table columns need restricted report details (' . self::PERM_DETAILS . ').';
         }
+        $vm['notes'][] = '“' . \App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL . '”: ' . \App\Services\Kitchen\Exceptions\DirectPaymentPattern::HINT
+            . ' Such bills stay in “Bills with missing records”; physical printing is not observable.';
         $vm['notes'][] = 'A sale with no kitchen record is “missing” only when the portal was monitoring both sales and kitchen records at the time and the item was routed to a Kitchen Display printer. Otherwise it is “uncertain” and kept for investigation.';
         $vm['reconcile'] = ['Q6' => $q6];
 

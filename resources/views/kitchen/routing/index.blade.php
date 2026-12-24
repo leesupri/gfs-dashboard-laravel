@@ -82,7 +82,7 @@
                 <tr class="align-top">
                   <td class="px-4 py-2.5 sm:px-5">
                     <div class="font-medium" style="color:var(--text-primary)">{{ $it->name ?? '—' }}</div>
-                    <div class="text-[11px]" style="color:var(--text-muted)">#{{ $r['id'] }} · category {{ $it->category_id ? '#' . $it->category_id : '—' }}@if ($r['department']) · {{ implode(', ', $r['department']) }}@endif
+                    <div class="text-[11px]" style="color:var(--text-muted)">#{{ $r['id'] }} · category {{ $it->category_id ? '#' . $it->category_id : '—' }}@if ($r['department']) · {{ implode(', ', $r['department']) }}@elseif ($r['department_unavailable'] ?? false) · {{ \App\Services\Kitchen\Privacy\QuinosText::DEPARTMENT_UNAVAILABLE }}@endif
                       @if ($it->is_modifier) · modifier @endif @if (! $it->active) · inactive @endif @if (! $it->sales) · not for sale @endif</div>
                     @if ($r['excluded'])<div class="mt-0.5 text-[11px] text-green-700">No-preparation rule: {{ $r['excluded']->reason }}</div>@endif
                   </td>

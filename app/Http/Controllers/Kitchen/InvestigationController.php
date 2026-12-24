@@ -38,7 +38,7 @@ class InvestigationController extends KitchenController
 
     public function index(Request $request, OrderSearch $search)
     {
-        $this->need(self::PERM_INVESTIGATE);
+        $staff = $this->need(self::PERM_INVESTIGATE);
         if ($view = $this->notReady('Order Investigation')) {
             return $view;
         }
@@ -49,12 +49,18 @@ class InvestigationController extends KitchenController
             'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'], 'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $f += array_fill_keys(['ref_type', 'ref', 'table', 'item', 'terminal', 'employee', 'from', 'to'], null);
+        // Phase 6D reliability (P8): the sender name Quinos records is employee data. Searching by it needs the raw evidence
+        // permission; everyone may search by the Quinos employee id.
+        $nameSearch = $staff->hasAccess(self::PERM_RAW);
+        if (! $nameSearch && trim((string) $f['employee']) !== '' && ! ctype_digit(trim((string) $f['employee']))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['employee' => 'Search by the Quinos employee id. Searching by sender name needs the raw evidence permission.']);
+        }
         $searched = $request->hasAny(['ref', 'table', 'item', 'terminal', 'employee', 'from', 'to']);
         $result = $searched ? $search->search($f, max(1, (int) $request->query('page', 1))) : null;
         $terminals = SalesLineSnapshot::query()->whereNotNull('terminal')->where('source_created_at', '>=', now()->subDays(30)->format('Y-m-d H:i:s'))
             ->distinct()->orderBy('terminal')->limit(40)->pluck('terminal');
 
-        return view('kitchen.investigation.index', ['f' => $f, 'result' => $result, 'terminals' => $terminals]);
+        return view('kitchen.investigation.index', ['f' => $f, 'result' => $result, 'terminals' => $terminals, 'nameSearch' => $nameSearch]);
     }
 
     public function show(Request $request, int $salesId, OrderInvestigation $investigation)

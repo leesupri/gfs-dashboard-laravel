@@ -304,6 +304,10 @@ Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening 
 
 ---
 
+### 7.5 Accepted direct payment (annotation, Phase 6D reliability)
+
+At some counters (Gelato, category 41 by default: `kitchen.exceptions.direct_payment_category_ids`) the cashier may take payment without a separate Send Order. A `TXN_EXPECTED_NOT_OBSERVED` or `TXN_PROBABLE_NOT_OBSERVED` finding is annotated **"Consistent with accepted direct payment"** (inferred) when its item's category at the time is configured, the bill was observed closed, and no kitchen send is recorded on the bill at or after the item was keyed. The annotation is computed when the page or report is read; it stores nothing, never resolves, clears, excludes or re-codes the finding, and is not a printer failure. Modifiers such as T.Skip are not evidence. The Missing Kitchen Records report shows it in a Context column and in the card "Of which: accepted direct payment pattern" (Q6d), a subset of Q6. See [phase6d-privacy-p8.md](phase6d-privacy-p8.md), section 6.
+
 ## 8. Manual incident reporting
 
 Staff report what they saw, such as "Table B05 says their Nasi Goreng never came", even when no system exception exists.

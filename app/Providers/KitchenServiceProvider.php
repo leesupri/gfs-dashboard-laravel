@@ -65,6 +65,8 @@ class KitchenServiceProvider extends ServiceProvider
         SimulationMode::apply($this->app);
 
         $this->app->bind(Sleeper::class, RealSleeper::class);
+        // Phase 6D reliability (P8): one sanitiser per request or job, so the observed table names are read once.
+        $this->app->scoped(\App\Services\Kitchen\Privacy\QuinosText::class, fn () => new \App\Services\Kitchen\Privacy\QuinosText());
         // Phase 6D: one change generation per process for the kitchen screens' version gate (FeedGate).
         $this->app->singleton(FeedChanges::class);
         $this->app->singleton(SourceGuard::class);

@@ -232,7 +232,8 @@ final class RoutingDiagnostics
                 $issues[] = 'unexpected_record';
             }
             $row = ['item' => $item, 'id' => $id, 'analysis' => $a, 'excluded' => $excluded, 'paper_terminals' => $paperTerminals,
-                'stations' => array_values($stations), 'rules' => array_values($applied), 'department' => $departments[$id] ?? [], 'issues' => $issues,
+                'stations' => array_values($stations), 'rules' => array_values($applied), 'department' => $departments[$id] ?? [],
+                'department_unavailable' => ($departments[$id] ?? []) === [] && isset($this->unavailable[$id]), 'issues' => $issues,
                 'unexpected' => $unexpected[$id] ?? 0];
             if (! $this->matches($row, $f)) {
                 continue;
@@ -279,17 +280,34 @@ final class RoutingDiagnostics
         return true;
     }
 
-    /** @return array<int, list<string>> item id => departments seen on its sales lines (departments exist only there) */
+    /**
+     * Item id => genuine departments recorded on its sales lines (departments exist only there). Phase 6D reliability (P8):
+     * a transfer remark Quinos wrote into the column is not a department and is never listed; the item's
+     * unavailableDepartment() is then true.
+     *
+     * @return array<int, list<string>>
+     */
     public function departments(): array
     {
         $out = [];
+        $this->unavailable = [];
         foreach (SalesLineSnapshot::query()->whereNotNull('quinos_item_id')->whereNotNull('department')->where('department', '!=', '')
             ->select('quinos_item_id', 'department')->distinct()->get() as $r) {
-            $out[(int) $r->quinos_item_id][] = (string) $r->department;
+            $d = \App\Services\Kitchen\Privacy\QuinosText::department($r->department);
+            if ($d['status'] === 'recorded') {
+                if (! in_array($d['department'], $out[(int) $r->quinos_item_id] ?? [], true)) {
+                    $out[(int) $r->quinos_item_id][] = $d['department'];
+                }
+            } elseif ($d['status'] === 'unavailable') {
+                $this->unavailable[(int) $r->quinos_item_id] = true;
+            }
         }
 
         return $out;
     }
+
+    /** @var array<int, true> item ids with a sales line whose department column held something that is not a department */
+    private array $unavailable = [];
 
     /** @return array<int, int> item id => kitchen records not explained by the routing at send time (from the last check run) */
     private function unexpectedRecordItems(): array

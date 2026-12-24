@@ -11,7 +11,8 @@ use InvalidArgumentException;
  *  - order type (send level): the type Quinos recorded on the kitchen send (kitchen_source_orders.type), exactly as
  *    recorded; NOT_RECORDED selects sends with no type. A send that does not match is not part of the cohort;
  *  - service workflow (item level): the RECORDED service mode of the item (full, direct, takeaway), or NOT_RECORDED;
- *  - department (item level): tbl_sales_lines.department of the item's linked sales line, as snapshotted;
+ *  - department (item level): tbl_sales_lines.department of the item's linked sales line, as snapshotted, when it is a
+ *    genuine department (P8: a transfer remark Quinos wrote into the column is "Department unavailable", never matched);
  *  - category (item level): the Quinos category of the item in the routing snapshot in force at send
  *    (kitchen_sales_line_snapshots.routing_snapshot_id -> kitchen_item_routing_snapshots.category_id).
  *
@@ -86,7 +87,10 @@ final class AnalyticsFilter
         if ($this->serviceModes !== null && ! in_array($serviceMode ?? self::NOT_RECORDED, $this->serviceModes, true)) {
             return false;
         }
-        if ($this->departments !== null && ($department === null || ! in_array(trim($department), $this->departments, true))) {
+        // a department that is not a genuine recorded one (a transfer remark in the column) matches no department filter;
+        // the item stays in every unfiltered total
+        $department = \App\Services\Kitchen\Privacy\QuinosText::genuineDepartment($department);
+        if ($this->departments !== null && ($department === null || ! in_array($department, $this->departments, true))) {
             return false;
         }
 

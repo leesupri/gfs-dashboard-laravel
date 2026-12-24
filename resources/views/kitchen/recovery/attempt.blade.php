@@ -165,7 +165,7 @@
         <form method="POST" action="{{ $form('link_activity') }}" class="space-y-2 rounded-xl border p-3" style="border-color:var(--card-border)">@csrf
           <input type="hidden" name="version" value="{{ $x->version }}"><input type="hidden" name="request_id" value="{{ $rid() }}">
           <label for="ra-activity" class="text-sm font-medium">Link observed Quinos reprint request</label>
-          <select id="ra-activity" name="activity_event_id" class="{{ $field }}" style="{{ $fieldStyle }}">@foreach ($reprints as $ev)<option value="{{ $ev->id }}">{{ $t($ev->source_at) }} · {{ $ev->terminal }} · {{ Q::show($ev->quantity) }} {{ $ev->item_description }}</option>@endforeach</select>
+          <select id="ra-activity" name="activity_event_id" class="{{ $field }}" style="{{ $fieldStyle }}">@foreach ($reprints as $ev)<option value="{{ $ev->id }}">{{ $t($ev->source_at) }} · {{ $ev->terminal }} · {{ Q::show($ev->quantity) }} {{ \App\Services\Kitchen\Privacy\QuinosText::instance()->activityItem($ev->description_raw, $ev->event_type, $ev->item_description) }}</option>@endforeach</select>
           <button class="{{ $btn }} border" style="border-color:var(--card-border)">Link as system evidence</button>
         </form>
       @endif

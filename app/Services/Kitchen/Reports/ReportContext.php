@@ -129,7 +129,7 @@ final class ReportContext
             foreach ($first as $lid => $sid) {
                 $s = $sales[$sid] ?? null;
                 $this->categoryOf[$lid] = $s !== null && $s->routing_snapshot_id ? ($cat[(int) $s->routing_snapshot_id] ?? null) : null;
-                $this->departmentOf[$lid] = $s?->department === null ? null : trim((string) $s->department);
+                $this->departmentOf[$lid] = \App\Services\Kitchen\Privacy\QuinosText::genuineDepartment($s?->department);   // P8: genuine departments only
             }
         }
         $bills = array_values(array_unique(array_column($chunk['sends'], 'bill')));

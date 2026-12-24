@@ -189,6 +189,15 @@
         </x-kitchen.section>
       @endif
 
+      @if (! empty($directPayment))
+        {{-- Phase 6D reliability: accepted direct-payment practice (annotation; the finding stays open) --}}
+        <x-kitchen.section title="{{ $directPayment['label'] }}" hint="{{ \App\Services\Kitchen\Exceptions\DirectPaymentPattern::HINT }}">
+          <p class="text-sm" style="color:var(--text-primary)">{{ $directPayment['summary'] }}</p>
+          @if ($directPayment['of'] > 1)<p class="mt-1 text-xs" style="color:var(--text-muted)">{{ $directPayment['findings'] }} of {{ $directPayment['of'] }} grouped findings match.</p>@endif
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">Evidence class: inferred. Nothing is resolved, excluded or re-coded by it.</p>
+        </x-kitchen.section>
+      @endif
+
       @php($xd = (array) ($ex->details ?? []))
       @if ($ex->code === 'BILL_INCIDENT' && ! empty($xd['lines']))
         {{-- Phase 6D reliability (P6): one bill incident, its items, the modifiers that follow them and the save batches --}}

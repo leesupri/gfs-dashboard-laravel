@@ -31,7 +31,8 @@ class RoutingController extends KitchenController
         $f = [
             'q' => mb_substr(trim((string) $request->query('q')), 0, 120),
             'category' => preg_replace('/\D/', '', (string) $request->query('category')),
-            'department' => mb_substr((string) $request->query('department'), 0, 120),
+            // P8: only a genuine department is a filter value (never echoed otherwise)
+            'department' => (string) \App\Services\Kitchen\Privacy\QuinosText::genuineDepartment(mb_substr((string) $request->query('department'), 0, 120)),
             'printer' => preg_replace('/\D/', '', (string) $request->query('printer')),
             'terminal' => mb_substr((string) $request->query('terminal'), 0, 120),
             'station' => preg_replace('/\D/', '', (string) $request->query('station')),

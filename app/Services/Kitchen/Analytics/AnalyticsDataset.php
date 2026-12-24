@@ -153,8 +153,10 @@ final class AnalyticsDataset
         $departments = [];
         $categoryIds = [];
         foreach ($rows as $r) {
-            if ($r->department !== null && trim((string) $r->department) !== '') {
-                $departments[trim((string) $r->department)] = true;
+            // Phase 6D reliability (P8): only a genuine recorded department is a choice (Quinos writes a transfer remark,
+            // with the employee's name, into this column on some partial transfers)
+            if (($dep = \App\Services\Kitchen\Privacy\QuinosText::genuineDepartment($r->department)) !== null) {
+                $departments[$dep] = true;
             }
             if ($r->category_id !== null) {
                 $categoryIds[(int) $r->category_id] = true;

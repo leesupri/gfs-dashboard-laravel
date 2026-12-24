@@ -44,7 +44,8 @@
     </div>
     <div>
       <label for="oi-employee" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Employee</label>
-      <input id="oi-employee" name="employee" value="{{ $f['employee'] }}" placeholder="id, or sender name" class="{{ $field }}" style="{{ $fieldStyle }}">
+      <input id="oi-employee" name="employee" value="{{ $f['employee'] }}" placeholder="{{ ($nameSearch ?? false) ? 'id, or sender name' : 'Quinos employee id' }}" class="{{ $field }}" style="{{ $fieldStyle }}">
+      @error('employee')<p class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
     </div>
     <div>
       <label for="oi-from" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">From</label>

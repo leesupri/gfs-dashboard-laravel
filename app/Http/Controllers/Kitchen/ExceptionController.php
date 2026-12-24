@@ -109,6 +109,26 @@ class ExceptionController extends KitchenController
         };
     }
 
+    /**
+     * Phase 6D reliability: is this finding (or, for a bill incident, every finding it groups) consistent with the accepted
+     * direct-payment practice? An annotation only: the status, code and evidence are unchanged.
+     *
+     * @return array{label: string, summary: string, findings: int, of: int}|null
+     */
+    private function directPayment(ExceptionCase $ex): ?array
+    {
+        $pattern = app(\App\Services\Kitchen\Exceptions\DirectPaymentPattern::class);
+        $cases = $ex->code === 'BILL_INCIDENT' ? $ex->children()->whereNull('merged_into_id')->get(['id', 'code', 'quinos_sales_id', 'details']) : collect([$ex]);
+        $hits = $pattern->assess($cases);
+        if ($hits === []) {
+            return null;
+        }
+        $first = reset($hits);
+
+        return ['label' => \App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL, 'summary' => $first['summary'],
+            'findings' => count($hits), 'of' => $cases->count()];
+    }
+
     public function show(Request $request, int $exception)
     {
         $staff = $this->need(self::PERM_VIEW, self::PERM_REPORT);
@@ -145,6 +165,7 @@ class ExceptionController extends KitchenController
                 'stations' => $staff->hasAccess(self::PERM_STATIONS) || $staff->hasAccess(self::PERM_STATIONS_MANAGE)],
             'steps' => ExceptionCatalogue::steps((string) $ex->code),
             'recovery' => $this->recovery($ex, $subjects, $staff),
+            'directPayment' => $this->directPayment($ex),
         ]);
     }
 

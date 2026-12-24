@@ -222,6 +222,8 @@ These agree with the earlier independent estimate from consecutive sales-line id
 
 The earlier statement in the Christmas validation, "saved through the guest-check print without a kitchen send", is **withdrawn**: the guest check does not save. **The operational cause is not classified** (neither intentional nor technical). No gelato exclusion was added. The portal reports the two portions as expected-not-observed with their two T.Skip modifiers, under one bill incident, with no cause wording.
 
+**Business clarification (25 Dec 2026).** The cashier may take payment for Gelato directly, without a separate Send Order; this is accepted operational behaviour for now. The original transaction and kitchen evidence are kept, the finding stays open for investigation, it is not a confirmed printer failure, Gelato is not excluded and the Gelato Bar stays in Observation Only. T.Skip is not taken as evidence of a skipped send. The portal now annotates such findings "Consistent with accepted direct payment" without resolving them ([phase6d-privacy-p8.md](phase6d-privacy-p8.md), section 6).
+
 ---
 
 ## 10. Regression acceptance on 23 and 24 December (Part G)
@@ -350,13 +352,13 @@ The unit is the missing kitchen line, compared with the reconciliation.
 
 ## 12. Limitations and open items
 
-- **New finding P8 (privacy, pre-existing, not fixed): staff names in Quinos free text.**
+- **P8 (privacy): implemented 25 Dec 2026, see [phase6d-privacy-p8.md](phase6d-privacy-p8.md).** The original finding, for the record:
   - **What:** Quinos writes the transfer remark ("Trans from TBL … by <employee>", "TRNS FROM <table>by <employee>") into a sales line's remark and, on some transfer-copied lines, into its `department` field.
   - **Extent:** 19 sales lines from 5–24 Dec (13 distinct values) have it in `department`.
   - **Where it shows:** the Analytics department filter, the routing page's department list, and the investigation pages that show the line remark.
   - **Not affected:** exports (their only name matches are the synthetic reviewer accounts).
   - **Status:** present in the earlier Christmas copy as well, so not introduced here. The earlier Christmas statement "no real staff or customer name appears" holds for the workbooks only.
-  - **Proposal (for review):** strip the `by …` suffix on display, and do not offer transfer-remark text as a department.
+  - **Proposal (for review):** strip the `by …` suffix on display, and do not offer transfer-remark text as a department. *Implemented as whole-template recognition (never a broad "by" removal), with the sender field also removed from ordinary views.*
 
 - **Not ground truth.** The 13 true positives are compared with an independent reconciliation, not with kitchen staff confirmation.
 - **186154** cause undetermined (section 9). Two possibilities remain, cached configuration or a send exception; neither can be checked without terminal logs.

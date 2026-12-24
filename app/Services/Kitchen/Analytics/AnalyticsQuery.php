@@ -75,7 +75,8 @@ final class AnalyticsQuery
         $filter = new AnalyticsFilter(
             orderTypes: self::list($in['order_types'] ?? []) ?: null,
             serviceModes: $modes ?: null,
-            departments: self::list($in['departments'] ?? []) ?: null,
+            // P8: a value that is not a genuine department (a transfer remark, with an employee's name) is dropped, never echoed
+            departments: array_values(array_filter(self::list($in['departments'] ?? []), fn ($d) => \App\Services\Kitchen\Privacy\QuinosText::genuineDepartment($d) !== null)) ?: null,
             categories: $categories ?: null,
         );
         $stat = is_string($in['stat'] ?? null) && isset(self::STATS[$in['stat']]) ? $in['stat'] : 'median';

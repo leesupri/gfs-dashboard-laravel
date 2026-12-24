@@ -1072,7 +1072,9 @@ final class IntegrityChecker
                             'to' => $moved->to_table !== null ? 'table ' . $moved->to_table : 'a bill the log does not name'] + ($mods !== [] ? ['modifier_lines' => $mods] : []),
                         'findings' => [$record, ['finding_code' => 'MOVED_BY_TRANSFER', 'evidence_class' => 'inferred', 'source_kind' => 'quinos_snapshot',
                             'summary' => sprintf('Quinos logged "%s" at %s from bill %s, after this kitchen record was written. The sales line left the bill; the log does not name where it went, so it is not linked.',
-                                $moved->description_raw, $moved->source_at?->format('Y-m-d H:i:s') ?? '?', $bill ?? '?'),
+                                // P8: the description as ordinary views show it (a Quinos text that may name an employee is withheld)
+                                \App\Services\Kitchen\Privacy\QuinosText::instance()->activityText($moved->description_raw, $moved->event_type),
+                                $moved->source_at?->format('Y-m-d H:i:s') ?? '?', $bill ?? '?'),
                             'source_table' => 'tbl_activity_logs', 'source_id' => (int) $moved->quinos_activity_log_id, 'rule_code' => 'MOVED_BY_TRANSFER',
                             'rule_version' => 1, 'observed_at' => $this->now]]];
                 } elseif ($k->match_status === 'unlinked' && $k->first_seen_at->format('Y-m-d H:i:s') <= $this->cutoff) {

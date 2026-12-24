@@ -82,7 +82,6 @@
         @if (! empty($send['invoice']))<div class="kv"><span>Invoice</span><span>{{ $send['invoice'] }}</span></div>@endif
         <div class="kv"><span>Original send</span><span>KO {{ $send['quinos_kitchen_order_id'] ?? '—' }}@if (! empty($send['send_seq'])) · {{ $send['send_seq'] }}/{{ $send['send_count'] }}@endif</span></div>
         <div class="kv"><span>Sent (POS clock)</span><span>{{ $tm($send['sent_at'] ?? null) }}</span></div>
-        @if (! empty($send['sent_by']))<div class="kv"><span>Sent by</span><span>{{ $send['sent_by'] }}</span></div>@endif
         @if (! empty($send['pax']) || ! empty($send['type']))<div class="kv"><span>{{ $send['type'] ?? '' }}</span><span>{{ ! empty($send['pax']) ? 'Pax ' . $send['pax'] : '' }}</span></div>@endif
       @else
         <div class="muted">continued from page {{ $p }} · original send KO {{ $send['quinos_kitchen_order_id'] ?? '—' }}</div>

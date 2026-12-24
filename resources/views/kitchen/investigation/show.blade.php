@@ -9,6 +9,8 @@
   $t = fn ($v) => $v ? Carbon::parse($v)->format('d M H:i:s') : '—';
   $q = fn ($v) => OI::qty($v);
   $raw = $can['raw'];
+  // Phase 6D reliability (P8): Quinos text that can carry an employee name is shown sanitised; the stored text stays in the raw evidence
+  $qt = \App\Services\Kitchen\Privacy\QuinosText::instance();
   $th = 'px-3 py-2 text-left text-[11px] font-medium';
   $td = 'px-3 py-2 align-top';
   $sections = ['identity' => 'Bill identity', 'items' => 'Sales items', 'routing' => 'Station routing', 'kitchen' => 'Kitchen records', 'prints' => 'Print activity',
@@ -98,7 +100,7 @@
                     <span class="{{ $i > 0 ? 'pl-4' : 'font-medium' }}">{{ $i > 0 ? '↳ ' : '' }}{{ $s->description }}</span>
                     <span class="ml-1 text-[11px]" style="color:var(--text-muted)">{{ $row['type'] }}</span>
                     @if ($s->remark)<div class="text-[11px]" style="color:var(--text-muted)">remark: {{ $s->remark }}</div>@endif
-                    @if ($s->ar_remark)<div class="text-[11px]" style="color:var(--text-muted)">{{ $s->ar_remark }}</div>@endif
+                    @if ($s->ar_remark)@php $rk = $qt->remark($s->ar_remark); @endphp<div class="text-[11px]" style="color:var(--text-muted)">{{ $rk['text'] }}@if ($rk['withheld'] && $raw) · <a href="{{ route('kitchen.investigation.raw', ['type' => 'sales_line', 'id' => $s->id]) }}" class="underline">raw evidence</a>@endif</div>@endif
                     @if ($s->presence === 'removed')<div class="text-[11px] text-red-700">removed from Quinos · local copy</div>@endif
                     <x-kitchen.evidence class="mt-1" :ev="$row['evidence']" :raw="$raw" :compact="true" />
                   </td>
@@ -216,7 +218,7 @@
                     <span class="text-[11px]" style="color:var(--text-muted)">"{{ $line->station_raw }}" · routing {{ $line->routing_status ?? '—' }} · match {{ $line->match_status ?? '—' }}</span>
                   </div>
                   @if ($line->modifiers_raw)<div class="text-[11px]" style="color:var(--text-muted)">modifiers: {{ $line->modifiers_raw }}</div>@endif
-                  <div class="text-[11px]" style="color:var(--text-muted)">sent by {{ $line->sent_by ?? '—' }} · display {{ $t($line->source_display_at) }} · completed {{ $t($line->source_completed_at) }}</div>
+                  <div class="text-[11px]" style="color:var(--text-muted)">display {{ $t($line->source_display_at) }} · completed {{ $t($line->source_completed_at) }}</div>
                   @foreach ($kl['links'] as $lk)
                     <div class="mt-0.5 text-[11px]" style="color:var(--text-secondary)">↔ sales line {{ $lk['sales']?->quinos_sales_line_id ?? 'snapshot #' . $lk['link']->sales_line_snapshot_id }}@if ($lk['sales'] && (int) $lk['sales']->quinos_sales_id !== (int) $o->quinos_sales_id_at_send) <span class="font-medium" style="color:var(--text-primary)">(now on bill {{ $lk['sales']->quinos_sales_id }})</span>@endif · {{ $lk['link']->link_kind }} · pass {{ $lk['link']->pass }} · {{ $lk['link']->confidence }}{{ $lk['link']->interchangeable ? ' · interchangeable' : '' }}{{ $lk['link']->quantity_matches ? '' : ' · quantity differs' }} · {{ $lk['link']->state }}{{ $lk['link']->time_delta_seconds !== null ? ' · Δ ' . $lk['link']->time_delta_seconds . ' s' : '' }}</div>
                   @endforeach
@@ -276,7 +278,7 @@
     <x-kitchen.section id="prints" title="Print activity" :count="count($d['prints'])" hint="Print and reprint requests recorded by Quinos. The physical result is not observable.">
       @forelse ($d['prints'] as $p)
         <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
-          <div class="text-sm" style="color:var(--text-primary)">{{ $p['label'] }} <span class="text-xs" style="color:var(--text-muted)">{{ $p['event']->description_raw }}</span></div>
+          <div class="text-sm" style="color:var(--text-primary)">{{ $p['label'] }} <span class="text-xs" style="color:var(--text-muted)">{{ $qt->activityText($p['event']->description_raw, $p['event']->event_type) }}</span></div>
           <x-kitchen.evidence class="mt-1" :ev="$p['evidence']" :raw="$raw" />
         </div>
       @empty

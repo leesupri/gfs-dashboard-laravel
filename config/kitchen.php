@@ -130,6 +130,12 @@ return [
         'related_window_minutes' => 30,
         // Recurrence after these resolutions is recorded silently (no Recurred queue entry).
         'silent_recurrence_resolutions' => ['config_intended', 'not_required'],
+        // Phase 6D reliability (business clarification, 25 Dec 2026): at these Quinos categories the cashier may take
+        // payment directly, without a separate Send Order. A missing-record finding on such an item, on a bill that was
+        // closed with no kitchen send recorded after the item was keyed, is annotated "consistent with accepted direct
+        // payment" in the Exception Centre and the reports. The finding is never resolved, excluded or re-coded by it, and
+        // it is not a confirmed printer failure. Default: category 41 (Gelato). Empty = no annotation.
+        'direct_payment_category_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('KITCHEN_DIRECT_PAYMENT_CATEGORIES', '41'))))),
     ],
 
     /*

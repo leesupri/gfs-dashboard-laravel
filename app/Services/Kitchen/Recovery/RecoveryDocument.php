@@ -51,7 +51,6 @@ final class RecoveryDocument
                     'quantity_sent' => $f['quantity_sent'], 'quantity_active' => $f['quantity_active']], $i['followers']),
             ];
         }
-        $sentBy = collect($assessment['items'])->map(fn ($i) => $i['line']?->sent_by)->filter()->first();
 
         return [
             'reference' => $attempt?->reference ?? 'PREVIEW',
@@ -63,7 +62,8 @@ final class RecoveryDocument
             'send' => [
                 'quinos_kitchen_order_id' => (int) $order->quinos_kitchen_order_id, 'order_no' => $order->order_no,
                 'send_seq' => $seq === false ? null : $seq + 1, 'send_count' => count($sends),
-                'sent_at' => $order->source_created_at?->format('Y-m-d H:i:s'), 'sent_by' => $sentBy,
+                // Phase 6D reliability (P8): the Quinos sender name is not printed (employee data; the raw evidence keeps it)
+                'sent_at' => $order->source_created_at?->format('Y-m-d H:i:s'),
                 'table_at_send' => $order->table_name_at_send ? trim($order->table_name_at_send) : null, 'table_now' => $tableNow,
                 'bill_at_send' => $order->quinos_sales_id_at_send ? (int) $order->quinos_sales_id_at_send : null, 'bill_now' => $billNow,
                 'invoice' => $order->quinos_invoice_id, 'pax' => $order->pax, 'type' => $order->type,
