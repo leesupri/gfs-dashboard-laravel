@@ -16,7 +16,7 @@
         </div>
         <h1 class="text-lg font-semibold text-white">Check Ticket Status</h1>
       </div>
-      <p class="text-sm" style="color:rgba(255,255,255,0.45);">Enter your ticket number to view its current status.</p>
+      <p class="text-sm" style="color:rgba(255,255,255,0.65);">Enter your ticket number and the email address you used when you submitted it.</p>
     </div>
 
     {{-- Flash --}}
@@ -26,27 +26,50 @@
       </div>
     @endif
 
-    {{-- Lookup Form --}}
-    <form method="POST" action="{{ route('tickets.statusCheck') }}" class="px-8 pt-6 pb-4">
+    {{-- RM-03: too many lookups (429) --}}
+    @if(!empty($throttled))
+      <div role="alert" class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
+        {{ $throttled }}
+      </div>
+    @endif
+
+    {{-- Lookup Form: the number and the submitter's email (RM-03). The email is posted, never put in the URL. --}}
+    <form method="POST" action="{{ route('tickets.statusCheck') }}" class="px-8 pt-6 pb-4 space-y-3">
       @csrf
-      <div class="flex gap-3">
-        <input type="text" name="ticket_number"
-          value="{{ $number }}"
-          placeholder="e.g. TKT-202605-0001"
-          class="flex-1 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none font-mono uppercase transition"
-          style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
+      @include('tickets._honeypot')
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label for="ticket_number" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Ticket number</label>
+          <input type="text" id="ticket_number" name="ticket_number" required
+            value="{{ old('ticket_number', $number) }}"
+            placeholder="e.g. TKT-202605-0001"
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none font-mono uppercase transition"
+            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
+        </div>
+        <div>
+          <label for="lookup_email" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Email used for the ticket</label>
+          <input type="email" id="lookup_email" name="email" required autocomplete="email"
+            value="{{ old('email') }}"
+            placeholder="you@example.com"
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition"
+            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
+        </div>
+      </div>
+      <div class="flex justify-end">
         <button type="submit"
           class="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
           style="background:#30553A;" onmouseover="this.style.background='#284A31'" onmouseout="this.style.background='#30553A'">
           Look Up
         </button>
       </div>
-      @error('ticket_number')
-        <p class="mt-2 text-xs" style="color:#EDC2B6;">{{ $message }}</p>
-      @enderror
+      @foreach (['ticket_number', 'email', 'lookup'] as $field)
+        @error($field)
+          <p class="text-xs" role="alert" style="color:#EDC2B6;">{{ $message }}</p>
+        @enderror
+      @endforeach
     </form>
 
-    {{-- Result --}}
+    {{-- Result: only for a ticket this session submitted or looked up with the matching email --}}
     @if($number !== '')
       @if($ticket)
         @php
@@ -98,13 +121,9 @@
           </p>
         </div>
 
-      @else
-        {{-- Not found --}}
+      @elseif(! $errors->any() && empty($throttled))
         <div class="px-8 pb-8 slide-up-2">
-          <div class="rounded-xl px-4 py-4 text-center" style="background:rgba(184,90,67,0.1);border:1px solid rgba(184,90,67,0.25);">
-            <p class="text-sm font-semibold" style="color:#EDC2B6;">Ticket not found</p>
-            <p class="mt-1 text-xs" style="color:rgba(255,255,255,0.4);">No ticket found for <span class="font-mono">{{ $number }}</span>. Please check the number and try again.</p>
-          </div>
+          <p class="text-xs" style="color:rgba(255,255,255,0.65);">To see the status of <span class="font-mono">{{ $number }}</span>, enter the email address used for the ticket and choose Look Up.</p>
         </div>
       @endif
     @endif

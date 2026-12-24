@@ -2502,6 +2502,11 @@ final class KitchenSimulator
             $overdue === 0 && $expo === 0 && $missing && ($req['exclusion'] ?? null) === 'observation',
             "WF_ACK_OVERDUE {$overdue}, EXPO_PROGRESS_UNAVAILABLE {$expo}, missing " . ($missing ? 'found' : 'not found') . ', expo ' . ($req['exclusion'] ?? $req['state'] ?? '?')
             . ', skipped observation ' . (int) ($ack['skipped']['observation_only'] ?? $ack['observation_only'] ?? 0));
+        // Phase 6E.1 (RM-01): the item, not only its requirement, reads observation only; it was reported as cancelled.
+        $item = (($this->expoGroups(7999)[0] ?? [])['items'][0] ?? []);
+        $this->check($s, 'the observation-only item is shown as observation only on the Expo, never as cancelled (RM-01)',
+            ($item['state'] ?? null) === 'excluded' && ($item['exclusion'] ?? null) === 'observation',
+            'item ' . ($item['state'] ?? '?') . ', exclusion ' . ($item['exclusion'] ?? '?'));
         $this->setting('monitor.operating_mode', null, 'BAR');
     }
 

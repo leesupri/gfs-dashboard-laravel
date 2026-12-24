@@ -1,0 +1,190 @@
+/*
+ * GFS Portal error pages (Phase 6E.1, RM-02). Standalone: no application stylesheet, Vite, CDN or script.
+ * From the supplied Farmstead adaptation (phase6e1-errors/public/assets/gfs-errors/portal.css), with:
+ * a still 3D tilt and one finite entrance for the sculpted number (the original pages' 3D concept,
+ * without pointer tracking), off under prefers-reduced-motion; hover, active and focus states on the
+ * action; the 403 reason line. The page stays light in a dark theme: it is a standalone illustration.
+ */
+:root {
+    --forest: #30553a;
+    --forest-dark: #25442d;
+    --ink: #27352a;
+    --ink-soft: #3d4a3e;
+    --cream: #fffdf7;
+    --number: min(29vw, 52vh, 640px);
+    --logo: clamp(90px, min(10vw, 17vh), 210px);
+    --art: url("farmstead.webp");
+    color-scheme: light;
+    background: var(--cream);
+    color: var(--ink);
+    font: 100%/1.5 Sora, "Segoe UI", system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100svh;
+}
+.scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg, var(--cream) 0%, rgba(255,253,247,.85) 29%, transparent 51%),
+                var(--art) right center / auto 100% no-repeat;
+}
+main {
+    width: 44%;
+    text-align: center;
+    padding: max(3vh, env(safe-area-inset-top)) 1.6vw max(7vh, env(safe-area-inset-bottom));
+}
+header {
+    width: var(--logo);
+    aspect-ratio: 1.56;
+    overflow: hidden;
+    display: grid;
+    place-content: center;
+    margin: 0 auto min(4vh, 3vw);
+}
+header img { width: var(--logo); height: auto; display: block }
+
+/* The sculpted number: pre-rendered extrusion (works without script), seen slightly from above and the left. */
+.number {
+    width: var(--number);
+    margin: 0 auto min(3.2vh, 2vw);
+    perspective: calc(var(--number) * 2.8);
+    font: bold calc(var(--number) * .38)/1 system-ui, sans-serif;
+    color: var(--forest);
+}
+.number img, .number span {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform: rotateX(9deg) rotateY(-6deg);
+    transform-origin: 50% 60%;
+}
+.number img { filter: drop-shadow(0 5px 5px #71300629) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+h1 {
+    font-size: clamp(1.65rem, 2.8vw, 4.5rem);
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -.035em;
+    line-height: 1.14;
+    text-wrap: balance;
+}
+p {
+    margin: .85em auto 0;
+    font-size: clamp(1rem, 1.25vw, 1.875rem);
+    max-width: 35ch;
+    text-wrap: pretty;
+}
+p.detail {
+    margin-top: .6em;
+    font-size: clamp(.9375rem, 1.05vw, 1.5rem);
+    color: var(--ink-soft);
+}
+.action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: .76em 1.6em;
+    border-radius: 12px;
+    background: var(--forest);
+    color: #fff;
+    text-decoration: none;
+    font-size: clamp(1rem, 1.15vw, 1.6rem);
+    font-weight: 600;
+    margin-top: clamp(18px, 3.3vh, 46px);
+    cursor: pointer;
+    transition: background-color .15s ease, transform .15s ease;
+}
+.action:hover { background: var(--forest-dark); text-decoration: underline; text-underline-offset: .2em }
+.action:active { transform: translateY(1px) }
+.action:focus-visible { outline: 3px solid var(--forest); outline-offset: 5px }
+main > footer {
+    margin-top: clamp(18px, 4vh, 56px);
+    font-size: clamp(.8125rem, .8vw, 1.125rem);
+    color: var(--ink-soft);
+}
+
+/* One entrance (under a second), then still: the number settles into its tilt; the text follows. */
+@media (prefers-reduced-motion: no-preference) {
+    .number img, .number span { animation: gfs-settle .7s cubic-bezier(.2, .7, .2, 1) both }
+    h1, p, .action { animation: gfs-fade .45s ease-out .2s both }
+}
+@keyframes gfs-settle {
+    from { opacity: 0; transform: rotateX(24deg) rotateY(-14deg) translateY(6%) }
+    to { opacity: 1; transform: rotateX(9deg) rotateY(-6deg) }
+}
+@keyframes gfs-fade {
+    from { opacity: 0; transform: translateY(6px) }
+    to { opacity: 1; transform: none }
+}
+
+@media (max-aspect-ratio: 17/10) {
+    .scene {
+        background: linear-gradient(90deg, var(--cream) 0%, rgba(255,253,247,.93) 34%, transparent 61%),
+                    var(--art) 70% center / auto 100% no-repeat;
+    }
+}
+@media (min-aspect-ratio: 19/10) {
+    main { margin-left: max(0px, calc(50% - 91vh)); width: 82vh }
+    .scene {
+        background: linear-gradient(90deg, var(--cream) calc(50% - 88vh), transparent 50%),
+                    linear-gradient(270deg, var(--cream) calc(50% - 89vh), transparent calc(50% - 78vh)),
+                    var(--art) center / auto 100% no-repeat;
+    }
+    h1 { font-size: clamp(1.5rem, 5vh, 4.5rem) }
+    p, .action { font-size: clamp(1rem, 2.3vh, 1.8rem) }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 5/4) {
+    :root { --logo: 70px; --number: min(24vw, 34vh) }
+    main { padding-block: 12px }
+    header { margin-bottom: 8px }
+    h1 { font-size: 1.35rem }
+    p { font-size: 1rem; line-height: 1.3; margin-top: 8px }
+    .action { margin-top: 12px; padding: .5em 1.25em }
+    main > footer { margin-top: 8px }
+    .number { margin-bottom: 8px }
+}
+@media (max-aspect-ratio: 5/4), (max-width: 700px) and (min-height: 460px), (max-width: 600px) {
+    :root { --number: min(55vw, 26vh); --logo: clamp(78px, 18vw, 128px) }
+    body { flex-direction: column }
+    main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 6px max(20px, env(safe-area-inset-left));
+        flex: 1;
+        background: linear-gradient(var(--cream), #ffe9d4);
+    }
+    header { margin-bottom: clamp(10px, 2vh, 30px) }
+    .number { margin-bottom: clamp(14px, 2.3vh, 32px) }
+    h1 { font-size: clamp(1.45rem, 5.8vw, 2.75rem) }
+    p { margin-top: .65em; font-size: clamp(1rem, 2.4vw, 1.3rem) }
+    .action { margin-top: clamp(16px, 2vh, 30px); align-self: center }
+    .scene {
+        position: relative;
+        flex: none;
+        height: min(44vh, 96vw);
+        width: 100%;
+        background: linear-gradient(#ffe9d4, transparent 10%), var(--art) 96% center / auto 100% no-repeat, #ffe9d4;
+    }
+}
+@media (max-height: 480px) and (max-width: 600px) {
+    .scene { display: none }
+}
+@media (forced-colors: active) {
+    .scene { display: none }
+    .action { border: 2px solid LinkText }
+}
+@media print {
+    .scene { display: none }
+    .number img, .number span, h1, p, .action { animation: none }
+}

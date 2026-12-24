@@ -131,8 +131,8 @@
               <td class="py-3 text-center">
                 <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
                       style="{{ $station->is_active
-                          ? 'background:rgba(168,195,142,0.15);color:#527C42;border:1px solid rgba(168,195,142,0.25)'
-                          : 'background:rgba(184,90,67,0.1);color:#B85A43;border:1px solid rgba(184,90,67,0.2)' }}">
+                          ? 'background:rgba(168,195,142,0.15);color:var(--gfs-status-good);border:1px solid rgba(168,195,142,0.25)'
+                          : 'background:rgba(184,90,67,0.1);color:var(--gfs-status-bad);border:1px solid rgba(184,90,67,0.2)' }}">
                   {{ $station->is_active ? 'Active' : 'Inactive' }}
                 </span>
               </td>
@@ -153,7 +153,7 @@
                     @csrf @method('DELETE')
                     <button type="submit"
                             class="rounded-lg px-3 py-1.5 text-xs font-medium transition hover:opacity-80"
-                            style="background:rgba(184,90,67,0.1);color:#B85A43">
+                            style="background:rgba(184,90,67,0.1);color:var(--gfs-status-bad)">
                       Remove
                     </button>
                   </form>

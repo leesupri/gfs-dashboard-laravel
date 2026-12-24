@@ -49,7 +49,7 @@ final class ServiceLedger
     ];
 
     public const GATE_LABELS = [
-        'cancelled' => 'Cancelled: nothing to collect.', 'not_counted' => 'Not counted for this order (no preparation, ignored or observer).',
+        'cancelled' => 'Cancelled: nothing to collect.', 'not_counted' => 'Not counted for this order (no preparation, ignored, observer or observation only).',
         'cancellation_pending' => 'A cancellation is not confirmed at the station yet.', 'under_review' => 'Under review at the station.',
         'group_review' => 'The order needs review (see the reason): nothing is released until it is resolved.',
         'outside_scope' => 'Prepared at a station outside your scope.', 'awaiting_confirmation' => 'The station has not confirmed Ready yet.',

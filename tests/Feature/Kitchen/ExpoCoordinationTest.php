@@ -10,6 +10,7 @@ use App\Models\Kitchen\StationPrinter;
 use App\Models\Kitchen\StationStaff;
 use App\Models\Kitchen\WorkItem;
 use App\Models\StaffUser;
+use App\Services\Kitchen\Expo\Coordination;
 use App\Services\Kitchen\Expo\CoordinationChecker;
 use App\Services\Kitchen\Monitor\AcknowledgementChecker;
 use App\Services\Kitchen\Monitor\KitchenSettings;
@@ -525,6 +526,76 @@ class ExpoCoordinationTest extends TestCase
         $this->act($this->cook, 'ack_start', [$this->at(810, $this->hot)])->assertOk();
         $this->act($this->cook, 'ready', [$this->at(810, $this->hot)])->assertOk();
         $this->assertSame('ready', $this->group(710)['state'], 'the pass station sees the line; it does not hold the order back');
+    }
+
+    /**
+     * Phase 6E.1 (RM-01) regression. Audit evidence (feed-expo.json, bill 186213): an observation-only line, not voided,
+     * effective 1, read "Cancelled" with a strike-through on the Expo board because the item-level reason list had no
+     * 'observation' entry and fell back to 'cancelled'. One send here mixes a live observation-only line, a preparation
+     * line, a line voided at a preparation station, a line voided at the observation station and a shared line.
+     */
+    public function test_an_observation_only_line_is_never_presented_as_cancelled_in_a_mixed_order(): void
+    {
+        $this->item(106, 'Sate Ayam', [1]);
+        $this->item(107, 'Jus Alpukat', [2]);
+        $this->collect(160);
+        $this->collect(160);
+        $this->set('monitor.operating_mode', KitchenSettings::MODE_OBSERVATION, $this->bar);
+        $this->bill(6120, 'T120');
+        $this->salesLine(9720, 6120, 102, 'Es Teh', 1);          // BAR, observation only, live
+        $this->salesLine(9721, 6120, 101, 'Nasi Goreng', 1);     // HOT, preparation required
+        $this->salesLine(9722, 6120, 106, 'Sate Ayam', 1);       // HOT, voided below
+        $this->salesLine(9723, 6120, 107, 'Jus Alpukat', 1);     // BAR, observation only, voided below
+        $this->salesLine(9724, 6120, 103, 'Mixed Platter', 1);   // HOT (preparation) and BAR (observation)
+        $this->kitchenOrder(720, 6120, 'KITCHENBAR', ['tableName' => 'T120']);
+        $this->kitchenLine(820, 720, 'Es Teh', 1, 'BAR');
+        $this->kitchenLine(821, 720, 'Nasi Goreng', 1, 'KITCHEN');
+        $this->kitchenLine(822, 720, 'Sate Ayam', 1, 'KITCHEN');
+        $this->kitchenLine(823, 720, 'Jus Alpukat', 1, 'BAR');
+        $this->kitchenLine(824, 720, 'Mixed Platter', 1, 'KITCHENBAR');
+        $this->collect();
+        foreach ([9722, 9723] as $voided) {
+            $this->quinos()->table('tbl_sales_lines')->where('id', $voided)->update(['voidQuantity' => 1, 'voidReason' => 'Changed', 'voidTime' => $this->now()]);
+        }
+        $this->updateBill(6120, []);
+        $this->collect();
+
+        $this->assertSame(WorkItem::MODE_OBSERVATION, $this->at(820, $this->bar)->workflow_mode, 'BAR records observation only');
+        $g = $this->group(720);
+        $items = collect($g['items'])->keyBy('description');
+        $read = fn (string $d) => [$items[$d]['state'], $items[$d]['exclusion']];
+        $this->assertSame(['excluded', 'observation'], $read('Es Teh'), 'the defect: a live observation-only line was "cancelled"');
+        $this->assertSame('Station in observation only (no workflow recorded)', $items['Es Teh']['requirements'][0]['label']);
+        $this->assertSame(['excluded', 'cancelled'], $read('Sate Ayam'), 'a genuine cancellation at a preparation station still reads cancelled');
+        $this->assertSame(['excluded', 'cancelled'], $read('Jus Alpukat'), 'a genuine cancellation at an observation station still reads cancelled');
+        $this->assertSame('Cancelled', $items['Jus Alpukat']['requirements'][0]['label']);
+        $this->assertSame(['waiting', null], $read('Nasi Goreng'));
+        $this->assertSame(['waiting', null], $read('Mixed Platter'), 'the shared line waits for HOT only');
+        $platter = collect($items['Mixed Platter']['requirements'])->keyBy(fn ($r) => $r['station']['code']);
+        $this->assertSame(['waiting', 'excluded', 'observation'], [$platter['HOT']['state'], $platter['BAR']['state'], $platter['BAR']['exclusion']]);
+        $this->assertSame(['waiting', 'Waiting', 2, 3, false], [$g['state'], $g['label'], $g['counts']['items'], $g['counts']['excluded'], $g['historical']]);
+
+        // No new requirement: the observation station cannot acknowledge, and nothing at BAR holds the order back.
+        $this->assertSame('observation_only', $this->ackOnly($this->barista, [$this->at(820, $this->bar)])->assertOk()->json('results.0.result'));
+        $onScreen = $this->stationItem($this->barista, $this->bar, $this->at(820, $this->bar)->id);
+        $this->assertNotSame('cancelled', $onScreen['progress']['readiness']['phase'], 'the station screen agrees: live, not cancelled');
+        foreach ([821, 824] as $line) {
+            $this->act($this->cook, 'ack_start', [$this->at($line, $this->hot)])->assertOk();
+            $this->act($this->cook, 'ready', [$this->at($line, $this->hot)])->assertOk();
+        }
+        $g = $this->group(720);
+        $this->assertSame(['ready', 'Ready for collection'], [$g['state'], $g['label']], 'readiness is decided by the preparation stations, as before');
+        $this->assertSame('observation', collect($g['items'])->firstWhere('description', 'Es Teh')['exclusion']);
+    }
+
+    /** Phase 6E.1 (RM-01): a send with only observation-only lines is named as such, never "Nothing to collect" or cancelled. */
+    public function test_an_all_observation_send_is_labelled_observation_only(): void
+    {
+        $this->set('monitor.operating_mode', KitchenSettings::MODE_OBSERVATION, $this->bar);
+        $this->single(6121, 9725, 721, 825, 1, 102, 'Es Teh', 'BAR');
+        $g = $this->group(721);
+        $this->assertSame(['all_excluded', Coordination::OBSERVATION_GROUP_LABEL, 'observation'], [$g['state'], $g['label'], $g['items'][0]['exclusion']]);
+        $this->assertSame('pending', $this->at(825, $this->bar)->status, 'nothing recorded for the station');
     }
 
     // ── Unknown routing, reviews and bill movements ──────────────────────────────────

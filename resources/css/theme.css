@@ -35,6 +35,11 @@
   --gfs-danger:         #A64B36;
   --gfs-info:           #427B91;
 
+  /* Status text and marks on cards (RM-04, AS-11): AA on cream and white; dark values in theme-dark.css. */
+  --gfs-status-good:    #386B43;
+  --gfs-status-warn:    #8A6424;
+  --gfs-status-bad:     #A64B36;
+
   /* ── Glass surfaces (≈70% of the reference intensity) ───────────────── */
   --gfs-glass-surface:  rgba(255, 253, 247, 0.80);  /* dashboard cards        */
   --gfs-glass-dense:    rgba(255, 253, 247, 0.96);  /* tables, forms          */
@@ -104,7 +109,7 @@
 
   --text-primary:   #27352A;
   --text-secondary: #606B5C;
-  --text-muted:     #7F8A7A;
+  --text-muted:     #646F60;   /* RM-04: was #7F8A7A (3.61:1 on white); 5.27:1 on white, 4.62:1 on the page */
 }
 
 /* ==========================================================================

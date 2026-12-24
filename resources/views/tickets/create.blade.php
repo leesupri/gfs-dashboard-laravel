@@ -26,6 +26,14 @@
       </div>
     @endif
 
+    {{-- RM-03: too many submissions (429) --}}
+    @if(!empty($throttled))
+      <div role="alert" class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
+        <p class="font-semibold">Ticket not submitted yet</p>
+        <p class="mt-1">{{ $throttled }} Your text is still in the form below.</p>
+      </div>
+    @endif
+
     {{-- Validation errors --}}
     @if($errors->any())
       <div class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
@@ -40,6 +48,7 @@
     {{-- Form --}}
     <form method="POST" action="{{ route('tickets.store') }}" class="px-8 py-6 space-y-5">
       @csrf
+      @include('tickets._honeypot')
 
       {{-- Name + Email --}}
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

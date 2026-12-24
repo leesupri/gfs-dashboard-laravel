@@ -205,7 +205,7 @@
   {{-- Payment + P&L row --}}
   @php
     $costPct   = (float)$profit->costPercent;
-    $costColor = $costPct > 70 ? '#B85A43' : ($costPct > 55 ? '#C4953E' : '#527C42');
+    $costColor = $costPct > 70 ? 'var(--gfs-status-bad)' : ($costPct > 55 ? 'var(--gfs-status-warn)' : 'var(--gfs-status-good)');
     $pColors = [
       'CASH' => ['bg' => 'bg-green-100', 'text' => 'text-green-700', 'bar' => '#527C42'],
       'EDC'  => ['bg' => 'bg-blue-100',  'text' => 'text-blue-700',  'bar' => '#5089A0'],
@@ -277,7 +277,7 @@
           <span class="text-sm" style="color:var(--text-secondary)">Total Cost</span>
           <div class="flex items-center gap-2">
             <span class="rounded-full px-2 py-0.5 text-xs font-semibold"
-              style="background:{{ $costColor }}22; color:{{ $costColor }}">
+              style="background:color-mix(in srgb, {{ $costColor }} 13%, transparent); color:{{ $costColor }}">
               {{ number_format($costPct, 0) }}%
             </span>
             <span class="text-sm font-medium text-red-500">−{{ number_format((float)$profit->totalCost, 0, ',', '.') }}</span>

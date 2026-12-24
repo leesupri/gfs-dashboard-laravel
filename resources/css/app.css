@@ -59,7 +59,7 @@
   --color-gray-200: #dce0d5;
   --color-gray-300: #c4cabb;
   --color-gray-400: #9aa294;
-  --color-gray-500: #737d6e;
+  --color-gray-500: #667061;   /* RM-04: was #737d6e (3.77:1 on the page) */
   --color-gray-600: #606b5c;
   --color-gray-700: #4a5547;
   --color-gray-800: #353f33;
@@ -71,7 +71,7 @@
   --color-slate-200: #dce0d5;
   --color-slate-300: #c4cabb;
   --color-slate-400: #9aa294;
-  --color-slate-500: #737d6e;
+  --color-slate-500: #667061;
   --color-slate-600: #606b5c;
   --color-slate-700: #4a5547;
   --color-slate-800: #353f33;
@@ -83,7 +83,7 @@
   --color-zinc-200: #dce0d5;
   --color-zinc-300: #c4cabb;
   --color-zinc-400: #9aa294;
-  --color-zinc-500: #737d6e;
+  --color-zinc-500: #667061;
   --color-zinc-600: #606b5c;
   --color-zinc-700: #4a5547;
   --color-zinc-800: #353f33;
@@ -95,7 +95,7 @@
   --color-neutral-200: #dce0d5;
   --color-neutral-300: #c4cabb;
   --color-neutral-400: #9aa294;
-  --color-neutral-500: #737d6e;
+  --color-neutral-500: #667061;
   --color-neutral-600: #606b5c;
   --color-neutral-700: #4a5547;
   --color-neutral-800: #353f33;
@@ -107,7 +107,7 @@
   --color-stone-200: #dce0d5;
   --color-stone-300: #c4cabb;
   --color-stone-400: #9aa294;
-  --color-stone-500: #737d6e;
+  --color-stone-500: #667061;
   --color-stone-600: #606b5c;
   --color-stone-700: #4a5547;
   --color-stone-800: #353f33;

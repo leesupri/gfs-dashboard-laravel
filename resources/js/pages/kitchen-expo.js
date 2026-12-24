@@ -257,6 +257,15 @@ export default function registerKitchenExpo(Alpine) {
                 excluded: 'text-gray-500',
             }[state] || '';
         },
+        // Phase 6E.1 (RM-01): only a genuine cancellation reads "Cancelled"; an observation-only station is shown as itself.
+        exclusionText(i) {
+            return {
+                cancelled: 'Cancelled', observation: 'Observation only', information: 'Information only',
+            }[i.exclusion] || 'Not counted';
+        },
+        isObservation(i) {
+            return i.state === 'excluded' && (i.exclusion === 'observation' || i.exclusion === 'information');
+        },
         progressText(i) {
             if (i.state === 'excluded') return '';
             if (i.ready_qty === null) return `${qty(i.effective)}`;

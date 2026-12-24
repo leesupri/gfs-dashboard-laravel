@@ -68,6 +68,12 @@ final class Coordination
         'preparing' => 'In preparation', 'waiting' => 'Waiting', 'scheduled' => 'Scheduled', 'all_excluded' => 'Nothing to collect',
     ];
 
+    /**
+     * Phase 6E.1 (RM-01): an all-excluded group with an observation-only (or information-only) item. The food may still
+     * be made and taken; the portal records no workflow for it, so it is neither "Nothing to collect" nor cancelled.
+     */
+    public const OBSERVATION_GROUP_LABEL = 'Observation only: preparation not tracked';
+
     public const REQUIREMENT_LABELS = [
         'excluded' => 'Not counted', 'cancel_pending' => 'Cancellation not confirmed', 'review' => 'Needs review', 'unavailable' => 'Station inactive',
         'hidden' => 'Not in your view', 'scheduled' => 'Scheduled', 'waiting' => 'Waiting', 'acknowledged' => 'Acknowledged', 'preparing' => 'Preparing',
@@ -304,6 +310,8 @@ final class Coordination
                 $w->assignment === 'ignored' => 'ignored',
                 // Phase 6C.2F: an information-only route is recorded as observation; it is named as what it is.
                 $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION && $mode['basis'] === \App\Services\Kitchen\Monitor\WorkItemBuilder::INFORMATION_BASIS => 'information',
+                // Phase 6E.1 (RM-01): a line voided in Quinos is a cancellation at an observation station too; a live one is observation only.
+                $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION && Quantity::milli($active) <= 0 => 'cancelled',
                 $w->station_key > 0 && $mode['mode'] === WorkItem::MODE_OBSERVATION => 'observation',
                 $w->station_key > 0 && $coord['role'] === WorkItem::ROLE_OBSERVER => 'observer',
                 $noPrep => 'no_preparation',
@@ -385,7 +393,8 @@ final class Coordination
         $exclusion = null;
         if ($state === 'excluded') {
             $reasons = array_filter(array_map(static fn ($r) => $r['exclusion'], $reqs));
-            foreach (['cancelled', 'no_preparation', 'observer', 'information', 'ignored'] as $why) {
+            // Phase 6E.1 (RM-01): 'observation' was missing here, so an observation-only line fell through to 'cancelled'.
+            foreach (['cancelled', 'no_preparation', 'observer', 'information', 'observation', 'ignored'] as $why) {
                 if (in_array($why, $reasons, true)) {
                     $exclusion = $why;
                     break;
@@ -516,7 +525,8 @@ final class Coordination
         return [
             'key' => 'send:' . $order->id . ':' . $key,
             'state' => $state,
-            'label' => self::GROUP_LABELS[$state],
+            'label' => $state === 'all_excluded' && array_filter($members, static fn ($m) => in_array($m['exclusion'], ['observation', 'information'], true)) !== []
+                ? self::OBSERVATION_GROUP_LABEL : self::GROUP_LABELS[$state],
             'send' => ['id' => $order->id, 'quinos_kitchen_order_id' => (int) $order->quinos_kitchen_order_id, 'order_no' => $order->order_no,
                 'seq' => $seq, 'count' => $count, 'additional' => $seq !== null && $seq > 1, 'sent_at' => $order->source_created_at?->toIso8601String()],
             'bill' => ['original' => $billAtSend ?: null, 'current' => $billNow ?: null, 'moved' => $movedAll ? 'reliable' : ($uncertainMove ? 'uncertain' : ($reliable !== [] ? 'partly' : null)),

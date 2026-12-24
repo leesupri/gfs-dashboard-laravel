@@ -27,7 +27,7 @@
 
   // Status tones, the same three as the cache-status line on report pages.
   // Always paired with a word, never colour alone.
-  $good = '#7FA36B'; $warn = '#C9A24A'; $bad = '#B85A43'; $off = 'var(--text-muted)';
+  $good = 'var(--gfs-status-good)'; $warn = 'var(--gfs-status-warn)'; $bad = 'var(--gfs-status-bad)'; $off = 'var(--text-muted)';
   $runTone = fn (string $s) => match ($s) {
       'success'     => [$good, 'Success'],
       'failed'      => [$bad,  'Failed'],

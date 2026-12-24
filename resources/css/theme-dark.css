@@ -59,14 +59,18 @@ html.dark {
 
   --text-primary:   #EDF1E6;
   --text-secondary: #B9C5B6;
-  --text-muted:     #8E9B8B;
+  --text-muted:     #9DAA99;   /* RM-04: was #8E9B8B (4.17:1 on --content-bg); 5.0:1 there, 5.58:1 on cards */
+
+  --gfs-status-good:    #A8C38E;
+  --gfs-status-warn:    #D9B86A;
+  --gfs-status-bad:     #E09E8C;
 
   /* ── Tailwind palette ─────────────────────────────────────────────── */
-  --color-gray-50: #2c382c; --color-gray-100: #324032; --color-gray-200: #3c4b3a; --color-gray-300: #4b5b49; --color-gray-400: #6f7d6c; --color-gray-500: #8e9b8b; --color-gray-600: #a7b3a4; --color-gray-700: #b9c5b6; --color-gray-800: #d6ded2; --color-gray-900: #edf1e6; --color-gray-950: #f6f8f2;
-  --color-slate-50: #2c382c; --color-slate-100: #324032; --color-slate-200: #3c4b3a; --color-slate-300: #4b5b49; --color-slate-400: #6f7d6c; --color-slate-500: #8e9b8b; --color-slate-600: #a7b3a4; --color-slate-700: #b9c5b6; --color-slate-800: #d6ded2; --color-slate-900: #edf1e6; --color-slate-950: #f6f8f2;
-  --color-zinc-50: #2c382c; --color-zinc-100: #324032; --color-zinc-200: #3c4b3a; --color-zinc-300: #4b5b49; --color-zinc-400: #6f7d6c; --color-zinc-500: #8e9b8b; --color-zinc-600: #a7b3a4; --color-zinc-700: #b9c5b6; --color-zinc-800: #d6ded2; --color-zinc-900: #edf1e6; --color-zinc-950: #f6f8f2;
-  --color-neutral-50: #2c382c; --color-neutral-100: #324032; --color-neutral-200: #3c4b3a; --color-neutral-300: #4b5b49; --color-neutral-400: #6f7d6c; --color-neutral-500: #8e9b8b; --color-neutral-600: #a7b3a4; --color-neutral-700: #b9c5b6; --color-neutral-800: #d6ded2; --color-neutral-900: #edf1e6; --color-neutral-950: #f6f8f2;
-  --color-stone-50: #2c382c; --color-stone-100: #324032; --color-stone-200: #3c4b3a; --color-stone-300: #4b5b49; --color-stone-400: #6f7d6c; --color-stone-500: #8e9b8b; --color-stone-600: #a7b3a4; --color-stone-700: #b9c5b6; --color-stone-800: #d6ded2; --color-stone-900: #edf1e6; --color-stone-950: #f6f8f2;
+  --color-gray-50: #2c382c; --color-gray-100: #324032; --color-gray-200: #3c4b3a; --color-gray-300: #4b5b49; --color-gray-400: #6f7d6c; --color-gray-500: #9daa99; --color-gray-600: #a7b3a4; --color-gray-700: #b9c5b6; --color-gray-800: #d6ded2; --color-gray-900: #edf1e6; --color-gray-950: #f6f8f2;
+  --color-slate-50: #2c382c; --color-slate-100: #324032; --color-slate-200: #3c4b3a; --color-slate-300: #4b5b49; --color-slate-400: #6f7d6c; --color-slate-500: #9daa99; --color-slate-600: #a7b3a4; --color-slate-700: #b9c5b6; --color-slate-800: #d6ded2; --color-slate-900: #edf1e6; --color-slate-950: #f6f8f2;
+  --color-zinc-50: #2c382c; --color-zinc-100: #324032; --color-zinc-200: #3c4b3a; --color-zinc-300: #4b5b49; --color-zinc-400: #6f7d6c; --color-zinc-500: #9daa99; --color-zinc-600: #a7b3a4; --color-zinc-700: #b9c5b6; --color-zinc-800: #d6ded2; --color-zinc-900: #edf1e6; --color-zinc-950: #f6f8f2;
+  --color-neutral-50: #2c382c; --color-neutral-100: #324032; --color-neutral-200: #3c4b3a; --color-neutral-300: #4b5b49; --color-neutral-400: #6f7d6c; --color-neutral-500: #9daa99; --color-neutral-600: #a7b3a4; --color-neutral-700: #b9c5b6; --color-neutral-800: #d6ded2; --color-neutral-900: #edf1e6; --color-neutral-950: #f6f8f2;
+  --color-stone-50: #2c382c; --color-stone-100: #324032; --color-stone-200: #3c4b3a; --color-stone-300: #4b5b49; --color-stone-400: #6f7d6c; --color-stone-500: #9daa99; --color-stone-600: #a7b3a4; --color-stone-700: #b9c5b6; --color-stone-800: #d6ded2; --color-stone-900: #edf1e6; --color-stone-950: #f6f8f2;
   /* green */ --color-green-50: color-mix(in oklab, #a8c38e 12%, #263126); --color-green-100: color-mix(in oklab, #a8c38e 20%, #263126); --color-green-200: color-mix(in oklab, #a8c38e 32%, #263126); --color-green-300: color-mix(in oklab, #a8c38e 46%, #263126); --color-green-500: #a8c38e; --color-green-600: #bdd2a7; --color-green-700: #bdd2a7; --color-green-800: #d0e0c0; --color-green-900: #d0e0c0; --color-green-950: #e5eedb;
   /* emerald */ --color-emerald-50: color-mix(in oklab, #a8c38e 12%, #263126); --color-emerald-100: color-mix(in oklab, #a8c38e 20%, #263126); --color-emerald-200: color-mix(in oklab, #a8c38e 32%, #263126); --color-emerald-300: color-mix(in oklab, #a8c38e 46%, #263126); --color-emerald-500: #a8c38e; --color-emerald-600: #bdd2a7; --color-emerald-700: #bdd2a7; --color-emerald-800: #d0e0c0; --color-emerald-900: #d0e0c0; --color-emerald-950: #e5eedb;
   /* red */ --color-red-50: color-mix(in oklab, #cc7660 12%, #263126); --color-red-100: color-mix(in oklab, #cc7660 20%, #263126); --color-red-200: color-mix(in oklab, #cc7660 32%, #263126); --color-red-300: color-mix(in oklab, #cc7660 46%, #263126); --color-red-500: #cc7660; --color-red-600: #e09e8c; --color-red-700: #e09e8c; --color-red-800: #edc2b6; --color-red-900: #edc2b6; --color-red-950: #f6e0d9;

@@ -839,6 +839,36 @@ class ServiceWorkflowTest extends TestCase
         $this->assertSame(0, ServiceEvent::query()->count());
     }
 
+    /**
+     * Phase 6E.1 (RM-01): an observation-only line is not counted and nothing is released for it, as before, but it is never
+     * refused as a cancellation. A line voided at the observation station is still a cancellation conflict.
+     */
+    public function test_an_observation_only_line_is_not_counted_and_never_refused_as_a_cancellation(): void
+    {
+        $this->set('monitor.operating_mode', KitchenSettings::MODE_OBSERVATION, $this->bar);
+        $this->bill(7205, 'T7205');
+        $this->salesLine(9205, 7205, 102, 'Es Teh', 1);
+        $this->salesLine(9206, 7205, 102, 'Es Teh', 1);
+        $this->kitchenOrder(8205, 7205, 'BAR', ['tableName' => 'T7205', 'orderNo' => 8205]);
+        $this->kitchenLine(9205, 8205, 'Es Teh', 1, 'BAR');
+        $this->kitchenOrder(8206, 7205, 'BAR', ['tableName' => 'T7205', 'orderNo' => 8206]);
+        $this->kitchenLine(9206, 8206, 'Es Teh', 1, 'BAR');
+        $this->collect();
+        $this->void(9206, 'Guest changed');
+        $this->collect();
+
+        $this->assertNull($this->pass(9205, $this->supervisor), 'not on the pass: nothing is released for an observation-only line (unchanged)');
+        // A scoped runner is refused as outside scope (an observation-only line names no preparation station; unchanged).
+        $this->serve($this->runner, 'collect', [9205 => null])->assertStatus(403)->assertJsonPath('results.0.result', 'outside_scope');
+        $all = $this->kitchenStaff([...self::RUNNER, 'kitchen.expo.supervise'], 'Expo Lead');
+        $live = $this->serve($all, 'collect', [9205 => null])->assertStatus(409);
+        $this->assertSame('nothing_to_collect', $live->json('results.0.result'), 'refused as not counted, not as a cancellation conflict');
+        $this->assertStringContainsString('observation only', (string) $live->json('results.0.message'));
+
+        $this->serve($all, 'collect', [9206 => null])->assertStatus(409)->assertJsonPath('results.0.result', 'cancellation_conflict');
+        $this->assertSame(0, ServiceEvent::query()->count(), 'nothing recorded for either line');
+    }
+
     public function test_a_shared_screen_names_only_authorised_staff_of_the_items_stations(): void
     {
         $screen = $this->staffAt([$this->hot, $this->bar], ['kitchen.service.view', 'kitchen.service.collect', 'kitchen.service.shared_screen'], 'Pass Screen');

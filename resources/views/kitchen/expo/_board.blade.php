@@ -197,11 +197,11 @@
           {{-- Items: one line per logical item (counted once), its stations, modifiers and instructions --}}
           <ul class="divide-y divide-current/10">
             <template x-for="i in g.items" :key="i.source_line_id">
-              <li class="py-1.5" :class="i.state === 'excluded' ? 'opacity-60' : ''">
+              <li class="py-1.5" :class="i.state === 'excluded' && !isObservation(i) ? 'opacity-60' : ''">
                 <div class="flex items-start gap-2">
                   <span class="{{ $t['desc'] }} w-5 shrink-0 text-center font-bold" aria-hidden="true" x-text="i.state === 'excluded' ? '–' : (i.state === 'ready' ? '✓' : (i.state === 'review' || i.state === 'cancel_pending' ? '!' : '•'))"></span>
                   <div class="min-w-0 flex-1">
-                    <div class="{{ $t['desc'] }} font-semibold" :class="i.state === 'excluded' ? 'line-through' : ''">
+                    <div class="{{ $t['desc'] }} font-semibold" :class="i.state === 'excluded' && i.exclusion === 'cancelled' ? 'line-through' : ''">
                       <span class="tabular-nums" x-text="qty(i.quantity_sent) + '×'"></span> <span x-text="i.description"></span>
                     </div>
                     <div x-show="i.modifiers.length || i.children.length" class="{{ $t['meta'] }}">
@@ -224,7 +224,7 @@
                     </template>
                     <template x-for="n in i.notes"><div class="{{ $t['meta'] }} opacity-80" x-text="n"></div></template>
                   </div>
-                  <span class="{{ $t['meta'] }} shrink-0 text-right font-semibold tabular-nums" x-text="i.state === 'excluded' ? (i.exclusion === 'cancelled' ? 'Cancelled' : 'Not counted') : progressText(i)"></span>
+                  <span class="{{ $t['meta'] }} shrink-0 text-right font-semibold tabular-nums" x-text="i.state === 'excluded' ? exclusionText(i) : progressText(i)"></span>
                 </div>
               </li>
             </template>

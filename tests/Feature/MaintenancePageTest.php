@@ -188,7 +188,7 @@ class MaintenancePageTest extends TestCase
         config(['app.debug' => false]);
         $res = $this->get('/_test/500');
         $res->assertStatus(500);
-        $res->assertSee('Something Went Wrong');
+        $res->assertSee('Something went wrong');   // Phase 6E.1 RM-02: the branded page's sentence-case title
         $res->assertSee('/favicon.ico?v=', false);
         $res->assertDontSee('hunter2');
 
