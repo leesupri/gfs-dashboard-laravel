@@ -251,3 +251,26 @@ D-6E3A-1 to D-6E3A-10 were decided by the owner and recorded in `29` §1; the 6E
 - **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
 - **P4:** RM-24 and RM-25.
 - **Decisions:** D-6E3B-1 to D-6E3B-9 (`29` §8); D-H (P8); D-K2-1, D-K2-2.
+
+## Phase 6E.3C acceptance matrix (2026-12-25)
+
+6E.3 to 6E.3B were committed as `4fd8847`. The 6E.3C brief was applied in the working tree. Everything is **uncommitted and awaiting owner review**. Details are in `36` (summary, verification, decisions) and `33` to `35`; `28` holds the MariaDB plan and requirements.
+
+| Item | Fix (6E.3C) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| D-6E3B-1 polling kept sessions alive | Idle rule on genuine activity; passive routes and header; activity heartbeat | 11 tests; browser 17/17 | A background Kitchen tab kept every tab signed in → signed out 120 min after the last real use | Untouched Kitchen displays now sign out (D-6E3C-1); display accounts designed only (D-6E3C-2) | Owner decision |
+| Kitchen action after expiry | 401 JSON; handlers show "nothing was saved" | `SessionPolicyProgressTest` | Looked successful → refused, state unchanged | – | Ready for review |
+| D-6E3B-2 address-keyed plain limits | `StaffThrottle` per staff member and route | `RateLimiterPolicyTest` | One counter per LAN address → one per person and route | – | Ready for review |
+| Limits under concurrency | `AtomicThrottle`; `LoginThrottle::reserve` | Parallel HTTP (`35`); harness `c2` to `c4` | 15 of 10, 64 of 60, all guesses → exact | Exact only on an atomic store (database or Redis) | Ready for review |
+| D-6E3B-3 limiter store | `limiter` store prepared; prune command; proxy-check row | Tests; scratch measurements | – | Not active: `.env` (D-6E3C-5) | Owner decision |
+| D-6E3B-5 duplicate ticket after 120 s | Durable submission key, `notified_at` claim | 14 tests; harness `t7`, `t8` | Late resend saved a second ticket → never; mails once | Migration not applied (D-6E3C-4) | Owner decision |
+| D-6E3B-8 notifications over form fields | Reserved space below 1024 px; column alignment; no clipping | Node 14, PHP 5, browser 90/90 | 33 to 45% of the first field covered → 0 | Monitor notices not changed | Ready for review |
+| MariaDB preparation | 9 rounds added, requirements written | SQLite self-test and fail-closed (`28` §7) | 18 → 27 rounds | **SQLite only**; not run on MariaDB | Owner decision (D-6E3A-8) |
+
+**Remaining after 6E.3C:**
+
+- **Security blockers (`36` §6):** MariaDB acceptance (D-6E3A-8); the production cache and limiter store (D-6E3C-5); the submission-key migration (D-6E3C-4); the `23` §5 server checklist with `portal:proxy-check`; token revocation before any mobile API is enabled.
+- **P2:** RM-09, RM-14.
+- **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-6E3C-1 to D-6E3C-5 (`36` §8); D-6E3B-4 and D-6E3B-6 (`29` §8; D-6E3B-7 is now a recorded requirement, D-6E3B-9 continues as D-6E3C-3); D-H (P8); D-K2-1, D-K2-2.

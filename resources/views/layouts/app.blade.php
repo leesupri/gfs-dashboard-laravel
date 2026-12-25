@@ -80,6 +80,9 @@
       <div class="app-header shrink-0">
         @include('partials.header')
       </div>
+      {{-- Phase 6E.3C (Part D): below 1024px the notifications sit here, under the header, and this space grows to their
+           height, so they push the page down instead of covering it (notifications.js reserveSpace). --}}
+      <div class="gfs-toast-space shrink-0" aria-hidden="true"></div>
 
       {{-- Main --}}
       <main id="main-content" tabindex="-1" class="main-content page-animate min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
@@ -117,12 +120,12 @@
   {{-- Phase 6E.3B (D-6E3A-10): resources/js/notifications.js. Success 4 s, information 6 s, warning 10 s, error until
        dismissed; paused while hovered or focused; at most three on screen (later ones wait); a repeat is not shown
        twice. Placed below the header row so its controls stay reachable. Errors are announced as alerts, the rest as
-       status messages. --}}
+       status messages. Phase 6E.3C: below 1024px one at a time, full width under the header, with the page moved down
+       by their height (theme.css .gfs-toast-space). Width and position: theme.css. --}}
   <div
     id="toast-container"
     x-data="gfsToast"
-    class="gfs-toast-stack pointer-events-none fixed right-4 z-[99999] flex flex-col gap-2"
-    style="width:min(360px, calc(100vw - 2rem))"
+    class="gfs-toast-stack pointer-events-none fixed z-[99999] flex flex-col gap-2"
   >
     <template x-for="t in toasts" :key="t.id">
       <div

@@ -13,18 +13,18 @@ use Tests\Support\KitchenStaff;
 use Tests\TestCase;
 
 /**
- * Phase 6E.3B Part C: what each automatic background request does to a session. Synthetic accounts in an in-memory
- * database; the session lifetime is the configured one (120 minutes), moved through with the test clock. Findings and
- * proposed policies: docs/portal-quality-audit/30-session-expiry-and-polling.md.
+ * Phase 6E.3B Part C, changed in Phase 6E.3C (session policy, docs/portal-quality-audit/33-session-policy.md): what
+ * each automatic background request does to a session. Synthetic accounts in an in-memory database; the lifetime is
+ * the configured one (120 minutes), moved through with the test clock.
  *
- *  - The session status check (every 60 s while a tab is visible) never extends a session: it runs without
- *    StartSession.
- *  - Every Kitchen feed and screen receipt runs through StartSession, so each poll renews the session: a screen left
- *    polling stays signed in for as long as it polls. Recorded here as the current behaviour; changing it is a policy
- *    decision for the owner (doc 30), not made in this phase.
- *  - None of them writes a page-visit row when it succeeds, uses the sign-in limits, or answers after the account is
- *    deactivated; a feed refuses once the permission is removed.
- *  - Every staff route refuses an expired session on its own, whatever the browser check did or did not do.
+ *  - A session ends after the lifetime without genuine activity. The Kitchen feeds, screen receipts, the Runner's
+ *    outcome lookup, the session status check and any request marked X-GFS-Background are passive: they never
+ *    count, however often they run and however many tabs send them.
+ *  - Page loads, forms, Kitchen actions and the session guard's activity report count, as before.
+ *  - None of the background requests writes a page-visit row when it succeeds, uses the sign-in limits, or answers
+ *    after the account is deactivated; a feed refuses once the permission is removed.
+ *  - Every staff route refuses an ended session on its own: a page goes to the sign-in page, a script gets 401 with
+ *    no data.
  */
 class SessionExpiryAndPollingTest extends TestCase
 {
@@ -77,17 +77,35 @@ class SessionExpiryAndPollingTest extends TestCase
         return $response->getCookie(config('session.cookie'))->getValue();
     }
 
-    private function send(string $sessionId, string $method, string $url, array $data = []): TestResponse
+    /** One request in its own "process": as a script (JSON, the default) or as a page load ($page). */
+    private function send(string $sessionId, string $method, string $url, array $data = [], bool $page = false, array $headers = []): TestResponse
     {
         $this->app['session']->driver()->flush();   // each request starts empty, like a new PHP process
         $this->defaultCookies = [config('session.cookie') => $sessionId];
         try {
+            if ($page) {
+                $verb = strtolower($method);   // get(), post() ... send the session cookie; call() would not
+
+                return $method === 'GET'
+                    ? $this->withCredentials()->withHeaders($headers)->get($url . ($data ? '?' . http_build_query($data) : ''))
+                    : $this->withCredentials()->withHeaders($headers)->{$verb}($url, $data);
+            }
+
             return $method === 'GET'
-                ? $this->withCredentials()->getJson($url . ($data ? '?' . http_build_query($data) : ''))
-                : $this->withCredentials()->json($method, $url, $data);
+                ? $this->withCredentials()->withHeaders($headers)->getJson($url . ($data ? '?' . http_build_query($data) : ''))
+                : $this->withCredentials()->withHeaders($headers)->json($method, $url, $data);
         } finally {
             $this->defaultCookies = [];
+            $this->defaultHeaders = [];   // withHeaders() would otherwise mark every later request too
         }
+    }
+
+    /** The answer a script gets once the session has ended: 401 and no data. */
+    private function assertEnded(TestResponse $response, string $what): void
+    {
+        $this->assertSame(401, $response->status(), $what);
+        $this->assertSame(['message', 'signed_in'], array_keys($response->json()), "$what: nothing but the refusal");
+        $this->assertFalse($response->json('signed_in'));
     }
 
     private function poll(string $sessionId, string $route): TestResponse
@@ -131,38 +149,84 @@ class SessionExpiryAndPollingTest extends TestCase
         $this->assertFalse($this->signedIn($session));
     }
 
-    /** The finding of Part C: each Kitchen poll renews the session it runs in. */
-    public function test_each_kitchen_poll_renews_the_session_and_the_status_check_does_not(): void
+    /** Phase 6E.3C: no background request moves the activity time; genuine requests do. */
+    public function test_background_requests_never_keep_a_session_and_genuine_requests_do(): void
     {
         $user = $this->wallAccount();
-        $renews = [];
+        $kept = [];
+        $background = array_keys(self::POLLED) + [];
         foreach (array_keys(self::POLLED) as $route) {
             $session = $this->signIn($user);
             $this->travel(self::LIFETIME - 20)->minutes();
             $this->poll($session, $route);
-            $this->travel(30)->minutes();   // 30 minutes after that one request, 130 after the sign-in
-            $renews[$route] = $this->signedIn($session);
+            $this->travel(30)->minutes();   // 30 minutes after that request, 130 after the last genuine one
+            $kept[$route] = $this->signedIn($session);
+        }
+        // A page script marking its own request as background makes any route passive.
+        $session = $this->signIn($user);
+        $this->travel(self::LIFETIME - 20)->minutes();
+        $this->send($session, 'GET', route('welcome'), [], false, ['X-GFS-Background' => '1'])->assertOk();
+        $this->travel(30)->minutes();
+        $kept['marked X-GFS-Background'] = $this->signedIn($session);
+
+        $genuine = [
+            'page load'       => fn ($s) => $this->send($s, 'GET', route('welcome'), [], true)->assertOk(),
+            'activity report' => fn ($s) => $this->send($s, 'POST', route('session.activity'))->assertNoContent(),
+            'Kitchen action'  => fn ($s) => $this->send($s, 'POST', route('kitchen.monitor.progress'), [])->assertStatus(422),
+        ];
+        foreach ($genuine as $what => $request) {
+            $session = $this->signIn($user);
+            $this->travel(self::LIFETIME - 20)->minutes();
+            $request($session);
+            $this->travel(30)->minutes();
+            $kept[$what] = $this->signedIn($session);
         }
 
-        $this->assertSame([
-            'session.status'               => false,
-            'kitchen.monitor.feed'         => true,
-            'kitchen.monitor.receipts'     => true,
-            'kitchen.expo.feed'            => true,
-            'kitchen.expo.collection.feed' => true,
-            'kitchen.service.feed'         => true,
-        ], $renews);
+        $this->assertSame(array_fill_keys(array_keys(self::POLLED), false) + [
+            'marked X-GFS-Background' => false,
+            'page load'               => true,
+            'activity report'         => true,
+            'Kitchen action'          => true,
+        ], $kept);
     }
 
-    public function test_a_screen_polling_every_five_seconds_is_still_signed_in_after_a_full_shift(): void
+    public function test_a_monitor_left_open_on_a_managers_pc_expires_although_it_polls(): void
+    {
+        $session = $this->signIn($this->account('manager', ['dashboard', 'settings.staff', 'kitchen.monitor.all']));
+        // One poll every 5 minutes of test clock stands for one every 5 seconds: the effect is the same.
+        for ($minute = 5; $minute <= self::LIFETIME + 10; $minute += 5) {
+            $this->travel(5)->minutes();
+            $response = $this->poll($session, 'kitchen.monitor.feed');
+            if ($minute < self::LIFETIME) {
+                $response->assertOk();
+            } else {
+                $this->assertEnded($response, "poll at minute $minute");
+            }
+        }
+        $this->assertFalse($this->poll($session, 'session.status')->json('signed_in'));
+        $this->send($session, 'GET', route('settings.staff'), [], true)->assertRedirect(route('login'));
+    }
+
+    public function test_several_tabs_polling_together_cannot_prevent_the_idle_expiry(): void
     {
         $session = $this->signIn($this->wallAccount());
-        // 10 hours at one poll every 5 seconds is 7,200 polls; one per 10 minutes of test clock shows the same effect.
-        for ($i = 0; $i < 60; $i++) {
-            $this->travel(10)->minutes();
-            $this->assertNotSame(302, $this->poll($session, 'kitchen.monitor.feed')->status(), "poll $i");
+        $tabs = array_keys(self::POLLED);
+        for ($minute = 1; $minute <= self::LIFETIME + 2; $minute++) {
+            $this->travel(1)->minutes();
+            foreach ($tabs as $route) {
+                $answers[$route] = $this->poll($session, $route);
+            }
+            if ($minute === self::LIFETIME - 1) {
+                foreach ($answers as $route => $response) {
+                    $this->assertLessThan(400, $response->status(), "$route still answers before the lifetime");
+                }
+            }
         }
-        $this->assertTrue($this->signedIn($session), 'a polling screen never reaches the idle lifetime');
+        foreach ($answers as $route => $response) {
+            $route === 'session.status'
+                ? $this->assertFalse($response->json('signed_in'))
+                : $this->assertEnded($response, $route);
+        }
     }
 
     // ── Side effects of polling ──────────────────────────────────────────────────
@@ -205,7 +269,7 @@ class SessionExpiryAndPollingTest extends TestCase
         $this->travel(self::LIFETIME + 1)->minutes();
         $feedKeys = fn () => array_values(array_filter($keys(), fn ($k) => str_contains($k, 'kmf:') || str_contains($k, 'krf:') || str_contains($k, 'kxf:')));
         $counted = $feedKeys();
-        $this->poll($session, 'kitchen.monitor.feed')->assertRedirect(route('login'));
+        $this->assertEnded($this->poll($session, 'kitchen.monitor.feed'), 'signed-out poll');
         $this->assertSame($counted, $feedKeys());
     }
 
@@ -231,7 +295,7 @@ class SessionExpiryAndPollingTest extends TestCase
             $response = $this->poll($session, $route);
             $route === 'session.status'
                 ? $this->assertSame(['signed_in' => false, 'session' => null, 'allowed' => false], $response->json())
-                : $response->assertRedirect(route('login'));   // the screens treat a redirect as "session ended"
+                : $this->assertEnded($response, $route);   // the screens treat 401 as "session ended"
         }
     }
 
@@ -260,12 +324,12 @@ class SessionExpiryAndPollingTest extends TestCase
 
                 return '1';
             }, $route->uri()), '/');
-            $response = $this->send($session, $method, $uri);
-            $status = $response->status();
 
             // Before any limiter (no 429, nothing counted) and before model binding (no 404 for a missing record).
-            $this->assertSame(302, $status, "$method $uri answered $status to an expired session");
-            $this->assertSame(route('login'), $response->headers->get('Location'), "$method $uri");
+            $page = $this->send($session, $method, $uri, [], true);
+            $this->assertSame(302, $page->status(), "$method $uri answered {$page->status()} to an expired session (page)");
+            $this->assertSame(route('login'), $page->headers->get('Location'), "$method $uri");
+            $this->assertEnded($this->send($session, $method, $uri), "$method $uri (script)");
             $checked++;
         }
         $this->assertGreaterThan(150, $checked, 'every staff route was tried');

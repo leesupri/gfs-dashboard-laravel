@@ -19,8 +19,9 @@ class AuthApiController extends Controller
             'password' => 'required|string',
         ]);
 
-        // Same failed-attempt counters as the web login (docs/https-cloudflare.md section 4).
-        if ($wait = $throttle->availableIn($request, $request->username)) {
+        // Same failed-attempt counters as the web login (docs/https-cloudflare.md section 4), counted before the
+        // password check (Phase 6E.3C, LoginThrottle::reserve). The API itself is unchanged and stays off by default.
+        if ($wait = $throttle->reserve($request, $request->username)) {
             $throttle->logRefusal($request, $request->username, $wait, 'api');
 
             return response()->json(['message' => "Too many login attempts. Please try again in {$wait} seconds."], 429)
@@ -35,12 +36,10 @@ class AuthApiController extends Controller
         $passwordOk = Hash::check($request->password, $staffUser?->password ?: LoginThrottle::dummyHash());
 
         if (! $staffUser || ! $passwordOk) {
-            $throttle->hit($request, $request->username);
-
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
-        $throttle->clearAccount($request, $request->username);
+        $throttle->release($request, $request->username);
 
         $token = Str::random(64);
         $staffUser->update(['api_token' => $token]);

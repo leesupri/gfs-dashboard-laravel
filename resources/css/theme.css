@@ -540,7 +540,19 @@
 
 /* Phase 6E.3B (D-6E3A-10): toast stack below the header row (about 60px, not fixed) so its controls stay reachable;
    never taller than the window. The bar shows the time left and stops while the toast is hovered or focused. */
-.gfs-toast-stack { top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+.gfs-toast-stack { top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; right: 1rem; width: min(360px, calc(100vw - 2rem)); }
+/* Phase 6E.3C (Part D): below 1024px the stack sits under the header (--gfs-toast-top, measured) across the page column
+   (--gfs-toast-left/right: beside a docked side navigation, never over it) and
+   .gfs-toast-space, between the header and the page, takes its height (--gfs-toast-space), so the page moves down
+   instead of being covered: the first form field included. Never more than 40% of the visible height, which is
+   what is left above an open keyboard on phones that resize the page for it. */
+.gfs-toast-space { height: var(--gfs-toast-space, 0px); }
+/* A capped stack scrolls; its notifications never shrink (a shrunken one would clip its own text). */
+.gfs-toast-stack > * { flex-shrink: 0; }
+@media (max-width: 1023px) {
+  .gfs-toast-stack { top: var(--gfs-toast-top, 4.5rem); left: var(--gfs-toast-left, 0.5rem); right: var(--gfs-toast-right, 0.5rem); width: auto; max-height: 40dvh; }
+}
+@media (min-width: 1024px) { .gfs-toast-space { display: none; } }
 .gfs-toast-progress { transform-origin: left; animation-name: gfs-toast-time; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes gfs-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 .gfs-toast-enter { transition: opacity 300ms var(--gfs-ease), transform 300ms var(--gfs-ease); }

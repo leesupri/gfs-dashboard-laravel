@@ -31,7 +31,8 @@ class AuthController extends Controller
 
         // Failed-attempt limits per account, per account + verified address, per address (or per
         // shared source on the LAN). Same answer whether or not the account exists.
-        if ($wait = $throttle->availableIn($request, $validated['username'])) {
+        // Phase 6E.3C: counted before the password check, so simultaneous guesses cannot all pass (LoginThrottle).
+        if ($wait = $throttle->reserve($request, $validated['username'])) {
             $throttle->logRefusal($request, $validated['username'], $wait, 'web');
 
             return back()->withErrors([
@@ -45,14 +46,13 @@ class AuthController extends Controller
         $passwordOk = Hash::check($validated['password'], $user?->password ?: LoginThrottle::dummyHash());
 
         if (! $user || ! $user->is_active || ! $passwordOk) {
-            $throttle->hit($request, $validated['username']);
-
+            // Already counted by reserve().
             return back()->withErrors([
                 'username' => 'Invalid username or password.',
             ])->withInput($request->only('username'));
         }
 
-        $throttle->clearAccount($request, $validated['username']);
+        $throttle->release($request, $validated['username']);
 
         // Phase 6E.3 K-2: a sign-in starts an empty session under a new id and a new CSRF token. Nothing from
         // before it carries over: not a public visitor's ticket permissions (tickets.viewable), not another

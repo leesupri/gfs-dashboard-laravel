@@ -6,6 +6,7 @@ use App\Http\Controllers\SessionStatusController;
 use App\Models\StaffAuditLog;
 use App\Models\StaffUser;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,16 @@ use Illuminate\Support\Str;
  *    release. There is no remember-me cookie and no other way back into a session.
  *
  * No migration and no change to the session configuration: the fingerprint lives in the session itself.
+ *
+ * Phase 6E.3C (session policy, doc 33): a session also ends after the configured lifetime (SESSION_LIFETIME, 120
+ * minutes) without genuine activity, however many requests its open tabs keep sending on their own. Every staff
+ * request renews the session store as before, but only a request a person caused moves the activity time:
+ *  - passive: the Kitchen feeds and screen receipts, the Runner's outcome lookup, the session status check, and any
+ *    request marked with the X-GFS-Background header by the portal's own scripts (the header can only make a
+ *    request passive, never active);
+ *  - genuine: everything else, including page loads, forms, Kitchen actions and the session guard's activity report
+ *    (sent at most every few minutes when someone taps, clicks, types or scrolls on the page).
+ * So a Monitor left open on a manager's PC, or several tabs polling, no longer keep the account signed in.
  */
 final class StaffSession
 {
@@ -40,6 +51,23 @@ final class StaffSession
     /** Session key of the sign-in time (Unix seconds): the start of the window checked for a deactivation. */
     public const SIGNED_IN_AT = 'staff_signed_in_at';
 
+    /** Session key of the last genuine activity (Unix seconds). Phase 6E.3C. */
+    public const LAST_ACTIVE = 'staff_last_active_at';
+
+    /** Header the portal's own background requests carry. It can only make a request passive. */
+    public const BACKGROUND_HEADER = 'X-GFS-Background';
+
+    /** Routes that pages call on their own (polling, receipts, read-only lookups): never activity. */
+    public const PASSIVE_ROUTES = [
+        'session.status',
+        'kitchen.monitor.feed',
+        'kitchen.monitor.receipts',
+        'kitchen.expo.feed',
+        'kitchen.expo.collection.feed',
+        'kitchen.service.feed',
+        'kitchen.service.outcome',
+    ];
+
     /** A sign-in: an empty session under a new id and CSRF token, holding the account, a new tag and its fingerprint. */
     public static function start(Session $session, StaffUser $user): void
     {
@@ -49,6 +77,7 @@ final class StaffSession
         // Phase 6E.3A: a new tag per sign-in; open tabs of an earlier session see it change and reload (session guard).
         $session->put(SessionStatusController::TAG, Str::random(40));
         self::stamp($session, $user);
+        self::touch($session);
     }
 
     /**
@@ -65,7 +94,7 @@ final class StaffSession
     public static function user(Session $session): ?StaffUser
     {
         $id = $session->get(self::USER);
-        if (! $id) {
+        if (! $id || self::idle($session)) {
             return null;
         }
         $user = StaffUser::query()->with('permissions')->find($id);
@@ -86,6 +115,36 @@ final class StaffSession
         $since = $session->get(self::SIGNED_IN_AT);
 
         return is_int($since) && ! self::deactivatedSince($user, $since);
+    }
+
+    /** Has the session gone the configured lifetime without genuine activity? Phase 6E.3C. */
+    public static function idle(Session $session): bool
+    {
+        $last = $session->get(self::LAST_ACTIVE, $session->get(self::SIGNED_IN_AT));
+        if (! is_int($last)) {
+            return true;
+        }
+
+        return Carbon::now()->getTimestamp() - $last >= self::idleSeconds();
+    }
+
+    /** The idle limit: the configured session lifetime (no separate setting). */
+    public static function idleSeconds(): int
+    {
+        return max(1, (int) config('session.lifetime', 120)) * 60;
+    }
+
+    /** Record genuine activity now. */
+    public static function touch(Session $session): void
+    {
+        $session->put(self::LAST_ACTIVE, Carbon::now()->getTimestamp());
+    }
+
+    /** Did the page send this request on its own (polling, receipts, status), rather than a person? */
+    public static function passive(Request $request): bool
+    {
+        return $request->headers->get(self::BACKGROUND_HEADER) === '1'
+            || in_array($request->route()?->getName(), self::PASSIVE_ROUTES, true);
     }
 
     /** HMAC of the account id and its current password hash. Changes whenever the password does. */

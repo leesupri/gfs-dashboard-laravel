@@ -1,6 +1,6 @@
-# 28. MariaDB concurrency plan for ticket numbering and staff safeguards (Phase 6E.3A, Part G; extended in Phase 6E.3B)
+# 28. MariaDB concurrency plan for ticket numbering and staff safeguards (Phase 6E.3A, Part G; extended in Phase 6E.3B and 6E.3C)
 
-**Status:** harness written, extended in Phase 6E.3B (§6) and **self-tested on SQLite only**. The MariaDB database and account are **not created**. Running against MariaDB **needs the owner's approval** (D-6E3A-8), then an administrator runs the SQL in §4.
+**Status:** harness written, extended in Phase 6E.3B (§6) and Phase 6E.3C (§7: 27 rounds), and **self-tested on SQLite only**. The MariaDB database and account are **not created**. Running against MariaDB **needs the owner's approval** (D-6E3A-8), then an administrator runs the SQL in §4.
 
 SQLite results do not prove MariaDB behaviour: SQLite locks the whole file, MariaDB locks rows and gaps and can deadlock. The self-test proves the harness itself: that it runs every round, reads the outcome independently, and fails when a worker misbehaves.
 
@@ -19,8 +19,8 @@ It follows the kitchen harness principles (`docs/kitchen-operations/evidence/mar
 | Exact database | Only `gfs_portal_security_disposable`. `DATABASE()` is checked; every other connection is refused when opened; any statement naming `db_gfs_dashboard`, `db_gundaling`, `gfs_kitchen_conc_disposable`, `mysql`, `performance_schema` or `sys`, and any `USE`, `CREATE/DROP DATABASE`, `CREATE/DROP USER`, `GRANT` or `REVOKE`, is refused before it runs |
 | Restricted account | Read from `information_schema` (never `SHOW GRANTS`): global `USAGE` only, privileges on the disposable database only, no grant option, no other database visible, and every privilege in §4 present. The account must differ from the application and Quinos accounts |
 | Credentials | `SCONC_DB_USERNAME` and `SCONC_DB_PASSWORD` in the environment, or `SCONC_CREDENTIALS_FILE` outside the repository. Never on a command line, never in `.env`, never printed |
-| Synthetic data | `prepare` runs only on an empty database (8 migrations, then a marker table); only `sconc_*` usernames may exist; earlier rounds' accounts are deactivated, nothing is deleted |
-| Fail closed | A round passes only if every worker exits 0 and returns exactly one row for itself; a run passes only if all 18 rounds ran, every round has at least one expectation, and every expectation holds. Missing, extra, malformed, partial or late rows, and an empty round, fail |
+| Synthetic data | `prepare` runs only on an empty database (9 migrations since 6E.3C, then a marker table; a database prepared earlier gets the newer migration); only `sconc_*` usernames may exist; earlier rounds' accounts are deactivated, nothing is deleted |
+| Fail closed | A round passes only if every worker exits 0 and returns exactly one row for itself; a run passes only if all 27 rounds ran, every round has at least one expectation, and every expectation holds. Missing, extra, malformed, partial or late rows, and an empty round, fail |
 | Independent check | After each round, `state` reads tickets, numbers, holders, permissions and audit rows from the database, not from what the workers said |
 | Sanitised evidence | JSON reports under `storage/app/portal-quality-audit/phase6e3a/` only; no hostnames, grants or credentials |
 | Refuses | `APP_ENV` other than local, `KITCHEN_SIMULATION` set, an output folder elsewhere |
@@ -48,6 +48,15 @@ It follows the kitchen harness principles (`docs/kitchen-operations/evidence/mar
 | `p2-reset-and-own-change` (6E.3B) | An administrator reset races 3 self-service changes | The reset applies; at most one self-service change does; no earlier password works |
 | `c1-rate-limiter` (6E.3B) | 8 workers hit one limiter key 100 times each | 800 counted, no lost increment, no zero or negative count (limiter bound to the test database, checked) |
 | `a7-self-deactivation` (6E.3B) | 5 holders each try to deactivate their own account at once | All refused with the self-deactivation reason, one refusal row each, nobody deactivated |
+| `t8-late-resends-durable-key` (6E.3C) | One request saves and dies before mailing; 4 resends 10 min, 1 h and 2 h later (two at the same moment), after the cache claim expired | 1 ticket; all 4 told "already submitted"; the 2 mails sent exactly once; `notified_at` set |
+| `s1-reset-revokes-sessions` (6E.3C) | 12 sessions of one account checked continuously while an administrator resets its password 1 s after the start | Every session ends refused; none accepted again; no check that began after the commit accepted it; 1 audit row |
+| `s2-deactivation-revokes-sessions` (6E.3C) | The same with a deactivation | The same |
+| `c2-route-limit-enforced` (6E.3C) | 16 processes x 10 requests at one route limit of 50 (`AtomicThrottle`) | Exactly 50 let through, 110 refused |
+| `c3-staff-limits-separate` (6E.3C) | Two accounts, 8 processes each x 4 requests, limit 10 a minute each (`StaffThrottle`) | Exactly 10 each |
+| `c4-sign-in-reservations` (6E.3C) | 16 sign-in attempts at one account at once (`LoginThrottle::reserve`) | Exactly 5 reach the password check, 11 refused |
+| `d1-forced-deadlock` (6E.3C) | Two administrator changes take the same two account rows in reverse order | Each account fully changed or untouched; on MariaDB one completes and one is reported as the deadlock victim (rolled back with its audit row), never hung; on SQLite the second waits |
+| `z1-audit-completeness` (6E.3C) | Reads the whole audit table after every round | Every row has an actor, an event and a time; synthetic accounts only; no password data; exactly the rows the rounds found |
+| `b1-audit-index-benchmark` (6E.3C) | `bench-audit`: 100,000 synthetic audit rows (3,000 in the self-test), the Audit History queries timed with the current indexes and with each candidate from doc 31 (added with `ALTER TABLE ... ADD INDEX`, removed with `ALTER TABLE ... DROP INDEX`), plus `EXPLAIN` | Every variant measured; the table's own indexes restored; result in `audit-index-benchmark.json` |
 
 `failclosed` (self-test only): six sabotaged workers (silent, crash, wrong row, hang, and since 6E.3B a partial worker that writes a row and then exits 3, and one that writes two rows) must each make the round fail, and a round with no workers must fail.
 
@@ -94,7 +103,7 @@ From the repository root, in a shell where the operator sets the variables thems
 4. `python -I docs/portal-quality-audit/harness/security-concurrency/run.py all`.
 5. Keep `report-all.json` and `rounds/`. A FAIL is a finding to report, not something to retry until it passes.
 
-Acceptance: `RESULT PASS`, 18 rounds, no worker failures, no unexpected error, and the `t1` and `a2` to `a4` invariants holding at 25 workers. Deadlocks that the application retries are allowed; a lost ticket, a duplicate number, a portal without an active holder of either permission, or an audit row without its change (or the reverse) is a failure.
+Acceptance: `RESULT PASS`, 27 rounds, no worker failures, no unexpected error, and the `t1` and `a2` to `a4` invariants holding at 25 workers. A deadlock is allowed only where a round expects it (`d1`) and only when the victim's change rolled back completely; anywhere else it is a finding (the application does not retry deadlocks today); a lost ticket, a duplicate number, a portal without an active holder of either permission, or an audit row without its change (or the reverse) is a failure.
 
 ## 6. Phase 6E.3B additions
 
@@ -130,3 +139,45 @@ Harness defect found and fixed: the first `c1` run counted 155 of 800, because t
 Finding (code reading): a resend more than 120 s after an interrupted save could create a second ticket (doc 29, §6, D-6E3B-5).
 
 The administrator SQL in §4 is **final and unchanged**: the new rounds need no further privilege (no `DROP`, no `GRANT OPTION`, nothing outside `gfs_portal_security_disposable`). Before the MariaDB run, the administrator also needs: the server's hostname for `SCONC_EXPECTED_HOST`; the password set by the administrator, given to the operator outside chat; and a check that `gfs_kitchen_conc_disposable` is not used by this account (the grant above cannot reach it). **Not run; waiting for explicit approval (D-6E3A-8).**
+
+## 7. Phase 6E.3C additions
+
+Coverage against the Part E list:
+
+| Item | Round |
+|---|---|
+| Ticket concurrency, duplicate submission prevention | `t1`, `t2`, `t7`, `t8` (durable key, late and simultaneous resends, mails once) |
+| Administrator concurrency, last-administrator protection | `a1` to `a5`, `a7` |
+| Session revocation | `s1` (password reset), `s2` (deactivation) |
+| Rate-limit enforcement | `c1` (counting), `c2` (route limit), `c3` (per staff member), `c4` (sign-in reservations) |
+| Transaction failures and rollback | `t4`, `a6`, `d1` |
+| Lock timeouts and deadlocks | `l1`, `d1` |
+| Audit completeness | every `a*`, `p*`, `s*` and `d1` round, then `z1` over the whole table |
+| Audit History index benchmark | `b1` |
+
+Harness changes:
+- `prepare` adds migration `2026_12_25_000001` (submission key) in the disposable database. It is never applied to the populated development database.
+- `t7` now expects the never-sent mails to go out once (the 6E.3B expectation "no mail from a resend" described the defect fixed in doc 34).
+- A deadlock is classified even when Laravel rethrows it from a nested transaction without an error code.
+- New commands `audit` and `bench-audit`.
+- New worker actions `session-check`, `throttle`, `staff-throttle`, `login-reserve` and `deadlock`.
+
+| Run | Result |
+|---|---|
+| `selftest-6e3c-1` | **PASS: 27 rounds, 169 expectations, 0 failed.** `t7`: 1 ticket, 3 "already submitted", 2 mails, notified. `t8`: 4 "already submitted", 2 mails. `s1`/`s2`: 12 of 12 sessions revoked, 0 late acceptances. `c2`: 50 of 160. `c3`: 10 and 10. `c4`: 5 of 16. `d1`: both completed (SQLite waits). `z1`: 39 rows, 39 found. `b1`: 3,000 rows, indexes restored |
+| `failclosed-6e3c-1` | **PASS: 6 of 6 sabotages and the empty round detected** |
+
+### Exact minimum requirements for the MariaDB run
+
+| Requirement | Value |
+|---|---|
+| Server | The development MariaDB on this PC (10.5.6 locally; the harness records `@@version`), InnoDB, reachable at `127.0.0.1` / `localhost` |
+| Database | `gfs_portal_security_disposable`, `utf8mb4` / `utf8mb4_unicode_ci`, **empty** at the first `prepare`. Separate from `gfs_kitchen_conc_disposable`, which the harness refuses to name and the grant below cannot reach |
+| Account | `gfs_security_test`@`localhost` (or `@127.0.0.1` with `skip-name-resolve`). It must differ from the application and Quinos accounts |
+| Privileges | `SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES` on `gfs\_portal\_security\_disposable`.* only. No `DROP`, no `GRANT OPTION`, no global privilege, nothing elsewhere. The new rounds need nothing more: the submission-key migration and the benchmark's `ADD INDEX` / `DROP INDEX` use `ALTER` and `INDEX`; `DELETE` is the cache store's |
+| Server settings, read, never changed | Isolation as configured (`@@tx_isolation`, recorded); `innodb_lock_wait_timeout` as configured (the `l1` round lowers it for its own session only, to 1 s); `max_connections` with at least **40 free** (25 workers + the lock holder + the orchestrator's commands) |
+| Disk | Under **200 MB**: about 30 to 60 MB for the 100,000 benchmark rows (InnoDB estimate, doc 31) plus a few MB for the rounds. `SCONC_BENCH_ROWS` lowers it |
+| Time | About 10 to 15 minutes |
+| Operator inputs | `SCONC_EXPECTED_HOST` (the server's hostname), the account's password given outside chat (`SCONC_DB_USERNAME` + `SCONC_DB_PASSWORD`, or `SCONC_CREDENTIALS_FILE` outside the repository), and a new `SCONC_OUT` folder |
+
+The administrator SQL in §4 is **unchanged**. **Not run; no database created, reset or migrated; waiting for explicit approval (D-6E3A-8).**

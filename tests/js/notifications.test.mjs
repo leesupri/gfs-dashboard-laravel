@@ -3,7 +3,7 @@
 // Browser behaviour (layout, themes, reduced motion, keyboard) is checked in a real browser: doc 29.
 
 import assert from 'node:assert/strict';
-import { createNotices, durationFor, DURATION, MAX_VISIBLE, NARROW_QUERY, visibleLimit, toastComponent } from '../../resources/js/notifications.js';
+import { createNotices, durationFor, DURATION, MAX_VISIBLE, NARROW_QUERY, visibleLimit, toastComponent, reserveSpace, SPACE_GAP_PX } from '../../resources/js/notifications.js';
 
 function fakeClock() {
     let now = 0;
@@ -178,6 +178,78 @@ test('global toasts: a long message gets a title naming the type; errors are ale
     c.show('bogus', 'Hello');
     assert.equal(c.toasts[2].type, 'info');
     assert.equal(c.toasts[2].ms, 6000);
+});
+
+// Phase 6E.3C Part D: on narrow screens the page moves down by the stack's height instead of being covered.
+function fakePage({ narrow, headerBottom = 56, columnLeft = 0 }) {
+    const props = new Map();
+    const listeners = { mq: new Set(), resize: new Set() };
+    const observed = [];
+    let observerCb = null;
+    const mq = { matches: narrow, addEventListener: (_, f) => listeners.mq.add(f), removeEventListener: (_, f) => listeners.mq.delete(f) };
+    const header = { getBoundingClientRect: () => ({ bottom: headerBottom }) };
+    const column = { getBoundingClientRect: () => ({ left: columnLeft, right: 390 }) };
+    const stackEl = { height: 0, getBoundingClientRect() { return { height: this.height }; } };
+    const win = {
+        innerWidth: 390,
+        matchMedia: (q) => { assert.equal(q, NARROW_QUERY); return mq; },
+        addEventListener: (_, f) => listeners.resize.add(f),
+        removeEventListener: (_, f) => listeners.resize.delete(f),
+        ResizeObserver: class { constructor(cb) { observerCb = cb; } observe(el) { observed.push(el); } disconnect() { observed.length = 0; } },
+    };
+    const doc = {
+        documentElement: { style: { setProperty: (k, v) => props.set(k, v), removeProperty: (k) => props.delete(k) } },
+        querySelector: (sel) => ({ '.app-header': header, '.gfs-main-col': column })[sel] || null,
+    };
+    return { props, mq, stackEl, win, doc, observed, listeners, resized: () => observerCb(), widen(on) { mq.matches = !on; listeners.mq.forEach((f) => f()); } };
+}
+
+test('narrow screens: the stack sits under the header and the page moves down by its height', () => {
+    const p = fakePage({ narrow: true, headerBottom: 61.4 });
+    const stop = reserveSpace(p.stackEl, { win: p.win, doc: p.doc });
+    assert.equal(p.props.get('--gfs-toast-top'), `${61 + SPACE_GAP_PX}px`);
+    assert.equal(p.props.get('--gfs-toast-space'), '0px', 'nothing reserved without a notification');
+    assert.equal(p.observed.length, 3, 'the stack, the header and the page column are followed');
+    assert.equal(p.props.get('--gfs-toast-left'), `${SPACE_GAP_PX}px`);
+    assert.equal(p.props.get('--gfs-toast-right'), `${SPACE_GAP_PX}px`);
+    p.stackEl.height = 120.2;
+    p.resized();
+    assert.equal(p.props.get('--gfs-toast-space'), `${121 + SPACE_GAP_PX * 2}px`, 'a long message or the waiting line: all of it');
+    p.stackEl.height = 0;
+    p.resized();
+    assert.equal(p.props.get('--gfs-toast-space'), '0px', 'the page moves back when the last one closes');
+    stop();
+    assert.equal(p.props.size, 0);
+    assert.equal(p.listeners.resize.size + p.listeners.mq.size, 0);
+});
+
+test('wide screens reserve nothing, and turning the phone or resizing the window is followed', () => {
+    const p = fakePage({ narrow: false });
+    reserveSpace(p.stackEl, { win: p.win, doc: p.doc });
+    p.stackEl.height = 200;
+    p.resized();
+    assert.equal(p.props.get('--gfs-toast-space'), '0px');
+    assert.equal(p.props.has('--gfs-toast-top'), false, 'the desktop position in theme.css applies');
+    p.widen(false);
+    assert.equal(p.props.get('--gfs-toast-space'), `${200 + SPACE_GAP_PX * 2}px`);
+    p.widen(true);
+    assert.equal(p.props.get('--gfs-toast-space'), '0px');
+});
+
+test('without ResizeObserver or a stack nothing is done', () => {
+    const p = fakePage({ narrow: true });
+    delete p.win.ResizeObserver;
+    reserveSpace(p.stackEl, { win: p.win, doc: p.doc })();
+    reserveSpace(null, { win: p.win, doc: p.doc })();
+    assert.equal(p.props.size, 0);
+});
+
+test('beside a docked side navigation the stack keeps to the page column', () => {
+    const p = fakePage({ narrow: true, columnLeft: 240.6 });
+    reserveSpace(p.stackEl, { win: p.win, doc: p.doc });
+    assert.equal(p.props.get('--gfs-toast-left'), `${241 + SPACE_GAP_PX}px`, 'never over the navigation links');
+    p.widen(true);
+    assert.equal(p.props.has('--gfs-toast-left'), false, 'wide: theme.css places it');
 });
 
 console.log(`\n${passed} passed`);

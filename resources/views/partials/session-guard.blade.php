@@ -5,6 +5,11 @@
   belongs to another sign-in, or no longer allows this page, the page is hidden at once and opened again from the
   server with a plain GET (location.replace), which shows the sign-in page or the 403 page. Forms are never sent
   again. A failed or slow check (network, over 5 seconds) changes nothing; the next check or navigation decides.
+
+  Phase 6E.3C: a session ends after the lifetime without genuine activity; the page's own polling does not count.
+  Someone using the page (tap, click, key, wheel) is reported to the server (POST session.activity), at most once
+  every ACTIVE_EVERY_MS, so reading or working on one page keeps the session as a page load would. A report is
+  never resent; one made after the session ended is refused (401) and the page is checked at once.
 --}}
 <style>
   html.gfs-session-checking body, html.gfs-session-ended body { visibility: hidden; }
@@ -14,6 +19,10 @@
   const TAG = @json(session(\App\Http\Controllers\SessionStatusController::TAG));
   const ROUTE = @json(request()->route()?->getName());
   const STATUS = @json(route('session.status'));
+  const ACTIVITY = @json(route('session.activity'));
+  const CSRF = @json(csrf_token());
+  // Five minutes, or a quarter of a shorter lifetime (a lifetime of 120 minutes gives five minutes).
+  const ACTIVE_EVERY_MS = Math.min(300000, Math.max(10000, @json((int) config('session.lifetime')) * 15000));
   const EVERY_MS = 60000;
   const TIMEOUT_MS = 5000;
   const KEY = 'gfs:session';
@@ -52,6 +61,18 @@
   addEventListener('storage', (e) => { if (e.key === KEY) check(false); });
   try { new BroadcastChannel('gfs-session').onmessage = () => check(false); } catch (e) {}
   setInterval(() => { if (document.visibilityState === 'visible') check(false); }, EVERY_MS);
+
+  // Someone is using the page: report it (the page load itself already counted).
+  let reported = Date.now();
+  const active = () => {
+    if (ended || !TAG || Date.now() - reported < ACTIVE_EVERY_MS) return;
+    reported = Date.now();
+    fetch(ACTIVITY, { method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { Accept: 'application/json', 'X-CSRF-TOKEN': CSRF } })
+      .then((r) => { if (!r.ok) check(false); })
+      .catch(() => { /* offline: the next report or check decides */ });
+  };
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((t) => addEventListener(t, active, { capture: true, passive: true }));
 
   // Tell other tabs when this sign-in is new to them (a different account, or after a sign-out); same value, no event.
   try { if (TAG && localStorage.getItem(KEY) !== TAG) localStorage.setItem(KEY, TAG); } catch (e) {}

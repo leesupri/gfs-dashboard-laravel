@@ -123,7 +123,7 @@ export default function registerKitchenExpo(Alpine) {
             const sent = Date.now();
             const wasCurrent = this.loaded && !this.notCurrent();
             try {
-                const res = await fetch(`${cfg.feedUrl}?${this.params(force)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: this.controller.signal });
+                const res = await fetch(`${cfg.feedUrl}?${this.params(force)}`, { headers: { Accept: 'application/json', 'X-GFS-Background': '1' }, credentials: 'same-origin', signal: this.controller.signal });
                 if (res.status === 401 || res.status === 419 || res.redirected) throw new Error('Signed out: sign in again to continue.');
                 if (res.status === 403) throw new Error('Access to the Expo Display (or this filter) was removed.');
                 if (!res.ok) throw new Error(`The portal answered ${res.status}.`);

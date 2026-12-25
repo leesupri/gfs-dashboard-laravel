@@ -18,6 +18,13 @@ return [
     'default' => env('CACHE_STORE', 'database'),
 
     /*
+    | Phase 6E.3C Part B: the store the rate limiter counts in (Laravel's cache.limiter). Empty: the default store, as
+    | before. "limiter" (above) makes every limit exact across processes without moving the rest of the cache. Not set
+    | anywhere yet; turning it on is an owner decision (D-6E3B-3) and a server .env change.
+    */
+    'limiter' => env('CACHE_LIMITER_STORE') ?: null,
+
+    /*
     |--------------------------------------------------------------------------
     | Cache Stores
     |--------------------------------------------------------------------------
@@ -56,6 +63,18 @@ return [
             'lock_connection' => env('REPORT_CACHE_DB_CONNECTION', 'mysql'),
             'lock_table' => 'report_cache_locks',
             'lock_lottery' => [2, 100],
+        ],
+
+        // Phase 6E.3C Part B (docs/portal-quality-audit/35-rate-limiter-reliability.md): the rate limiter's own database
+        // store, in the existing cache table under its own prefix. PREPARED, NOT ACTIVE: Laravel uses it only when
+        // cache.limiter names it (CACHE_LIMITER_STORE=limiter). The general cache (CACHE_STORE) does not change.
+        'limiter' => [
+            'driver' => 'database',
+            'connection' => env('DB_CACHE_CONNECTION'),
+            'table' => env('DB_CACHE_TABLE', 'cache'),
+            'lock_connection' => env('DB_CACHE_LOCK_CONNECTION'),
+            'lock_table' => env('DB_CACHE_LOCK_TABLE'),
+            'prefix' => 'gfs-limiter:',
         ],
 
         'file' => [

@@ -151,7 +151,7 @@ export default function registerKitchenMonitor(Alpine) {
             if (this.version && !force) params.set('since', this.version);
             const sent = Date.now();
             try {
-                const res = await fetch(`${cfg.feedUrl}?${params}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: this.controller.signal });
+                const res = await fetch(`${cfg.feedUrl}?${params}`, { headers: { Accept: 'application/json', 'X-GFS-Background': '1' }, credentials: 'same-origin', signal: this.controller.signal });
                 if (res.status === 401 || res.status === 419 || res.redirected) throw this.fail('session', 'Your session has ended. Sign in again to continue monitoring. The orders are hidden until you do.');
                 if (res.status === 403) throw this.fail('access', 'This account no longer has access to this station. The orders are hidden.');
                 if (!res.ok) throw this.fail('server', `The portal could not prepare the orders (error ${res.status}).`);
@@ -435,7 +435,7 @@ export default function registerKitchenMonitor(Alpine) {
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
                     body: JSON.stringify({ ids, via, request_id: this.actions[key], version: this.version }),
                 });
-                if (res.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
+                if (res.status === 419 || res.status === 401) throw new Error('Signed out or the page expired: nothing was saved. Reload and sign in again.');
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok && !data.results) throw new Error(res.status === 403 ? 'You may not acknowledge at this station.' : `Not saved (${res.status}).`);
                 for (const r of data.results || []) {
@@ -477,7 +477,7 @@ export default function registerKitchenMonitor(Alpine) {
                     headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
                     body: JSON.stringify(body),
                 });
-                if (res.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
+                if (res.status === 419 || res.status === 401) throw new Error('Signed out or the page expired: nothing was saved. Reload and sign in again.');
                 if (res.status === 429) throw new Error('Too many actions from this account in one minute. Wait a moment, then tap again.');
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok && !data.results) throw new Error(res.status === 403 ? 'You may not do this at this station.' : (data.message || `Not saved (${res.status}).`));
@@ -523,7 +523,7 @@ export default function registerKitchenMonitor(Alpine) {
                     body: JSON.stringify({ id: c.id, version: c.version, status: c.status, qty_started: Number(c.qty_started), qty_ready: Number(c.qty_ready),
                         resolve_review: !!c.resolve_review, reason: c.reason.trim(), request_id: this.actions[c.key] }),
                 });
-                if (res.status === 419) throw new Error('Your session expired. Reload the page and sign in again.');
+                if (res.status === 419 || res.status === 401) throw new Error('Signed out or the page expired: nothing was saved. Reload and sign in again.');
                 const data = await res.json().catch(() => ({}));
                 if (['corrected', 'reopened', 'duplicate'].includes(data.result)) {
                     delete this.actions[c.key];
@@ -555,7 +555,7 @@ export default function registerKitchenMonitor(Alpine) {
             try {
                 const res = await fetch(cfg.receiptsUrl, {
                     method: 'POST', credentials: 'same-origin',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf },
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': cfg.csrf, 'X-GFS-Background': '1' },
                     body: JSON.stringify({ ids: batch }),
                 });
                 if (!res.ok) throw new Error(String(res.status));

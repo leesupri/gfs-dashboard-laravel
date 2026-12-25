@@ -20,6 +20,10 @@ abstract class TestCase extends BaseTestCase
             $data[StaffSession::CREDENTIAL] = StaffSession::fingerprint($user);
             $data += [StaffSession::SIGNED_IN_AT => now()->getTimestamp()];
         }
+        // Phase 6E.3C: acting as someone is activity now (idle expiry counts from the last genuine request).
+        if ($id && ! array_key_exists(StaffSession::LAST_ACTIVE, $data)) {
+            $data[StaffSession::LAST_ACTIVE] = now()->getTimestamp();
+        }
 
         return parent::withSession($data);
     }

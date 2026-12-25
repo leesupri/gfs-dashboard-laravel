@@ -1,5 +1,6 @@
-"""GFS Portal, Phase 6E.3A (Part G), extended in Phase 6E.3B: isolated concurrency test of ticket numbering, staff
-safeguards, password changes and the rate limiter (orchestrator).
+"""GFS Portal, Phase 6E.3A (Part G), extended in Phase 6E.3B and 6E.3C: isolated concurrency test of ticket numbering
+and durable submission keys, staff safeguards, password changes, session revocation, rate-limit enforcement, deadlocks,
+audit completeness and the Audit History index benchmark (orchestrator).
 
     python -I run.py check                    server, database and account checks only (read-only)
     python -I run.py all                      check, prepare, fingerprint, every round, fingerprint, report
@@ -35,7 +36,12 @@ REQUIRED = ['t1-distinct-forms', 't2-same-form', 't3-mail-failure', 't4-ticket-r
             'a5-separated-roles', 'a6-audit-rollback', 'l1-lock-timeout',
             # Phase 6E.3B
             't5-number-after-9999', 't6-month-rollover', 't7-retry-after-interruption',
-            'p1-own-password-race', 'p2-reset-and-own-change', 'c1-rate-limiter', 'a7-self-deactivation']
+            'p1-own-password-race', 'p2-reset-and-own-change', 'c1-rate-limiter', 'a7-self-deactivation',
+            # Phase 6E.3C
+            't8-late-resends-durable-key', 's1-reset-revokes-sessions', 's2-deactivation-revokes-sessions',
+            'c2-route-limit-enforced', 'c3-staff-limits-separate', 'c4-sign-in-reservations', 'd1-forced-deadlock',
+            'z1-audit-completeness', 'b1-audit-index-benchmark']
+AUDIT_SEEN = {'rows': 0}   # Phase 6E.3C: audit rows the rounds found for their own accounts, summed for z1
 
 
 def stop(msg):
@@ -161,6 +167,7 @@ def admin_round(name, layout, n, calls, extra=None, holder=None, allowed=(), aud
     audit = state['audit'] if isinstance(state['audit'], dict) else {}
     if not isinstance(state['audit'], (dict, list)) or (isinstance(state['audit'], list) and state['audit']):
         stop(f'{name}: malformed audit summary')
+    AUDIT_SEEN['rows'] += sum(audit.values())
     done_rows = sum(v for k, v in audit.items() if not k.endswith('.refused'))
     refused_rows = sum(v for k, v in audit.items() if k.endswith('.refused'))
     expect(name, 'one audit row per completed change', done_rows == done, f'{done_rows} rows, {done} done')
@@ -259,7 +266,9 @@ def run_all():
     r = results(rows)
     expect('t7-retry-after-interruption', 'the interrupted request saved its ticket; resends add none', st['tickets'] == 1 and r.get('interrupted_after_commit', 0) == 1, json.dumps(r))
     expect('t7-retry-after-interruption', 'resends are told it is still being sent or already submitted', r.get('still_pending', 0) + r.get('repeated', 0) == 3, json.dumps(r))
-    expect('t7-retry-after-interruption', 'no mail from a resend', sum(x.get('mails', 0) for x in rows) == 0)
+    # Phase 6E.3C: the durable key finds the saved ticket, and the mails its interrupted request never sent go out once.
+    expect('t7-retry-after-interruption', 'the mails the interrupted request never sent are sent once, by one resend', sum(x.get('mails', 0) for x in rows) == 2
+           and st['notified'] == 1, f'{sum(x.get("mails", 0) for x in rows)} mails, notified {st["notified"]}')
 
     k = 6
     rows, st, _ = admin_round('p1-own-password-race', 'password', 1, [['own-password', 'u1', 'u1'] for _ in range(k)], audited_refusals=False)
@@ -284,7 +293,111 @@ def run_all():
     expect('c1-rate-limiter', 'no lost increment: 800 hits counted once each', st['limiter_attempts'] == 800 and len(values) == 800 and len(set(values)) == 800, f'{st["limiter_attempts"]} counted, {len(set(values))} distinct of {len(values)}')
     expect('c1-rate-limiter', 'no negative or zero count', all(v >= 1 for v in values))
 
+    run_6e3c()
     REPORT['fingerprint_after'] = php('fingerprint')['tables']
+
+
+def run_6e3c():
+    # ── Phase 6E.3C ────────────────────────────────────────────────────────────────────────────────────────────
+    # t8: the first request saves and dies before mailing; four resends come 10 minutes, 1 hour and 2 hours later (the
+    # cache claim long expired), two of them at the same moment. One ticket, its mails sent once, every resend told.
+    name = 't8-late-resends-durable-key'
+    php('seed', name, 'none')
+    key = f'00000000-0000-4000-8{REQUIRED.index(name) + 1:03d}-000000000001'
+    rows1, f1 = concurrent(name, [['ticket', key, 'ok', '-', 0]], {'SCONC_EXIT_AFTER_COMMIT': '0'})
+    rows2, f2 = concurrent(name, [['ticket', key, 'ok', at, 0] for at in ('+600s', '+3600s', '+7200s', '+7200s')])
+    for r in rows2:
+        r['batch'] = 'late'
+    rows, failures = rows1 + rows2, f1 + [dict(x, batch='late') for x in f2]
+    st = php('state', name)
+    record(name, rows, failures, st, 5)
+    common(name, rows1, f1, 1)
+    common(name, rows2, f2, 4)
+    r2 = results(rows2)
+    expect(name, 'the first request saved its ticket and died before mailing', results(rows1).get('interrupted_after_commit', 0) == 1)
+    expect(name, 'every late resend is told it was already submitted; no second ticket', r2.get('repeated', 0) == 4 and st['tickets'] == 1, json.dumps(r2))
+    expect(name, 'the two mails are sent exactly once across the simultaneous resends', sum(x.get('mails', 0) for x in rows2) == 2 and st['notified'] == 1,
+           f'{sum(x.get("mails", 0) for x in rows2)} mails, notified {st["notified"]}')
+
+    # s1/s2: twelve sessions of one account are checked continuously while an administrator resets its password (s1)
+    # or deactivates it (s2) one second after the start. Every session must end refused, and no check that began after
+    # the change was committed may accept the session.
+    for name, action in (('s1-reset-revokes-sessions', 'reset-password'), ('s2-deactivation-revokes-sessions', 'deactivate')):
+        php('seed', name, 'password')
+        calls = [['session-check', 'u1'] for _ in range(12)] + [[action, 'actor', 'u1', 1000]]
+        rows, failures = concurrent(name, calls, {'SCONC_CHECK_MS': '4000'})
+        st = php('state', name)
+        record(name, rows, failures, st, len(calls))
+        common(name, rows, failures, len(calls))
+        change = [x for x in rows if x['action'] == action]
+        checks = [x for x in rows if x['action'] == 'session-check']
+        done_us = change[0].get('done_us') if change and change[0]['result'] == 'done' else None
+        expect(name, 'the administrator change was applied', done_us is not None, json.dumps(results(change)))
+        expect(name, 'every session ends refused, none accepted again after a refusal', len(checks) == 12 and all(x['result'] == 'revoked' for x in checks), json.dumps(results(checks)))
+        late = [x for x in checks if done_us is not None and x.get('last_ok_us') is not None and x['last_ok_us'] > done_us]
+        expect(name, 'no check that began after the change was committed accepted the session', done_us is not None and not late, f'{len(late)} late acceptances')
+        expect(name, 'one audit row for the change', sum((st['audit'] or {}).values()) == 1 if isinstance(st['audit'], dict) else False, json.dumps(st['audit']))
+        AUDIT_SEEN['rows'] += sum(st['audit'].values()) if isinstance(st['audit'], dict) else 0
+
+    # c2: one route limit (throttle:50,1 through AtomicThrottle), 16 processes x 10 requests from the same client.
+    name = 'c2-route-limit-enforced'
+    rows, failures = concurrent(name, [['throttle', 10, 50] for _ in range(16)])
+    record(name, rows, failures, {}, 16)
+    common(name, rows, failures, 16)
+    allowed = sum(x.get('allowed', 0) for x in rows)
+    expect(name, 'exactly the limit is let through (50 of 160), the rest refused with 429', allowed == 50 and sum(x.get('refused', 0) for x in rows) == 110, f'{allowed} allowed')
+
+    # c3: a per-staff limit (StaffThrottle, 10 a minute), two accounts at once, 8 processes each x 4 requests.
+    name = 'c3-staff-limits-separate'
+    php('seed', name, 'password')
+    rows, failures = concurrent(name, [['staff-throttle', 4, 10, 'actor'] for _ in range(8)] + [['staff-throttle', 4, 10, 'u1'] for _ in range(8)])
+    record(name, rows, failures, {}, 16)
+    common(name, rows, failures, 16)
+    by = {w: sum(x.get('allowed', 0) for x in rows if x.get('who') == w) for w in ('actor', 'u1')}
+    expect(name, 'each account gets exactly its own 10, whatever the other does', by == {'actor': 10, 'u1': 10}, json.dumps(by))
+
+    # c4: sixteen sign-in attempts at one account at the same moment: counted before the password check, so exactly
+    # the account limit (5 a minute) may go on to it.
+    name = 'c4-sign-in-reservations'
+    php('seed', name, 'password')
+    rows, failures = concurrent(name, [['login-reserve', 'u1'] for _ in range(16)])
+    record(name, rows, failures, {}, 16)
+    common(name, rows, failures, 16)
+    r = results(rows)
+    expect(name, 'exactly five attempts reach the password check, eleven are refused', r.get('allowed', 0) == 5 and r.get('refused', 0) == 11, json.dumps(r))
+
+    # d1: two administrator changes take the same two account rows in reverse order. MariaDB must pick a victim
+    # (1213), whose whole change and audit row roll back; the other completes. On SQLite the second waits instead.
+    name = 'd1-forced-deadlock'
+    rows, st, before = admin_round(name, 'targets', 2, [['deadlock', 'actor', 't1', 't2'], ['deadlock', 'actor', 't2', 't1']], allowed=('error:deadlock',))
+    r = results(rows)
+    replaced = ['dashboard', 'reports.void', 'sales.index']
+    expect(name, 'each account is either fully changed or untouched, never partly', all(st['permissions'][t] in (replaced, before['permissions'][t]) for t in ('t1', 't2')),
+           json.dumps(st['permissions']))
+    if SELFTEST:
+        expect(name, 'self-test: the second change waited and both completed (SQLite has one writer)', r.get('done', 0) == 2, json.dumps(r))
+    else:
+        expect(name, 'one change completed and one was chosen as the deadlock victim and reported, not hung', r.get('done', 0) == 1 and r.get('error:deadlock', 0) == 1, json.dumps(r))
+
+    # z1: audit completeness over the whole run, read from the table.
+    name = 'z1-audit-completeness'
+    a = php('audit')
+    REPORT['rounds'].append({'round': name, 'workers': 0, 'results': {}, 'worker_failures': 0, 'ms_max': 0})
+    expect(name, 'every audit row has an actor, an event and a time', a['incomplete'] == 0, str(a['incomplete']))
+    expect(name, 'audit rows name synthetic accounts only', a['outside_synthetic'] == 0, str(a['outside_synthetic']))
+    expect(name, 'no audit row holds password data', a['with_password_data'] == 0, str(a['with_password_data']))
+    expect(name, 'the table holds exactly the audit rows the rounds found for their accounts', a['rows'] == AUDIT_SEEN['rows'], f'{a["rows"]} in the table, {AUDIT_SEEN["rows"]} found by rounds')
+
+    # b1: the Audit History index benchmark (doc 31) on this server. Synthetic rows; indexes added and removed again.
+    name = 'b1-audit-index-benchmark'
+    n = int(os.environ.get('SCONC_BENCH_ROWS', '3000' if SELFTEST else '100000'))
+    b = php('bench-audit', n)
+    with open(os.path.join(OUT, 'audit-index-benchmark.json'), 'w', encoding='utf-8') as f:
+        json.dump(b, f, indent=1)
+    REPORT['rounds'].append({'round': name, 'workers': 0, 'results': {'rows_added': b['rows_added']}, 'worker_failures': 0, 'ms_max': 0})
+    expect(name, 'every variant was measured', sorted(b['variants']) == sorted(['current', 'created_at', 'action+created_at', 'actor+created_at', 'target+created_at']))
+    expect(name, 'the candidate indexes were removed again (the table keeps its own indexes)', b['indexes_restored'] is True, ', '.join(b['indexes']))
+    expect(name, 'the synthetic rows were added', b['rows_added'] == n, str(b['rows_added']))
 
 
 def write_report():

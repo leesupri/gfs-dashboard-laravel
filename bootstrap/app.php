@@ -40,6 +40,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'no.store'               => \App\Http\Middleware\PreventSensitiveCaching::class,
             'mobile.api'             => \App\Http\Middleware\MobileApiGate::class,
             'mobile.api.permission'  => \App\Http\Middleware\MobileApiPermission::class,
+            // Phase 6E.3C: every route limit counts first and decides on the count (AtomicThrottle), so requests
+            // arriving together cannot pass a limit; plain per-minute staff limits are per staff member and route
+            // (StaffThrottle). Both are sorted after StaffAuth like every ThrottleRequests subclass.
+            'throttle'               => \App\Http\Middleware\AtomicThrottle::class,
+            'staff.throttle'         => \App\Http\Middleware\StaffThrottle::class,
         ]);
 
         // Phase 6E.3A: the closed mobile API answers before any rate limiter. Laravel sorts throttle middleware ahead of

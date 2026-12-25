@@ -27,7 +27,9 @@ final class ProxyConfigurationCheck
             $this->proxies(),
             $this->marker(),
             $this->sharedSources(),
-            $this->store('Cache store', (string) config('cache.default'), 'the rate limits and the duplicate-form guard'),
+            $this->store('Cache store', (string) config('cache.default'), 'the duplicate-form guard and the Kitchen feed changes'),
+            // Phase 6E.3C: the limiter may count in its own store (cache.limiter); the driver of that store is what matters.
+            $this->store('Rate limiter store', (string) config('cache.stores.' . (config('cache.limiter') ?: config('cache.default')) . '.driver', config('cache.limiter') ?: config('cache.default')), 'the rate limits (sign-in, tickets, staff and Kitchen)'),
             $this->session((string) config('session.driver')),
         );
     }

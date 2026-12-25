@@ -192,6 +192,7 @@ export function toastComponent(options = {}) {
         init() {
             this.stack = createNotices(this, 'toasts', options);
             watchLimit(this.stack);
+            if (this.$el) reserveSpace(this.$el);
             if (typeof window === 'undefined' || window.__gfsToastReady) return;
             window.__gfsToastReady = true;
             window.toast = {
@@ -234,6 +235,53 @@ export function watchLimit(stack) {
     const mq = window.matchMedia(NARROW_QUERY);
     const onChange = () => stack.refresh();
     if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+}
+
+/** Space kept between the header and the stack, and between the stack and the page. */
+export const SPACE_GAP_PX = 8;
+
+/**
+ * Phase 6E.3C (Part D): below 1024px the stack sits right under the header and the page (between the header and
+ * <main>, .gfs-toast-space) moves down by the stack's height, so a notification never covers the page: the first
+ * form field included, with long messages, the waiting line, a turned phone or an open keyboard. Measured, so a
+ * taller header (the simulation banner, large text) and a docked side navigation are followed. From 1024px nothing is reserved (theme.css).
+ * Returns a function that stops it.
+ */
+export function reserveSpace(stackEl, { win = typeof window === 'undefined' ? null : window, doc = typeof document === 'undefined' ? null : document } = {}) {
+    if (!stackEl || !win || !doc || typeof win.ResizeObserver !== 'function' || typeof win.matchMedia !== 'function') return () => {};
+    const root = doc.documentElement;
+    const header = doc.querySelector('.app-header');
+    const column = doc.querySelector('.gfs-main-col');   // beside a docked side navigation (768 to 1023px): never over it
+    const mq = win.matchMedia(NARROW_QUERY);
+    const update = () => {
+        if (!mq.matches) {
+            ['--gfs-toast-top', '--gfs-toast-left', '--gfs-toast-right'].forEach((k) => root.style.removeProperty(k));
+            root.style.setProperty('--gfs-toast-space', '0px');
+            return;
+        }
+        if (header) root.style.setProperty('--gfs-toast-top', `${Math.max(0, Math.round(header.getBoundingClientRect().bottom)) + SPACE_GAP_PX}px`);
+        if (column) {
+            const c = column.getBoundingClientRect();
+            root.style.setProperty('--gfs-toast-left', `${Math.max(0, Math.round(c.left)) + SPACE_GAP_PX}px`);
+            root.style.setProperty('--gfs-toast-right', `${Math.max(0, Math.round(win.innerWidth - c.right)) + SPACE_GAP_PX}px`);
+        }
+        const height = Math.ceil(stackEl.getBoundingClientRect().height);
+        root.style.setProperty('--gfs-toast-space', height > 0 ? `${height + SPACE_GAP_PX * 2}px` : '0px');
+    };
+    const observer = new win.ResizeObserver(update);
+    observer.observe(stackEl);
+    if (header) observer.observe(header);
+    if (column) observer.observe(column);
+    if (typeof mq.addEventListener === 'function') mq.addEventListener('change', update);
+    win.addEventListener('resize', update);
+    update();
+
+    return () => {
+        observer.disconnect();
+        if (typeof mq.removeEventListener === 'function') mq.removeEventListener('change', update);
+        win.removeEventListener('resize', update);
+        ['--gfs-toast-top', '--gfs-toast-left', '--gfs-toast-right', '--gfs-toast-space'].forEach((k) => root.style.removeProperty(k));
+    };
 }
 
 export default function registerNotifications(Alpine) {

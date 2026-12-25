@@ -110,6 +110,13 @@ class ProxyConfigurationCheckTest extends TestCase
             $this->recommended(['cache.default' => $store]);
             $this->assertSame([$level], $this->levelOf('Cache store'), $store);
         }
+        // Phase 6E.3C: the limiter's own store when one is named, otherwise the default store.
+        $this->recommended(['cache.default' => 'file', 'cache.limiter' => null]);
+        $this->assertSame([Check::WARN], $this->levelOf('Rate limiter store'));
+        $this->recommended(['cache.default' => 'file', 'cache.limiter' => 'limiter']);
+        $this->assertSame([Check::OK], $this->levelOf('Rate limiter store'), 'the prepared limiter store is database-backed');
+        $this->recommended(['cache.default' => 'database', 'cache.limiter' => 'array']);
+        $this->assertSame([Check::FAIL], $this->levelOf('Rate limiter store'));
         foreach (['database' => Check::OK, 'file' => Check::OK, 'cookie' => Check::WARN, 'array' => Check::FAIL] as $driver => $level) {
             $this->recommended(['session.driver' => $driver]);
             $this->assertSame([$level], $this->levelOf('Session driver'), $driver);
@@ -135,7 +142,7 @@ class ProxyConfigurationCheckTest extends TestCase
         $this->artisan('portal:proxy-check', ['--json' => true])->assertExitCode(0);
         $rows = (new Check())->run();
         $this->assertSame(['check', 'level', 'finding', 'advice'], array_keys($rows[0]));
-        $this->assertCount(5, $rows);
+        $this->assertCount(6, $rows);
     }
 
     public function test_it_never_runs_at_start_up(): void

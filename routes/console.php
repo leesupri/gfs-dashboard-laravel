@@ -42,6 +42,12 @@ Schedule::command('reports:warm-cache --scheduled')
     ->cron('5-55/10 * * * *')
     ->withoutOverlapping(20);
 
+// Phase 6E.3C Part B: expired rate-limit counters, only when the limiter counts in a database store
+// (CACHE_LIMITER_STORE=limiter, not set by default). Its own prefix only; nothing else in the cache table.
+if (config('cache.stores.' . (config('cache.limiter') ?: config('cache.default')) . '.driver') === 'database') {
+    Schedule::command('portal:limiter-prune')->hourlyAt(17)->withoutOverlapping();
+}
+
 // Remove expired report-cache entries and old run history (report-cache tables only).
 Schedule::command('reports:prune-cache')
     ->dailyAt('03:40')

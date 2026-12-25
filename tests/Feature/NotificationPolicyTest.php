@@ -40,7 +40,7 @@ class NotificationPolicyTest extends TestCase
         $process = new Process([$node, base_path('tests/js/notifications.test.mjs')], base_path());
         $process->run();
         $this->assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
-        $this->assertStringContainsString('10 passed', $process->getOutput());
+        $this->assertStringContainsString('14 passed', $process->getOutput());
     }
 
     public function test_the_layout_uses_the_shared_component_with_accessible_controls(): void
@@ -83,5 +83,27 @@ class NotificationPolicyTest extends TestCase
         $css = (string) file_get_contents(resource_path('css/theme.css'));
         $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*\.gfs-toast-progress \{ display: none; \}/', $css);
         $this->assertStringContainsString('.gfs-toast-stack { top: 4.5rem;', $css, 'below the header row');
+    }
+
+    public function test_on_narrow_screens_the_page_moves_down_instead_of_being_covered(): void
+    {
+        $user = StaffUser::query()->create(['name' => 'Synthetic Toast Narrow', 'username' => 'syn_toast_narrow', 'password' => bcrypt('x'), 'is_active' => true]);
+        SecurityPermission::query()->create(['staff_user_id' => $user->id, 'route_name' => 'welcome', 'can_view' => true]);
+        $html = $this->withSession(['staff_user_id' => $user->id])->get(route('welcome'))->assertOk()->getContent();
+
+        // The space sits between the header and the page, so <main> (every form) starts below the notifications.
+        $header = strpos($html, 'class="app-header shrink-0"');
+        $space = strpos($html, '<div class="gfs-toast-space shrink-0" aria-hidden="true"></div>');
+        $main = strpos($html, '<main id="main-content"');
+        $this->assertNotFalse($space);
+        $this->assertTrue($header < $space && $space < $main, 'header, then the reserved space, then the page');
+        $this->assertStringNotContainsString('style="width:min(360px', $html, 'width and position come from theme.css');
+
+        $css = (string) file_get_contents(resource_path('css/theme.css'));
+        $this->assertStringContainsString('.gfs-toast-space { height: var(--gfs-toast-space, 0px); }', $css);
+        $this->assertStringContainsString('.gfs-toast-stack > * { flex-shrink: 0; }', $css, 'a capped stack scrolls instead of clipping a long message');
+        $this->assertMatchesRegularExpression('/@media \(max-width: 1023px\) \{\s*\.gfs-toast-stack \{ top: var\(--gfs-toast-top, 4\.5rem\); left: var\(--gfs-toast-left, 0\.5rem\); right: var\(--gfs-toast-right, 0\.5rem\); width: auto; max-height: 40dvh; \}/', $css);
+        $this->assertStringContainsString('@media (min-width: 1024px) { .gfs-toast-space { display: none; } }', $css, 'desktop unchanged');
+        $this->assertStringContainsString('if (this.$el) reserveSpace(this.$el);', (string) file_get_contents(resource_path('js/notifications.js')));
     }
 }

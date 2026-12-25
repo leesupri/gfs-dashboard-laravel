@@ -2,8 +2,10 @@
 
 namespace App\Services\Tickets;
 
+use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -17,6 +19,15 @@ use Illuminate\Support\Str;
  *
  * The cache holds an HMAC of the key, the ticket number and an HMAC of the session id: no name, email or text.
  * A request without a valid key (an old cached form, a script) is handled as before: it always creates a ticket.
+ *
+ * Phase 6E.3C Part C (doc 34): the claim alone was not enough. A request that died after committing its ticket but
+ * before recording the key left only the 120 s claim, so a resend after that saved a second ticket; and a lost cache
+ * forgot every key. Now, once the tickets table has the submission_key column (migration 2026_12_25_000001), the
+ * key's HMAC is stored on the ticket in the same transaction, under a unique index: a saved form is found again at
+ * any time, and a second insert with the same key cannot commit. The "ticket created" mails are claimed once with a
+ * conditional update of notified_at, so a resend sends them only if they were never sent, and never twice. The cache
+ * claim stays for what it does well: making simultaneous sends wait for the first. Until the migration is applied,
+ * everything works as before (cache only).
  */
 final class SubmissionGuard
 {
@@ -27,6 +38,46 @@ final class SubmissionGuard
 
     /** A claim older than this is treated as abandoned (the first request died before finishing). */
     private const PENDING_SECONDS = 120;
+
+    /** Is the durable record available (migration applied)? Read once per process. */
+    private static ?bool $durable = null;
+
+    public function durable(): bool
+    {
+        return self::$durable ??= Schema::hasColumn((new Ticket())->getTable(), 'submission_key')
+            && Schema::hasColumn((new Ticket())->getTable(), 'notified_at');
+    }
+
+    /** For tests and after a migration in the same process. */
+    public static function forgetSchema(): void
+    {
+        self::$durable = null;
+    }
+
+    /** What is stored on the ticket for this key (never the key itself). */
+    public function fingerprint(string $key): string
+    {
+        return $this->digest($key);
+    }
+
+    /** The saved ticket for this key, if the form was already saved; null when not, or before the migration. */
+    public function saved(string $key): ?Ticket
+    {
+        return $this->durable() ? Ticket::query()->where('submission_key', $this->digest($key))->first() : null;
+    }
+
+    /**
+     * Claim the "ticket created" mails for this ticket. True for exactly one caller. Before the migration there is
+     * nothing to claim, and the caller (the request that saved the ticket) sends them, as before.
+     */
+    public function claimNotification(Ticket $ticket): bool
+    {
+        if (! $this->durable()) {
+            return true;
+        }
+
+        return Ticket::query()->whereKey($ticket->getKey())->whereNull('notified_at')->update(['notified_at' => now()]) === 1;
+    }
 
     public function key(Request $request): ?string
     {

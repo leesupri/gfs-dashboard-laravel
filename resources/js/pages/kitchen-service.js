@@ -122,7 +122,7 @@ export default function registerKitchenService(Alpine) {
             const abort = setTimeout(() => controller.abort(), 10000);
             const sent = Date.now();
             try {
-                const res = await fetch(`${cfg.feedUrl}?${this.params(force)}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: controller.signal });
+                const res = await fetch(`${cfg.feedUrl}?${this.params(force)}`, { headers: { Accept: 'application/json', 'X-GFS-Background': '1' }, credentials: 'same-origin', signal: controller.signal });
                 if (res.status === 401 || res.status === 419 || res.redirected) throw new Error('Signed out: sign in again to continue.');
                 if (res.status === 403) throw new Error('Access to this page (or this filter) was removed.');
                 if (!res.ok) throw new Error(`The portal answered ${res.status}.`);
@@ -370,7 +370,7 @@ export default function registerKitchenService(Alpine) {
                 await new Promise((ok) => setTimeout(ok, 1200 * (i + 1)));
                 try {
                     const res = await fetch(cfg.outcomeUrl, { method: 'POST', credentials: 'same-origin',
-                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf || '' },
+                        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf || '', 'X-GFS-Background': '1' },
                         body: JSON.stringify({ lines: s.items.map((it) => it.line), request_id: s.requestId }) });
                     if (res.ok) return await res.json();
                 } catch (e) { /* try again */ }

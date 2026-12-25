@@ -20,10 +20,14 @@ class Ticket extends Model
         'status',
         'assigned_to',
         'resolved_at',
+        // Phase 6E.3C Part C (set by the submission path only; see SubmissionGuard)
+        'submission_key',
+        'notified_at',
     ];
 
     protected $casts = [
         'resolved_at' => 'datetime',
+        'notified_at' => 'datetime',
     ];
 
     const CATEGORY_LABELS = [
@@ -141,6 +145,11 @@ class Ticket extends Model
                     return $ticket;
                 });
             } catch (\Illuminate\Database\QueryException $e) {
+                // Phase 6E.3C: the form's key is already on a committed ticket. Not a number conflict: never retried.
+                if (isset($attributes['submission_key']) && $e instanceof \Illuminate\Database\UniqueConstraintViolationException
+                    && ($existing = static::query()->where('submission_key', $attributes['submission_key'])->first()) !== null) {
+                    throw new \App\Exceptions\TicketAlreadySubmitted($existing);
+                }
                 $retry = $e instanceof \Illuminate\Database\UniqueConstraintViolationException || $conflicts->causedByConcurrencyError($e);
                 if (! $retry) {
                     throw $e;

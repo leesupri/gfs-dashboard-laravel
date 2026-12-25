@@ -27,6 +27,12 @@ use Normalizer;
  *
  * Shared by every staff login path (web form and the JSON API), so one path cannot be used to get
  * around the other's limits.
+ *
+ * Phase 6E.3C (docs/portal-quality-audit/35-rate-limiter-reliability.md): an attempt is counted BEFORE the password
+ * is checked (reserve) and refused when that count passes a limit. Checking first and counting after the slow
+ * password hash let every guess sent at the same moment through: measured, 8 parallel guesses at one account all
+ * passed a limit of 5. A successful sign-in hands its reserved place back (release): it clears the account's
+ * counters as before and takes the attempt off the address counters, which count failures only.
  */
 final class LoginThrottle
 {
@@ -74,6 +80,37 @@ final class LoginThrottle
         }
 
         return $wait;
+    }
+
+    /**
+     * Count this attempt in every layer first (atomic increments), then decide: seconds to wait when any layer is
+     * now past its limit, 0 when the attempt may go on to the password check. A refused attempt stays counted: the
+     * window is fixed from its first attempt, so this never makes a wait longer.
+     */
+    public function reserve(Request $request, string $username): int
+    {
+        $decay = max(1, (int) config('auth.login_throttle.decay_seconds', 60));
+        $wait = 0;
+        foreach ($this->buckets($request, $username) as $b) {
+            if ($this->limiter->hit($b['key'], $decay) > max(1, $b['max'])) {
+                $wait = max($wait, $this->limiter->availableIn($b['key']), 1);
+            }
+        }
+
+        return $wait;
+    }
+
+    /** After a successful sign-in on a reserved attempt: the account's counters are cleared, the address counters given back one. */
+    public function release(Request $request, string $username): void
+    {
+        $decay = max(1, (int) config('auth.login_throttle.decay_seconds', 60));
+        foreach ($this->buckets($request, $username) as $b) {
+            if ($b['account']) {
+                $this->limiter->clear($b['key']);
+            } elseif ((int) $this->limiter->attempts($b['key']) > 0) {
+                $this->limiter->decrement($b['key'], $decay);
+            }
+        }
     }
 
     /** Which layers are exhausted (for the log only). */

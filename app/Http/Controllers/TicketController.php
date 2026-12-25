@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\TicketAlreadySubmitted;
 use App\Exceptions\TicketNumberUnavailable;
 use App\Helpers\ClientIp;
 use App\Mail\Transport\MailFailureLog;
@@ -39,6 +40,10 @@ class TicketController extends Controller
         // K-1: a form that was already sent (double click, browser retry) answers with its ticket. Checked first, so a
         // repeat is never counted against the limits and never creates or mails anything.
         $key = $guard->key($request);
+        // Phase 6E.3C: a form already saved is found on its ticket, however late the resend (durable record).
+        if ($key !== null && ($saved = $guard->saved($key)) !== null) {
+            return $this->alreadySaved($request, $guard, $key, $saved);
+        }
         if ($key !== null && $guard->known($key)) {
             return $this->repeated($request, $guard, $key);
         }
@@ -77,12 +82,18 @@ class TicketController extends Controller
         }
 
         $validated['status'] = 'open';
+        if ($key !== null && $guard->durable()) {
+            $validated['submission_key'] = $guard->fingerprint($key);
+        }
 
         // K-1: the number is taken under the unique index, with bounded retries (Ticket::createWithNumber). Nothing
         // is mailed and no success is shown until the ticket is committed. A failure saves nothing and releases the
         // key, so the same form can be sent again.
         try {
             $ticket = Ticket::createWithNumber($validated);
+        } catch (TicketAlreadySubmitted $e) {
+            // Another request with the same form committed first (a cache that cannot claim atomically): its ticket.
+            return $this->alreadySaved($request, $guard, (string) $key, $e->ticket);
         } catch (\Throwable $e) {
             $key !== null && $guard->release($key);
             Log::error('Support ticket not saved', ['reason' => $e instanceof TicketNumberUnavailable ? 'number_unavailable' : class_basename($e), 'entry' => ClientIp::entry($request)]);
@@ -99,7 +110,7 @@ class TicketController extends Controller
             }
         }
 
-        $this->sendCreatedMail($ticket);
+        $this->notifyOnce($guard, $ticket);
 
         $this->allowView($request, $ticket->ticket_number);
 
@@ -224,6 +235,10 @@ class TicketController extends Controller
     private function repeated(Request $request, SubmissionGuard $guard, string $key)
     {
         $done = $guard->wait($key);
+        // Phase 6E.3C: the first request may have saved the ticket and died before recording the key in the cache.
+        if ($done === null && ($saved = $guard->saved($key)) !== null) {
+            return $this->alreadySaved($request, $guard, $key, $saved);
+        }
         if ($done === null) {
             $message = 'This form is still being sent. Wait a moment, then check your email for the reference number before sending it again.';
             if ($request->expectsJson()) {
@@ -241,6 +256,42 @@ class TicketController extends Controller
         return redirect()
             ->route('tickets.status', ['number' => $done['number']])
             ->with('success', 'This ticket was already submitted. Reference number: ' . $done['number']);
+    }
+
+    /**
+     * Phase 6E.3C: the form is already a saved ticket. The answer names its number; the ticket itself is shown only to
+     * the browser session that saved it (K-2), which only the cache can tell (otherwise the visitor looks it up with
+     * the email address). If the request that saved it died before mailing, the mails are sent now, once.
+     */
+    private function alreadySaved(Request $request, SubmissionGuard $guard, string $key, Ticket $ticket)
+    {
+        $this->notifyOnce($guard, $ticket);
+        $done = $guard->completed($key);
+        if ($done !== null && $guard->ownedBy($done, $request->session()->getId())) {
+            $this->allowView($request, $ticket->ticket_number);
+        }
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'This ticket was already submitted.', 'ticket_number' => $ticket->ticket_number], 200);
+        }
+
+        return redirect()
+            ->route('tickets.status', ['number' => $ticket->ticket_number])
+            ->with('success', 'This ticket was already submitted. Reference number: ' . $ticket->ticket_number);
+    }
+
+    /** The "ticket created" mails, at most once per ticket (claimed first; a failed claim sends nothing). */
+    private function notifyOnce(SubmissionGuard $guard, Ticket $ticket): void
+    {
+        try {
+            $claimed = $guard->claimNotification($ticket);
+        } catch (\Throwable $e) {
+            Log::warning('Support ticket saved; mail not sent (could not record it)', ['ticket' => $ticket->ticket_number, 'reason' => class_basename($e)]);
+
+            return;
+        }
+        if ($claimed) {
+            $this->sendCreatedMail($ticket);
+        }
     }
 
     /** K-1: the ticket was not saved (no free number, or a database failure). Nothing was mailed. */

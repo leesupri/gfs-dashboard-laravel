@@ -71,6 +71,13 @@ Route::get('/session/status', \App\Http\Controllers\SessionStatusController::cla
     ])
     ->name('session.status');
 
+// Phase 6E.3C: someone is using a signed-in page (tap, click, typing, scrolling); sent by the session guard at most
+// every few minutes. The only effect is StaffAuth's activity time: polling never sends it (doc 33).
+Route::post('/session/activity', \App\Http\Controllers\SessionActivityController::class)
+    ->middleware('staff.auth')
+    ->withoutMiddleware([\App\Http\Middleware\LogPageVisit::class])
+    ->name('session.activity');
+
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 
 
@@ -160,14 +167,14 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 // Menu Engineering cost alerts (permissions: reports.menuCostAlerts[.create|.send|.manage], see CheckRoutePermission).
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     $mca = \App\Http\Controllers\Reports\MenuCostAlertController::class;
-    Route::post('/reports/menu-cost-alerts/preview', [$mca, 'preview'])->middleware('throttle:20,1')->name('reports.menuCostAlerts.preview');
-    Route::post('/reports/menu-cost-alerts',         [$mca, 'store'])->middleware('throttle:20,1')->name('reports.menuCostAlerts.store');
+    Route::post('/reports/menu-cost-alerts/preview', [$mca, 'preview'])->middleware('staff.throttle:20,1')->name('reports.menuCostAlerts.preview');
+    Route::post('/reports/menu-cost-alerts',         [$mca, 'store'])->middleware('staff.throttle:20,1')->name('reports.menuCostAlerts.store');
     Route::get('/reports/menu-cost-alerts',          [$mca, 'index'])->name('reports.menuCostAlerts');
     Route::get('/reports/menu-cost-alerts/{alert}',  [$mca, 'show'])->whereNumber('alert')->name('reports.menuCostAlerts.show');
     Route::get('/reports/menu-cost-alerts/{alert}/email', [$mca, 'email'])->whereNumber('alert')->name('reports.menuCostAlerts.email');
-    Route::post('/reports/menu-cost-alerts/{alert}/send',   [$mca, 'send'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.sendAlert');
-    Route::post('/reports/menu-cost-alerts/{alert}/retry',  [$mca, 'retry'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.retry');
-    Route::post('/reports/menu-cost-alerts/{alert}/resend', [$mca, 'resend'])->whereNumber('alert')->middleware('throttle:20,1')->name('reports.menuCostAlerts.resend');
+    Route::post('/reports/menu-cost-alerts/{alert}/send',   [$mca, 'send'])->whereNumber('alert')->middleware('staff.throttle:20,1')->name('reports.menuCostAlerts.sendAlert');
+    Route::post('/reports/menu-cost-alerts/{alert}/retry',  [$mca, 'retry'])->whereNumber('alert')->middleware('staff.throttle:20,1')->name('reports.menuCostAlerts.retry');
+    Route::post('/reports/menu-cost-alerts/{alert}/resend', [$mca, 'resend'])->whereNumber('alert')->middleware('staff.throttle:20,1')->name('reports.menuCostAlerts.resend');
     Route::post('/reports/menu-cost-alerts/{alert}/status', [$mca, 'status'])->whereNumber('alert')->name('reports.menuCostAlerts.status');
     Route::post('/reports/menu-cost-alerts/{alert}/assign', [$mca, 'assign'])->whereNumber('alert')->name('reports.menuCostAlerts.assign');
 
@@ -188,7 +195,7 @@ Route::middleware(['staff.auth'])->group(function () {
     // Change-password is self-service — every authenticated user can change their own
     Route::get('/settings/change-password', [AuthController::class, 'showChangePassword'])->name('settings.changePassword');
     Route::post('/settings/change-password', [AuthController::class, 'changePassword'])
-        ->middleware('throttle:10,1')   // prevent brute-forcing current password
+        ->middleware('staff.throttle:10,1')   // prevent brute-forcing current password
         ->name('settings.changePassword.update');
 });
 
@@ -235,7 +242,7 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 // ── Email report exports ─────────────────────────────────────────────────────
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::get('/reports/email',  [ReportEmailController::class, 'index'])->name('reports.email');
-    Route::post('/reports/email', [ReportEmailController::class, 'send'])->middleware('throttle:10,1')->name('reports.email.send');
+    Route::post('/reports/email', [ReportEmailController::class, 'send'])->middleware('staff.throttle:10,1')->name('reports.email.send');
 
     Route::get('/settings/report-schedule',                      [ReportScheduleSettingController::class, 'index'])->name('settings.reportSchedule');
     Route::get('/settings/report-schedule/create',               [ReportScheduleSettingController::class, 'create'])->name('settings.reportSchedule.create');
@@ -245,7 +252,7 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
     Route::put('/settings/report-schedule/{schedule}',           [ReportScheduleSettingController::class, 'update'])->whereNumber('schedule')->name('settings.reportSchedule.update');
     Route::delete('/settings/report-schedule/{schedule}',        [ReportScheduleSettingController::class, 'destroy'])->whereNumber('schedule')->name('settings.reportSchedule.destroy');
     Route::patch('/settings/report-schedule/{schedule}/toggle',  [ReportScheduleSettingController::class, 'toggle'])->whereNumber('schedule')->name('settings.reportSchedule.toggle');
-    Route::post('/settings/report-schedule/{schedule}/run',      [ReportScheduleSettingController::class, 'run'])->whereNumber('schedule')->middleware('throttle:5,1')->name('settings.reportSchedule.run');
+    Route::post('/settings/report-schedule/{schedule}/run',      [ReportScheduleSettingController::class, 'run'])->whereNumber('schedule')->middleware('staff.throttle:5,1')->name('settings.reportSchedule.run');
 });
 
 // ── Smart Report Cache ───────────────────────────────────────────────────────
@@ -302,7 +309,7 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     $inv = App\Http\Controllers\Kitchen\InvestigationController::class;
     Route::get('/investigation', [$inv, 'index'])->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation');
     // Phase 6E.2 (Part E): the "Find bill" box on the Overview and the Exception Centre, exact references only
-    Route::get('/investigation/find', [$inv, 'find'])->middleware(['kitchen.permission:kitchen.investigation.view', 'throttle:60,1'])->name('investigation.find');
+    Route::get('/investigation/find', [$inv, 'find'])->middleware(['kitchen.permission:kitchen.investigation.view', 'staff.throttle:60,1'])->name('investigation.find');
     Route::get('/investigation/bills/{salesId}', [$inv, 'show'])->whereNumber('salesId')
         ->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation.show');
     Route::get('/investigation/raw/{type}/{id}', [$inv, 'raw'])->whereNumber('id')
@@ -311,7 +318,7 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     $inc = App\Http\Controllers\Kitchen\IncidentController::class;
     Route::get('/incidents', [$inc, 'index'])->middleware('kitchen.permission:kitchen.incidents.create,kitchen.exceptions.view')->name('incidents');
     Route::get('/incidents/new', [$inc, 'create'])->middleware('kitchen.permission:kitchen.incidents.create')->name('incidents.create');
-    Route::post('/incidents', [$inc, 'store'])->middleware(['kitchen.permission:kitchen.incidents.create', 'throttle:20,1'])->name('incidents.store');
+    Route::post('/incidents', [$inc, 'store'])->middleware(['kitchen.permission:kitchen.incidents.create', 'staff.throttle:20,1'])->name('incidents.store');
 
     Route::get('/health', [App\Http\Controllers\Kitchen\HealthController::class, 'index'])
         ->middleware('kitchen.permission:kitchen.health.view')->name('health');
@@ -329,7 +336,7 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     $sm = 'kitchen.permission:kitchen.stations.manage';
     $st = App\Http\Controllers\Kitchen\StationController::class;
     Route::get('/stations', [$st, 'index'])->middleware($sv)->name('stations');
-    Route::post('/stations', [$st, 'store'])->middleware([$sm, 'throttle:30,1'])->name('stations.store');
+    Route::post('/stations', [$st, 'store'])->middleware([$sm, 'staff.throttle:30,1'])->name('stations.store');
     Route::get('/stations/{station}', [$st, 'show'])->whereNumber('station')->middleware($sv)->name('stations.show');
     Route::post('/stations/{station}', [$st, 'update'])->whereNumber('station')->middleware($sm)->name('stations.update');
     Route::post('/stations/{station}/status', [$st, 'status'])->whereNumber('station')->middleware($sm)->name('stations.status');
@@ -344,18 +351,18 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/routing', [$rt, 'index'])->middleware($sv)->name('routing');
     Route::get('/printers', [$rt, 'printers'])->middleware($sv)->name('printers');
     Route::get('/printers/{printerId}', [$rt, 'printer'])->whereNumber('printerId')->middleware($sv)->name('printers.show');
-    Route::post('/printers/{printerId}/classification', [$rt, 'classify'])->whereNumber('printerId')->middleware([$sm, 'throttle:30,1'])->name('printers.classify');
+    Route::post('/printers/{printerId}/classification', [$rt, 'classify'])->whereNumber('printerId')->middleware([$sm, 'staff.throttle:30,1'])->name('printers.classify');
 
     // Phase 6C.2C (docs/kitchen-operations/phase6c2c-implementation.md, Part 3): portal routing rules. Never Quinos.
     $rr = App\Http\Controllers\Kitchen\RoutingRuleController::class;
     Route::get('/routing-rules', [$rr, 'index'])->middleware($sv)->name('routing-rules');
-    Route::post('/routing-rules', [$rr, 'store'])->middleware([$sm, 'throttle:30,1'])->name('routing-rules.store');
+    Route::post('/routing-rules', [$rr, 'store'])->middleware([$sm, 'staff.throttle:30,1'])->name('routing-rules.store');
     Route::post('/routing-rules/{rule}/remove', [$rr, 'remove'])->whereNumber('rule')->middleware($sm)->name('routing-rules.remove');
     Route::get('/routing-rules/apply', [$rr, 'preview'])->middleware($sm)->name('routing-rules.preview');
     Route::post('/routing-rules/apply', [$rr, 'apply'])->middleware($sm)->name('routing-rules.apply');
     // Phase 6C.2F (phase6c2f-implementation.md, Part E): routing matrix, items x stations; bulk selection drafts rules only.
     Route::get('/routing-matrix', [$rr, 'matrix'])->middleware($sv)->name('routing-matrix');
-    Route::post('/routing-matrix/draft', [$rr, 'bulk'])->middleware([$sm, 'throttle:30,1'])->name('routing-matrix.draft');
+    Route::post('/routing-matrix/draft', [$rr, 'bulk'])->middleware([$sm, 'staff.throttle:30,1'])->name('routing-matrix.draft');
 
     // Phase 3 (docs/kitchen-operations/phase3-implementation.md): Live Kitchen Monitor and station acknowledgement.
     // Application database only: polling never reaches Quinos and acknowledgement never writes it. Station access
