@@ -126,7 +126,7 @@
             class="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/30 resize-none transition"
             style="border-color:var(--card-border);color:var(--text-primary);background:var(--content-bg);">{{ old('message') }}</textarea>
           @error('message')
-            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
           @enderror
           <div class="mt-3 flex justify-end">
             <button type="submit"

@@ -62,22 +62,22 @@
   <div class="gfs-card overflow-hidden">
     <div class="grid grid-cols-2 gap-0 sm:grid-cols-4" style="background:var(--sidebar-bg)">
       <div class="border-r px-5 py-4" style="border-color:rgba(255,255,255,0.08)">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Production No.</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Production No.</p>
         <p class="mt-1 font-mono text-lg font-bold text-white">#{{ $header->id }}</p>
       </div>
       <div class="border-r px-5 py-4" style="border-color:rgba(255,255,255,0.08)">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Date</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Date</p>
         <p class="mt-1 text-sm font-bold text-white">{{ $header->date ? \Carbon\Carbon::parse($header->date)->format('d M Y') : '—' }}</p>
         @if($header->date)
           <p class="text-xs tabular-nums" style="color:rgba(255,255,255,0.45)">{{ \Carbon\Carbon::parse($header->date)->format('H:i') }}</p>
         @endif
       </div>
       <div class="border-r px-5 py-4" style="border-color:rgba(255,255,255,0.08)">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Warehouse</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Warehouse</p>
         <p class="mt-1 text-sm font-bold text-white">{{ $header->warehouse ?: '—' }}</p>
       </div>
       <div class="px-5 py-4">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Saved By</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Saved By</p>
         <p class="mt-1 text-sm font-semibold text-white">{{ $header->savedBy ?: '—' }}</p>
       </div>
     </div>

@@ -144,8 +144,8 @@
   <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
     @foreach($report['kpis'] as $i => [$kl, $kv, $kf])
       <div class="gfs-card p-4" @if($i === 0) style="background:var(--sidebar-bg)" @endif>
-        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:{{ $i === 0 ? 'rgba(255,255,255,0.6)' : 'var(--text-muted)' }}">{{ $kl }}</p>
-        <p class="mt-1 text-2xl font-bold tabular-nums {{ $i === 0 ? 'text-white' : ($kf === 'money' ? 'text-red-500' : '') }}"
+        <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:{{ $i === 0 ? 'rgba(255,255,255,0.8)' : 'var(--text-muted)' }}">{{ $kl }}</p>
+        <p class="mt-1 text-2xl font-bold tabular-nums {{ $i === 0 ? 'text-white' : ($kf === 'money' ? 'text-red-600' : '') }}"
            @if($i !== 0 && $kf !== 'money') style="color:var(--text-primary)" @endif>{{ $fmt($kv, $kf) }}</p>
       </div>
     @endforeach
@@ -186,7 +186,7 @@
             <span class="flex shrink-0 gap-4 text-sm font-semibold tabular-nums">
               @foreach($report['columns'] as $c)
                 @if(array_key_exists($c[0], $g['totals']))
-                  <span class="{{ ($c[2] ?? '') === 'money' ? 'text-red-500' : '' }}" @if(($c[2] ?? '') !== 'money') style="color:var(--text-secondary)" @endif>{{ $fmt($g['totals'][$c[0]], $c[2] ?? null) }}</span>
+                  <span class="{{ ($c[2] ?? '') === 'money' ? 'text-red-600' : '' }}" @if(($c[2] ?? '') !== 'money') style="color:var(--text-secondary)" @endif>{{ $fmt($g['totals'][$c[0]], $c[2] ?? null) }}</span>
                 @endif
               @endforeach
             </span>
@@ -238,7 +238,7 @@
         @foreach($report['columns'] as $c)
           @if(array_key_exists($c[0], $report['totals']))
             <span class="text-sm" style="color:var(--text-muted)">{{ $c[1] }}
-              <span class="ml-1 font-bold tabular-nums {{ ($c[2] ?? '') === 'money' ? 'text-red-500' : '' }}" @if(($c[2] ?? '') !== 'money') style="color:var(--text-primary)" @endif>{{ $fmt($report['totals'][$c[0]], $c[2] ?? null) }}</span></span>
+              <span class="ml-1 font-bold tabular-nums {{ ($c[2] ?? '') === 'money' ? 'text-red-600' : '' }}" @if(($c[2] ?? '') !== 'money') style="color:var(--text-primary)" @endif>{{ $fmt($report['totals'][$c[0]], $c[2] ?? null) }}</span></span>
           @endif
         @endforeach
       </div>

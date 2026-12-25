@@ -23,6 +23,8 @@
     @endif
   </x-kitchen.page-head>
 
+  @include('kitchen.investigation._find')
+
   {{-- Queues --}}
   <nav class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Exception queues">
     @foreach (C::QUEUES as $q => $label)
@@ -127,6 +129,13 @@
                     @if ($e->recurred_at && ! $e->recurrence_reviewed)<span class="font-medium text-orange-700">recurred {{ $e->recurred_at->format('d M H:i') }}</span>@endif
                     @if ($e->condition_cleared_at && in_array($e->status, Cat::ACTIVE, true))<span class="text-teal-700">condition no longer holds</span>@endif
                   </div>
+                  @if (isset($directPayment[$e->id]))
+                    {{-- Phase 6E.2 (Part D): an annotation; the row keeps its status, severity and count --}}
+                    <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span class="k-badge bg-blue-50 text-blue-700 ring-blue-200" title="{{ \App\Services\Kitchen\Exceptions\DirectPaymentPattern::HINT }}"><span aria-hidden="true">◆</span>{{ \App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL }}</span>
+                      @if ($directPayment[$e->id]['of'] > 1)<span class="text-[11px]" style="color:var(--text-secondary)">{{ $directPayment[$e->id]['findings'] }} of {{ $directPayment[$e->id]['of'] }} grouped findings</span>@endif
+                    </div>
+                  @endif
                 </td>
                 <td class="px-3 py-3"><x-kitchen.severity :severity="$e->severity" /></td>
                 <td class="px-3 py-3">

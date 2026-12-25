@@ -76,7 +76,41 @@ class ExceptionController extends KitchenController
             ->paginate(25)->withQueryString();
 
         return view('kitchen.exceptions.index', ['list' => $list, 'f' => $f, 'counts' => $counts,
-            'parentCase' => $f['parent'] ? ExceptionCase::query()->find((int) $f['parent']) : null]);
+            'parentCase' => $f['parent'] ? ExceptionCase::query()->find((int) $f['parent']) : null,
+            'directPayment' => $this->directPaymentRows($list->getCollection())]);
+    }
+
+    /**
+     * Phase 6E.2 (Part D): the accepted direct-payment annotation for the rows on this page, in one pass. A bill incident
+     * is annotated when its grouped findings match. An annotation only: nothing is filtered, counted differently or closed.
+     *
+     * @param \Illuminate\Support\Collection<int, ExceptionCase> $rows
+     * @return array<int, array{findings: int, of: int}> row id => matching findings
+     */
+    private function directPaymentRows(\Illuminate\Support\Collection $rows): array
+    {
+        $incidents = $rows->where('code', 'BILL_INCIDENT')->pluck('id');
+        $children = $incidents->isEmpty() ? collect() : ExceptionCase::query()->whereIn('parent_exception_id', $incidents)->whereNull('merged_into_id')
+            ->whereIn('code', \App\Services\Kitchen\Exceptions\DirectPaymentPattern::CODES)->get(['id', 'code', 'quinos_sales_id', 'details', 'parent_exception_id']);
+        $hits = app(\App\Services\Kitchen\Exceptions\DirectPaymentPattern::class)
+            ->assess($rows->whereIn('code', \App\Services\Kitchen\Exceptions\DirectPaymentPattern::CODES)->concat($children));
+        if ($hits === []) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $e) {
+            if (isset($hits[$e->id])) {
+                $out[$e->id] = ['findings' => 1, 'of' => 1];
+            }
+        }
+        foreach ($children->groupBy('parent_exception_id') as $parent => $kids) {
+            $n = $kids->filter(fn ($k) => isset($hits[$k->id]))->count();
+            if ($n > 0) {
+                $out[(int) $parent] = ['findings' => $n, 'of' => (int) ($rows->firstWhere('id', (int) $parent)?->children_count ?? $kids->count())];
+            }
+        }
+
+        return $out;
     }
 
     private function filters($q, array $f): void

@@ -195,7 +195,7 @@
         </div>
         <div>
           <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Variance</p>
-          <p class="mt-0.5 text-base font-bold leading-none {{ $totalVariance > 0 ? 'text-red-500' : 'text-green-600' }}">
+          <p class="mt-0.5 text-base font-bold leading-none {{ $totalVariance > 0 ? 'text-red-600' : 'text-green-600' }}">
             {{ $totalVariance > 0 ? '+' : '' }}{{ number_format($totalVariance, 0, ',', '.') }}
           </p>
         </div>
@@ -324,7 +324,7 @@
                   <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->unitCost, 2, ',', '.') }}</td>
                   <td class="px-3 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">{{ number_format((float)$r->averageCost, 2, ',', '.') }}</td>
                   <td class="px-3 py-2.5 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ number_format((float)$r->expectedTotal, 2, ',', '.') }}</td>
-                  <td class="py-2.5 pl-3 pr-4 text-right tabular-nums font-semibold {{ $rowVar > 0.01 ? 'text-red-500' : ($rowVar < -0.01 ? 'text-green-600' : '') }}"
+                  <td class="py-2.5 pl-3 pr-4 text-right tabular-nums font-semibold {{ $rowVar > 0.01 ? 'text-red-600' : ($rowVar < -0.01 ? 'text-green-600' : '') }}"
                     @if(abs($rowVar) <= 0.01) style="color:var(--text-primary)" @endif>
                     {{ number_format((float)$r->actualTotal, 2, ',', '.') }}
                   </td>
@@ -335,7 +335,7 @@
               <tr style="background:var(--content-bg); border-top:2px solid var(--card-border)">
                 <td colspan="8" class="px-4 py-2.5 text-right text-xs font-semibold" style="color:var(--text-secondary)">Recipe Total</td>
                 <td class="px-3 py-2.5 text-right font-bold tabular-nums" style="color:var(--text-primary)">{{ number_format($expectedTotal, 2, ',', '.') }}</td>
-                <td class="py-2.5 pl-3 pr-4 text-right font-bold tabular-nums {{ $isOver ? 'text-red-500' : 'text-green-600' }}">{{ number_format($actualTotal, 2, ',', '.') }}</td>
+                <td class="py-2.5 pl-3 pr-4 text-right font-bold tabular-nums {{ $isOver ? 'text-red-600' : 'text-green-600' }}">{{ number_format($actualTotal, 2, ',', '.') }}</td>
               </tr>
             </tfoot>
           </table>
@@ -348,17 +348,17 @@
     <div class="flex justify-end">
       <div class="gfs-card flex items-center gap-6 px-6 py-4" style="background:var(--sidebar-bg)">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Expected Total</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Expected Total</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ number_format($totalExpected, 0, ',', '.') }}</p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Actual Total</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Actual Total</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ number_format($totalActual, 0, ',', '.') }}</p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Variance</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Variance</p>
           <p class="mt-0.5 text-xl font-bold {{ $totalVariance > 0 ? 'text-red-400' : 'text-green-400' }}">
             {{ $totalVariance > 0 ? '+' : '' }}{{ number_format($totalVariance, 0, ',', '.') }}
           </p>

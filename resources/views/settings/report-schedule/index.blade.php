@@ -101,10 +101,10 @@
         Last run: {{ $s->last_result ?: 'not run yet' }}
         · Last 30 days: {{ $s->sent_30d }} accepted
         @if($s->failed_30d)
-          · <span class="text-red-500">{{ $s->failed_30d }} failed</span>
+          · <span class="text-red-600">{{ $s->failed_30d }} failed</span>
         @endif
         @if($s->unknown_30d)
-          · <span class="text-amber-600" title="The mail service may have accepted these: they are not resent automatically.">{{ $s->unknown_30d }} outcome unknown</span>
+          · <span class="text-amber-800" title="The mail service may have accepted these: they are not resent automatically.">{{ $s->unknown_30d }} outcome unknown</span>
         @endif
       </p>
     </div>

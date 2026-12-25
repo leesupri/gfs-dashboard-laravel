@@ -85,7 +85,10 @@
   ];
 
   $routeName  = request()->route()?->getName() ?? '';
-  $pageTitle  = $routeTitleMap[$routeName] ?? 'Dashboard';
+  // Fallback: the controller's $title, then the page's own heading (set by <x-kitchen.page-head>).
+  $ownTitle   = ! empty($title) ? (string) $title
+              : html_entity_decode(trim($__env->yieldContent('page_title')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  $pageTitle  = $routeTitleMap[$routeName] ?? ($ownTitle !== '' ? $ownTitle : config('brand.name'));
 @endphp
 
 <header
@@ -103,7 +106,7 @@
     },
     initClock() {
       const tick = () => {
-        const now = new Date().toLocaleString('id-ID', {
+        const now = new Date().toLocaleString('en-GB', {
           timeZone: 'Asia/Jakarta',
           weekday: 'short',
           day:     '2-digit',

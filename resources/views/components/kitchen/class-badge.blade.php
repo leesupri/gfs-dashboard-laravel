@@ -8,4 +8,5 @@
   $marks = ['confirmed' => '●', 'inferred' => '◆', 'uncertain' => '?', 'outside_coverage' => '○', 'unavailable' => '—'];
   [$label, $help] = \App\Services\Kitchen\Exceptions\ExceptionCatalogue::EVIDENCE_CLASSES[$class] ?? [$class, ''];
 @endphp
-<span {{ $attributes->merge(['class' => 'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ' . ($styles[$class] ?? $styles['outside_coverage'])]) }} title="{{ $help }}"><span aria-hidden="true">{{ $marks[$class] ?? '' }}</span>{{ $label }}</span>
+{{-- Phase 6E.2: .k-badge (app.css) carries the shape; the colour classes stay so the dark-theme scales apply. --}}
+<span {{ $attributes->merge(['class' => 'k-badge ' . ($styles[$class] ?? $styles['outside_coverage'])]) }} title="{{ $help }}"><span aria-hidden="true">{{ $marks[$class] ?? '' }}</span>{{ $label }}</span>

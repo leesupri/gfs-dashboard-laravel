@@ -14,12 +14,22 @@
 
 {{-- Health and connection: shown above the cards, never hidden --}}
 <div class="space-y-2" aria-live="polite">
-  <template x-if="error">
+  {{-- Phase 6E.2 (RM-08): the screen's own connection, in plain language. A temporary failure keeps the last cards (marked
+       not current); a confirmed sign-out or removed access hides them. --}}
+  <template x-if="error && !confirmedLoss()">
     <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800" role="alert">
       <x-nav-icon name="alert" class="h-4 w-4 shrink-0" :plain="true" />
-      <span><strong>Connection problem.</strong> <span x-text="error"></span></span>
-      <span class="opacity-80" x-text="lastOk ? 'Showing what was received at ' + fmtTime(new Date(lastOk).toISOString()) + ' — not current.' : 'Nothing received yet.'"></span>
-      <button type="button" @click="poll(true)" class="ml-auto rounded-lg border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-800 hover:bg-red-50">Retry now</button>
+      <span><strong>Screen connection lost.</strong> <span x-text="error"></span></span>
+      <span x-text="lastOk ? 'The orders below were received at ' + fmtTime(new Date(lastOk).toISOString()) + ' and are not current.' : 'No orders have been received yet.'"></span>
+      <span class="tabular-nums" x-show="retryIn() !== null" x-text="'Trying again in ' + retryIn() + ' s.'"></span>
+      <button type="button" @click="poll(true)" class="ml-auto min-h-11 rounded-lg border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-800 hover:bg-red-50">Retry now</button>
+    </div>
+  </template>
+  <template x-if="confirmedLoss()">
+    <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+      <x-nav-icon name="alert" class="h-4 w-4 shrink-0" :plain="true" />
+      <span><strong x-text="errorKind === 'session' ? 'Session expired.' : 'Access denied.'"></strong> <span x-text="error"></span></span>
+      <a x-show="errorKind === 'session'" href="{{ url('/login') }}" class="ml-auto inline-flex min-h-11 items-center rounded-lg border border-red-300 bg-white px-3 py-1 text-sm font-medium text-red-800 hover:bg-red-50">Sign in</a>
     </div>
   </template>
   <template x-if="!error && loaded && isStale()">
@@ -39,13 +49,21 @@
       Quinos link delayed: last collection <span x-text="fmtTime(health.collector.last_success_at)"></span>. New orders may appear late.
     </div>
   </template>
+  <template x-if="coverageInterrupted()">
+    <div class="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-800" role="status">
+      <strong>Monitoring coverage interrupted.</strong> Collection is running again, but orders sent during the gap may be missing from this screen.
+    </div>
+  </template>
 </div>
 
 {{-- Status strip --}}
 <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 {{ $t['meta'] }}" style="color:var(--text-muted)">
   <span class="inline-flex items-center gap-1.5">
-    <span class="h-2.5 w-2.5 rounded-full" :class="error ? 'bg-red-500' : (isStale() ? 'bg-amber-500' : 'bg-green-500')" aria-hidden="true"></span>
-    <span x-text="error ? 'Offline' : (isStale() ? 'Not current' : 'Live')"></span>
+    <span class="h-2.5 w-2.5 rounded-full" :class="connectionTone()" aria-hidden="true"></span>
+    <span class="font-medium" style="color:var(--text-primary)" x-text="connection()"></span>
+  </span>
+  <span x-show="stationModeLabel()" class="font-medium" style="color:var(--text-primary)" :title="stationModeHint()">
+    Mode: <span x-text="stationModeLabel()"></span><span class="sr-only" x-text="'. ' + stationModeHint()"></span>
   </span>
   <span>Last refresh <span class="tabular-nums" x-text="lastOk ? fmtTime(new Date(lastOk).toISOString()) : '—'"></span></span>
   <span>Collection <span class="tabular-nums" x-text="health ? fmtTime(health.collector.last_success_at) : '—'"></span>
@@ -59,9 +77,11 @@
 <div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
   @foreach ([['waiting', 'Awaiting ack', ''], ['warning', 'Waiting long', 'text-amber-700'], ['overdue', 'Overdue', 'text-red-700'], ['scheduled', 'Scheduled', 'text-sky-700'],
     ['acknowledged', 'Acknowledged', 'text-green-700'], ['preparing', 'Preparing', 'text-indigo-700'], ['ready', 'Ready', 'text-green-800'], ['cancel_notice', 'Cancellations', 'text-red-700']] as [$k, $label, $tone])
-    <div class="rounded-2xl border bg-white px-3 py-2 shadow-sm" style="border-color:var(--card-border)">
+    {{-- Phase 6E.2 (RM-08): a zero is muted (no colour, normal weight) so the tiles that need attention stand out --}}
+    <div class="rounded-2xl border bg-white px-3 py-2 shadow-sm" style="border-color:var(--card-border)" x-data="{ get n() { return counts().{{ $k }}; } }">
       <div class="{{ $t['meta'] }}" style="color:var(--text-muted)">{{ $label }}</div>
-      <div class="{{ $big ? 'text-2xl' : 'text-lg' }} font-semibold tabular-nums {{ $tone }}" style="{{ $tone ? '' : 'color:var(--text-primary)' }}" x-text="counts().{{ $k }}">0</div>
+      <div class="{{ $big ? 'text-2xl' : 'text-lg' }} tabular-nums" :class="n > 0 ? 'font-semibold {{ $tone }}' : 'font-normal'"
+        :style="n > 0 ? '{{ $tone ? '' : 'color:var(--text-primary)' }}' : 'color:var(--text-muted)'" x-text="n">0</div>
     </div>
   @endforeach
 </div>
@@ -328,8 +348,8 @@
 
 <template x-if="loaded && visibleCards().length === 0">
   <div class="rounded-2xl border bg-white px-4 py-10 text-center shadow-sm" style="border-color:var(--card-border)">
-    <p class="{{ $big ? 'text-lg' : 'text-sm' }} font-medium" style="color:var(--text-primary)" x-text="status === 'active' ? 'No orders need action.' : 'No orders in this view.'">No orders waiting.</p>
-    <p class="mt-1 text-xs" style="color:var(--text-muted)" x-text="notCurrent() ? 'But the data is not current: check the banner above.' : 'New orders appear here within seconds of being collected from Quinos.'"></p>
+    <p class="{{ $big ? 'text-lg' : 'text-sm' }} font-medium" style="color:var(--text-primary)" x-text="emptyText()">No orders waiting.</p>
+    <p class="mt-1 {{ $big ? 'text-base' : 'text-sm' }}" style="color:var(--text-secondary)" x-text="emptyHint()"></p>
   </div>
 </template>
 <template x-if="!loaded && !error">

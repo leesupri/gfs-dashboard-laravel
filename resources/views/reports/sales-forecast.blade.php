@@ -9,7 +9,7 @@
     if ($pct >   5) return 'text-emerald-500';
     if ($pct >  -5) return 'text-gray-400';
     if ($pct > -15) return 'text-amber-500';
-    return 'text-red-500';
+    return 'text-red-600';
   }
   }
   if (! function_exists('trendLabel')) {
@@ -137,8 +137,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Forecast Revenue</p>
-        <p class="mt-0.5 text-base font-bold leading-none text-green-400 tabular-nums">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Forecast Revenue</p>
+        <p class="mt-0.5 text-base font-bold leading-none text-green-300 tabular-nums">
           {{ number_format($totalForecastRev, 0, ',', '.') }}
         </p>
       </div>
@@ -187,7 +187,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Declining (&lt;-5%)</p>
-        <p class="mt-0.5 text-lg font-bold leading-none {{ $decliningCount > 0 ? 'text-red-500' : '' }}"
+        <p class="mt-0.5 text-lg font-bold leading-none {{ $decliningCount > 0 ? 'text-red-600' : '' }}"
           @if(!$decliningCount) style="color:var(--text-primary)" @endif>
           {{ number_format($decliningCount) }}
         </p>
@@ -392,21 +392,21 @@
                 </td>
                 <td></td>
                 <td class="px-4 py-2.5 text-right text-xs font-bold tabular-nums" style="color:rgba(255,255,255,0.9)">{{ number_format($deptFcQty, 1, ',', '.') }}</td>
-                <td class="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-green-400">{{ number_format($deptFcRev, 0, ',', '.') }}</td>
+                <td class="px-4 py-2.5 text-right text-sm font-bold tabular-nums text-green-300">{{ number_format($deptFcRev, 0, ',', '.') }}</td>
               </tr>
             @endforeach
 
             {{-- Grand Total --}}
             <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(168,195,142,0.4)">
-              <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
+              <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-300">Grand Total</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($grandHistQty, 1, ',', '.') }}</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($grandHistRev, 0, ',', '.') }}</td>
-              <td class="px-4 py-3 text-right text-xs tabular-nums" style="color:rgba(255,255,255,0.45)">
+              <td class="px-4 py-3 text-right text-xs tabular-nums" style="color:rgba(255,255,255,0.7)">
                 {{ number_format($grandHistRev / $histDays, 0, ',', '.') }}
               </td>
               <td></td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($grandFcQty, 1, ',', '.') }}</td>
-              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-400">{{ number_format($grandFcRev, 0, ',', '.') }}</td>
+              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-300">{{ number_format($grandFcRev, 0, ',', '.') }}</td>
             </tr>
           </tbody>
         </table>
@@ -423,7 +423,7 @@
         ['+5–15%', 'text-emerald-500','Growing'],
         ['±5%',    'text-gray-400',   'Stable'],
         ['-5–15%', 'text-amber-500',  'Slowing'],
-        ['<-15%',  'text-red-500',    'Declining'],
+        ['<-15%',  'text-red-600',    'Declining'],
         ['New',    'text-gray-400',   'No data in comparison period'],
       ] as [$badge, $cls, $desc])
         <div class="flex items-center gap-1.5">

@@ -40,18 +40,25 @@
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label for="ticket_number" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Ticket number</label>
-          <input type="text" id="ticket_number" name="ticket_number" required
+          @php
+            // After a refused lookup, focus returns to the field to change and the message is tied to it.
+            $statusFocus = $errors->has('email') && ! $errors->hasAny(['ticket_number', 'lookup']) ? 'email' : 'ticket_number';
+            $statusAttrs = fn ($f) => $errors->any()
+              ? 'aria-describedby="status-errors"' . ($errors->hasAny([$f === 'email' ? 'email' : 'ticket_number', 'lookup']) ? ' aria-invalid="true"' : '') . ($statusFocus === $f ? ' autofocus' : '')
+              : '';
+          @endphp
+          <input type="text" id="ticket_number" name="ticket_number" required {!! $statusAttrs('ticket_number') !!}
             value="{{ old('ticket_number', $number) }}"
             placeholder="e.g. TKT-202605-0001"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none font-mono uppercase transition"
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 font-mono uppercase transition"
             style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
         </div>
         <div>
           <label for="lookup_email" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Email used for the ticket</label>
-          <input type="email" id="lookup_email" name="email" required autocomplete="email"
+          <input type="email" id="lookup_email" name="email" required autocomplete="email" {!! $statusAttrs('email') !!}
             value="{{ old('email') }}"
             placeholder="you@example.com"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition"
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition"
             style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
         </div>
       </div>
@@ -62,11 +69,13 @@
           Look Up
         </button>
       </div>
+      <div id="status-errors">
       @foreach (['ticket_number', 'email', 'lookup'] as $field)
         @error($field)
           <p class="text-xs" role="alert" style="color:#EDC2B6;">{{ $message }}</p>
         @enderror
       @endforeach
+      </div>
     </form>
 
     {{-- Result: only for a ticket this session submitted or looked up with the matching email --}}

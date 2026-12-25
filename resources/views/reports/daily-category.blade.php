@@ -92,8 +92,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Amount</p>
-        <p class="mt-0.5 text-base font-bold text-green-400 tabular-nums">{{ number_format($totalAmount, 0, ',', '.') }}</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Amount</p>
+        <p class="mt-0.5 text-base font-bold text-green-300 tabular-nums">{{ number_format($totalAmount, 0, ',', '.') }}</p>
       </div>
     </div>
     <div class="gfs-card flex items-center gap-3 p-4">
@@ -159,9 +159,9 @@
           </tbody>
           <tfoot>
             <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.3)">
-              <td class="px-5 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Total</td>
+              <td class="px-5 py-3 text-xs font-bold uppercase tracking-wider text-green-300">Total</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($totalQty, 0) }}</td>
-              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-400">{{ number_format($totalAmount, 0, ',', '.') }}</td>
+              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-300">{{ number_format($totalAmount, 0, ',', '.') }}</td>
               <td></td>
             </tr>
           </tfoot>

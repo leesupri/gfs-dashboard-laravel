@@ -1,5 +1,7 @@
 # DESIGN.md (proposed, awaiting owner approval)
 
+> **Adopted (Phase 6E.2, 25 December 2026):** this proposal is now the project's `DESIGN.md` at the repository root, with the owner's clarifications. This file is kept unchanged below as the historical proposal.
+
 > **Status:** proposal. It is **not adopted**: nothing at the project root has changed.
 >
 > - **Phase 6E** wrote the first version, using only conventions already in the code. The evidence for each line is in `03-original-design-reference.md`.

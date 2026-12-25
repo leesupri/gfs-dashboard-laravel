@@ -63,7 +63,7 @@
     <form method="POST" action="{{ route('logout') }}">
       @csrf
       <button type="submit" class="gfs-nav-item gfs-sb-logout" data-tip="Logout">
-        <x-nav-icon name="logout" class="h-4 w-4 text-red-500" />
+        <x-nav-icon name="logout" class="h-4 w-4 text-red-600" />
         <span class="gfs-nav-label">Logout</span>
       </button>
     </form>

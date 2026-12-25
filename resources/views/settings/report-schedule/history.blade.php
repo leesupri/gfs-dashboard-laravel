@@ -124,7 +124,7 @@
                     <p class="mt-1 max-w-xs text-xs text-amber-800">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</p>
                   @else
                     <span class="rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-600">Failed</span>
-                    <p class="mt-1 max-w-xs text-xs text-red-500">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</p>
+                    <p class="mt-1 max-w-xs text-xs text-red-600">{{ \Illuminate\Support\Str::limit($log->error, 160) }}</p>
                   @endif
                 </td>
               </tr>

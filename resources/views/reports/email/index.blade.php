@@ -55,12 +55,12 @@
       <h2 class="mb-3 text-sm font-semibold uppercase tracking-wider" style="color:var(--text-secondary)">Period</h2>
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">From</label>
-          <input type="date" name="start" x-model="start" required class="{{ $field }}" style="{{ $fieldCss }}">
+          <label for="email-start" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">From</label>
+          <input id="email-start" type="date" name="start" x-model="start" required class="{{ $field }}" style="{{ $fieldCss }}">
         </div>
         <div>
-          <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">To</label>
-          <input type="date" name="end" x-model="end" required class="{{ $field }}" style="{{ $fieldCss }}">
+          <label for="email-end" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">To</label>
+          <input id="email-end" type="date" name="end" x-model="end" required class="{{ $field }}" style="{{ $fieldCss }}">
         </div>
       </div>
       <div class="mt-3 flex flex-wrap gap-2">
@@ -75,14 +75,14 @@
     {{-- Recipients --}}
     <div class="space-y-4">
       <div>
-        <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Send to</label>
-        <input type="text" name="recipients" value="{{ $recipients }}" required
+        <label for="email-recipients" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Send to</label>
+        <input id="email-recipients" type="text" name="recipients" value="{{ $recipients }}" required
           placeholder="manager@example.com, owner@example.com" class="{{ $field }}" style="{{ $fieldCss }}">
         <p class="mt-1 text-xs" style="color:var(--text-secondary)">Separate several addresses with commas. Up to 20.</p>
       </div>
       <div>
-        <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Message (optional)</label>
-        <textarea name="note" rows="3" maxlength="1000" class="{{ $field }}" style="{{ $fieldCss }}">{{ old('note') }}</textarea>
+        <label for="email-note" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Message (optional)</label>
+        <textarea id="email-note" name="note" rows="3" maxlength="1000" class="{{ $field }}" style="{{ $fieldCss }}">{{ old('note') }}</textarea>
       </div>
     </div>
 

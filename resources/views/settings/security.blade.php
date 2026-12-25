@@ -19,11 +19,12 @@
           <h2 class="mb-1 text-sm font-bold" style="color:var(--text-primary)">Staff List</h2>
           <p class="mb-3 text-xs" style="color:var(--text-muted)">Select to manage page access</p>
           <form method="GET" action="{{ route('settings.security') }}" class="space-y-2">
-            <input type="text" name="search" value="{{ $search }}"
+            <label for="security-search" class="sr-only">Search staff by name, username or title</label>
+            <input id="security-search" type="search" name="search" value="{{ $search }}"
               placeholder="Search name / username / title…"
               class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
             <div class="flex gap-2">
-              <select name="status"
+              <select name="status" aria-label="Account status"
                 class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm transition focus:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-100">
                 <option value="all"      {{ $status === 'all'      ? 'selected' : '' }}>All Status</option>
                 <option value="active"   {{ $status === 'active'   ? 'selected' : '' }}>Active</option>

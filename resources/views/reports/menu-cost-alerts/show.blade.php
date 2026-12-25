@@ -195,10 +195,10 @@
                 <div class="text-[11px]" style="color:var(--text-muted)"><span class="font-mono">{{ $i->item_code }}</span> · {{ $i->department }} / {{ $i->category ?: 'No category' }}@if($i->class) · {{ Svc::classLabel($i->class) }}@endif</div>
                 <span class="mt-1 inline-flex rounded-full px-1.5 text-[10px] font-medium ring-1 ring-inset {{ $sevStyle[$i->severity] ?? '' }}">{{ MenuCostAlert::SEVERITIES[$i->severity] ?? $i->severity }}</span>
               </td>
-              <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">{{ $num($i->price) }}<div class="text-[10px] {{ $i->price_source === 'price1_fallback' ? 'text-amber-600' : '' }}" @if($i->price_source !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ Svc::priceSourceLabel($i->price_source) }}</div></td>
+              <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">{{ $num($i->price) }}<div class="text-[10px] {{ $i->price_source === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i->price_source !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ Svc::priceSourceLabel($i->price_source) }}</div></td>
               <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
                 {{ Svc::costText($i->cost, $i->complete) }}
-                <div class="text-[10px] {{ $i->complete ? '' : 'text-amber-600' }}" @if($i->complete) style="color:var(--text-muted)" @endif title="{{ Ev::costSourceLabel($i->cost_source) }}">{{ Svc::costSourceShort($i->cost_source) }}</div>
+                <div class="text-[10px] {{ $i->complete ? '' : 'text-amber-800' }}" @if($i->complete) style="color:var(--text-muted)" @endif title="{{ Ev::costSourceLabel($i->cost_source) }}">{{ Svc::costSourceShort($i->cost_source) }}</div>
                 @if (isset($i->previous['cost_change_pct']))
                   <div class="text-[10px] {{ $i->previous['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i->previous['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i->previous['cost_change_pct']) }} vs {{ $num($i->previous['previous']['cost'] ?? null, 0) }}</div>
                 @endif

@@ -226,12 +226,12 @@
     <div class="flex justify-end">
       <div class="gfs-card flex items-center gap-6 px-6 py-4" style="background:var(--sidebar-bg)">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
           <p class="mt-0.5 text-xl font-bold text-green-400">{{ number_format($grandTotal, 0, ',', '.') }}</p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Invoices</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Invoices</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ count($byInvoice) }}</p>
         </div>
       </div>
@@ -352,7 +352,7 @@
                           <p class="text-xs leading-snug" style="color:var(--text-muted)"
                             x-text="(it.department || '') + (it.category ? ' · ' + it.category : '')"></p>
                           <template x-if="Number(it.discountAmount || 0) > 0">
-                            <p class="mt-0.5 text-xs text-red-500">Disc: <span x-text="idr(it.discountAmount)"></span></p>
+                            <p class="mt-0.5 text-xs text-red-600">Disc: <span x-text="idr(it.discountAmount)"></span></p>
                           </template>
                           <template x-if="it._modifiers && it._modifiers.length">
                             <div class="mt-1 space-y-0.5">
@@ -396,7 +396,7 @@
                   </div>
                   <div class="flex justify-between py-2">
                     <span class="text-sm" style="color:var(--text-secondary)">Discount</span>
-                    <span class="text-sm font-medium text-red-500" x-text="idr(receipt.discountAmount)"></span>
+                    <span class="text-sm font-medium text-red-600" x-text="idr(receipt.discountAmount)"></span>
                   </div>
                   <div class="flex justify-between py-2">
                     <span class="text-sm" style="color:var(--text-secondary)">Service</span>
@@ -426,7 +426,7 @@
                           :class="{
                             'bg-green-100 text-green-700': p.bucket === 'CASH',
                             'bg-blue-100 text-blue-700':  p.bucket === 'EDC',
-                            'bg-amber-100 text-amber-700':p.bucket === 'QRIS',
+                            'bg-amber-100 text-amber-800':p.bucket === 'QRIS',
                             'bg-slate-100 text-slate-600':!['CASH','EDC','QRIS'].includes(p.bucket)
                           }"
                           x-text="p.bucket"></span>
@@ -446,7 +446,7 @@
                       <span x-text="Number(receipt.diff) === 0 ? '✓ Balanced' : 'Difference'"></span>
                     </span>
                     <span class="text-sm font-bold"
-                      :class="Number(receipt.diff) === 0 ? 'text-green-600' : 'text-red-500'"
+                      :class="Number(receipt.diff) === 0 ? 'text-green-600' : 'text-red-600'"
                       x-text="idr(receipt.diff)"></span>
                   </div>
                 </template>

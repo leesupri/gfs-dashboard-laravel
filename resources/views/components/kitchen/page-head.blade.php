@@ -1,4 +1,6 @@
 @props(['title', 'subtitle' => null, 'icon' => 'alert', 'back' => null, 'backLabel' => null])
+{{-- The page's own title: the header and the tab title fall back to it when the route has no entry in partials/header and the controller passes no $title. --}}
+@section('page_title', $title)
 <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
   <div class="min-w-0">
     @if ($back)<a href="{{ $back }}" class="text-xs hover:underline" style="color:var(--text-muted)">← {{ $backLabel }}</a>@endif

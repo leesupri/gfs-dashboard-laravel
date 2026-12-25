@@ -63,6 +63,31 @@ class InvestigationController extends KitchenController
         return view('kitchen.investigation.index', ['f' => $f, 'result' => $result, 'terminals' => $terminals, 'nameSearch' => $nameSearch]);
     }
 
+    /**
+     * Phase 6E.2 (Part E): Find bill. One exact match opens the bill; several (or one number read several ways) are
+     * listed to choose from; none gives the same message whether the record is unknown or not visible to this user.
+     */
+    public function find(Request $request, OrderSearch $search)
+    {
+        $staff = $this->need(self::PERM_INVESTIGATE);
+        if ($view = $this->notReady('Order Investigation')) {
+            return $view;
+        }
+        $data = $request->validate(['bill' => ['required', 'string', 'max:40']], ['bill.required' => 'Enter a bill, invoice or order number, or an exception reference.']);
+        $ref = trim((string) $data['bill']);
+        $found = $search->find($ref, $staff->hasAccess(self::PERM_VIEW));
+        if ($found === null) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['bill' => 'Enter a number (bill, invoice or order) or an exception reference such as KEX-000123.']);
+        }
+        if (count($found['candidates']) === 1 && ! $found['truncated']) {
+            return redirect()->route('kitchen.investigation.show', $found['candidates'][0]['sales_id']);
+        }
+        $via = array_column($found['candidates'], 'via', 'sales_id');
+
+        return view('kitchen.investigation.find', ['q' => $ref, 'truncated' => $found['truncated'], 'via' => $via,
+            'rows' => $search->describe(array_keys($via))]);
+    }
+
     public function show(Request $request, int $salesId, OrderInvestigation $investigation)
     {
         $staff = $this->need(self::PERM_INVESTIGATE);
@@ -70,9 +95,12 @@ class InvestigationController extends KitchenController
             return $view;
         }
         $data = $investigation->build($salesId, max(1, (int) $request->query('tl', 1)));
+        $recovery = $data !== null ? $this->recovery($data['bill_ids'] ?? [$salesId]) : null;
 
         return view('kitchen.investigation.show', ['salesId' => $salesId, 'd' => $data,
-            'recovery' => $data !== null ? $this->recovery($data['bill_ids'] ?? [$salesId]) : null,
+            'recovery' => $recovery,
+            // Phase 6E.2 (RM-07): the summary above the sections, from the data the sections show
+            'summary' => $data !== null ? app(\App\Services\Kitchen\Investigation\InvestigationSummary::class)->build($data, $recovery) : null,
             'can' => ['raw' => $staff->hasAccess(self::PERM_RAW), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
                 'report' => $staff->hasAccess(self::PERM_REPORT),
                 // Phase 6C.4: the per-bill workbook (the Order Journey export) needs Kitchen Analytics, its details and the export permission.

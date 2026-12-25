@@ -13,9 +13,12 @@
   $qt = \App\Services\Kitchen\Privacy\QuinosText::instance();
   $th = 'px-3 py-2 text-left text-[11px] font-medium';
   $td = 'px-3 py-2 align-top';
-  $sections = ['identity' => 'Bill identity', 'items' => 'Sales items', 'routing' => 'Station routing', 'kitchen' => 'Kitchen records', 'prints' => 'Print activity',
+  $sections = ['summary' => 'Summary', 'identity' => 'Bill identity', 'items' => 'Sales items', 'routing' => 'Station routing', 'kitchen' => 'Kitchen records', 'prints' => 'Print activity',
     'recovery' => 'Recovery', 'movements' => 'Bill movements', 'cancellations' => 'Cancellations', 'timeline' => 'Timeline', 'findings' => 'Findings', 'incidents' => 'Exceptions & incidents'];
-  $covStyle = ['covered' => 'bg-green-50 text-green-700 ring-green-200', 'partial' => 'bg-amber-50 text-amber-700 ring-amber-200', 'outside' => 'bg-gray-100 text-gray-700 ring-gray-300'];
+  // Phase 6E.2 (RM-07, Part D): the accepted direct-payment annotation, by Quinos sales line and by exception
+  $dpLines = $summary['direct_payment_lines'] ?? [];
+  $dpEx = $summary['direct_payment'] ?? [];
+  $dpNote = fn () => '<span class="k-badge bg-blue-50 text-blue-700 ring-blue-200" title="' . e(\App\Services\Kitchen\Exceptions\DirectPaymentPattern::HINT) . '"><span aria-hidden="true">◆</span>' . e(\App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL) . '</span>';
 @endphp
 
 @section('content')
@@ -43,11 +46,8 @@
         The live Quinos lookup is {{ $liveLookup ? 'available' : 'disabled' }}.</p>
     </div>
   @else
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset {{ $covStyle[$d['coverage']['state']] }}">{{ $d['coverage']['label'] }}</span>
-      <span class="text-[11px]" style="color:var(--text-muted)">{{ $t($d['span']['from']) }} – {{ $t($d['span']['to']) }}</span>
-      <span class="text-[11px]" style="color:var(--text-muted)">· Paper ticket printing is never observable from Quinos records.</span>
-    </div>
+    {{-- Phase 6E.2 (RM-07): the conclusion first; coverage, the time span and paper printing are facts in it. --}}
+    @include('kitchen.investigation._summary', ['summary' => $summary])
 
     <nav class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Sections">
       @foreach ($sections as $id => $label)
@@ -103,6 +103,7 @@
                     @if ($s->ar_remark)@php $rk = $qt->remark($s->ar_remark); @endphp<div class="text-[11px]" style="color:var(--text-muted)">{{ $rk['text'] }}@if ($rk['withheld'] && $raw) · <a href="{{ route('kitchen.investigation.raw', ['type' => 'sales_line', 'id' => $s->id]) }}" class="underline">raw evidence</a>@endif</div>@endif
                     @if ($s->presence === 'removed')<div class="text-[11px] text-red-700">removed from Quinos · local copy</div>@endif
                     <x-kitchen.evidence class="mt-1" :ev="$row['evidence']" :raw="$raw" :compact="true" />
+                    @if (isset($dpLines[(int) $s->quinos_sales_line_id]))<div class="mt-1">{!! $dpNote() !!}</div>@endif
                   </td>
                   <td class="{{ $td }} text-right tabular-nums" style="color:var(--text-primary)">{{ $q($s->quantity) }}</td>
                   <td class="{{ $td }} text-right tabular-nums {{ $row['void'] ? 'text-red-700' : '' }}" style="{{ $row['void'] ? '' : 'color:var(--text-muted)' }}">{{ (float) $s->void_quantity > 0 ? $q($s->void_quantity) . ' ' . $row['void'] : '—' }}</td>
@@ -151,7 +152,8 @@
                 <div class="text-sm" style="color:var(--text-primary)">{{ $r['expected_paper'] }}</div>
                 @if ($r['paper_route']['checker_printer_id'])<div class="text-[11px]" style="color:var(--text-muted)">Checker printer #{{ $r['paper_route']['checker_printer_id'] }} prints the order separately.</div>@endif
                 <x-kitchen.evidence class="mt-1" :ev="$r['paper_evidence']" />
-                <x-kitchen.evidence class="mt-1" :ev="$r['paper']" />
+                {{-- Phase 6E.2: the same "not observable" evidence on every row is one plain line; the finding PAPER_NOT_OBSERVABLE@1 carries its evidence. --}}
+                <p class="mt-1 text-[11px]" style="color:var(--text-secondary)">Paper ticket: not observable.</p>
               </div>
               <div>
                 <div class="text-[11px] font-medium" style="color:var(--text-muted)">Observed kitchen records</div>
@@ -377,6 +379,8 @@
         <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
           <p class="text-sm" style="color:var(--text-primary)">{{ $fi['summary'] }}</p>
           <x-kitchen.evidence class="mt-1" :ev="$fi" />
+          @php $fl = $fi['line_id'] ?? null; @endphp
+          @if ($fl !== null && in_array($fi['kind'] ?? '', ['expected_missing', 'probable_missing'], true) && isset($dpLines[(int) ($summary['snapshot_lines'][$fl] ?? 0)]))<div class="mt-1">{!! $dpNote() !!}</div>@endif
         </div>
       @endforeach
     </x-kitchen.section>
@@ -395,6 +399,8 @@
             <span class="text-sm" style="color:var(--text-primary)">{{ $e->title }}</span>
             <div class="text-[11px]" style="color:var(--text-muted)">{{ $row['incident'] ? 'Staff report by ' . ($e->reporter->name ?? '—') : (Cat::ORIGINS[$e->origin] ?? $e->origin) }}
               · {{ $e->notes_count }} note(s){{ $e->assignee ? ' · → ' . $e->assignee->name : '' }}{{ $e->decided_at ? ' · decided by ' . ($e->decider->name ?? '—') . ' ' . $t($e->decided_at) : '' }}{{ $e->resolution_code ? ' · ' . (Cat::RESOLUTION_REASONS[$e->resolution_code] ?? $e->resolution_code) : '' }}</div>
+            @php $dpKids = $e->code === 'BILL_INCIDENT' ? ($summary['direct_payment_parents'][$e->id] ?? 0) : 0; @endphp
+            @if (isset($dpEx[$e->id]) || $dpKids > 0)<div class="mt-1 flex flex-wrap items-center gap-2">{!! $dpNote() !!}@if ($dpKids > 0)<span class="text-[11px]" style="color:var(--text-secondary)">{{ $dpKids }} grouped finding(s) match; they stay open</span>@endif</div>@endif
           </div>
           <div class="flex shrink-0 gap-1.5"><x-kitchen.severity :severity="$e->severity" /><x-kitchen.status :status="$e->status" /></div>
         </div>

@@ -22,6 +22,8 @@
     @endif
   </x-kitchen.page-head>
 
+  @include('kitchen.investigation._find')
+
   {{-- Headline counts --}}
   <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
     @foreach ([

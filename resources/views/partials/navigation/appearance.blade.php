@@ -35,7 +35,7 @@
 <dialog id="gfs-nav-appearance" class="gfs-nav-dialog" aria-labelledby="gfs-nav-appearance-title"
   x-data @close="$store.nav.appearanceClosed()">
   <form method="dialog" class="gfs-nav-dialog-body" @change="$store.nav.changed($event)" @submit.prevent="$el.closest('dialog').close()">
-    <header class="gfs-nav-dialog-head">
+    <div class="gfs-nav-dialog-head">{{-- a div, not a header: a header here would be a second banner landmark while the dialog is open --}}
       <div>
         <h2 id="gfs-nav-appearance-title" class="text-base font-bold" style="color:var(--text-primary)">Navigation appearance</h2>
         <p class="mt-0.5 text-xs" style="color:var(--text-muted)">Saved in this browser for your account. It changes how the menu looks, not what you can open.</p>
@@ -43,7 +43,7 @@
       <button type="button" class="gfs-sb-btn" @click="$el.closest('dialog').close()" aria-label="Close">
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
       </button>
-    </header>
+    </div>
 
     <div class="gfs-nav-dialog-scroll">
       <fieldset class="gfs-nav-fieldset">

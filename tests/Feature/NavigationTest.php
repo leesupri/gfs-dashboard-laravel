@@ -239,7 +239,7 @@ class NavigationTest extends TestCase
         $this->assertNotSame('gfs-nav:v1:' . $a->id, $keyA, 'the key does not expose the staff id');
 
         $html = $this->page($a);
-        $this->assertStringContainsString('<html lang="id">', $html, 'no layout is forced by the server');
+        $this->assertStringContainsString('<html lang="en">', $html, 'no layout is forced by the server');
         $this->assertStringContainsString(json_encode($keyA), $html);
         $this->assertStringContainsString('"defaults":{"desktop":"classic","org":"standard","mobile":"drawer"', $html);
         $this->assertStringContainsString('viewport-fit=cover', $html);

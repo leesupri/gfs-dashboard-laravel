@@ -79,6 +79,60 @@ final class OrderSearch
         return ['results' => $paginator, 'truncated' => $this->truncated, 'range' => $range, 'searched' => true];
     }
 
+    /**
+     * Phase 6E.2 (Part E): the quick "Find bill" box. Exact matches only, never a partial or LIKE match:
+     * a bill number with a local snapshot, an invoice number, a kitchen order number, or an exception reference
+     * (KEX-/KIN-, only when $exceptions is allowed). Unlike the reference search it adds no related bills, so one
+     * match means one bill. Every interpretation that matches is returned, so a number that is both a bill and an
+     * order number of another bill is shown as a choice, never guessed.
+     *
+     * @return array{candidates: list<array{sales_id: int, via: list<string>}>, truncated: bool}|null null: not a reference this box accepts
+     */
+    public function find(string $ref, bool $exceptions): ?array
+    {
+        $ref = trim($ref);
+        $via = [];
+        $add = function (iterable $ids, string $label) use (&$via) {
+            foreach ($ids as $id) {
+                if ((int) $id > 0 && ! in_array($label, $via[(int) $id] ?? [], true)) {
+                    $via[(int) $id][] = $label;
+                }
+            }
+        };
+        if (preg_match('/^K(EX|IN)-?0*(\d{1,9})$/i', $ref, $m)) {
+            $ex = $exceptions ? ExceptionCase::query()->whereKey((int) $m[2])->first(['id', 'quinos_sales_id']) : null;
+            if ($ex !== null) {
+                $add(collect([$ex->quinos_sales_id])->merge(ExceptionSubject::query()->where('exception_id', $ex->id)
+                    ->where('subject_type', 'bill')->pluck('subject_id')), 'Exception reference');
+            }
+        } elseif (preg_match('/^\d{1,12}$/', $ref)) {
+            $n = (int) $ref;
+            $add(BillSnapshot::query()->where('quinos_sales_id', $n)->pluck('quinos_sales_id'), 'Bill number');
+            $add(BillSnapshot::query()->where('quinos_invoice_id', $n)->pluck('quinos_sales_id')
+                ->merge(SourceOrder::query()->where('quinos_invoice_id', $n)->distinct()->pluck('quinos_sales_id_at_send')), 'Invoice number');
+            $add($this->limited(SourceOrder::query()->where('order_no', $n)->orderByDesc('id'), 'quinos_sales_id_at_send'), 'Order number');
+        } else {
+            return null;
+        }
+        $candidates = [];
+        foreach ($via as $id => $labels) {
+            $candidates[] = ['sales_id' => $id, 'via' => $labels];
+        }
+
+        return ['candidates' => array_slice($candidates, 0, $this->max), 'truncated' => $this->truncated || count($candidates) > $this->max];
+    }
+
+    /**
+     * One summary row per bill, as the search results show them.
+     *
+     * @param list<int> $ids
+     * @return list<array<string, mixed>>
+     */
+    public function describe(array $ids): array
+    {
+        return $this->rows(collect($ids));
+    }
+
     /** @return array{from: string, to: string} */
     public function range(?string $from, ?string $to): array
     {

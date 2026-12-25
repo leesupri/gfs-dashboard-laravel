@@ -129,7 +129,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Errors</p>
-        <p class="mt-0.5 text-lg font-bold leading-none {{ $errorCount > 0 ? 'text-red-500' : '' }}"
+        <p class="mt-0.5 text-lg font-bold leading-none {{ $errorCount > 0 ? 'text-red-600' : '' }}"
           @if(!$errorCount) style="color:var(--text-primary)" @endif>
           {{ number_format($errorCount) }}
         </p>
@@ -208,9 +208,10 @@
 
                 {{-- Status badge --}}
                 <td class="px-4 py-3">
-                  <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold
+                  {{-- Phase 6E.2 (RM-12): 11 px minimum, and the ochre text one step darker (4.11:1 to 5.85:1 on its tint) --}}
+                  <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold
                     {{ $is5xx ? 'bg-red-100 text-red-700'
-                      : ($is4xx ? 'bg-amber-100 text-amber-700'
+                      : ($is4xx ? 'bg-amber-100 text-amber-800'
                       : 'bg-green-100 text-green-700') }}">
                     <span class="h-1.5 w-1.5 rounded-full {{ $is5xx ? 'bg-red-500' : ($is4xx ? 'bg-amber-500' : 'bg-green-500') }}"></span>
                     {{ $log->status_code }}
@@ -219,10 +220,11 @@
 
                 {{-- Method --}}
                 <td class="px-4 py-3">
-                  <span class="rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold
-                    {{ $log->method === 'GET'    ? 'bg-blue-50 text-blue-600'
-                      : ($log->method === 'POST'  ? 'bg-amber-50 text-amber-700'
-                      : ($log->method === 'DELETE' ? 'bg-red-50 text-red-600'
+                  {{-- Phase 6E.2 (RM-12): 11 px, and lake blue one step darker (4.34:1 to 5.82:1 on its tint) --}}
+                  <span class="rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold
+                    {{ $log->method === 'GET'    ? 'bg-blue-50 text-blue-700'
+                      : ($log->method === 'POST'  ? 'bg-amber-50 text-amber-800'
+                      : ($log->method === 'DELETE' ? 'bg-red-50 text-red-700'
                       : 'bg-gray-100 text-gray-600')) }}">
                     {{ $log->method }}
                   </span>

@@ -44,7 +44,7 @@
       </div>
     </td>
     <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{{ $qty($l['qty']) }} <span style="color:var(--text-muted)">{{ $l['recipeUom'] }}</span></td>
-    <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{!! $l['invQty'] === null ? '<span class="text-amber-600">—</span>' : e($qty($l['invQty'])) . ' <span style="color:var(--text-muted)">' . e($l['uom']) . '</span>' !!}</td>
+    <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{!! $l['invQty'] === null ? '<span class="text-amber-800">—</span>' : e($qty($l['invQty'])) . ' <span style="color:var(--text-muted)">' . e($l['uom']) . '</span>' !!}</td>
     <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">{{ $num($l['unitCost'], 2) }}</td>
     <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums font-medium" style="color:var(--text-primary)">{{ $num($l['cost'], 2) }}</td>
     <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">

@@ -91,7 +91,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Days</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Days</p>
         <p class="mt-0.5 text-lg font-bold leading-none text-white">{{ number_format($totalDays) }}</p>
       </div>
     </div>
@@ -128,7 +128,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Not Closed</p>
-        <p class="mt-0.5 text-lg font-bold leading-none {{ $openDays > 0 ? 'text-amber-600' : '' }}"
+        <p class="mt-0.5 text-lg font-bold leading-none {{ $openDays > 0 ? 'text-amber-800' : '' }}"
           @if(!$openDays) style="color:var(--text-primary)" @endif>
           {{ number_format($openDays) }}
         </p>
@@ -192,7 +192,7 @@
                       Closed
                     </span>
                   @else
-                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-700">
+                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">
                       <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                       Open
                     </span>

@@ -90,7 +90,7 @@
     {{-- Total Sales --}}
     <div class="gfs-card flex flex-col gap-2 p-5" style="background:var(--sidebar-bg)">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Sales</span>
+        <span class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Sales</span>
         <span class="flex h-8 w-8 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
           <svg class="h-4 w-4 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
@@ -100,7 +100,7 @@
       <p class="text-xl font-bold leading-tight text-green-400 tabular-nums">
         {{ number_format($total, 0, ',', '.') }}
       </p>
-      <p class="text-[10px]" style="color:rgba(255,255,255,0.4)">Gross: {{ number_format($grossSales, 0, ',', '.') }}</p>
+      <p class="text-[10px]" style="color:rgba(255,255,255,0.8)">Gross: {{ number_format($grossSales, 0, ',', '.') }}</p>
     </div>
 
     {{-- Transactions --}}
@@ -145,7 +145,7 @@
           </svg>
         </span>
       </div>
-      <p class="text-xl font-bold leading-tight tabular-nums {{ $discount > 0 ? 'text-red-500' : '' }}"
+      <p class="text-xl font-bold leading-tight tabular-nums {{ $discount > 0 ? 'text-red-600' : '' }}"
         @if(!$discount) style="color:var(--text-primary)" @endif>
         {{ number_format($discount, 0, ',', '.') }}
       </p>

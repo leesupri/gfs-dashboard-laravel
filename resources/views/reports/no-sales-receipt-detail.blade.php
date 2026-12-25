@@ -91,7 +91,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Receipts</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Receipts</p>
         <p class="mt-0.5 text-lg font-bold leading-none text-white">{{ number_format($totalReceipts) }}</p>
       </div>
     </div>
@@ -102,8 +102,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
-        <p class="mt-0.5 text-lg font-bold leading-none text-green-400 tabular-nums">{{ number_format($grandTotal, 0, ',', '.') }}</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
+        <p class="mt-0.5 text-lg font-bold leading-none text-green-300 tabular-nums">{{ number_format($grandTotal, 0, ',', '.') }}</p>
       </div>
     </div>
   </div>
@@ -258,7 +258,7 @@
             @if($receipt['discount'] > 0)
               <div class="flex items-center justify-between py-1.5 text-xs">
                 <span style="color:var(--text-secondary)">Discount</span>
-                <span class="tabular-nums text-red-500">
+                <span class="tabular-nums text-red-600">
                   −{{ number_format($receipt['discount'], 0, ',', '.') }}
                 </span>
               </div>

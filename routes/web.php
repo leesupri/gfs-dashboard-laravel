@@ -284,6 +284,8 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
 
     $inv = App\Http\Controllers\Kitchen\InvestigationController::class;
     Route::get('/investigation', [$inv, 'index'])->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation');
+    // Phase 6E.2 (Part E): the "Find bill" box on the Overview and the Exception Centre, exact references only
+    Route::get('/investigation/find', [$inv, 'find'])->middleware(['kitchen.permission:kitchen.investigation.view', 'throttle:60,1'])->name('investigation.find');
     Route::get('/investigation/bills/{salesId}', [$inv, 'show'])->whereNumber('salesId')
         ->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation.show');
     Route::get('/investigation/raw/{type}/{id}', [$inv, 'raw'])->whereNumber('id')

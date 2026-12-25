@@ -15,8 +15,8 @@
   <div class="grid grid-cols-3 gap-4">
     @php
       $statCards = [
-        ['label' => 'Open',            'value' => $stats['open'],          'color' => 'text-blue-600',  'bg' => 'bg-blue-50'],
-        ['label' => 'In Progress',     'value' => $stats['in_progress'],   'color' => 'text-amber-600', 'bg' => 'bg-amber-50'],
+        ['label' => 'Open',            'value' => $stats['open'],          'color' => 'text-blue-700',  'bg' => 'bg-blue-50'],
+        ['label' => 'In Progress',     'value' => $stats['in_progress'],   'color' => 'text-amber-800', 'bg' => 'bg-amber-50'],
         ['label' => 'Resolved Today',  'value' => $stats['resolved_today'],'color' => 'text-green-600', 'bg' => 'bg-green-50'],
       ];
     @endphp
@@ -53,8 +53,8 @@
 
       <div class="flex flex-wrap gap-2 ml-auto items-end">
         {{-- Priority --}}
-        <select name="priority" onchange="this.form.submit()"
-          class="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
+        <select name="priority" aria-label="Priority" onchange="this.form.submit()"
+          class="rounded-lg border px-3 py-1.5 text-xs font-medium"
           style="border-color:var(--card-border);color:var(--text-secondary);background:var(--card-bg);">
           <option value="all" {{ ($filters['priority'] ?? 'all') === 'all' ? 'selected' : '' }}>All Priorities</option>
           @foreach($priorityLabels as $v => $l)
@@ -63,8 +63,8 @@
         </select>
 
         {{-- Category --}}
-        <select name="category" onchange="this.form.submit()"
-          class="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
+        <select name="category" aria-label="Category" onchange="this.form.submit()"
+          class="rounded-lg border px-3 py-1.5 text-xs font-medium"
           style="border-color:var(--card-border);color:var(--text-secondary);background:var(--card-bg);">
           <option value="all" {{ ($filters['category'] ?? 'all') === 'all' ? 'selected' : '' }}>All Categories</option>
           @foreach($categoryLabels as $v => $l)
@@ -73,8 +73,8 @@
         </select>
 
         {{-- Assigned To --}}
-        <select name="assigned_to" onchange="this.form.submit()"
-          class="rounded-lg border px-3 py-1.5 text-xs font-medium focus:outline-none"
+        <select name="assigned_to" aria-label="Assigned to" onchange="this.form.submit()"
+          class="rounded-lg border px-3 py-1.5 text-xs font-medium"
           style="border-color:var(--card-border);color:var(--text-secondary);background:var(--card-bg);">
           <option value="">All Staff</option>
           <option value="unassigned" {{ ($filters['assigned_to'] ?? '') === 'unassigned' ? 'selected' : '' }}>Unassigned</option>
@@ -85,11 +85,12 @@
 
         {{-- Search --}}
         <div class="relative">
-          <input type="text" name="search" value="{{ $filters['search'] ?? '' }}"
+          <label for="tickets-search" class="sr-only">Search tickets</label>
+          <input id="tickets-search" type="search" name="search" value="{{ $filters['search'] ?? '' }}"
             placeholder="Search tickets..."
-            class="rounded-lg border pl-8 pr-3 py-1.5 text-xs focus:outline-none w-44"
+            class="rounded-lg border pl-8 pr-3 py-1.5 text-xs w-44"
             style="border-color:var(--card-border);color:var(--text-primary);background:var(--card-bg);">
-          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style="color:var(--text-muted);"
+          <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5" style="color:var(--text-muted);" aria-hidden="true"
             fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
           </svg>

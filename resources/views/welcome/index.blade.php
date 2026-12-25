@@ -174,23 +174,23 @@
          banner never overflows at tablet widths. --}}
     <div class="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div class="min-w-0 sm:flex-1">
-        <p class="text-xs font-medium uppercase tracking-widest text-green-400 opacity-80">
+        <p class="text-xs font-medium uppercase tracking-widest text-green-300">
           {{ $now->format('l, d F Y') }}
         </p>
         <h1 class="mt-1.5 text-2xl font-semibold text-white [overflow-wrap:anywhere] sm:text-3xl">
           {{ $greeting }}, <span class="text-green-400">{{ $staffUser->name ?? 'Staff' }}</span>
         </h1>
-        <p class="mt-1.5 text-sm text-white/50">
+        <p class="mt-1.5 text-sm text-white/80">
           {{ config('brand.full_name') }} &mdash; select a module below to get started.
         </p>
       </div>
 
       <div class="flex min-w-0 items-center gap-3 sm:max-w-[45%]">
         <div class="min-w-0 text-right">
-          <p class="text-xs text-white/40">Logged in as</p>
+          <p class="text-xs text-white/80">Logged in as</p>
           <p class="truncate text-sm font-semibold text-white/90" title="{{ $staffUser->name ?? '' }}">{{ $staffUser->name ?? '—' }}</p>
           @if($staffUser && $staffUser->role ?? null)
-            <p class="mt-0.5 truncate text-[11px] text-white/40" title="{{ $staffUser->role }}">{{ $staffUser->role }}</p>
+            <p class="mt-0.5 truncate text-[11px] text-white/80" title="{{ $staffUser->role }}">{{ $staffUser->role }}</p>
           @endif
         </div>
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-green-500/20 text-green-400 ring-1 ring-green-500/20">

@@ -6,7 +6,7 @@
 
   if (!function_exists('nsProfitColor')) {
     function nsProfitColor(float $pct): string {
-      if ($pct <   0) return 'text-red-500';
+      if ($pct <   0) return 'text-red-600';
       if ($pct <  20) return 'text-yellow-500';
       return 'text-green-600';
     }
@@ -101,9 +101,9 @@
     $kpis = [
       ['label' => 'Total Qty',  'val' => number_format($totals->quantity, 0),           'icon_bg' => 'bg-blue-100',    'icon_color' => 'text-blue-600',    'val_color' => '',                                               'icon' => 'M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z'],
       ['label' => 'Net Sales',  'val' => number_format($totals->netSales, 0, ',', '.'), 'icon_bg' => 'bg-green-100',   'icon_color' => 'text-green-600',   'val_color' => '',                                               'icon' => 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 13h.01M13 13h.01M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'],
-      ['label' => 'Discount',   'val' => number_format($totals->disc,     0, ',', '.'), 'icon_bg' => 'bg-red-100',     'icon_color' => 'text-red-500',     'val_color' => 'text-red-500',                                   'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a2 2 0 014-4z'],
+      ['label' => 'Discount',   'val' => number_format($totals->disc,     0, ',', '.'), 'icon_bg' => 'bg-red-100',     'icon_color' => 'text-red-600',     'val_color' => 'text-red-600',                                   'icon' => 'M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a2 2 0 014-4z'],
       ['label' => 'Cost',       'val' => number_format($totals->cost,     0, ',', '.'), 'icon_bg' => 'bg-amber-100',   'icon_color' => 'text-amber-600',   'val_color' => '',                                               'icon' => 'M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'],
-      ['label' => 'Profit',     'val' => number_format($totals->profit,   0, ',', '.'), 'icon_bg' => 'bg-emerald-100', 'icon_color' => 'text-emerald-600', 'val_color' => ($totals->profit >= 0 ? 'text-green-600' : 'text-red-500'), 'icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'],
+      ['label' => 'Profit',     'val' => number_format($totals->profit,   0, ',', '.'), 'icon_bg' => 'bg-emerald-100', 'icon_color' => 'text-emerald-600', 'val_color' => ($totals->profit >= 0 ? 'text-green-600' : 'text-red-600'), 'icon' => 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6'],
       ['label' => 'Profit %',   'val' => number_format($totals->profitPct,1).'%',       'icon_bg' => 'bg-purple-100',  'icon_color' => 'text-purple-600',  'val_color' => nsProfitColor($totals->profitPct),                'icon' => 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z'],
     ];
     if ($hasService) {
@@ -214,12 +214,12 @@
                     <td class="px-4 py-2.5 font-medium" style="color:var(--text-primary); padding-left:2rem">{{ $item->description }}</td>
                     <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($item->quantity, 0) }}</td>
                     <td class="px-3 py-2.5 text-right" style="color:var(--text-primary)">{{ number_format($item->netSales, 0, ',', '.') }}</td>
-                    <td class="px-3 py-2.5 text-right {{ $item->disc > 0 ? 'text-red-500' : '' }}"
+                    <td class="px-3 py-2.5 text-right {{ $item->disc > 0 ? 'text-red-600' : '' }}"
                       @if($item->disc <= 0) style="color:var(--text-muted)" @endif>
                       {{ $item->disc > 0 ? number_format($item->disc, 0, ',', '.') : '—' }}
                     </td>
                     <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($item->cost, 0, ',', '.') }}</td>
-                    <td class="px-3 py-2.5 text-right font-medium {{ $item->profit >= 0 ? 'text-green-600' : 'text-red-500' }}">{{ number_format($item->profit, 0, ',', '.') }}</td>
+                    <td class="px-3 py-2.5 text-right font-medium {{ $item->profit >= 0 ? 'text-green-600' : 'text-red-600' }}">{{ number_format($item->profit, 0, ',', '.') }}</td>
                     <td class="px-3 py-2.5 text-right text-xs font-semibold {{ nsProfitColor($item->profitPct) }}">{{ number_format($item->profitPct, 1) }}%</td>
                     @if($hasService)<td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($item->service, 0, ',', '.') }}</td>@endif
                     @if($hasTax)<td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($item->tax, 0, ',', '.') }}</td>@endif
@@ -232,12 +232,12 @@
                   <td class="py-2 text-xs font-semibold" style="padding-left:1.5rem; color:var(--text-secondary)">TOTAL {{ $catName }}</td>
                   <td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-primary)">{{ number_format($catQty, 0) }}</td>
                   <td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-primary)">{{ number_format($catNet, 0, ',', '.') }}</td>
-                  <td class="px-3 py-2 text-right text-xs font-bold {{ $catDisc > 0 ? 'text-red-500' : '' }}"
+                  <td class="px-3 py-2 text-right text-xs font-bold {{ $catDisc > 0 ? 'text-red-600' : '' }}"
                     @if($catDisc <= 0) style="color:var(--text-muted)" @endif>
                     {{ $catDisc > 0 ? number_format($catDisc, 0, ',', '.') : '—' }}
                   </td>
                   <td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-secondary)">{{ number_format($catCost, 0, ',', '.') }}</td>
-                  <td class="px-3 py-2 text-right text-xs font-bold {{ $catProfit >= 0 ? 'text-green-600' : 'text-red-500' }}">{{ number_format($catProfit, 0, ',', '.') }}</td>
+                  <td class="px-3 py-2 text-right text-xs font-bold {{ $catProfit >= 0 ? 'text-green-600' : 'text-red-600' }}">{{ number_format($catProfit, 0, ',', '.') }}</td>
                   <td class="px-3 py-2 text-right text-xs font-bold {{ nsProfitColor($catPct) }}">{{ number_format($catPct, 1) }}%</td>
                   @if($hasService)<td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-secondary)">{{ number_format($catService, 0, ',', '.') }}</td>@endif
                   @if($hasTax)<td class="px-3 py-2 text-right text-xs font-bold" style="color:var(--text-secondary)">{{ number_format($catTax, 0, ',', '.') }}</td>@endif
@@ -264,19 +264,19 @@
 
             {{-- Grand Total --}}
             <tr style="background:var(--sidebar-bg); border-top:3px solid rgba(168,195,142,0.4)">
-              <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
-              <td class="px-3 py-3 text-right text-sm font-bold text-green-400">{{ number_format($totals->quantity, 0) }}</td>
+              <td class="px-4 py-3 text-xs font-bold uppercase tracking-wider text-green-300">Grand Total</td>
+              <td class="px-3 py-3 text-right text-sm font-bold text-green-300">{{ number_format($totals->quantity, 0) }}</td>
               <td class="px-3 py-3 text-right text-sm font-bold text-white">{{ number_format($totals->netSales, 0, ',', '.') }}</td>
-              <td class="px-3 py-3 text-right text-sm font-bold {{ $totals->disc > 0 ? 'text-red-400' : '' }}"
-                style="{{ $totals->disc <= 0 ? 'color:rgba(255,255,255,0.3)' : '' }}">
+              <td class="px-3 py-3 text-right text-sm font-bold {{ $totals->disc > 0 ? 'text-red-200' : '' }}"
+                style="{{ $totals->disc <= 0 ? 'color:rgba(255,255,255,0.7)' : '' }}">
                 {{ $totals->disc > 0 ? number_format($totals->disc, 0, ',', '.') : '—' }}
               </td>
               <td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->cost, 0, ',', '.') }}</td>
-              <td class="px-3 py-3 text-right text-sm font-bold {{ $totals->profit >= 0 ? 'text-green-400' : 'text-red-400' }}">{{ number_format($totals->profit, 0, ',', '.') }}</td>
+              <td class="px-3 py-3 text-right text-sm font-bold {{ $totals->profit >= 0 ? 'text-green-300' : 'text-red-200' }}">{{ number_format($totals->profit, 0, ',', '.') }}</td>
               <td class="px-3 py-3 text-right text-sm font-bold" style="color:{{ $totals->profitPct >= 20 ? '#A8C38E' : ($totals->profitPct >= 0 ? '#D4A654' : '#E09E8C') }}">{{ number_format($totals->profitPct, 1) }}%</td>
               @if($hasService)<td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->service, 0, ',', '.') }}</td>@endif
               @if($hasTax)<td class="px-3 py-3 text-right text-sm font-bold" style="color:rgba(255,255,255,0.65)">{{ number_format($totals->tax, 0, ',', '.') }}</td>@endif
-              <td class="px-3 py-3 text-right text-sm font-bold text-green-400">{{ number_format($totals->total, 0, ',', '.') }}</td>
+              <td class="px-3 py-3 text-right text-sm font-bold text-green-300">{{ number_format($totals->total, 0, ',', '.') }}</td>
             </tr>
           </tbody>
         </table>

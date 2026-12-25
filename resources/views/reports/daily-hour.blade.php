@@ -149,17 +149,17 @@
           {{-- Grand total row --}}
           <tfoot>
             <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.3)">
-              <td class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-green-400" colspan="2">Grand Total</td>
+              <td class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-green-300" colspan="2">Grand Total</td>
               @foreach($hours as $h)
                 <td class="px-2 py-2.5 text-right tabular-nums text-xs font-bold"
-                  style="{{ $totals['h'.$h] > 0 ? 'color:rgba(255,255,255,0.9)' : 'color:rgba(255,255,255,0.25)' }}">
+                  style="{{ $totals['h'.$h] > 0 ? 'color:rgba(255,255,255,0.9)' : 'color:rgba(255,255,255,0.7)' }}">
                   {{ $totals["h{$h}"] > 0 ? number_format($totals["h{$h}"], 0) : '—' }}
                 </td>
               @endforeach
               <td class="px-3 py-2.5 text-right tabular-nums text-sm font-bold text-white">
                 {{ number_format($totals['qty'], 0) }}
               </td>
-              <td class="px-3 py-2.5 text-right tabular-nums text-sm font-bold text-green-400">
+              <td class="px-3 py-2.5 text-right tabular-nums text-sm font-bold text-green-300">
                 {{ number_format($totals['ttlPrice'], 0, ',', '.') }}
               </td>
             </tr>

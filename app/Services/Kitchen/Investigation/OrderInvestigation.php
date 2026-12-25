@@ -105,6 +105,8 @@ final class OrderInvestigation
         return [
             'sales_id' => $salesId, 'bill_ids' => $billIds, 'generated_at' => $this->now, 'span' => $span,
             'coverage' => $this->coverageFor($span),
+            // Phase 6E.2: when the kitchen-record collector last completed a cycle (null: never), for the summary's freshness line
+            'freshness' => $this->lastSuccess,
             'lines_truncated' => $lineCount > $lines->count(), 'line_count' => $lineCount,
             'identity' => $this->identity($salesId, $billIds, $bills, $billHistory, $lines, $relations),
             'items' => $items,
@@ -768,7 +770,7 @@ final class OrderInvestigation
 
         if (! $bills->has($salesId)) {
             $f[] = self::finding('outside_coverage', "Bill {$salesId} was never observed by the collector. Its records cannot be assessed (live Quinos lookup is disabled).",
-                'No local snapshot', null, $this->now);
+                'No local snapshot', null, $this->now, null, 'bill_not_observed');
         }
         // Phase 6C.2B: the same expected-routing rule as the integrity check (configuration gaps, kitchen-record evidence, terminal caching).
         $expectedRouting = new \App\Services\Kitchen\Routing\ExpectedRouting(new \App\Services\Kitchen\Routing\ConfigTimeline(),
@@ -785,15 +787,15 @@ final class OrderInvestigation
             $notExpected = $own->isEmpty() && ($evaluated ? $eval['level'] === \App\Services\Kitchen\Routing\ExpectedRouting::NONE : empty($s->kds_printer_ids));
             if ($notExpected) {
                 if ($s->routing_basis === null || $s->routing_basis === 'none') {
-                    $f[] = self::finding('unavailable', "{$label}: routing at send time is unavailable.", 'kitchen_item_routing_snapshots', $s->source_created_at, $s->first_seen_at, 'ROUTING_AT_SEND@1');
+                    $f[] = self::finding('unavailable', "{$label}: routing at send time is unavailable.", 'kitchen_item_routing_snapshots', $s->source_created_at, $s->first_seen_at, 'ROUTING_AT_SEND@1', 'routing_unavailable', $s->id);
                 } elseif (in_array('backoffice_save_after_send', $eval['reasons'] ?? [], true)) {
                     // Phase 6C.2C: inside an outage, the configuration change was saved only after this send.
                     $f[] = self::finding('inferred', "{$label}: no kitchen record expected. " . implode(' ', $eval['evidence'])
                         . ' A save does not show when terminals loaded the change; only kitchen records show that.',
-                        'kitchen_activity_events (Back Office saves) and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3');
+                        'kitchen_activity_events (Back Office saves) and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3', 'not_expected', $s->id);
                 } elseif (! empty($s->kds_printer_ids)) {
                     $f[] = self::finding('inferred', "{$label}: no kitchen record expected: the routing in force when it was sent had no Kitchen Display. "
-                        . implode(' ', $eval['evidence'] ?? []), 'kitchen_item_routing_snapshots and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3');
+                        . implode(' ', $eval['evidence'] ?? []), 'kitchen_item_routing_snapshots and configuration gaps', $s->source_created_at, $this->now, 'ROUTING_AT_SEND@3', 'not_expected', $s->id);
                 }
                 continue;   // not routed to a Kitchen Display: no kitchen record is expected
             }
@@ -807,11 +809,11 @@ final class OrderInvestigation
                     . (empty($s->kds_printer_ids) ? (\App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis)
                         ? ' The routing in force at the time did not include a Kitchen Display for this item.'
                         : ' Today\'s configuration does not route the item to a Kitchen Display; the routing when it was sent is unknown.') : ''),
-                    'kitchen_line_links #' . $l->id, $k?->source_created_at, $k?->first_seen_at, 'MATCH_PASS' . $l->pass . '@' . $l->rule_version);
+                    'kitchen_line_links #' . $l->id, $k?->source_created_at, $k?->first_seen_at, 'MATCH_PASS' . $l->pass . '@' . $l->rule_version, 'linked', $s->id);
                 continue;
             }
             if ($s->effectiveQuantity() <= 0) {
-                $f[] = self::finding('confirmed', "{$label}: fully voided; no kitchen record expected after the void.", 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, $s->first_seen_at);
+                $f[] = self::finding('confirmed', "{$label}: fully voided; no kitchen record expected after the void.", 'tbl_sales_lines #' . $s->quinos_sales_line_id, $s->source_void_at, $s->first_seen_at, null, 'voided', $s->id);
                 continue;
             }
             if (! \App\Services\Kitchen\Routing\ConfigObservation::confirmed($s->routing_basis) && $s->routing_basis !== \App\Services\Kitchen\Routing\ConfigObservation::UNOBSERVED) {
@@ -820,11 +822,11 @@ final class OrderInvestigation
                 $f[] = self::finding('outside_coverage', "{$label}: no kitchen record observed, but the line was saved "
                     . ($s->source_created_at ? 'on ' . $s->source_created_at->format('d M Y H:i') . ', ' : '')
                     . 'before monitoring recorded the routing in force at the time. Whether a kitchen record was expected cannot be assessed.',
-                    'kitchen_sales_line_snapshots #' . $s->id . ' (routing basis ' . ($s->routing_basis ?? 'none') . ')', $s->source_created_at, $s->first_seen_at, 'INTEGRITY_NOT_OBSERVED@' . $rule);
+                    'kitchen_sales_line_snapshots #' . $s->id . ' (routing basis ' . ($s->routing_basis ?? 'none') . ')', $s->source_created_at, $s->first_seen_at, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'before_monitoring', $s->id);
                 continue;
             }
             if ($s->first_seen_at->gt($cutoff)) {
-                $f[] = self::finding('uncertain', "{$label}: no kitchen record yet; still inside the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule);
+                $f[] = self::finding('uncertain', "{$label}: no kitchen record yet; still inside the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'grace', $s->id);
                 continue;
             }
             if (isset($moves[$s->id])) {
@@ -836,7 +838,7 @@ final class OrderInvestigation
                     . ' on bill ' . ($d['other_bill'] ?? '?') . ' may be this line, moved without a transfer record ('
                     . \App\Services\Kitchen\Exceptions\ExceptionRecorder::reference($m) . ', ' . (\App\Services\Kitchen\Exceptions\ExceptionCatalogue::STATUSES[$m->status] ?? $m->status)
                     . ', for a supervisor to decide). If it was moved, the kitchen record exists and nothing is missing; if not, its kitchen record is missing.',
-                    'kitchen_exceptions #' . $m->id, $s->source_created_at, $this->now, 'UNLOGGED_MOVE@1');
+                    'kitchen_exceptions #' . $m->id, $s->source_created_at, $this->now, 'UNLOGGED_MOVE@1', 'possible_move', $s->id);
                 continue;
             }
             $covered = $this->coverage->covered(KitchenSync::LINES, $s->first_seen_at->format('Y-m-d H:i:s'), $this->lastSuccess);
@@ -845,43 +847,43 @@ final class OrderInvestigation
             $f[] = $covered
                 ? match ($level) {
                     \App\Services\Kitchen\Routing\ExpectedRouting::POSSIBLE => self::finding('uncertain', "{$label}: possible missing kitchen record. The routing at send time is uncertain ({$candidates}); under some of it a kitchen record was expected. Not a confirmed failure.",
-                        'rule over kitchen_source_lines and configuration gaps', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                        'rule over kitchen_source_lines and configuration gaps', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'possible_missing', $s->id),
                     \App\Services\Kitchen\Routing\ExpectedRouting::PROBABLE => self::finding('inferred', "{$label}: probable missing kitchen record (routed to " . $this->names($eval['printers']) . ' by inference: '
-                        . implode(' ', $eval['evidence']) . ").", 'rule over kitchen_source_lines and kitchen-record evidence', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                        . implode(' ', $eval['evidence']) . ").", 'rule over kitchen_source_lines and kitchen-record evidence', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'probable_missing', $s->id),
                     default => self::finding('inferred', "{$label}: expected kitchen record not observed (routed to " . $this->names($eval['printers'] ?? (array) $s->kds_printer_ids) . ", {$grace} s grace period passed inside coverage)."
                         . (count($eval['candidates'] ?? []) > 1 ? " Every candidate routing sends it to a Kitchen Display ({$candidates})." : ''),
-                        'rule over kitchen_source_lines', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule),
+                        'rule over kitchen_source_lines', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'expected_missing', $s->id),
                 }
                 : self::finding('outside_coverage', "{$label}: no kitchen record, but kitchen records were not monitored at the time. Cannot be assessed.",
-                    'kitchen_coverage_periods', $s->source_created_at, $this->now);
+                    'kitchen_coverage_periods', $s->source_created_at, $this->now, null, 'unmonitored', $s->id);
         }
         foreach ($kitchenLines as $k) {
             if ($k->match_status === 'ambiguous') {
                 $f[] = self::finding('uncertain', "Kitchen line {$k->quinos_kitchen_order_line_id} ({$k->description}): " . count((array) $k->match_candidates)
                     . ' equally good sales-line candidates (' . implode(', ', (array) $k->match_candidates) . '); not linked.', 'kitchen_source_lines #' . $k->id,
-                    $k->source_created_at, $k->first_seen_at, 'MATCH_AMBIGUOUS@' . $rule);
+                    $k->source_created_at, $k->first_seen_at, 'MATCH_AMBIGUOUS@' . $rule, 'kitchen_ambiguous');
             } elseif ($k->match_status === 'unlinked') {
                 $f[] = self::finding('uncertain', "Kitchen line {$k->quinos_kitchen_order_line_id} ({$k->description}): no matching sales line.", 'kitchen_source_lines #' . $k->id,
-                    $k->source_created_at, $k->first_seen_at, 'MATCH_NONE@' . $rule);
+                    $k->source_created_at, $k->first_seen_at, 'MATCH_NONE@' . $rule, 'kitchen_unlinked');
             }
             if (in_array($k->routing_status, ['ambiguous', 'unknown', 'config_mismatch'], true)) {
                 $f[] = self::finding($k->routing_status === 'ambiguous' ? 'uncertain' : 'inferred', "Kitchen line {$k->quinos_kitchen_order_line_id}: station \"{$k->station_raw}\" is {$k->routing_status}.",
-                    'kitchen_source_lines #' . $k->id, $k->source_created_at, $k->first_seen_at, 'STATION_DECOMPOSE@1');
+                    'kitchen_source_lines #' . $k->id, $k->source_created_at, $k->first_seen_at, 'STATION_DECOMPOSE@1', 'station_text');
             }
             if ($k->presence === 'removed') {
                 $f[] = self::finding('confirmed', "Kitchen line {$k->quinos_kitchen_order_line_id} was removed from Quinos " . ($k->removal_expected ? '(expected 7-day cleanup)' : '(not explained by cleanup)')
-                    . '. The locally collected copy is shown.', 'kitchen_source_lines #' . $k->id, null, $k->removed_detected_at);
+                    . '. The locally collected copy is shown.', 'kitchen_source_lines #' . $k->id, null, $k->removed_detected_at, null, 'kitchen_removed');
             }
         }
         foreach ($orders->filter(fn ($o) => $o->observed_late) as $o) {
-            $f[] = self::finding('confirmed', "Kitchen order {$o->quinos_kitchen_order_id} was first observed late (by reconciliation, catch-up after a collector outage, or a history import), not in its own cycle: no live timing or workflow alert is derived from it.", 'kitchen_source_orders #' . $o->id, $o->source_created_at, $o->first_seen_at);
+            $f[] = self::finding('confirmed', "Kitchen order {$o->quinos_kitchen_order_id} was first observed late (by reconciliation, catch-up after a collector outage, or a history import), not in its own cycle: no live timing or workflow alert is derived from it.", 'kitchen_source_orders #' . $o->id, $o->source_created_at, $o->first_seen_at, null, 'observed_late');
         }
         $gaps = $this->gaps($span);
         if ($gaps !== []) {
-            $f[] = self::finding('outside_coverage', count($gaps) . ' monitoring gap(s) overlap this bill. Records missing in those periods cannot be assessed.', 'kitchen_coverage_periods', null, $this->now);
+            $f[] = self::finding('outside_coverage', count($gaps) . ' monitoring gap(s) overlap this bill. Records missing in those periods cannot be assessed.', 'kitchen_coverage_periods', null, $this->now, null, 'gaps');
         }
         $f[] = self::finding('unavailable', 'Paper ticket printing: Not observable. Quinos does not record kitchen ticket printing results, and a kitchen record is never proof that paper printed.',
-            'not recorded by Quinos', null, $this->now, 'PAPER_NOT_OBSERVABLE@1');
+            'not recorded by Quinos', null, $this->now, 'PAPER_NOT_OBSERVABLE@1', 'paper');
         $f[] = self::finding('unavailable', 'Lines removed on a POS terminal before saving are not in the database and cannot be seen ("Void before done" entries are shown as context).',
             'not recorded by Quinos', null, $this->now);
 
@@ -963,9 +965,14 @@ final class OrderInvestigation
             'note' => $note, 'raw' => $raw, 'rule' => $rule];
     }
 
-    private static function finding(string $class, string $summary, string $source, mixed $sourceAt, mixed $observedAt, ?string $rule = null): array
+    /**
+     * Phase 6E.2: 'kind' names the branch that produced the finding and 'line_id' the sales-line snapshot it is about,
+     * so the summary can count findings without parsing their text. Neither changes what a finding says.
+     */
+    private static function finding(string $class, string $summary, string $source, mixed $sourceAt, mixed $observedAt, ?string $rule = null,
+        string $kind = 'context', ?int $line = null): array
     {
-        return ['summary' => $summary] + self::ev($class, $source, $sourceAt, $observedAt, null, null, $rule);
+        return ['summary' => $summary, 'kind' => $kind, 'line_id' => $line] + self::ev($class, $source, $sourceAt, $observedAt, null, null, $rule);
     }
 
     private static function time(mixed $t): ?string

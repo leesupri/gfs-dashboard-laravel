@@ -16,7 +16,7 @@
           </svg>
         </div>
         <div>
-          <h2 class="text-sm font-bold" style="color:var(--text-primary)">Change Password</h2>
+          <h1 class="text-sm font-bold" style="color:var(--text-primary)">Change Password</h1>
           <p class="text-xs" style="color:var(--text-muted)">Update your account password</p>
         </div>
       </div>

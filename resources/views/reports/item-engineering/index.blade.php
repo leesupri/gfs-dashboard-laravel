@@ -296,16 +296,16 @@
             $withSales ? ['Sold cost %', $pct($summary['weightedCostPct'])] : null,
             $withSales ? ['Total contribution', $num($summary['cmTotal'])] : null,
             ['Above target', $num($summary['overTarget']), 'text-red-600'],
-            ['Missing cost', $num($summary['missingCost']), 'text-amber-600'],
+            ['Missing cost', $num($summary['missingCost']), 'text-amber-800'],
             ['No recipe', $num($summary['noRecipe'])],
-            ['Cost not verified', $num($summary['unverified']), $summary['unverified'] ? 'text-amber-600' : null],
+            ['Cost not verified', $num($summary['unverified']), $summary['unverified'] ? 'text-amber-800' : null],
           ])
         : [
             ['Items', $num($summary['items'])],
             ['Purchased in window', $num($summary['purchased'])],
             ['Spend', $num($summary['spend'])],
             ['Price up > 5%', $num($summary['increases']), 'text-red-600'],
-            ['No price', $num($summary['noPrice']), 'text-amber-600'],
+            ['No price', $num($summary['noPrice']), 'text-amber-800'],
             ['Not used in a recipe', $num($summary['unused'])],
           ];
     @endphp
@@ -323,11 +323,11 @@
       $alertLink = fn ($k) => route('reports.itemEngineering', array_merge(request()->except(['page', 'cost_alert']), $alertFilter === $k ? [] : ['cost_alert' => $k]));
       $cards = [
         ['Sales items', $num($c['sales_items']), null, null, 'Sales items in these results'],
-        ['At/above alert threshold', $num($c['above_target']), $c['above_target'] ? 'text-amber-600' : null, $alertLink('high'), 'Cost % at or above the alert warning threshold of each item (not the Cost % target filter). Click: high cost or worse'],
+        ['At/above alert threshold', $num($c['above_target']), $c['above_target'] ? 'text-amber-800' : null, $alertLink('high'), 'Cost % at or above the alert warning threshold of each item (not the Cost % target filter). Click: high cost or worse'],
         ['Negative margin', $num($c['negative']), $c['negative'] ? 'text-red-600' : null, $alertLink('critical'), 'Current recipe cost above the selling price'],
         ['Missing cost data', $num($c['missing_data']), $c['missing_data'] ? 'text-gray-600' : null, $alertLink('missing_cost'), 'Incomplete calculations (data issues): never treated as zero cost'],
         ['Cost increased', $c['increased'] === null ? 'No history' : $num($c['increased']), $c['increased'] ? 'text-red-600' : null, $c['increased'] === null ? null : $alertLink('increased'), $c['increased'] === null ? 'Appears once verified cost snapshots exist' : 'Recipe cost up by the increase threshold or more since the last verified snapshot'],
-        ['Unresolved alerts', $num($c['unresolved']), $c['unresolved'] ? 'text-amber-600' : null, $canHistory ? route('reports.menuCostAlerts', ['workflow' => 'unresolved']) : null, 'Sent alerts not yet resolved or dismissed (all items)'],
+        ['Unresolved alerts', $num($c['unresolved']), $c['unresolved'] ? 'text-amber-800' : null, $canHistory ? route('reports.menuCostAlerts', ['workflow' => 'unresolved']) : null, 'Sent alerts not yet resolved or dismissed (all items)'],
       ];
     @endphp
     <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6" aria-label="Cost alert summary">

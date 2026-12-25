@@ -6,6 +6,7 @@ This register merges the findings of documents 02 to 10.
 - Items are grouped by the **shared component** that causes them, because one fix there clears many pages.
 - **Phase 6E (audit):** nothing was applied.
 - **Phase 6E.1 (2026-12-25):** RM-01 to RM-04 were applied, uncommitted and awaiting review. See "Phase 6E.1 acceptance matrix" below and `13`.
+- **Phase 6E.2 (2026-12-25):** RM-07, RM-08, RM-10, RM-11, RM-12 and RM-15 were applied, and `DESIGN.md` was adopted (D-G). All uncommitted and awaiting review. See "Phase 6E.2 acceptance matrix" below and `16` to `18`.
 - Every other item is untouched. Approve item numbers to start one.
 
 **Priority scale:**
@@ -163,3 +164,25 @@ This is a proposal for approval. Nothing below has been started.
 
 - the Linux class-name check (FUNC-06, RM-14), on an approved isolated Linux checkout or the server;
 - the nginx `error_page` for upstream 502/504 (infrastructure approval).
+
+## Phase 6E.2 acceptance matrix (2026-12-25)
+
+The proposal above was approved with changes (see `16` Part A) and is applied in the working tree. Everything is **uncommitted and awaiting owner review**. The proposal text above is kept unchanged as history.
+
+| Item | Fix (6E.2) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| **D-G** | `DESIGN.md` adopted at the repository root with the 14 clarifications; `proposed-DESIGN.md` kept, with a pointer | Document review | Proposal → adopted design | RM-19 typography is still a target, not applied | Ready for review |
+| **RM-07** (KUX-02, KUX-03, KUX-04, PERF-02) | Investigation Summary first on the bill page, in four states; Gelato direct-payment context on items, findings and Exception Centre rows; "Find a bill" on Overview and the Exception Centre | `InvestigationSummaryTest` (22), `InvestigationSummaryPageTest` (13); the six bills reconciled (`17` §5) | No stated conclusion → state and headline in the first screen. Find bill from Overview: 3 actions → 1. Server time unchanged; HTML 12–15 % smaller | Depends on the integrity check having run; paper is never observable | Ready for review |
+| **RM-08** (KUX-05, KUX-07, KUX-08, A11Y-09) | Station mode label, six distinct connection situations, muted zero tiles; orders kept on a temporary failure, cleared on sign-out or access removal | `rm08/monitor-states.mjs`: 18 of 18 checks | Raw messages → plain causes with the next retry time | Mocked responses; no real network loss on a wall screen | Ready for review |
+| **RM-10** (A11Y-01, A11Y-03, AS-08) | `lang="en"`, English header clock (WIB kept), skip link, one header landmark, `h1` on Change Password | `NavigationTest`, `InvestigationSummaryPageTest`, probe | `lang="id"` → `en`; 0 → 1 skip link on every shell page; 2 → 1 banners | Print views keep `lang="id"` (print pass) | Ready for review |
+| **RM-11** (A11Y-02) | `for`/`id` on every form field reviewed; `sr-only` search labels; focus to the first invalid field after a refused login or ticket submission; visible focus rings restored | `FormAccessibilityTest` (2), probe `unlabeled` | 147 unlabeled fields in the 627 shots → 0 | No real screen reader used | Ready for review |
+| **RM-12** (AS-02, AS-03, AS-04) | Every `15` §4 component case, plus dark pagination, the Welcome card, the login card and ochre amounts found during 6E.2 | Probe rescan, pixel measurement for image cases (`18`) | Same 405 shots: 967 → 227 below AA; all 627 shots: 1,142 → 392, with 0 left in the RM-12 scope (284 are RM-17 and print, 108 are image cases measured as passing) | `layouts/error` (RM-17) and print views remain | Ready for review |
+| **RM-15** (AS-12, RESP-07, KUX-09) | Header and tab title fall back to `$title`, then the page's own heading; no second map | `test_a_page_without_a_route_title_takes_its_own_heading_in_the_header_and_the_tab` | 19 rendered Kitchen pages showing "Dashboard" → 0 | – | Ready for review |
+| Part K (security check, no change) | Recorded only: K-1 ticket-number race, K-2 session kept at sign-in, K-3 no 403 allow-list, K-4 proxy dependency | Isolated probes (`16` Part K) | – | Fixes need approval | Owner decision |
+
+**Remaining after 6E.2:**
+
+- **P2:** RM-05, RM-06, RM-09, RM-14, and the K-1 to K-3 fixes (on approval).
+- **P3:** RM-16, RM-17, RM-19 to RM-23, and the print-view greys.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-H (P8) is still open.

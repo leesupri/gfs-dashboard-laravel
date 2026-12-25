@@ -108,8 +108,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
-        <p class="mt-0.5 text-base font-bold leading-none text-green-400">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
+        <p class="mt-0.5 text-base font-bold leading-none text-green-300">
           {{ number_format((float)($summary->grand_total ?? 0), 0, ',', '.') }}
         </p>
       </div>

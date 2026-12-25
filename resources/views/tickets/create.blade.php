@@ -34,9 +34,16 @@
       </div>
     @endif
 
-    {{-- Validation errors --}}
+    {{-- Validation errors: announced, and focus goes to the first field that needs a change. --}}
+    @php
+      $ticketFields = ['submitter_name', 'submitter_email', 'subject', 'category', 'priority', 'description'];
+      $firstInvalid = collect($ticketFields)->first(fn ($f) => $errors->has($f));
+      $fieldState = fn ($f) => $errors->has($f)
+        ? 'aria-invalid="true" aria-describedby="ticket-errors"' . ($f === $firstInvalid ? ' autofocus' : '')
+        : '';
+    @endphp
     @if($errors->any())
-      <div class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
+      <div id="ticket-errors" role="alert" class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
         <ul class="space-y-1 list-disc list-inside">
           @foreach($errors->all() as $error)
             <li>{{ $error }}</li>
@@ -53,36 +60,36 @@
       {{-- Name + Email --}}
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Your Name <span style="color:#E09E8C;">*</span></label>
-          <input type="text" name="submitter_name" value="{{ old('submitter_name') }}" required
+          <label for="ticket-submitter_name" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Your Name <span style="color:#E09E8C;">*</span></label>
+          <input id="ticket-submitter_name" type="text" name="submitter_name" {!! $fieldState('submitter_name') !!} value="{{ old('submitter_name') }}" required
             placeholder="Full name"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition"
-            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);focus:border-color:rgba(168,195,142,0.5);">
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition"
+            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Email <span style="color:#E09E8C;">*</span></label>
-          <input type="email" name="submitter_email" value="{{ old('submitter_email') }}" required
+          <label for="ticket-submitter_email" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Email <span style="color:#E09E8C;">*</span></label>
+          <input id="ticket-submitter_email" type="email" name="submitter_email" {!! $fieldState('submitter_email') !!} value="{{ old('submitter_email') }}" required
             placeholder="you@example.com"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition"
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition"
             style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
         </div>
       </div>
 
       {{-- Subject --}}
       <div>
-        <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Subject <span style="color:#E09E8C;">*</span></label>
-        <input type="text" name="subject" value="{{ old('subject') }}" required
+        <label for="ticket-subject" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Subject <span style="color:#E09E8C;">*</span></label>
+        <input id="ticket-subject" type="text" name="subject" {!! $fieldState('subject') !!} value="{{ old('subject') }}" required
           placeholder="Brief description of your issue"
-          class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition"
+          class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition"
           style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
       </div>
 
       {{-- Category + Priority --}}
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div>
-          <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Category <span style="color:#E09E8C;">*</span></label>
-          <select name="category" required
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition appearance-none"
+          <label for="ticket-category" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Category <span style="color:#E09E8C;">*</span></label>
+          <select id="ticket-category" name="category" {!! $fieldState('category') !!} required
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition appearance-none"
             style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
             @foreach($categories as $value => $label)
               <option value="{{ $value }}" {{ old('category') === $value ? 'selected' : '' }}
@@ -91,9 +98,9 @@
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Priority <span style="color:#E09E8C;">*</span></label>
-          <select name="priority" required
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none transition appearance-none"
+          <label for="ticket-priority" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Priority <span style="color:#E09E8C;">*</span></label>
+          <select id="ticket-priority" name="priority" {!! $fieldState('priority') !!} required
+            class="w-full rounded-xl px-4 py-2.5 text-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition appearance-none"
             style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
             @foreach($priorities as $value => $label)
               <option value="{{ $value }}" {{ old('priority', 'medium') === $value ? 'selected' : '' }}
@@ -105,10 +112,10 @@
 
       {{-- Description --}}
       <div>
-        <label class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Description <span style="color:#E09E8C;">*</span></label>
-        <textarea name="description" rows="5" required
+        <label for="ticket-description" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.55);">Description <span style="color:#E09E8C;">*</span></label>
+        <textarea id="ticket-description" name="description" {!! $fieldState('description') !!} rows="5" required
           placeholder="Please describe your issue in detail..."
-          class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus:outline-none transition resize-none"
+          class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition resize-none"
           style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">{{ old('description') }}</textarea>
       </div>
 
@@ -121,7 +128,7 @@
           class="inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0"
           style="background:#30553A;box-shadow:0 4px 14px rgba(22,163,74,0.35);"
           onmouseover="this.style.background='#284A31'" onmouseout="this.style.background='#30553A'">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
           </svg>
           Submit Ticket

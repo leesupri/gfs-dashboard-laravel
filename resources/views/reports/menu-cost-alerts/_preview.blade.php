@@ -55,11 +55,11 @@
             </td>
             <td class="px-2 py-2 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
               {{ $num($i['price']) }}
-              <div class="text-[10px] {{ $i['price_source'] === 'price1_fallback' ? 'text-amber-600' : '' }}" @if($i['price_source'] !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ $i['price_source'] === 'price1_fallback' ? 'Price 1 fallback' : 'Price ' . substr($i['price_source'], 5) }}</div>
+              <div class="text-[10px] {{ $i['price_source'] === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i['price_source'] !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ $i['price_source'] === 'price1_fallback' ? 'Price 1 fallback' : 'Price ' . substr($i['price_source'], 5) }}</div>
             </td>
             <td class="px-2 py-2 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
               {{ Svc::costText($i['cost'], $i['complete']) }}
-              <div class="text-[10px] {{ $i['complete'] ? '' : 'text-amber-600' }}" @if($i['complete']) style="color:var(--text-muted)" @endif>{{ Svc::costSourceShort($i['cost_source'] ?? null) }}</div>
+              <div class="text-[10px] {{ $i['complete'] ? '' : 'text-amber-800' }}" @if($i['complete']) style="color:var(--text-muted)" @endif>{{ Svc::costSourceShort($i['cost_source'] ?? null) }}</div>
               @if (!empty($i['previous']['cost_change_pct']))
                 <div class="text-[10px] {{ $i['previous']['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i['previous']['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i['previous']['cost_change_pct']) }}</div>
               @endif

@@ -84,7 +84,7 @@
   </div>
 
   {{-- KPI strip --}}
-  @php $varColor = $totalVariance < 0 ? 'text-red-400' : ($totalVariance > 0 ? 'text-green-400' : 'text-white'); @endphp
+  @php $varColor = $totalVariance < 0 ? 'text-red-200' : ($totalVariance > 0 ? 'text-green-300' : 'text-white'); @endphp
   <div class="grid grid-cols-2 gap-4 sm:grid-cols-5">
     <div class="gfs-card flex items-center gap-3 p-4" style="background:var(--sidebar-bg)">
       <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
@@ -93,7 +93,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Shifts</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Shifts</p>
         <p class="mt-0.5 text-lg font-bold leading-none text-white">{{ number_format($totalShifts) }}</p>
       </div>
     </div>
@@ -116,7 +116,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Shortages</p>
-        <p class="mt-0.5 text-lg font-bold leading-none {{ $shortages > 0 ? 'text-red-500' : '' }}"
+        <p class="mt-0.5 text-lg font-bold leading-none {{ $shortages > 0 ? 'text-red-600' : '' }}"
           @if(!$shortages) style="color:var(--text-primary)" @endif>
           {{ number_format($shortages) }}
         </p>
@@ -144,7 +144,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:rgba(255,255,255,0.5)">Net Variance</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:rgba(255,255,255,0.8)">Net Variance</p>
         <p class="mt-0.5 text-sm font-bold leading-none tabular-nums {{ $varColor }}">
           {{ $totalVariance > 0 ? '+' : '' }}{{ number_format($totalVariance, 0, ',', '.') }}
         </p>
@@ -176,7 +176,7 @@
             <span class="h-2 w-2 rounded-full bg-green-400"></span>
             <span class="text-xs font-bold uppercase tracking-widest text-white">{{ $stationName }}</span>
           </div>
-          <span class="text-xs font-bold tabular-nums {{ (float)$stationVariance < 0 ? 'text-red-400' : ((float)$stationVariance > 0 ? 'text-green-400' : 'text-white/50') }}">
+          <span class="text-xs font-bold tabular-nums {{ (float)$stationVariance < 0 ? 'text-red-200' : ((float)$stationVariance > 0 ? 'text-green-300' : 'text-white/80') }}">
             {{ (float)$stationVariance > 0 ? '+' : '' }}{{ number_format((float)$stationVariance, 0, ',', '.') }}
           </span>
         </div>
@@ -200,7 +200,7 @@
                 {{ count($shifts) }} shift(s)
               </span>
             </div>
-            <span class="text-xs font-semibold tabular-nums {{ (float)$cashierVariance < 0 ? 'text-red-500' : ((float)$cashierVariance > 0 ? 'text-green-600' : '') }}"
+            <span class="text-xs font-semibold tabular-nums {{ (float)$cashierVariance < 0 ? 'text-red-600' : ((float)$cashierVariance > 0 ? 'text-green-600' : '') }}"
               @if((float)$cashierVariance == 0) style="color:var(--text-muted)" @endif>
               {{ (float)$cashierVariance > 0 ? '+' : '' }}{{ number_format((float)$cashierVariance, 0, ',', '.') }}
             </span>
@@ -226,7 +226,7 @@
                 @foreach($shifts as $shift)
                   @php
                     $diff = (float)$shift->bedanyaCuy;
-                    $diffColor = $diff < 0 ? 'text-red-500' : ($diff > 0 ? 'text-green-600' : '');
+                    $diffColor = $diff < 0 ? 'text-red-600' : ($diff > 0 ? 'text-green-600' : '');
                   @endphp
                   <tr class="transition-colors hover:bg-gray-50/60 {{ $diff < 0 ? 'bg-red-50/40' : '' }}">
                     <td class="px-4 py-2.5">
@@ -262,7 +262,7 @@
                     <td class="px-4 py-2.5 text-right tabular-nums text-green-600">
                       {{ number_format((float)$shift->payIn, 0, ',', '.') }}
                     </td>
-                    <td class="px-4 py-2.5 text-right tabular-nums text-red-500">
+                    <td class="px-4 py-2.5 text-right tabular-nums text-red-600">
                       {{ number_format((float)$shift->payOut, 0, ',', '.') }}
                     </td>
                     <td class="px-4 py-2.5 text-right tabular-nums font-semibold" style="color:var(--text-primary)">

@@ -291,8 +291,7 @@ final class ExceptionRecorder
                     if ($holdsNow) {
                         $byCode[$e->code] = ($byCode[$e->code] ?? 0) + 1;
                     }
-                    $n = $e->code === 'TXN_GROUP_SHORT' || isset($d['sales_lines'])
-                        ? max(1, (int) ($d['sales_lines'] ?? 1) - (int) ($d['kitchen_lines'] ?? 0)) : 1;
+                    $n = self::missingLines($e->code, $d);
                     $items[] = ['exception' => $e->id, 'code' => $e->code, 'description' => trim((string) ($d['description'] ?? $e->title)), 'lines' => $n,
                         'sales_line' => $d['sales_line'] ?? null, 'terminal' => $e->terminal, 'holds' => $holdsNow] + $times[$e->id];
                     foreach ($holdsNow ? (array) ($d['modifiers'] ?? []) : [] as $m) {
@@ -302,8 +301,7 @@ final class ExceptionRecorder
                 $current = array_values(array_filter($items, static fn ($i) => $i['holds']));
                 $batches = self::batches($current ?: $items);
                 $nItems = array_sum(array_column($current, 'lines'));
-                // modifiers routed to Kitchen Display are missing kitchen lines too; the others are listed only
-                $nMods = count(array_filter($modifiers, static fn ($m) => ! empty($m['routed_to_kds'])));
+                $nMods = self::routedModifiers($modifiers);
                 // the title shows the times as the terminals recorded them (what Quinos and the POS show); the grouping
                 // and event_from/event_to use the corrected times where the offset was measured
                 $src = array_map(fn ($e) => $times[$e->id]['source_at'] ?? $times[$e->id]['at'], $cluster);
@@ -369,6 +367,34 @@ final class ExceptionRecorder
         }
 
         return $out;
+    }
+
+    /**
+     * Sales lines without a kitchen record that one missing-record exception stands for: one for a single line, the
+     * shortfall for a repeated item (sales lines minus kitchen lines, at least one). Shared by the bill incident's
+     * count and the Order Investigation summary (Phase 6E.2) so both count the same way.
+     *
+     * @param array<string, mixed> $details
+     */
+    public static function missingLines(string $code, array $details): int
+    {
+        return $code === 'TXN_GROUP_SHORT' || isset($details['sales_lines'])
+            ? max(1, (int) ($details['sales_lines'] ?? 1) - (int) ($details['kitchen_lines'] ?? 0)) : 1;
+    }
+
+    /**
+     * Listed modifiers routed to Kitchen Display: they are missing kitchen lines too; the others are listed only.
+     *
+     * @param iterable<array<string, mixed>> $modifiers
+     */
+    public static function routedModifiers(iterable $modifiers): int
+    {
+        $n = 0;
+        foreach ($modifiers as $m) {
+            $n += empty($m['routed_to_kds']) ? 0 : 1;
+        }
+
+        return $n;
     }
 
     /**

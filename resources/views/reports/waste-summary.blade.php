@@ -95,8 +95,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-red-400/70">Total Waste Cost</p>
-        <p class="mt-0.5 text-base font-bold leading-none text-red-400 tabular-nums">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-red-200">Total Waste Cost</p>
+        <p class="mt-0.5 text-base font-bold leading-none text-red-200 tabular-nums">
           {{ number_format($grandTotal, 0, ',', '.') }}
         </p>
       </div>
@@ -169,7 +169,7 @@
         </div>
         <div class="text-right">
           <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Waste Cost</p>
-          <p class="text-base font-bold tabular-nums text-red-500">{{ number_format($catTotal, 0, ',', '.') }}</p>
+          <p class="text-base font-bold tabular-nums text-red-600">{{ number_format($catTotal, 0, ',', '.') }}</p>
         </div>
       </div>
 
@@ -208,7 +208,7 @@
                 <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary)">
                   {{ number_format($row->unitCost, 0, ',', '.') }}
                 </td>
-                <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-red-500">
+                <td class="px-4 py-2.5 text-right tabular-nums font-semibold text-red-600">
                   {{ number_format($row->total, 0, ',', '.') }}
                 </td>
               </tr>
@@ -219,7 +219,7 @@
               <td colspan="5" class="px-5 py-2.5 text-xs font-semibold text-right" style="color:var(--text-secondary)">
                 Total — {{ $group['category'] }}
               </td>
-              <td class="px-4 py-2.5 text-right font-bold tabular-nums text-red-500">
+              <td class="px-4 py-2.5 text-right font-bold tabular-nums text-red-600">
                 {{ number_format($catTotal, 0, ',', '.') }}
               </td>
             </tr>
@@ -246,17 +246,17 @@
     <div class="flex justify-end">
       <div class="gfs-card flex items-center gap-6 px-6 py-4" style="background:var(--sidebar-bg)">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-400/70">Grand Total Waste</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-200">Grand Total Waste</p>
           <p class="mt-0.5 text-xl font-bold tabular-nums text-red-400">{{ number_format($grandTotal, 0, ',', '.') }}</p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-400/70">Categories</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-200">Categories</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ $totalCategories }}</p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-400/70">Lines</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-red-200">Lines</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ number_format($totalLines) }}</p>
         </div>
       </div>

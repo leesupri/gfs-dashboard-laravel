@@ -2,7 +2,7 @@
   if (! function_exists('varianceColor')) {
   function varianceColor(float $v): string {
     $abs = abs($v);
-    if ($abs > 0.15) return 'text-red-500';
+    if ($abs > 0.15) return 'text-red-600';
     if ($abs > 0.05) return 'text-amber-500';
     if ($abs == 0)   return '';
     return 'text-green-600';
@@ -11,7 +11,7 @@
   if (! function_exists('diffColor')) {
   function diffColor(float $d): string {
     if ($d > 0) return 'text-green-600';
-    if ($d < 0) return 'text-red-500';
+    if ($d < 0) return 'text-red-600';
     return '';
   }
   }
@@ -164,7 +164,7 @@
       </div>
       <div>
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Grand Diff Cost</p>
-        <p class="mt-0.5 text-sm font-bold leading-none tabular-nums {{ $grandDiffCost < 0 ? 'text-red-500' : ($grandDiffCost > 0 ? 'text-green-600' : '') }}"
+        <p class="mt-0.5 text-sm font-bold leading-none tabular-nums {{ $grandDiffCost < 0 ? 'text-red-600' : ($grandDiffCost > 0 ? 'text-green-600' : '') }}"
           @if($grandDiffCost == 0) style="color:var(--text-primary)" @endif>
           {{ $grandDiffCost > 0 ? '+' : '' }}{{ number_format($grandDiffCost, 0, ',', '.') }}
         </p>
@@ -217,7 +217,7 @@
         </div>
         <div class="text-right">
           <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Diff Cost</p>
-          <p class="text-base font-bold tabular-nums {{ $wDiffCost < 0 ? 'text-red-500' : ($wDiffCost > 0 ? 'text-green-600' : '') }}"
+          <p class="text-base font-bold tabular-nums {{ $wDiffCost < 0 ? 'text-red-600' : ($wDiffCost > 0 ? 'text-green-600' : '') }}"
             @if($wDiffCost == 0) style="color:var(--text-primary)" @endif>
             {{ $wDiffCost > 0 ? '+' : '' }}{{ number_format($wDiffCost, 0, ',', '.') }}
           </p>
@@ -235,7 +235,7 @@
         <div class="flex items-center justify-between px-5 py-2"
           style="background:var(--content-bg); border-left:3px solid #527C42; border-bottom:1px solid var(--card-border)">
           <span class="text-xs font-semibold" style="color:var(--text-secondary)">{{ $categoryGroup['category'] }}</span>
-          <span class="text-xs font-semibold tabular-nums {{ $cDiffCost < 0 ? 'text-red-500' : ($cDiffCost > 0 ? 'text-green-600' : '') }}"
+          <span class="text-xs font-semibold tabular-nums {{ $cDiffCost < 0 ? 'text-red-600' : ($cDiffCost > 0 ? 'text-green-600' : '') }}"
             @if($cDiffCost == 0) style="color:var(--text-muted)" @endif>
             {{ $cDiffCost > 0 ? '+' : '' }}{{ number_format($cDiffCost, 0, ',', '.') }}
           </span>
@@ -299,7 +299,7 @@
                 <td colspan="6" class="px-5 py-2 text-xs font-semibold text-right" style="color:var(--text-secondary)">
                   Total {{ $categoryGroup['category'] }}
                 </td>
-                <td class="px-4 py-2 text-right font-bold tabular-nums {{ $cDiffCost < 0 ? 'text-red-500' : ($cDiffCost > 0 ? 'text-green-600' : '') }}"
+                <td class="px-4 py-2 text-right font-bold tabular-nums {{ $cDiffCost < 0 ? 'text-red-600' : ($cDiffCost > 0 ? 'text-green-600' : '') }}"
                   @if($cDiffCost == 0) style="color:var(--text-primary)" @endif>
                   {{ $cDiffCost > 0 ? '+' : '' }}{{ number_format($cDiffCost, 0, ',', '.') }}
                 </td>
@@ -315,7 +315,7 @@
         <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-secondary)">
           Total — {{ $warehouseGroup['warehouse'] }}
         </span>
-        <span class="text-sm font-bold tabular-nums {{ $wDiffCost < 0 ? 'text-red-500' : ($wDiffCost > 0 ? 'text-green-600' : '') }}"
+        <span class="text-sm font-bold tabular-nums {{ $wDiffCost < 0 ? 'text-red-600' : ($wDiffCost > 0 ? 'text-green-600' : '') }}"
           @if($wDiffCost == 0) style="color:var(--text-primary)" @endif>
           {{ $wDiffCost > 0 ? '+' : '' }}{{ number_format($wDiffCost, 0, ',', '.') }}
         </span>

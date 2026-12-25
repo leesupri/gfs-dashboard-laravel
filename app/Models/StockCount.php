@@ -63,7 +63,7 @@ class StockCount extends Model
     {
         return match ($this->status) {
             'draft'     => 'bg-gray-100 text-gray-600',
-            'submitted' => 'bg-amber-100 text-amber-700',
+            'submitted' => 'bg-amber-100 text-amber-800',
             'approved'  => 'bg-green-100 text-green-700',
             'rejected'  => 'bg-red-100 text-red-700',
             default     => 'bg-gray-100 text-gray-600',

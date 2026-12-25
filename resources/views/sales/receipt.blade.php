@@ -31,10 +31,10 @@
           class="h-14 w-auto" style="filter:brightness(0) invert(1); opacity:0.95">
         <div>
           <h1 class="text-lg font-semibold text-white">Gundaling Farmstead</h1>
-          <p class="mt-0.5 text-sm" style="color:rgba(255,255,255,0.50)">Official Sales Receipt</p>
+          <p class="mt-0.5 text-sm" style="color:rgba(255,255,255,0.85)">Official Sales Receipt</p>
         </div>
         <span class="mt-1 rounded-full px-3 py-1 text-xs font-semibold"
-          style="background:rgba(168,195,142,0.2); color:#A8C38E">
+          style="background:rgba(168,195,142,0.2); color:#E5EEDB">
           Invoice #{{ $invoice_id }}
         </span>
       </div>
@@ -42,38 +42,38 @@
       {{-- Meta info --}}
       <div class="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-gray-100 px-6 py-5 sm:grid-cols-4">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Date opened</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Date opened</p>
           <p class="mt-1 text-sm font-medium text-gray-900">
             {{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('d/m/Y') : '-' }}
           </p>
-          <p class="text-xs text-gray-400">{{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('H:i:s') : '' }}</p>
+          <p class="text-xs text-gray-500">{{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('H:i:s') : '' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Closed</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Closed</p>
           <p class="mt-1 text-sm font-medium text-gray-900">
             {{ $sale->closedTime ? \Carbon\Carbon::parse($sale->closedTime)->format('d/m/Y') : '-' }}
           </p>
-          <p class="text-xs text-gray-400">{{ $sale->closedTime ? \Carbon\Carbon::parse($sale->closedTime)->format('H:i:s') : '' }}</p>
+          <p class="text-xs text-gray-500">{{ $sale->closedTime ? \Carbon\Carbon::parse($sale->closedTime)->format('H:i:s') : '' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Table</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Table</p>
           <p class="mt-1 text-sm font-medium text-gray-900">{{ $sale->tableName ?: '-' }}</p>
-          <p class="text-xs text-gray-400">Pax: {{ $sale->pax ?: '-' }}</p>
+          <p class="text-xs text-gray-500">Pax: {{ $sale->pax ?: '-' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Cashier</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Cashier</p>
           <p class="mt-1 text-sm font-medium text-gray-900">{{ $sale->cashier ?: '-' }}</p>
-          <p class="text-xs text-gray-400">{{ $sale->member ? 'Member: '.$sale->member : 'Print #'.($sale->printCount ?? 0) }}</p>
+          <p class="text-xs text-gray-500">{{ $sale->member ? 'Member: '.$sale->member : 'Print #'.($sale->printCount ?? 0) }}</p>
         </div>
       </div>
 
       {{-- Items --}}
       <div class="px-6 py-5">
-        <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Items</p>
+        <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Items</p>
         <div class="overflow-hidden rounded-xl border border-gray-100">
           <table class="min-w-full text-sm">
             <thead>
-              <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-gray-400 bg-gray-50"
+              <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-gray-500 bg-gray-50"
                 style="border-bottom:1px solid #f3f4f6">
                 <th class="px-4 py-3">Description</th>
                 <th class="px-4 py-3 text-right w-14">Qty</th>
@@ -96,7 +96,7 @@
                   <td class="px-4 py-3">
                     <p class="font-medium text-gray-900">{{ $item->description }}</p>
                     @if($meta)
-                      <p class="mt-0.5 text-xs text-gray-400">{{ $meta }}</p>
+                      <p class="mt-0.5 text-xs text-gray-500">{{ $meta }}</p>
                     @endif
                   </td>
                   <td class="px-4 py-3 text-right text-gray-700">
@@ -105,7 +105,7 @@
                   <td class="px-4 py-3 text-right text-gray-700">
                     {{ number_format((float)$item->unitPrice, 0, ',', '.') }}
                   </td>
-                  <td class="px-4 py-3 text-right {{ (float)$item->discountAmount > 0 ? 'text-red-500' : 'text-gray-300' }}">
+                  <td class="px-4 py-3 text-right {{ (float)$item->discountAmount > 0 ? 'text-red-600' : 'text-gray-500' }}">
                     {{ (float)$item->discountAmount > 0 ? number_format((float)$item->discountAmount, 0, ',', '.') : '—' }}
                   </td>
                   <td class="px-4 py-3 text-right font-semibold text-gray-900">
@@ -114,7 +114,7 @@
                 </tr>
               @empty
                 <tr>
-                  <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-400">No items found.</td>
+                  <td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500">No items found.</td>
                 </tr>
               @endforelse
             </tbody>
@@ -127,12 +127,12 @@
 
         {{-- Payments --}}
         <div>
-          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Payment</p>
+          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Payment</p>
           @php
             $pBadge = [
               'CASH' => 'bg-green-100 text-green-700',
               'EDC'  => 'bg-blue-100 text-blue-700',
-              'QRIS' => 'bg-amber-100 text-amber-700',
+              'QRIS' => 'bg-amber-100 text-amber-800',
             ];
           @endphp
           <div class="space-y-2">
@@ -150,19 +150,19 @@
                     {{ number_format((float)$payment->amount, 0, ',', '.') }}
                   </span>
                   @if((float)($payment->changeAmount ?? 0) > 0)
-                    <p class="text-[11px] text-gray-400">Received {{ number_format((float)$payment->received, 0, ',', '.') }} · change {{ number_format((float)$payment->changeAmount, 0, ',', '.') }}</p>
+                    <p class="text-[11px] text-gray-500">Received {{ number_format((float)$payment->received, 0, ',', '.') }} · change {{ number_format((float)$payment->changeAmount, 0, ',', '.') }}</p>
                   @endif
                 </div>
               </div>
             @empty
-              <div class="rounded-xl border border-gray-100 px-4 py-3 text-sm text-gray-400">No payments found.</div>
+              <div class="rounded-xl border border-gray-100 px-4 py-3 text-sm text-gray-500">No payments found.</div>
             @endforelse
           </div>
         </div>
 
         {{-- Summary --}}
         <div>
-          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-400">Summary</p>
+          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Summary</p>
           <div class="overflow-hidden rounded-xl border border-gray-100">
             <div class="divide-y divide-gray-100">
               @php
@@ -176,7 +176,7 @@
               @foreach($summaryRows as $sr)
                 <div class="flex items-center justify-between px-4 py-2.5">
                   <span class="text-sm text-gray-500">{{ $sr['label'] }}</span>
-                  <span class="text-sm font-medium {{ $sr['red'] && $sr['value'] > 0 ? 'text-red-500' : 'text-gray-900' }}">
+                  <span class="text-sm font-medium {{ $sr['red'] && $sr['value'] > 0 ? 'text-red-600' : 'text-gray-900' }}">
                     {{ number_format($sr['value'], 0, ',', '.') }}
                   </span>
                 </div>
@@ -236,7 +236,7 @@
 
     </div>
 
-    <p class="no-print mt-4 text-center text-xs text-gray-400">{{ config('brand.name') }} — {{ now()->format('d M Y H:i') }}</p>
+    <p class="no-print mt-4 text-center text-xs text-gray-500">{{ config('brand.name') }} — {{ now()->format('d M Y H:i') }}</p>
   </div>
 
 </body>

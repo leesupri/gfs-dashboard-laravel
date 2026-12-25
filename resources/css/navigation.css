@@ -217,7 +217,8 @@
   }
   .gfs-nav-section--settings .gfs-nav-items-inner { gap: 0.25rem; padding: 0.25rem 0.25rem 0.125rem 0.5rem; }
 
-  .gfs-sb-logout { color: #B4533C; transition: background-color 200ms ease, transform 200ms var(--gfs-ease); }
+  /* Phase 6E.2 (RM-12): #B4533C was 4.34:1 on the sidebar; #A64B36 (--gfs-status-bad) is 5.0:1. */
+  .gfs-sb-logout { color: #A64B36; transition: background-color 200ms ease, transform 200ms var(--gfs-ease); }
   .gfs-sb-logout:hover { background-color: rgba(166, 75, 54, 0.08); transform: translateX(2px); }
   html.dark .gfs-sb-logout { color: #E39A86; }
   html.dark .gfs-sb-logout:hover { background-color: rgba(227, 154, 134, 0.10); }

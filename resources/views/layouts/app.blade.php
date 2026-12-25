@@ -1,9 +1,14 @@
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>{{ !empty($title) ? $title . ' — ' . config('brand.name') : config('brand.name') . ' — ' . config('brand.full_name') }}</title>
+  @php
+    // The tab title falls back to the page's own heading (<x-kitchen.page-head>) when no $title is passed.
+    $tabTitle = ! empty($title) ? (string) $title
+              : html_entity_decode(trim($__env->yieldContent('page_title')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+  @endphp
+  <title>{{ $tabTitle !== '' ? $tabTitle . ' — ' . config('brand.name') : config('brand.name') . ' — ' . config('brand.full_name') }}</title>
   <meta name="application-name" content="{{ config('brand.name') }}">
   <meta name="apple-mobile-web-app-title" content="{{ config('brand.name') }}">
   <meta name="description" content="{{ config('brand.full_name') }} — {{ config('brand.description') }}">
@@ -57,6 +62,9 @@
     </div>
   </div>
 
+  {{-- First Tab stop: jumps past the sidebar to the page content. --}}
+  <a href="#main-content" class="gfs-skip-link">Skip to main content</a>
+
   {{-- ── App Shell ───────────────────────────────────── --}}
   <div class="gfs-shell flex h-screen overflow-hidden">
 
@@ -68,12 +76,13 @@
         <div class="shrink-0 bg-amber-400 py-0.5 text-center text-[11px] font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
       @endisset
       {{-- Header --}}
-      <header class="app-header shrink-0">
+      {{-- The partial is the page's <header> landmark; this wrapper only positions it. --}}
+      <div class="app-header shrink-0">
         @include('partials.header')
-      </header>
+      </div>
 
       {{-- Main --}}
-      <main class="main-content page-animate min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" tabindex="-1" class="main-content page-animate min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
         @yield('content')
       </main>
 
@@ -288,7 +297,9 @@
         <button
           type="button"
           onclick="document.getElementById('today-restrict-dlg').close()"
-          class="rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold text-white transition hover:bg-amber-600 active:scale-95"
+          class="rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold transition hover:bg-amber-600 active:scale-95"
+          {{-- Fixed dark ink: bg-amber-500 keeps #C4953E in both themes. 5.48:1, 4.61:1 on hover. White was 2.72:1. --}}
+          style="color:#1F2A1F"
         >
           Got it
         </button>

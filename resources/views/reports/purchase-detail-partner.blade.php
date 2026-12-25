@@ -123,8 +123,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
-        <p class="mt-0.5 text-base font-bold leading-none text-green-400">
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
+        <p class="mt-0.5 text-base font-bold leading-none text-green-300">
           {{ number_format((float)($summary->grand_total ?? 0), 0, ',', '.') }}
         </p>
       </div>
@@ -321,14 +321,14 @@
     <div class="flex justify-end">
       <div class="gfs-card flex items-center gap-6 px-6 py-4" style="background:var(--sidebar-bg)">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
           <p class="mt-0.5 text-xl font-bold text-green-400 tabular-nums">
             {{ number_format((float)($summary->grand_total ?? 0), 0, ',', '.') }}
           </p>
         </div>
         <div class="h-10 w-px" style="background:rgba(255,255,255,0.1)"></div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Partners</p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Partners</p>
           <p class="mt-0.5 text-xl font-bold text-white">{{ $partnerCount }}</p>
         </div>
       </div>

@@ -69,13 +69,13 @@
       {{-- Upload form --}}
       <form action="{{ route('settings.printer.logo') }}" method="POST" enctype="multipart/form-data" class="flex-1">
         @csrf
-        <label class="block text-sm font-medium mb-1" style="color:var(--text-primary)">Upload new logo</label>
+        <label for="printer-logo" class="block text-sm font-medium mb-1" style="color:var(--text-primary)">Upload new logo</label>
         <p class="mb-2 text-xs" style="color:var(--text-secondary)">PNG, JPG, or SVG — max 2 MB — recommended width 400px</p>
 
         <div class="flex flex-wrap items-center gap-3">
-          <input type="file" name="logo" accept="image/png,image/jpeg,image/jpg,image/svg+xml"
-                 class="block text-sm file:mr-3 file:rounded-lg file:border-0 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white cursor-pointer"
-                 style="file:background:#527C42; color:var(--text-primary)"
+          <input id="printer-logo" type="file" name="logo" accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+                 class="block text-sm file:mr-3 file:rounded-lg file:border-0 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white file:bg-[#30553A] file:cursor-pointer cursor-pointer"
+                 style="color:var(--text-primary)"
                  @change="previewLogo($event)">
           <button type="submit"
                   class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
@@ -85,7 +85,7 @@
         </div>
 
         @error('logo')
-          <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+          <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
         @enderror
       </form>
     </div>
@@ -211,8 +211,8 @@
 
           {{-- Name --}}
           <div>
-            <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Station Name *</label>
-            <input type="text" name="name" x-model="form.name" required maxlength="100"
+            <label for="printer-name" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Station Name *</label>
+            <input id="printer-name" type="text" name="name" x-model="form.name" required maxlength="100"
                    placeholder="e.g. Kitchen Printer"
                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
@@ -221,8 +221,8 @@
 
           {{-- IP Address --}}
           <div>
-            <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">IP Address</label>
-            <input type="text" name="ip_address" x-model="form.ip_address" maxlength="45"
+            <label for="printer-ip-address" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">IP Address</label>
+            <input id="printer-ip-address" type="text" name="ip_address" x-model="form.ip_address" maxlength="45"
                    placeholder="e.g. 192.168.1.100"
                    class="w-full rounded-xl px-3 py-2.5 text-sm font-mono outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
@@ -231,8 +231,8 @@
 
           {{-- Location --}}
           <div>
-            <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Location</label>
-            <input type="text" name="location" x-model="form.location" maxlength="100"
+            <label for="printer-location" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Location</label>
+            <input id="printer-location" type="text" name="location" x-model="form.location" maxlength="100"
                    placeholder="e.g. Main Kitchen"
                    class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                    style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"

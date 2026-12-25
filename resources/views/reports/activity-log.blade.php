@@ -9,7 +9,7 @@
     if (str_contains($t, 'CLOSE'))   return ['label' => 'Close',   'css' => 'bg-purple-100 text-purple-700','dot' => '#a855f7'];
     if (str_contains($t, 'OPEN'))    return ['label' => 'Open',    'css' => 'bg-sky-100 text-sky-700',     'dot' => '#0ea5e9'];
     if (str_contains($t, 'DISCOUNT') || str_contains($t, 'DISC')) return ['label' => 'Discount', 'css' => 'bg-orange-100 text-orange-700', 'dot' => '#f97316'];
-    return ['label' => 'Activity', 'css' => 'bg-amber-100 text-amber-700', 'dot' => '#C4953E'];
+    return ['label' => 'Activity', 'css' => 'bg-amber-100 text-amber-800', 'dot' => '#C4953E'];
   }
   }
 @endphp

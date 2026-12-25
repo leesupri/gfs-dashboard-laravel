@@ -6,7 +6,7 @@ if (!function_exists('costColor')) {
     function costColor(float $pct): string {
         if ($pct < 40) return 'text-green-600';
         if ($pct < 55) return 'text-yellow-500';
-        return 'text-red-500';
+        return 'text-red-600';
     }
 }
 $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
@@ -177,7 +177,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
     <div class="gfs-card p-4">
       <div class="flex items-center justify-between">
         <span class="text-xs font-medium" style="color:var(--text-muted)">Cost</span>
-        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-500">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
           <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
           </svg>
@@ -337,7 +337,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
                   <td class="px-4 py-2 font-medium" style="color:var(--text-primary)">{{ $it->name }}</td>
                   <td class="px-4 py-2 text-right text-xs" style="color:var(--text-secondary)">{{ number_format((float)$it->quantity, 0) }}</td>
                   <td class="px-4 py-2 text-right text-xs" style="color:var(--text-secondary)">{{ number_format($revenue, 0, ',', '.') }}</td>
-                  <td class="px-4 py-2 text-right text-xs {{ $discount > 0 ? 'text-red-500' : '' }}"
+                  <td class="px-4 py-2 text-right text-xs {{ $discount > 0 ? 'text-red-600' : '' }}"
                     style="{{ $discount <= 0 ? 'color:var(--text-muted)' : '' }}">{{ number_format($discount, 0, ',', '.') }}</td>
                   <td class="px-4 py-2 text-right text-xs" style="color:var(--text-secondary)">{{ number_format($cost, 0, ',', '.') }}</td>
                   <td class="px-4 py-2 text-right text-xs" style="color:var(--text-secondary)">{{ number_format($profit, 0, ',', '.') }}</td>
@@ -356,7 +356,7 @@ $totalCols = 9 + ($hasService ? 1 : 0) + ($hasTax ? 1 : 0);
                 </td>
                 <td class="px-4 py-2 text-right text-xs font-semibold" style="color:var(--text-primary)">{{ number_format((float)$ct['qty'], 0) }}</td>
                 <td class="px-4 py-2 text-right text-xs font-semibold" style="color:var(--text-primary)">{{ number_format($ct['revenue'], 0, ',', '.') }}</td>
-                <td class="px-4 py-2 text-right text-xs font-semibold {{ ($ct['discount'] ?? 0) > 0 ? 'text-red-500' : '' }}"
+                <td class="px-4 py-2 text-right text-xs font-semibold {{ ($ct['discount'] ?? 0) > 0 ? 'text-red-600' : '' }}"
                   style="{{ ($ct['discount'] ?? 0) <= 0 ? 'color:var(--text-muted)' : '' }}">{{ number_format($ct['discount'] ?? 0, 0, ',', '.') }}</td>
                 <td class="px-4 py-2 text-right text-xs font-semibold" style="color:var(--text-primary)">{{ number_format($ct['cost'], 0, ',', '.') }}</td>
                 <td class="px-4 py-2 text-right text-xs font-semibold" style="color:var(--text-primary)">{{ number_format($ct['profit'], 0, ',', '.') }}</td>

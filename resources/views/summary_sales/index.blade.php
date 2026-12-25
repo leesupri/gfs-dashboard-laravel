@@ -141,7 +141,7 @@
       </div>
       <div class="min-w-0">
         <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Discount</p>
-        <p class="mt-0.5 text-lg font-bold leading-none text-red-500">{{ number_format((float)$summary->discount, 0, ',', '.') }}</p>
+        <p class="mt-0.5 text-lg font-bold leading-none text-red-600">{{ number_format((float)$summary->discount, 0, ',', '.') }}</p>
       </div>
     </div>
 
@@ -196,8 +196,8 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Grand Total</p>
-        <p class="mt-0.5 text-lg font-bold leading-none text-green-400">{{ number_format((float)$summary->total, 0, ',', '.') }}</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
+        <p class="mt-0.5 text-lg font-bold leading-none text-green-300">{{ number_format((float)$summary->total, 0, ',', '.') }}</p>
       </div>
     </div>
   </div>
@@ -209,7 +209,7 @@
     $pColors = [
       'CASH' => ['bg' => 'bg-green-100', 'text' => 'text-green-700', 'bar' => '#527C42'],
       'EDC'  => ['bg' => 'bg-blue-100',  'text' => 'text-blue-700',  'bar' => '#5089A0'],
-      'QRIS' => ['bg' => 'bg-amber-100', 'text' => 'text-amber-700', 'bar' => '#C4953E'],
+      'QRIS' => ['bg' => 'bg-amber-100', 'text' => 'text-amber-800', 'bar' => '#C4953E'],
     ];
     $pTotal = $payments->sum('amount');
   @endphp
@@ -267,7 +267,7 @@
         </div>
         <div class="flex items-center justify-between py-3">
           <span class="text-sm" style="color:var(--text-secondary)">Discount</span>
-          <span class="text-sm font-medium text-red-500">−{{ number_format((float)$profit->discount, 0, ',', '.') }}</span>
+          <span class="text-sm font-medium text-red-600">−{{ number_format((float)$profit->discount, 0, ',', '.') }}</span>
         </div>
         <div class="flex items-center justify-between py-3" style="background:var(--content-bg); margin-left:-1.25rem; margin-right:-1.25rem; padding-left:1.25rem; padding-right:1.25rem">
           <span class="text-sm font-semibold" style="color:var(--text-primary)">Net Sales</span>
@@ -280,13 +280,13 @@
               style="background:color-mix(in srgb, {{ $costColor }} 13%, transparent); color:{{ $costColor }}">
               {{ number_format($costPct, 0) }}%
             </span>
-            <span class="text-sm font-medium text-red-500">−{{ number_format((float)$profit->totalCost, 0, ',', '.') }}</span>
+            <span class="text-sm font-medium text-red-600">−{{ number_format((float)$profit->totalCost, 0, ',', '.') }}</span>
           </div>
         </div>
       </div>
       <div class="flex items-center justify-between px-5 py-4" style="border-top:2px solid var(--card-border)">
         <span class="font-semibold" style="color:var(--text-primary)">Gross Profit</span>
-        <span class="text-xl font-bold {{ (float)$profit->profit >= 0 ? 'text-green-600' : 'text-red-500' }}">
+        <span class="text-xl font-bold {{ (float)$profit->profit >= 0 ? 'text-green-600' : 'text-red-600' }}">
           {{ number_format((float)$profit->profit, 0, ',', '.') }}
         </span>
       </div>
@@ -321,7 +321,7 @@
                 </td>
                 <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($t->qty) }}</td>
                 <td class="px-3 py-2.5 text-right" style="color:var(--text-secondary)">{{ number_format($t->pax) }}</td>
-                <td class="px-3 py-2.5 text-right text-red-500">{{ number_format((float)$t->discount, 0, ',', '.') }}</td>
+                <td class="px-3 py-2.5 text-right text-red-600">{{ number_format((float)$t->discount, 0, ',', '.') }}</td>
                 <td class="px-5 py-2.5 text-right font-semibold" style="color:var(--text-primary)">{{ number_format((float)$t->total, 0, ',', '.') }}</td>
               </tr>
             @empty
@@ -368,11 +368,11 @@
       </div>
       @if($voidPayments->isNotEmpty())
         <div class="border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
-          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider text-red-500">Voided Payments</p>
+          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider text-red-600">Voided Payments</p>
           @foreach($voidPayments as $vp)
             <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
               <span>{{ $vp->description }} · {{ $vp->invoice_id ? '#'.$vp->invoice_id : 'Bill '.$vp->sales_id }}@if($vp->voidEmployee) · by {{ $vp->voidEmployee }}@endif</span>
-              <span class="text-red-500">{{ number_format((float)$vp->amount, 0, ',', '.') }}</span>
+              <span class="text-red-600">{{ number_format((float)$vp->amount, 0, ',', '.') }}</span>
             </div>
           @endforeach
         </div>
@@ -410,7 +410,7 @@
                 <p class="text-xs" style="color:var(--text-muted)">{{ number_format($v->qty) }} item(s)</p>
               </div>
               <div class="text-right">
-                <span class="text-sm font-semibold text-red-500">{{ number_format((float)$v->price, 0, ',', '.') }}</span>
+                <span class="text-sm font-semibold text-red-600">{{ number_format((float)$v->price, 0, ',', '.') }}</span>
                 <span class="ml-1 text-xs" style="color:var(--text-muted)">({{ number_format($vpct, 0) }}%)</span>
               </div>
             </div>
@@ -425,7 +425,7 @@
       @if($voids->count())
         <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
           <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total Void</span>
-          <span class="font-bold text-red-500">{{ number_format($voidTotal, 0, ',', '.') }}</span>
+          <span class="font-bold text-red-600">{{ number_format($voidTotal, 0, ',', '.') }}</span>
         </div>
       @endif
     </div>
@@ -441,7 +441,7 @@
         </div>
         <h2 class="font-semibold" style="color:var(--text-primary)">No Sales</h2>
         @if($noSales->count())
-          <span class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-700">
+          <span class="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
             {{ number_format($noSales->sum('qty')) }} event(s)
           </span>
         @endif
@@ -457,7 +457,7 @@
                 <p class="text-xs" style="color:var(--text-muted)">{{ number_format($ns->qty) }} time(s)@if($nsCost) · cost {{ number_format((float)$nsCost->cost, 0, ',', '.') }}@endif</p>
               </div>
               <div class="text-right">
-                <span class="text-sm font-semibold text-amber-600">{{ number_format((float)$ns->amount, 0, ',', '.') }}</span>
+                <span class="text-sm font-semibold text-amber-800">{{ number_format((float)$ns->amount, 0, ',', '.') }}</span>
                 <span class="ml-1 text-xs" style="color:var(--text-muted)">({{ number_format($nspct, 0) }}%)</span>
               </div>
             </div>
@@ -472,7 +472,7 @@
       @if($noSales->count())
         <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
           <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total Amount</span>
-          <span class="font-bold text-amber-600">{{ number_format($nsTotal, 0, ',', '.') }}</span>
+          <span class="font-bold text-amber-800">{{ number_format($nsTotal, 0, ',', '.') }}</span>
         </div>
       @endif
     </div>
@@ -663,7 +663,7 @@
               <p class="text-sm font-medium" style="color:var(--text-primary)">{{ $d->description }}</p>
               <p class="text-xs" style="color:var(--text-muted)">{{ number_format($d->qty) }} time(s)</p>
             </div>
-            <span class="text-sm font-semibold text-red-500">{{ $rp($d->amount) }}</span>
+            <span class="text-sm font-semibold text-red-600">{{ $rp($d->amount) }}</span>
           </div>
         @empty
           <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No discounts.</p>
@@ -682,7 +682,7 @@
       @if($discounts->isNotEmpty())
         <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
           <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total Discount</span>
-          <span class="font-bold text-red-500">{{ $rp($discounts->sum('amount')) }}</span>
+          <span class="font-bold text-red-600">{{ $rp($discounts->sum('amount')) }}</span>
         </div>
       @endif
     </div>
@@ -705,7 +705,7 @@
               </p>
               @if($vc->voidReason)<p class="truncate text-xs" style="color:var(--text-muted)">{{ $vc->voidReason }}</p>@endif
             </div>
-            <span class="text-sm font-semibold text-red-500">{{ $rp($vc->total) }}</span>
+            <span class="text-sm font-semibold text-red-600">{{ $rp($vc->total) }}</span>
           </div>
         @empty
           <p class="py-8 text-center text-sm" style="color:var(--text-muted)">No voided bills.</p>
@@ -714,7 +714,7 @@
       @if($voidChecks->isNotEmpty())
         <div class="flex items-center justify-between border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
           <span class="text-sm font-semibold" style="color:var(--text-secondary)">Total</span>
-          <span class="font-bold text-red-500">{{ $rp($voidChecks->sum('total')) }}</span>
+          <span class="font-bold text-red-600">{{ $rp($voidChecks->sum('total')) }}</span>
         </div>
       @endif
     </div>
@@ -760,13 +760,13 @@
       @if($outstandingAr->isEmpty())
         <span class="ml-auto rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">All AR settled as of {{ $filters['to']->format('d M Y') }}</span>
       @else
-        <span class="ml-auto rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700">{{ $outstandingAr->count() }} unpaid bill(s)</span>
+        <span class="ml-auto rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">{{ $outstandingAr->count() }} unpaid bill(s)</span>
       @endif
     </div>
 
     <div class="grid grid-cols-1 divide-y divide-gray-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0 border-b border-gray-100">
       @foreach([
-        ['Outstanding AR', $arOutstandingTotal, 'as of '.$filters['to']->format('d M Y'), $arOutstandingTotal > 0 ? 'text-amber-600' : ''],
+        ['Outstanding AR', $arOutstandingTotal, 'as of '.$filters['to']->format('d M Y'), $arOutstandingTotal > 0 ? 'text-amber-800' : ''],
         ['Put on AR', $arCharges->sum('amount'), $arCharges->count().' bill(s) this period', ''],
         ['AR Settled', $arPaymentDetails->sum('amount'), $arPaymentDetails->count().' payment(s) this period', 'text-green-600'],
       ] as [$lbl, $val, $sub, $cls])
@@ -793,7 +793,7 @@
                   <p class="text-xs" style="color:var(--text-muted)">{{ $rp($o->charged) }} − paid {{ $rp($o->paid) }}</p>
                 @endif
               </div>
-              <span class="shrink-0 text-sm font-semibold text-amber-600">{{ $rp($o->balance) }}</span>
+              <span class="shrink-0 text-sm font-semibold text-amber-800">{{ $rp($o->balance) }}</span>
             </div>
           @empty
             <p class="py-8 text-center text-sm" style="color:var(--text-muted)">Nothing outstanding.</p>

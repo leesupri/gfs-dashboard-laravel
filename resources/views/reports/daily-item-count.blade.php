@@ -132,8 +132,8 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-400/70">Total Items</p>
-        <p class="mt-0.5 text-base font-bold text-green-400 tabular-nums">{{ number_format($totalAll, 0) }}</p>
+        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Items</p>
+        <p class="mt-0.5 text-base font-bold text-green-300 tabular-nums">{{ number_format($totalAll, 0) }}</p>
       </div>
     </div>
 
@@ -240,7 +240,7 @@
                   </td>
                   <td class="px-4 py-2.5 text-right tabular-nums" style="color:var(--text-secondary);">
                     @if($row->nosales_qty > 0)
-                      <span class="text-amber-600 font-medium">{{ number_format($row->nosales_qty, 0) }}</span>
+                      <span class="text-amber-800 font-medium">{{ number_format($row->nosales_qty, 0) }}</span>
                     @else
                       <span style="color:var(--text-muted)">—</span>
                     @endif
@@ -260,10 +260,10 @@
           </tbody>
           <tfoot>
             <tr style="background:var(--sidebar-bg); border-top:2px solid rgba(168,195,142,0.3)">
-              <td class="px-5 py-3 text-xs font-bold uppercase tracking-wider text-green-400">Grand Total</td>
+              <td class="px-5 py-3 text-xs font-bold uppercase tracking-wider text-green-300">Grand Total</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-white">{{ number_format($totalSales, 0) }}</td>
               <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-amber-400">{{ number_format($totalNoSales, 0) }}</td>
-              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-400">{{ number_format($totalAll, 0) }}</td>
+              <td class="px-4 py-3 text-right text-sm font-bold tabular-nums text-green-300">{{ number_format($totalAll, 0) }}</td>
               <td></td>
             </tr>
           </tfoot>

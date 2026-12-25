@@ -19,44 +19,44 @@
 
       {{-- Recipient email(s) --}}
       <div>
-        <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Recipient Email(s)</label>
-        <input type="text" name="cost_alert_email" value="{{ old('cost_alert_email', $email) }}"
+        <label for="costalert-cost-alert-email" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Recipient Email(s)</label>
+        <input id="costalert-cost-alert-email" type="text" name="cost_alert_email" value="{{ old('cost_alert_email', $email) }}"
                placeholder="e.g. manager@example.com, owner@example.com"
                class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
                onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
         <p class="mt-1 text-xs" style="color:var(--text-secondary)">Comma-separated for multiple recipients.</p>
         @error('cost_alert_email')
-          <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+          <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
         @enderror
       </div>
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {{-- Cost threshold --}}
         <div>
-          <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Daily Cost Threshold (%)</label>
-          <input type="number" name="cost_threshold" value="{{ old('cost_threshold', $costThreshold) }}"
+          <label for="costalert-cost-threshold" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Daily Cost Threshold (%)</label>
+          <input id="costalert-cost-threshold" type="number" name="cost_threshold" value="{{ old('cost_threshold', $costThreshold) }}"
                  step="0.1" min="0" max="1000" required
                  class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                  style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
                  onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           <p class="mt-1 text-xs" style="color:var(--text-secondary)">Alert when total cost / revenue exceeds this %.</p>
           @error('cost_threshold')
-            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
           @enderror
         </div>
 
         {{-- Item cost threshold --}}
         <div>
-          <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Item Cost Threshold (%)</label>
-          <input type="number" name="item_cost_threshold" value="{{ old('item_cost_threshold', $itemCostThreshold) }}"
+          <label for="costalert-item-cost-threshold" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Item Cost Threshold (%)</label>
+          <input id="costalert-item-cost-threshold" type="number" name="item_cost_threshold" value="{{ old('item_cost_threshold', $itemCostThreshold) }}"
                  step="0.1" min="0" max="1000" required
                  class="w-full rounded-xl px-3 py-2.5 text-sm outline-none transition"
                  style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
                  onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
           <p class="mt-1 text-xs" style="color:var(--text-secondary)">Flag individual items whose cost % exceeds this.</p>
           @error('item_cost_threshold')
-            <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+            <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
           @enderror
         </div>
       </div>
@@ -93,14 +93,14 @@
     <form action="{{ route('settings.costAlert.run') }}" method="POST" class="flex flex-wrap items-end gap-3">
       @csrf
       <div>
-        <label class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Date</label>
-        <input type="date" name="check_date" value="{{ old('check_date', now()->toDateString()) }}" required
+        <label for="costalert-check-date" class="mb-1 block text-xs font-semibold" style="color:var(--text-secondary)">Date</label>
+        <input id="costalert-check-date" type="date" name="check_date" value="{{ old('check_date', now()->toDateString()) }}" required
                max="{{ now()->toDateString() }}"
                class="rounded-xl px-3 py-2.5 text-sm outline-none transition"
                style="background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)"
                onfocus="this.style.borderColor='#527C42'" onblur="this.style.borderColor='var(--card-border)'">
         @error('check_date')
-          <p class="mt-1 text-xs text-red-500">{{ $message }}</p>
+          <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
         @enderror
       </div>
       <button type="submit"

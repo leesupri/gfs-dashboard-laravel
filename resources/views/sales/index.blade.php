@@ -5,7 +5,7 @@
   $paymentColors = [
     'CASH'  => 'bg-green-100 text-green-700',
     'EDC'   => 'bg-blue-100 text-blue-700',
-    'QRIS'  => 'bg-amber-100 text-amber-700',
+    'QRIS'  => 'bg-amber-100 text-amber-800',
     'OTHER' => 'bg-slate-100 text-slate-600',
   ];
 @endphp
@@ -186,7 +186,7 @@
     <div class="gfs-card p-5">
       <div class="flex items-center justify-between">
         <span class="text-xs font-medium" style="color:var(--text-muted)">Discount</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-500">
+        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-red-50 text-red-600">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
           </svg>
@@ -302,7 +302,7 @@
                 </div>
               </td>
               <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->subtotal ?? 0), 0, ',', '.') }}</td>
-              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell text-red-500">{{ number_format((int)round($r->discountAmount ?? 0), 0, ',', '.') }}</td>
+              <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell text-red-600">{{ number_format((int)round($r->discountAmount ?? 0), 0, ',', '.') }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->serviceChargeAmount ?? 0), 0, ',', '.') }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-right text-sm hidden min-[1600px]:table-cell">{{ number_format((int)round($r->tax1Amount ?? 0), 0, ',', '.') }}</td>
               <td class="px-3 py-3 whitespace-nowrap text-right font-semibold text-sm">Rp {{ number_format((int)round($r->total ?? 0), 0, ',', '.') }}</td>
@@ -551,7 +551,7 @@
                           :class="{
                             'bg-green-100 text-green-700': p.bucket === 'CASH',
                             'bg-blue-100 text-blue-700':   p.bucket === 'EDC',
-                            'bg-amber-100 text-amber-700': p.bucket === 'QRIS',
+                            'bg-amber-100 text-amber-800': p.bucket === 'QRIS',
                             'bg-slate-100 text-slate-600': !['CASH','EDC','QRIS'].includes(p.bucket),
                           }"
                           x-text="p.bucket">
@@ -582,7 +582,7 @@
                         :class="{
                           'text-green-600': receipt.balance === 'balanced',
                           'text-red-600':   receipt.balance === 'outstanding',
-                          'text-amber-600': receipt.balance === 'overpaid',
+                          'text-amber-800': receipt.balance === 'overpaid',
                         }"
                         x-text="idr(receipt.diff) + (receipt.balance === 'outstanding' ? ' · Outstanding' : receipt.balance === 'overpaid' ? ' · Overpaid' : ' · Balanced')">
                       </span>

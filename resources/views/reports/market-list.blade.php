@@ -265,7 +265,7 @@
                     $purPrice = (float)$row->purchase_price;
                     $diff     = $purPrice > 0 ? (($avgCost - $purPrice) / $purPrice * 100) : 0;
                   @endphp
-                  <p class="text-sm tabular-nums font-semibold {{ $avgCost > $purPrice ? 'text-red-500' : ($avgCost < $purPrice ? 'text-green-600' : '') }}"
+                  <p class="text-sm tabular-nums font-semibold {{ $avgCost > $purPrice ? 'text-red-600' : ($avgCost < $purPrice ? 'text-green-600' : '') }}"
                     @if($avgCost == $purPrice) style="color:var(--text-primary)" @endif>
                     {{ number_format($avgCost, 0, ',', '.') }}
                   </p>

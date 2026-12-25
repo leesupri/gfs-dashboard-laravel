@@ -143,7 +143,7 @@ final class NavigationMenu
                 'also' => ['kitchen.exceptions.show', 'kitchen.rules', 'kitchen.rules.preview'],
                 'desc' => 'Missing records, routing and workflow exceptions'],
             ['label' => 'Order Investigation', 'route' => 'kitchen.investigation', 'icon' => 'search', 'short' => 'Order Inv', 'permission' => 'kitchen.investigation.view',
-                'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw'],
+                'also' => ['kitchen.investigation.show', 'kitchen.investigation.raw', 'kitchen.investigation.find'],
                 'desc' => 'One bill end to end: sends, stations, service, evidence'],
             // Phase 5: Recovery Management Centre (application database only; no printing from the server).
             ['label' => 'Recovery Centre',     'route' => 'kitchen.recovery',      'icon' => 'printer', 'short' => 'Recovery', 'permission' => 'kitchen.recovery.view',

@@ -76,6 +76,10 @@ export default function registerKitchenMonitor(Alpine) {
         lastOk: null,           // client time of the last successful refresh
         failures: 0,
         error: null,
+        // Phase 6E.2 (RM-08): what kind of failure, in plain language. 'connection' and 'timeout' and 'server' keep the
+        // last good cards on screen (marked not current); 'session' and 'access' are confirmed: the cards are removed.
+        errorKind: null,        // connection | timeout | server | session | access
+        nextTryAt: null,        // client time of the next scheduled poll after a failure (reconnect indicator)
         inFlight: false,
         offset: 0,              // server clock - client clock (ms)
         tick: Date.now(),
@@ -105,7 +109,23 @@ export default function registerKitchenMonitor(Alpine) {
             clearTimeout(this.timer);
             let secs = document.hidden ? this.hiddenRefresh : this.refresh;
             if (this.failures > 0) secs = Math.min(60, this.refresh * 2 ** Math.min(this.failures, 4));
+            this.nextTryAt = this.failures > 0 ? Date.now() + secs * 1000 : null;
             this.timer = setTimeout(() => this.poll(), secs * 1000);
+        },
+
+        // A failed poll, classified. Only a confirmed sign-out or a removed station access clears what is on screen.
+        fail(kind, message) {
+            const e = new Error(message);
+            e.kind = kind;
+            return e;
+        },
+        forgetBoard() {
+            this.cards = [];
+            this.unassigned = null;
+            this.stations = [];
+            this.cardTotal = 0;
+            this.version = null;
+            this.loaded = false;
         },
 
         async poll(force = false) {
@@ -122,9 +142,9 @@ export default function registerKitchenMonitor(Alpine) {
             const sent = Date.now();
             try {
                 const res = await fetch(`${cfg.feedUrl}?${params}`, { headers: { Accept: 'application/json' }, credentials: 'same-origin', signal: this.controller.signal });
-                if (res.status === 401 || res.status === 419 || res.redirected) throw new Error('Signed out: sign in again to continue monitoring.');
-                if (res.status === 403) throw new Error('Access to this station was removed.');
-                if (!res.ok) throw new Error(`The portal answered ${res.status}.`);
+                if (res.status === 401 || res.status === 419 || res.redirected) throw this.fail('session', 'Your session has ended. Sign in again to continue monitoring. The orders are hidden until you do.');
+                if (res.status === 403) throw this.fail('access', 'This account no longer has access to this station. The orders are hidden.');
+                if (!res.ok) throw this.fail('server', `The portal could not prepare the orders (error ${res.status}).`);
                 const data = await res.json();
                 const received = Date.now();
                 this.offset = Date.parse(data.server_time) - (sent + received) / 2;
@@ -156,9 +176,21 @@ export default function registerKitchenMonitor(Alpine) {
                 this.loaded = true;
                 this.failures = 0;
                 this.error = null;
+                this.errorKind = null;
             } catch (e) {
                 this.failures += 1;
-                this.error = e.name === 'AbortError' ? 'The portal did not answer within 10 s.' : (e.message || 'Connection lost.');
+                if (e.name === 'AbortError') {
+                    this.errorKind = 'timeout';
+                    this.error = 'The portal did not answer within 10 seconds.';
+                } else if (e.kind) {
+                    this.errorKind = e.kind;
+                    this.error = e.message;
+                } else {
+                    // fetch itself failed (network down, Wi-Fi lost, portal unreachable) or the reply was not readable
+                    this.errorKind = 'connection';
+                    this.error = 'This screen cannot reach the portal.';
+                }
+                if (this.errorKind === 'session' || this.errorKind === 'access') this.forgetBoard();
             } finally {
                 clearTimeout(abort);
                 this.inFlight = false;
@@ -195,6 +227,56 @@ export default function registerKitchenMonitor(Alpine) {
         },
         collectorState() { return this.health?.collector?.state || 'unavailable'; },
         notCurrent() { return this.isStale() || ['stale', 'unavailable'].includes(this.collectorState()); },
+
+        // ── Phase 6E.2 (RM-08): plain-language state of this screen ─────────
+        // Screen connection (this browser to the portal) and collection (the portal from Quinos) are separate states.
+        connection() {
+            if (this.errorKind === 'session') return 'Signed out';
+            if (this.errorKind === 'access') return 'No access';
+            if (this.error) return 'Reconnecting';
+            if (!this.loaded) return 'Connecting';
+            return this.isStale() ? 'Not current' : 'Live';
+        },
+        connectionTone() {
+            const c = this.connection();
+            if (c === 'Live') return 'bg-green-500';
+            return ['Signed out', 'No access', 'Reconnecting'].includes(c) ? 'bg-red-500' : 'bg-amber-500';
+        },
+        confirmedLoss() { return this.errorKind === 'session' || this.errorKind === 'access'; },
+        retryIn() { return this.nextTryAt === null ? null : Math.max(0, Math.ceil((this.nextTryAt - this.tick) / 1000)); },
+        coverageInterrupted() {
+            return !!this.health && this.health.coverage && !this.health.coverage.covered && !['stale', 'unavailable'].includes(this.collectorState());
+        },
+        // The station's workflow now (new work follows it; each item keeps the mode it was created with).
+        stationMode() {
+            if (this.mode === 'supervisor') return null;
+            const s = this.stations.find((x) => String(x.id) === this.station) || null;
+            if (!s) return null;
+            if (s.operating_mode === 'observation') return 'observation';
+            return this.phase4 && s.tracks_preparation ? 'preparation' : 'acknowledgement';
+        },
+        stationModeLabel() {
+            return { observation: 'Observation only', acknowledgement: 'Acknowledgement only', preparation: 'Preparation tracking' }[this.stationMode()] || null;
+        },
+        stationModeHint() {
+            return {
+                observation: 'Orders are shown as Quinos sent them. Nothing is acknowledged or prepared here, and no waiting time is raised.',
+                acknowledgement: 'Staff acknowledge each order. Preparation and readiness are not tracked.',
+                preparation: 'Staff acknowledge, start and mark items ready.',
+            }[this.stationMode()] || '';
+        },
+        emptyText() {
+            if (['stale', 'unavailable'].includes(this.collectorState())) return 'No orders shown: kitchen data is not current.';
+            if (this.stationMode() === 'observation') return 'No orders to show.';
+            return this.status === 'active' ? 'No orders need action.' : 'No orders in this view.';
+        },
+        emptyHint() {
+            if (['stale', 'unavailable'].includes(this.collectorState())) return 'Collection from Quinos has stopped, so new orders cannot appear. Use the paper tickets.';
+            if (this.isStale()) return 'This screen has not refreshed recently: check the banner above.';
+            if (this.coverageInterrupted()) return 'Monitoring coverage is interrupted, so an empty board does not mean nothing was sent.';
+            if (this.stationMode() === 'observation') return 'This station is in observation only. Orders appear here when Quinos sends them; none needs action.';
+            return 'New orders appear here within seconds of being collected from Quinos.';
+        },
 
         stationOf(card) { return this.stations.find((x) => card.station && x.id === card.station.id) || null; },
         thresholds(card) { return this.stationOf(card)?.thresholds || this.defaults; },

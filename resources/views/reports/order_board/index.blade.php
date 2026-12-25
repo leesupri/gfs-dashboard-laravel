@@ -330,7 +330,7 @@ function obQty($q) {
                   @foreach($parts as $label => [$value])
                     <div class="lg:text-right">
                       <p class="text-[10px]" style="color:var(--text-muted)">{{ $label }}</p>
-                      <p class="text-sm font-medium {{ $label === 'Discount' ? 'text-red-500' : '' }}" @if($label !== 'Discount') style="color:var(--text-secondary)" @endif>{{ $value < 0 ? '− ' . $money(-$value) : $money($value) }}</p>
+                      <p class="text-sm font-medium {{ $label === 'Discount' ? 'text-red-600' : '' }}" @if($label !== 'Discount') style="color:var(--text-secondary)" @endif>{{ $value < 0 ? '− ' . $money(-$value) : $money($value) }}</p>
                     </div>
                   @endforeach
                 </div>
@@ -381,7 +381,7 @@ function obQty($q) {
             <div class="ob-foot">
               {{ implode(' ', $notes) }}
               @if(abs($bill->lines_difference) >= 1)
-                <span class="text-red-500">Item lines differ from the recorded subtotal by Rp {{ number_format($bill->lines_difference, 0, ',', '.') }}.</span>
+                <span class="text-red-600">Item lines differ from the recorded subtotal by Rp {{ number_format($bill->lines_difference, 0, ',', '.') }}.</span>
               @endif
             </div>
           @endif
