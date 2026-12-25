@@ -230,6 +230,10 @@ class LoginSecurityTest extends TestCase
             ? ['REMOTE_ADDR' => self::GATEWAY, 'GFS_ENTRY' => 'lan']
             : ['REMOTE_ADDR' => self::GATEWAY, 'GFS_ENTRY' => 'cloudflare-tunnel', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_X_FORWARDED_FOR' => $via];
 
+        // Phase 6E.3A: the mobile API is closed by default (config/mobile_api.php); these tests check its login limits
+        // as they stand when an operator switches it on.
+        config(['mobile_api.enabled' => true]);
+
         return $this->withServerVariables($server)->postJson(self::LAN . '/api/auth/login', ['username' => $username, 'password' => $password]);
     }
 

@@ -186,3 +186,68 @@ The proposal above was approved with changes (see `16` Part A) and is applied in
 - **P3:** RM-16, RM-17, RM-19 to RM-23, and the print-view greys.
 - **P4:** RM-24 and RM-25.
 - **Decisions:** D-H (P8) is still open.
+
+## Phase 6E.3 acceptance matrix (2026-12-25)
+
+K-1 to K-4, RM-05 and RM-06 were approved as Phase 6E.3 and are applied in the working tree. Everything is **uncommitted and awaiting owner review**. Details are in `19` (summary, K-3, tests, performance, verification status) and `20` to `23`. The rows above are kept unchanged as history.
+
+| Item | Fix (6E.3) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| **K-1** ticket numbers | `Ticket::createWithNumber()`: one transaction per try, retry on a unique clash or a lock conflict (40 tries), highest numeric tail plus one; per-form key saves a repeated form once; mail only after the ticket is saved | `TicketNumberingTest` (20); SQLite process harness (`20` §4) | Simultaneous submissions: possible duplicate number and 500 after mail → 0 duplicates in every run; 25 copies of one form → 1 ticket, 2 mails. Past 9,999 a month: always a taken number → next free number | **SQLite only.** MariaDB procedure prepared, not run (`20` §6) | Ready for review (MariaDB pending) |
+| **K-2** shared computers | New session and token at sign-in; session cleared for an inactive or missing account; public ticket views 15 minutes, 10 at most, Forget button; `no-store` on ticket and helpdesk pages | `TicketSessionSafetyTest` (14); screenshots (`19` §4) | Session id kept at sign-in → replaced; ticket visible for the whole session → 15 minutes or until forgotten | Staff pages still cacheable after sign-out (D-K2-2) | Ready for review |
+| **K-3** 403 reasons | `ForbiddenReason` allow-list of 8 sentences for the page and JSON | `ForbiddenReasonTest` (7, including a scan of every 403 text in `app/`), `ErrorPagesTest` (1 changed) | Any message of 160 characters or fewer shown → only approved sentences; 10 of 10 existing texts approved | A new 403 text must be added to the list | Ready for review |
+| **K-4** proxy identity | No code change; fixtures and a server checklist | `ClientIdentityTest` (9) | Behaviour unpinned → pinned for LAN, tunnel, spoofed headers, unmarked proxy | **Server unverified** (`23` §5); `TRUSTED_PROXIES=*` not refused (owner decision) | Ready for review (server pending) |
+| **RM-05** (SEC-02, SEC-03, SEC-07) | `StaffAdministration`: transactions with locks on the security holders, last-administrator and self-lockout refusals, audit rows with masked name and email | `StaffPermissionSafeguardsTest` (15); SQLite admin-race harness (`21` §6) | No audit, no guard, unguarded delete and re-insert → audited, guarded, atomic; at least 1 active security administrator in every race run | **SQLite only** for the races; D-RM05-1 to 3 open | Ready for review (MariaDB pending) |
+| **RM-06** (SEC-04) | `api_token` hidden from serialisation (non-breaking). Design, rollout and compatibility written (`22`) | Full suite; `LoginSecurityTest` API tests unchanged | – | **D1** (token not stored at API login) and **D2** (no permission check on the API) confirmed, **not fixed**: separate approval (D-RM06-0) | Defects flagged |
+| Found during 6E.3 | Staff card username shown as template text (`settings/staff.blade.php`); toast body contrast 3.64:1 → 5.7:1 | Screenshots `19` §2 | Fixed | Amber warning toast 2.72:1, older, not fixed | Ready for review |
+
+**Remaining after 6E.3:**
+
+- **P2:** RM-06 D1 and D2 (on approval), RM-09, RM-14; MariaDB acceptance of K-1 and RM-05; the `23` §5 server checklist.
+- **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the amber warning toast contrast.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-H (P8); D-K2-1, D-K2-2, D-RM05-1 to 3, D-RM06-0 to 4, and `TRUSTED_PROXIES=*` (`19` §8).
+
+## Phase 6E.3A acceptance matrix (2026-12-25)
+
+D-RM05-1 to D-RM05-3 were approved, Part E was limited to containment by the business clarification, and the rest of the 6E.3A brief was applied in the working tree. Everything is **uncommitted and awaiting owner review**. Details are in `24` (summary, tests, verification, decisions) and `25` to `28`. The rows above are kept unchanged as history.
+
+| Item | Fix (6E.3A) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| **Part A** shared workstation | `no-store, private` on every `staff.auth` response; read-only `/session/status`; session guard on every signed-in page (back-forward restore, tab visible, sign-in or sign-out in another tab, every 60 s) reloads with GET | `SharedWorkstationPrivacyTest` (20); browser acceptance 45 of 45 (`25`) | Back after sign-out could show a stored page → server asked again, sign-in page shown; open tabs closed on account switch at once, on revocation, deactivation or expiry within 60 s | Edge only; up to 60 s for revocation on an open tab; screenshots, prints and downloads out of scope | Ready for review |
+| **D-RM05-1** last staff administrator | `settings.staff` protected like `settings.security`, both locked and checked independently; roles may be held by different people; no exempt account | `StaffPermissionSafeguardsTest` (+6); SQLite harness rounds a3 to a5 (`28`) | Staff Settings could lose its last holder → refused with a reason, audited | MariaDB not run | Ready for review (MariaDB pending) |
+| **D-RM05-2** password change audit | `staff.password_changed` (by self) in the same transaction as the hash; resets marked by administrator | `StaffPermissionSafeguardsTest` (+4) | Not audited → audited, no secret recorded | Other sessions stay signed in (D-6E3A-4) | Ready for review |
+| **D-RM05-3** audit history | Settings, Audit History: read-only, 7 filters plus search, 50 per page, safe values only, `settings.security` | `AuditHistoryTest` (16); screenshots 390 and 1440, light and dark | No viewer → viewer; email and token masking; search cannot confirm a hidden email | No index on `created_at` (D-6E3A-2) | Ready for review |
+| **Part E** (RM-06) API containment | Mobile API off by default (404 before token, limiter or query); permission floor when on; D1 and D2 not fixed; `docs/future-features/stock-opname/` | `MobileApiContainmentTest` (8) | Open, broken API → closed; switching on cannot restore unrestricted access | No consumer found; an older client cannot be ruled out (D-6E3A-9) | Ready for review |
+| **Part F** (K-4) proxy safety | `portal:proxy-check`: OK, WARN or FAIL per setting, read-only, never at start-up; `*` reported as FAIL | `ProxyConfigurationCheckTest` (22) | No check → report; local run WARN (`file` cache) | Production values unknown | Ready for review (server run pending) |
+| **Part G** MariaDB preparation | Harness for K-1 and RM-05, fail-closed, sabotage self-test; administrator SQL with minimum privileges | SQLite self-test 11 of 11 rounds, 62 of 62; fail-closed 4 of 4 (`28`) | – | **SQLite only**; database and account not created | Owner decision (D-6E3A-8) |
+| **Part H** amber warning toast | Semantic ink `--gfs-on-warning` on the same amber; every toast inherits its ink; 44 px close buttons; long words wrap | Screenshots, probe | 2.72:1 → 5.48:1; close 20 × 20 → 44 × 44 px | – | Ready for review |
+| Found during 6E.3A | Closed API counted against the shared login limiter; audit search could confirm hidden emails; 38 px filter fields; a slow check could keep a page hidden; the sidebar hid Audit History from its holders | Tests in the rows above; `NavigationTest` (+1); browser click-through 15 of 15 | Fixed | – | Ready for review |
+
+**Remaining after 6E.3A:**
+
+- **P2:** MariaDB acceptance of K-1 and RM-05 (`28`, on approval); the `23` §5 server checklist with `portal:proxy-check`; RM-09, RM-14.
+- **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-6E3A-1 to D-6E3A-10 (`24` §5); D-H (P8); D-K2-1, D-K2-2.
+
+## Phase 6E.3B acceptance matrix (2026-12-25)
+
+D-6E3A-1 to D-6E3A-10 were decided by the owner and recorded in `29` §1; the 6E.3B brief was applied in the working tree. Everything is **uncommitted and awaiting owner review**. Details are in `29` (summary, decisions, regression) and `30` to `32`; `28` §6 for the harness. The rows above are kept unchanged as history.
+
+| Item | Fix (6E.3B) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| **D-6E3A-4** sessions after a password change | Credential fingerprint in the session (Laravel's `AuthenticateSession` design, no migration); refused on mismatch, deactivation, deletion; no return after reactivation | `PasswordSessionInvalidationTest` (17); browser 32 of 32 (two browsers, phone, tablet, tabs, Back and Forward, reset, deactivation, reactivation) | Other sessions stayed signed in → signed out on their next request | Everyone signed out once at release (D-6E3B-6); API tokens not revoked, API off (D-6E3B-7) | Ready for review |
+| **Part C** polling and expiry | Pass Collection and Runner polls no longer write page-visit rows; authentication runs before every rate limiter | `SessionExpiryAndPollingTest` (8); browser with a 1-minute lifetime, populated screens 15 of 15 | Signed-out polls got 429 → 302 to sign-in, no counter used | Kitchen polls keep a session alive (by design; D-6E3B-1); address-keyed plain limits (D-6E3B-2) | Owner decision |
+| **D-6E3A-10** notifications | One policy module: 4 / 6 / 10 s, errors until closed; pause on hover and focus; no duplicates; 3 shown (1 below 1024 px), the rest counted; Close all; 44 px; reduced motion; Monitor notices on the same policy | Node 10 tests; `NotificationPolicyTest` (4); browser 123 of 123 (3 widths, 2 themes) | Fixed 5 s for all → per type; errors persistent | Waiting line can cover part of a form field on narrow screens (D-6E3B-8) | Ready for review |
+| **Part E** audit benchmark | None (recommendation only) | 1k to 500k rows, 6 index variants (`31`) | – | SQLite only; index choice after MariaDB (D-6E3B-4) | Owner decision |
+| **Part F** cache and limits | None (recommendation only) | 8 workers, 3 store set-ups (`32`) | – | File store loses limiter increments; server store unknown (D-6E3B-3) | Owner decision |
+| **Part G** MariaDB harness | 7 rounds added, 3 fail-closed probes; limiter isolation defect fixed | SQLite self-test and fail-closed (`28` §6) | 11 → 18 rounds | **SQLite only**; not run on MariaDB | Owner decision (D-6E3A-8) |
+| **Part H** API containment | Warning in `config/mobile_api.php`; new test | `MobileApiContainmentTest` (9) | – | – | Ready for review |
+
+**Remaining after 6E.3B:**
+
+- **P2:** MariaDB acceptance of K-1, RM-05 and the 6E.3B rounds (`28`, on approval); the `23` §5 server checklist with `portal:proxy-check`; RM-09, RM-14.
+- **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-6E3B-1 to D-6E3B-9 (`29` §8); D-H (P8); D-K2-1, D-K2-2.

@@ -8,14 +8,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class CheckRoutePermission
 {
-    public function handle(Request $request, Closure $next): Response
-    {
-        $staffUser = app('currentStaffUser');
-        $routeName = $request->route()?->getName() ?? '';
-
-       
-
-    $permissionMap = [
+    /** Route name => the permission that opens it. A route not listed needs the permission of its own name. */
+    public const MAP = [
         // SALES
     'sales.receipt' => 'sales.index',
     'sales.show' => 'sales.index',
@@ -28,6 +22,8 @@ class CheckRoutePermission
 
     // SECURITY SETTINGS
     'settings.security.update' => 'settings.security',
+    // Phase 6E.3A: staff audit history (staff, permission and module changes) is read by Security Settings holders
+    'settings.auditHistory' => 'settings.security',
 
     // REPORTS — exports inherit the report's view permission
     'summarySales.export'                     => 'summarySales.index',
@@ -109,13 +105,21 @@ class CheckRoutePermission
     'stock.counts.reject'  => 'stock.approve',
     ];
 
-    $routeNameToCheck = $permissionMap[$routeName] ?? $routeName;
-
+    public function handle(Request $request, Closure $next): Response
+    {
+        $staffUser = app('currentStaffUser');
+        $routeNameToCheck = self::permissionFor($request->route()?->getName() ?? '');
 
         if (!$staffUser || !$staffUser->hasAccess($routeNameToCheck)) {
             abort(403, 'You do not have permission to access this page.');
         }
 
         return $next($request);
+    }
+
+    /** The permission a route needs (also used by the session status check, Phase 6E.3A). */
+    public static function permissionFor(string $routeName): string
+    {
+        return self::MAP[$routeName] ?? $routeName;
     }
 }

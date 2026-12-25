@@ -206,7 +206,7 @@
               <div>
                 <h2 class="text-sm font-bold" style="color:var(--text-primary)">{{ $selectedStaff->name }}</h2>
                 <p class="text-xs" style="color:var(--text-muted)">
-                  @{{ $selectedStaff->username }}
+                  {{ $selectedStaff->username }}
                   @if($selectedStaff->title) · {{ $selectedStaff->title }} @endif
                 </p>
               </div>

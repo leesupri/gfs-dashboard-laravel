@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\StaffUser;
 use App\Services\Auth\LoginThrottle;
+use App\Services\Auth\StaffSession;
+use App\Services\Staff\StaffAdministration;
+use App\Services\Staff\StaffChangeRefused;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -11,7 +14,8 @@ class AuthController extends Controller
 {
     public function showLogin()
     {
-        if (session()->has('staff_user_id')) {
+        // Phase 6E.3B: only a session that is still valid skips the sign-in page (not one whose password changed).
+        if (StaffSession::user(session()->driver()) !== null) {
             return redirect()->route('welcome');
         }
 
@@ -50,11 +54,11 @@ class AuthController extends Controller
 
         $throttle->clearAccount($request, $validated['username']);
 
-        session([
-            'staff_user_id' => $user->id,
-        ]);
-
-        $request->session()->regenerate();
+        // Phase 6E.3 K-2: a sign-in starts an empty session under a new id and a new CSRF token. Nothing from
+        // before it carries over: not a public visitor's ticket permissions (tickets.viewable), not another
+        // account's filters when the account changes at a shared computer. The new id also prevents fixation.
+        // Phase 6E.3A: a new session tag; Phase 6E.3B: the password fingerprint and sign-in time (StaffSession).
+        StaffSession::start($request->session(), $user);
 
         return redirect()->route('welcome');
     }
@@ -73,25 +77,38 @@ public function changePassword(Request $request)
         'password' => ['required', 'string', 'min:8', 'confirmed'],
     ]);
 
-    $staffUser = \App\Models\StaffUser::findOrFail(session('staff_user_id'));
+    // Phase 6E.3A (D-RM05-2): saved together with its audit row ("staff.password_changed", by self, no password data).
+    // Phase 6E.3B: the current password and this session's fingerprint are checked again under the account's row
+    // lock, so of two simultaneous changes only the first succeeds. Every other session of the account is then
+    // refused (StaffSession); this one continues under a new session id.
+    try {
+        $user = app(StaffAdministration::class)->changeOwnPassword(
+            app('currentStaffUser'),
+            $validated['current_password'],
+            $validated['password'],
+            (string) $request->session()->get(StaffSession::CREDENTIAL),
+        );
+    } catch (StaffChangeRefused $e) {
+        if ($e->reason === StaffChangeRefused::STALE_SESSION) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-    if (!\Illuminate\Support\Facades\Hash::check($validated['current_password'], $staffUser->password)) {
-        return back()->withErrors([
-            'current_password' => 'Current password is incorrect.',
-        ]);
+            return redirect()->route('login')->withErrors(['username' => $e->getMessage()]);
+        }
+
+        return back()->withErrors(['current_password' => $e->getMessage()]);
     }
 
-    $staffUser->password = \Illuminate\Support\Facades\Hash::make($validated['password']);
-    $staffUser->save();
+    StaffSession::refresh($request->session(), $user);
 
     return redirect()
         ->route('settings.changePassword')
-        ->with('success', 'Password changed successfully.');
+        ->with('success', 'Password changed. Other devices signed in to this account have been signed out.');
 }
 
     public function logout(Request $request)
     {
-        $request->session()->forget('staff_user_id');
+        // Clears everything the session held (staff id, ticket permissions, filters) under a new id and CSRF token.
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 

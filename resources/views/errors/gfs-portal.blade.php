@@ -8,7 +8,7 @@
      * Vite or CDN. Static files only, from /assets/gfs-errors (public). No script: the artwork, copy and
      * action work with JavaScript off. No automatic retry and no reload button: a 500 or 504 must never
      * repeat a form, payment, collection or preparation action. Nothing from the exception is shown
-     * except the message of a 403 (written by the application, escaped, short).
+     * except a 403 reason on the approved list (App\Support\Http\ForbiddenReason, Phase 6E.3 K-3), escaped.
      */
     $gfsMessages = [
         400 => ['Check the request', 'Check the link or the form details, then open the page again.'],
@@ -70,12 +70,9 @@
     $gfsUrl = $gfsSignIn ? '/login' : '/';
     $gfsAction = $gfsSignIn ? 'Sign in' : 'Back to portal';
 
-    // 403 only: the application's own reason (for example "You do not have permission to approve stock counts.").
-    $gfsDetail = null;
-    if ($gfsCode === 403 && isset($exception) && $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
-        $gfsReason = trim((string) $exception->getMessage());
-        $gfsDetail = $gfsReason !== '' && mb_strlen($gfsReason) <= 160 ? $gfsReason : null;
-    }
+    // 403 only: one of the approved reasons (App\Support\Http\ForbiddenReason, for example "You do not have
+    // permission to approve stock counts."). Any other message is never shown: the page keeps its generic text.
+    $gfsDetail = $gfsCode === 403 ? \App\Support\Http\ForbiddenReason::forPage($exception ?? null) : null;
     // Portal branding convention (BrandingTest): "<page> — GFS Portal" titles and the owner's copyright line. Config only, no database.
     $gfsBrand = (string) config('brand.name', 'GFS Portal');
     $gfsOwner = (string) config('brand.owner', 'Gundaling Farmstead');

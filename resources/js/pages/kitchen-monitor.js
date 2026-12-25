@@ -16,6 +16,12 @@
 // else, or by Quinos, is refused as stale and the card refreshes. Screen receipts are sent once per
 // item per page load and are not acknowledgement, and neither is proof that a ticket printed.
 
+// Phase 6E.3B: notices follow the portal's notification policy (resources/js/notifications.js): information 6 s,
+// errors until dismissed, at most three on screen, a repeat not shown twice. Card states stay on the cards: closing
+// a notice never hides an order, a cancellation or an exception.
+
+import { createNotices, watchLimit } from '../notifications';
+
 const STATE_RANK = { cancel_notice: 10, overdue: 9, warning: 8, normal: 7, untimed: 6, acknowledged: 5, preparing: 4, scheduled: 3, saving: 2, ready: 1, cancelled: 0 };
 const WAITING = ['normal', 'warning', 'overdue', 'untimed'];
 const SETTLED = ['ready', 'cancelled'];
@@ -89,12 +95,16 @@ export default function registerKitchenMonitor(Alpine) {
         pending: {},            // work item id -> true while an action for it is being sent
         actions: {},            // action key -> request id (a retried tap reuses its id)
         notices: [],
+        noticesWaiting: [],
+        noticeStack: null,
         correction: null,       // supervisor correction form
         receiptSent: new Set(), // receipts already sent from this page load
         timer: null,
         controller: null,
 
         init() {
+            this.noticeStack = createNotices(this, 'notices');
+            watchLimit(this.noticeStack);
             this.poll();
             setInterval(() => { this.tick = Date.now(); }, 1000);
             document.addEventListener('visibilitychange', () => {
@@ -555,9 +565,12 @@ export default function registerKitchenMonitor(Alpine) {
         },
 
         notice(text, type) {
-            const id = Date.now() + Math.random();
-            this.notices.push({ id, text, type });
-            setTimeout(() => { this.notices = this.notices.filter((n) => n.id !== id); }, 6000);
+            this.noticeStack.add(type === 'error' ? 'error' : 'info', text);
+        },
+        dismissNotice(id) { this.noticeStack.dismiss(id); },
+        holdNotice(id, reason, on) { this.noticeStack.hold(id, reason, on); },
+        noticeBlurred(id, event) {
+            if (!event.currentTarget.contains(event.relatedTarget)) this.holdNotice(id, 'focus', false);
         },
 
         // ── Formatting ──────────────────────────────────────────────────────

@@ -24,4 +24,11 @@ return [
         'lookups_per_ticket_10min'        => (int) env('TICKET_LOOKUPS_PER_TICKET_10MIN', 5),
     ],
 
+    // Phase 6E.3 K-2: minutes a browser session may see a ticket after submitting it or looking it up with the
+    // matching email. Afterwards the next person at a shared computer sees only the lookup form.
+    'view_minutes' => (int) env('TICKET_VIEW_MINUTES', 15),
+
+    // Phase 6E.3 K-1: how long a repeated form (double click, browser retry) waits for the first request to finish.
+    'duplicate_wait_ms' => (int) env('TICKET_DUPLICATE_WAIT_MS', 5000),
+
 ];

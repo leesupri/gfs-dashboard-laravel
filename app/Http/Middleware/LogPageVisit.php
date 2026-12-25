@@ -27,6 +27,9 @@ class LogPageVisit
         'kitchen.monitor.feed',
         'kitchen.monitor.receipts',
         'kitchen.expo.feed',   // Phase 6A: Expo screens poll like station screens
+        // Phase 6E.3B: the collection and runner screens (Phase 6B) poll too; each poll had added a row.
+        'kitchen.expo.collection.feed',
+        'kitchen.service.feed',
     ];
 
     public function handle(Request $request, Closure $next): Response

@@ -11,6 +11,7 @@ import registerKitchenAnalytics from "./pages/kitchen-analytics";
 import registerKitchenReports from "./pages/kitchen-reports";
 import registerFilterLoading from "./loading";
 import registerNavigation from "./navigation";
+import registerNotifications from "./notifications";
 import { fitKpiValues, glideNavIndicator, playCardEntrance, playCountUp } from "./theme";   // also sets window.gfsTheme
  
 window.Alpine = Alpine;
@@ -27,6 +28,7 @@ registerKitchenService(Alpine);   // Pass collection and runner (Phase 6B): port
 registerKitchenAnalytics();       // Kitchen Analytics charts (Phase 6C.2): drawn from the page's payload, no polling
 registerKitchenReports(Alpine);   // Kitchen Reports (Phase 6C.3): in-place sorting of report breakdown tables
 registerNavigation(Alpine);   // sidebar layouts, menu button, appearance panel
+registerNotifications(Alpine);   // global toasts (Phase 6E.3B timing policy), x-data="gfsToast"
  
 Alpine.start();
 

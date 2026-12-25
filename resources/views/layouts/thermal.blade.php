@@ -203,5 +203,6 @@
       });
     @endif
   </script>
+  @include('partials.session-guard')
 </body>
 </html>

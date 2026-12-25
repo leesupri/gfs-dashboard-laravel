@@ -47,14 +47,29 @@ use App\Http\Controllers\ReportScheduleSettingController;
 use App\Http\Controllers\StockCountController;
 
 // ── Public ticket routes (no auth required) ──────────────────────────────────
-Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
-Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
-Route::get('/tickets/status', [TicketController::class, 'status'])->name('tickets.status');
-Route::post('/tickets/status', [TicketController::class, 'statusCheck'])->name('tickets.statusCheck');
+// Phase 6E.3 K-2: never stored by the browser (no-store), so Back does not show a previous visitor's ticket.
+Route::middleware('no.store')->group(function () {
+    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::get('/tickets/status', [TicketController::class, 'status'])->name('tickets.status');
+    Route::post('/tickets/status', [TicketController::class, 'statusCheck'])->name('tickets.statusCheck');
+    Route::post('/tickets/status/forget', [TicketController::class, 'forget'])->name('tickets.forget');
+});
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login')->name('login.post'); // limits: config/auth.php login_throttle
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+// Phase 6E.3A: read-only check for the session guard (open tabs, back-forward cache). It never starts or saves the
+// session, so asking does not keep an idle session alive, and it writes no page-visit row (SessionStatusController).
+Route::get('/session/status', \App\Http\Controllers\SessionStatusController::class)
+    ->withoutMiddleware([
+        \Illuminate\Session\Middleware\StartSession::class,
+        \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+        \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+        \App\Http\Middleware\LogPageVisit::class,
+    ])
+    ->name('session.status');
 
 Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 
@@ -66,6 +81,8 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 
     Route::get('/settings/security', [SecuritySettingController::class, 'index'])->name('settings.security');
     Route::put('/settings/security/{staffUser}', [SecuritySettingController::class, 'update'])->name('settings.security.update');
+    // Phase 6E.3A (D-RM05-3): read-only audit history, opened with the Security Settings permission
+    Route::get('/settings/audit-history', [\App\Http\Controllers\AuditHistoryController::class, 'index'])->name('settings.auditHistory');
 });
 // Route::get('/', function () {
 //     return view('dashboard', [
@@ -181,7 +198,7 @@ Route::middleware(['staff.auth', 'route.permission'])->group(function () {
 });
 
 // ── Staff helpdesk / ticket management ───────────────────────────────────────
-Route::middleware(['staff.auth', 'route.permission'])->group(function () {
+Route::middleware(['staff.auth', 'route.permission', 'no.store'])->group(function () {
     Route::get('/support/tickets', [TicketManagementController::class, 'index'])->name('support.tickets.index');
     Route::get('/support/tickets/{ticket}', [TicketManagementController::class, 'show'])->name('support.tickets.show');
     Route::post('/support/tickets/{ticket}/reply', [TicketManagementController::class, 'reply'])->name('support.tickets.reply');

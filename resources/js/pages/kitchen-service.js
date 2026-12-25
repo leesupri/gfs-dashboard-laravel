@@ -41,6 +41,8 @@ function fmtDuration(s) {
 }
 
 // The reply did not say whether the request was saved. The same request id is kept, so sending it again is safe.
+import { DURATION } from '../notifications';
+
 const UNCONFIRMED = 'Could not confirm whether this was saved. Try again: the same request can never be saved twice.';
 
 function requestId() {
@@ -360,7 +362,7 @@ export default function registerKitchenService(Alpine) {
             this.sheet = null;
             this.clearSelection();
             this.apply();
-            setTimeout(() => { this.toast = null; }, 4000);
+            setTimeout(() => { this.toast = null; }, DURATION.success);   // Phase 6E.3B: the portal's success time
         },
         // Read-only reconciliation of an unknown outcome: up to 3 lookups of the same request id, never a resend.
         async outcome(s) {

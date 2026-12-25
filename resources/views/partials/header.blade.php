@@ -45,6 +45,7 @@
     'support.tickets.show'                 => 'Ticket Detail',
     'settings.staff'                       => 'Staff Settings',
     'settings.security'                    => 'Security & Permissions',
+    'settings.auditHistory'                => 'Audit History',
     'settings.changePassword'              => 'Change Password',
     'settings.pageLog'                     => 'Page Activity Log',
     'settings.printer'                     => 'Printer Settings',

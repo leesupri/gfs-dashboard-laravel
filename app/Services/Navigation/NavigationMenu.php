@@ -177,6 +177,7 @@ final class NavigationMenu
     private const SETTINGS = [
         ['label' => 'Staff Settings',          'route' => 'settings.staff',                    'icon' => 'users'],
         ['label' => 'Security Settings',       'route' => 'settings.security',                 'icon' => 'shields'],
+        ['label' => 'Audit History',           'route' => 'settings.auditHistory',             'icon' => 'archive', 'permission' => 'settings.security'],
         ['label' => 'Change Password',         'route' => 'settings.changePassword',           'icon' => 'key', 'open' => true],
         ['label' => 'Activity Log',            'route' => 'settings.pageLog',                  'icon' => 'activity'],
         ['label' => 'Printer Settings',        'route' => 'settings.printer',                  'icon' => 'printer'],
@@ -288,7 +289,9 @@ final class NavigationMenu
 
         $items = [];
         foreach (self::SETTINGS as $item) {
-            if (! ($item['open'] ?? false) && ! $this->can($item['route'])) {
+            // 'permission' (when set) is what route.permission checks for that route, e.g. Audit History opens with
+            // settings.security (CheckRoutePermission::MAP).
+            if (! ($item['open'] ?? false) && ! $this->can($item['permission'] ?? $item['route'])) {
                 continue;
             }
             if (isset($item['unless']) && $this->can($item['unless'])) {

@@ -40,6 +40,9 @@
   --gfs-status-warn:    #8A6424;
   --gfs-status-bad:     #A64B36;
 
+  /* Ink on the amber warning fill (bg-amber-500 stays #C4953E in both themes): 5.48:1. Phase 6E.3A, toasts. */
+  --gfs-on-warning:     #1F2A1F;
+
   /* ── Glass surfaces (≈70% of the reference intensity) ───────────────── */
   --gfs-glass-surface:  rgba(255, 253, 247, 0.80);  /* dashboard cards        */
   --gfs-glass-dense:    rgba(255, 253, 247, 0.96);  /* tables, forms          */
@@ -530,4 +533,21 @@
 @keyframes gfs-shimmer {
   from { background-position: 200% 0; }
   to   { background-position: -200% 0; }
+}
+
+/* Phase 6E.3A: the amber warning toast takes the dark warning ink; icon, close button and progress bar follow it. */
+.gfs-toast-on-warning { color: var(--gfs-on-warning); }
+
+/* Phase 6E.3B (D-6E3A-10): toast stack below the header row (about 60px, not fixed) so its controls stay reachable;
+   never taller than the window. The bar shows the time left and stops while the toast is hovered or focused. */
+.gfs-toast-stack { top: 4.5rem; max-height: calc(100vh - 5.5rem); overflow-y: auto; }
+.gfs-toast-progress { transform-origin: left; animation-name: gfs-toast-time; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes gfs-toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.gfs-toast-enter { transition: opacity 300ms var(--gfs-ease), transform 300ms var(--gfs-ease); }
+.gfs-toast-leave { transition: opacity 200ms ease-in, transform 200ms ease-in; }
+.gfs-toast-from { opacity: 0; transform: translateX(1.5rem) scale(0.95); }
+@media (prefers-reduced-motion: reduce) {
+  .gfs-toast-progress { display: none; }
+  .gfs-toast-enter, .gfs-toast-leave { transition: none; }
+  .gfs-toast-from { transform: none; }
 }

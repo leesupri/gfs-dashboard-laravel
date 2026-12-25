@@ -128,6 +128,18 @@
           <p class="text-xs" style="color:rgba(255,255,255,0.3);">
             For privacy, ticket descriptions and replies are not shown here. Contact support if you need further assistance.
           </p>
+
+          {{-- K-2: shared computers. The permission to see this ticket also ends by itself after a few minutes. --}}
+          <form method="POST" action="{{ route('tickets.forget') }}" class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            @csrf
+            <input type="hidden" name="number" value="{{ $ticket->ticket_number }}">
+            <p class="text-xs flex-1 min-w-[12rem]" style="color:rgba(255,255,255,0.75);">On a shared computer, remove this ticket from the screen when you finish. It is removed automatically after {{ $viewMinutes }} minutes.</p>
+            <button type="submit"
+              class="min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400"
+              style="border:1px solid rgba(255,255,255,0.35);">
+              Forget this ticket on this computer
+            </button>
+          </form>
         </div>
 
       @elseif(! $errors->any() && empty($throttled))

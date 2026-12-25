@@ -56,6 +56,9 @@
     <form method="POST" action="{{ route('tickets.store') }}" class="px-8 py-6 space-y-5">
       @csrf
       @include('tickets._honeypot')
+      {{-- K-1: one ticket per form, however many times it is sent (App\Services\Tickets\SubmissionGuard). --}}
+      @php($submissionKey = (string) old(\App\Services\Tickets\SubmissionGuard::FIELD, ''))
+      <input type="hidden" name="{{ \App\Services\Tickets\SubmissionGuard::FIELD }}" value="{{ \Illuminate\Support\Str::isUuid($submissionKey) ? $submissionKey : \Illuminate\Support\Str::uuid() }}">
 
       {{-- Name + Email --}}
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

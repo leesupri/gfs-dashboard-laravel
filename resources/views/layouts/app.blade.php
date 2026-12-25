@@ -114,144 +114,79 @@
   <script id="__flash__" type="application/json">@json($flashMessages)</script>
 
   {{-- ── Global Toast Notification System ─────────────── --}}
+  {{-- Phase 6E.3B (D-6E3A-10): resources/js/notifications.js. Success 4 s, information 6 s, warning 10 s, error until
+       dismissed; paused while hovered or focused; at most three on screen (later ones wait); a repeat is not shown
+       twice. Placed below the header row so its controls stay reachable. Errors are announced as alerts, the rest as
+       status messages. --}}
   <div
     id="toast-container"
-    x-data="gfsToast()"
-    class="pointer-events-none fixed right-4 top-4 z-[99999] flex flex-col gap-2"
+    x-data="gfsToast"
+    class="gfs-toast-stack pointer-events-none fixed right-4 z-[99999] flex flex-col gap-2"
     style="width:min(360px, calc(100vw - 2rem))"
-    aria-live="polite"
-    aria-atomic="false"
   >
     <template x-for="t in toasts" :key="t.id">
       <div
         x-show="t.visible"
-        x-transition:enter="transition ease-gfs duration-300"
-        x-transition:enter-start="opacity-0 translate-x-6 scale-95"
-        x-transition:enter-end="opacity-100 translate-x-0 scale-100"
-        x-transition:leave="transition ease-in duration-200"
-        x-transition:leave-start="opacity-100 translate-x-0 scale-100"
-        x-transition:leave-end="opacity-0 translate-x-6 scale-95"
+        x-transition:enter="gfs-toast-enter"
+        x-transition:enter-start="gfs-toast-from"
+        x-transition:leave="gfs-toast-leave"
+        x-transition:leave-end="gfs-toast-from"
         class="pointer-events-auto relative overflow-hidden rounded-2xl shadow-2xl"
-        :class="t.bg"
-        role="alert"
+        :class="bg(t)"
+        :role="role(t)"
+        :data-toast-type="t.type"
+        @mouseenter="hold(t.id, 'hover', true)"
+        @mouseleave="hold(t.id, 'hover', false)"
+        @focusin="hold(t.id, 'focus', true)"
+        @focusout="blurred(t.id, $event)"
+        @keydown.escape.stop="dismiss(t.id)"
       >
-        {{-- Progress bar --}}
-        <div class="absolute bottom-0 left-0 h-[3px] rounded-full bg-white/25 transition-none"
-          :style="`width:${t.pct}%; transition: width ${t.dur}ms linear;`"></div>
+        {{-- Time left (timed toasts only): stops while held; hidden when motion is reduced. --}}
+        <template x-if="t.ms !== null">
+          <template x-for="r in [t.restarts]" :key="r">
+            <div class="gfs-toast-progress absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-current opacity-30"
+              :style="`animation-duration:${t.ms}ms; animation-play-state:${t.paused ? 'paused' : 'running'}`" aria-hidden="true"></div>
+          </template>
+        </template>
 
         <div class="flex items-start gap-3 p-4">
-          {{-- Icon --}}
-          <div class="mt-0.5 shrink-0" x-html="t.icon"></div>
+          <div class="mt-0.5 shrink-0" x-html="icon(t)"></div>
 
-          {{-- Text --}}
           <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold text-white leading-snug" x-text="t.title"></p>
+            <p class="break-words text-sm font-semibold leading-snug" x-text="t.title"></p>
             <template x-if="t.body">
-              <p class="mt-0.5 text-xs leading-relaxed text-white/70" x-text="t.body"></p>
+              {{-- Phase 6E.3: full ink, never faded (refusal reasons are read here). --}}
+              <p class="mt-0.5 break-words text-xs leading-relaxed" x-text="t.body"></p>
+            </template>
+            <template x-if="t.ms === null">
+              <p class="mt-1 text-xs font-medium">Stays until you close it.</p>
             </template>
           </div>
 
-          {{-- Close --}}
-          <button @click="dismiss(t.id)"
-            class="shrink-0 rounded-lg p-0.5 text-white/60 transition hover:bg-white/15 hover:text-white"
-            aria-label="Close notification">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          {{-- Phase 6E.3A: full ink; 44px target, the negative margin keeps the layout. --}}
+          <button type="button" @click="dismiss(t.id)"
+            class="-m-3.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition hover:bg-black/10 active:bg-black/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-current"
+            :aria-label="`Close notification: ${t.title}`">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
             </svg>
           </button>
         </div>
       </div>
     </template>
+
+    {{-- Waiting notifications and closing all: only when there is more than one. --}}
+    <div x-show="toastsWaiting.length > 0 || shown() > 1" x-cloak
+      class="pointer-events-auto flex items-center justify-end gap-3 rounded-xl px-2 text-xs font-medium"
+      style="background:var(--card-bg); color:var(--text-primary); box-shadow:var(--gfs-shadow-sm)">
+      <span x-show="toastsWaiting.length > 0" role="status"
+        x-text="toastsWaiting.length === 1 ? '1 more notification waiting' : `${toastsWaiting.length} more notifications waiting`"></span>
+      <button type="button" @click="dismissAll()"
+        class="min-h-11 rounded-lg px-3 font-semibold underline-offset-2 hover:underline">Close all</button>
+    </div>
   </div>
 
-  <script>
-  function gfsToast() {
-    const ICONS = {
-      success: `<svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-      error:   `<svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-      warning: `<svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`,
-      info:    `<svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`,
-    };
-    const BG = {
-      success: 'bg-green-600',
-      error:   'bg-red-600',
-      warning: 'bg-amber-500',
-      info:    'bg-blue-600',
-    };
-    const TITLES = { success: 'Success', error: 'Error', warning: 'Warning', info: 'Info' };
-
-    return {
-      toasts: [],
-      _id: 0,
-
-      // Alpine v3 calls init() automatically. Do not also call it from an x-init attribute: every toast would show twice.
-      init() {
-        if (window.__gfsToastReady) return;
-        window.__gfsToastReady = true;
-
-        // Expose window.toast API
-        window.toast = {
-          success: (msg, body, dur) => this.show('success', msg, body, dur),
-          error:   (msg, body, dur) => this.show('error',   msg, body, dur),
-          warning: (msg, body, dur) => this.show('warning', msg, body, dur),
-          info:    (msg, body, dur) => this.show('info',    msg, body, dur),
-          dismiss: (id)             => this.dismiss(id),
-        };
-
-        // Auto-fire Laravel flash messages
-        try {
-          const flashes = JSON.parse(document.getElementById('__flash__')?.textContent || '[]');
-          flashes.forEach((f, i) => setTimeout(() => this.show(f.type, f.message), i * 120));
-        } catch (_) {}
-      },
-
-      show(type, message, body = null, duration = 4500) {
-        const id = ++this._id;
-
-        // Determine title vs body: if message is short treat as title, else split
-        const title = typeof message === 'string' && message.length <= 60
-          ? message
-          : TITLES[type];
-        const bodyText = body || (message !== title ? message : null);
-
-        const toast = {
-          id,
-          type,
-          title,
-          body:    bodyText,
-          icon:    ICONS[type]  || ICONS.info,
-          bg:      BG[type]     || BG.info,
-          dur:     duration,
-          pct:     100,
-          visible: true,
-          _timer:  null,
-        };
-
-        this.toasts.push(toast);
-
-        // Kick off progress bar animation on next frame
-        this.$nextTick(() => {
-          requestAnimationFrame(() => {
-            const t = this.toasts.find(x => x.id === id);
-            if (t) t.pct = 0;
-          });
-        });
-
-        // Auto-dismiss
-        toast._timer = setTimeout(() => this.dismiss(id), duration);
-        return id;
-      },
-
-      dismiss(id) {
-        const t = this.toasts.find(x => x.id === id);
-        if (!t) return;
-        clearTimeout(t._timer);
-        t.visible = false;
-        setTimeout(() => { this.toasts = this.toasts.filter(x => x.id !== id); }, 250);
-      },
-    };
-  }
-  </script>
+  @include('partials.session-guard')
 
   @stack('scripts')
 
@@ -298,8 +233,8 @@
           type="button"
           onclick="document.getElementById('today-restrict-dlg').close()"
           class="rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold transition hover:bg-amber-600 active:scale-95"
-          {{-- Fixed dark ink: bg-amber-500 keeps #C4953E in both themes. 5.48:1, 4.61:1 on hover. White was 2.72:1. --}}
-          style="color:#1F2A1F"
+          {{-- --gfs-on-warning (#1F2A1F): bg-amber-500 keeps #C4953E in both themes. 5.48:1, 4.61:1 on hover. White was 2.72:1. --}}
+          style="color:var(--gfs-on-warning)"
         >
           Got it
         </button>

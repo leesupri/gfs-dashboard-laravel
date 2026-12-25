@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\StaffUser;
+use App\Services\Auth\StaffSession;
+use App\Services\Staff\StaffAdministration;
+use App\Services\Staff\StaffChangeRefused;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class StaffSettingController extends Controller
@@ -63,12 +65,13 @@ class StaffSettingController extends Controller
             'restrict_today_report'  => ['nullable', 'boolean'],
         ]);
 
-        StaffUser::create([
+        // Phase 6E.3 RM-05: created and audited in one transaction (StaffAdministration).
+        $this->admin()->create($this->actor(), [
             'name'                  => $validated['name'],
             'username'              => $validated['username'],
             'email'                 => $validated['email'] ?? null,
             'title'                 => $validated['title'] ?? null,
-            'password'              => Hash::make($validated['password']),
+            'password'              => $validated['password'],
             'is_active'             => $request->boolean('is_active', true),
             'restrict_today_report' => $request->boolean('restrict_today_report'),
         ]);
@@ -96,39 +99,63 @@ class StaffSettingController extends Controller
             'restrict_today_report'  => ['nullable', 'boolean'],
         ]);
 
-        $staffUser->name                 = $validated['name'];
-        $staffUser->username             = $validated['username'];
-        $staffUser->email                = $validated['email'] ?? null;
-        $staffUser->title                = $validated['title'] ?? null;
-        $staffUser->is_active            = $request->boolean('is_active');
-        $staffUser->restrict_today_report = $request->boolean('restrict_today_report');
-
-        if (!empty($validated['password'])) {
-            $staffUser->password = Hash::make($validated['password']);
+        // Phase 6E.3 RM-05: audited; refused for the actor's own account or the last security administrator.
+        try {
+            $updated = $this->admin()->update($this->actor(), $staffUser, [
+                'name'                  => $validated['name'],
+                'username'              => $validated['username'],
+                'email'                 => $validated['email'] ?? null,
+                'title'                 => $validated['title'] ?? null,
+                'password'              => $validated['password'] ?? null,
+                'is_active'             => $request->boolean('is_active'),
+                'restrict_today_report' => $request->boolean('restrict_today_report'),
+            ]);
+        } catch (StaffChangeRefused $e) {
+            return redirect()
+                ->route('settings.staff', ['staff' => $staffUser->id])
+                ->with('error', $e->getMessage());
         }
 
-        $staffUser->save();
+        // Phase 6E.3B: a password reset ends every session of the account (StaffSession). An administrator who reset
+        // their own password here keeps this session (new id and fingerprint), as with Change Password.
+        $reset = ! empty($validated['password']);
+        $own = (int) $updated->id === (int) $this->actor()->id;
+        if ($reset && $own) {
+            StaffSession::refresh($request->session(), $updated);
+        }
+        $message = match (true) {
+            $reset && $own => 'Staff updated. Your password was reset and your other devices have been signed out.',
+            $reset         => 'Staff updated. The password was reset and this account has been signed out on every device.',
+            default        => 'Staff updated successfully.',
+        };
 
-        return redirect()
-            ->route('settings.staff')
-            ->with('success', 'Staff updated successfully.');
+        return redirect()->route('settings.staff')->with('success', $message);
     }
 
     public function destroy(StaffUser $staffUser)
     {
-        $currentStaffId = session('staff_user_id');
-
-        if ((int) $currentStaffId === (int) $staffUser->id) {
+        // Phase 6E.3 RM-05: audited; refused for the actor's own account, the last security administrator, or an
+        // account that other records must keep (deactivate it instead).
+        try {
+            $this->admin()->delete($this->actor(), $staffUser);
+        } catch (StaffChangeRefused $e) {
             return redirect()
                 ->route('settings.staff')
-                ->with('error', 'You cannot delete your own account.');
+                ->with('error', $e->getMessage());
         }
-
-        $staffUser->permissions()->delete();
-        $staffUser->delete();
 
         return redirect()
             ->route('settings.staff')
             ->with('success', 'Staff deleted successfully.');
+    }
+
+    private function actor(): StaffUser
+    {
+        return app('currentStaffUser');
+    }
+
+    private function admin(): StaffAdministration
+    {
+        return app(StaffAdministration::class);
     }
 }

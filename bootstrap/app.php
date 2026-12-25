@@ -37,7 +37,20 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff.api.auth'         => \App\Http\Middleware\StaffApiAuth::class,
             'restrict.today.report'  => \App\Http\Middleware\RestrictTodayReport::class,
             'kitchen.permission'     => \App\Http\Middleware\KitchenPermission::class,
+            'no.store'               => \App\Http\Middleware\PreventSensitiveCaching::class,
+            'mobile.api'             => \App\Http\Middleware\MobileApiGate::class,
+            'mobile.api.permission'  => \App\Http\Middleware\MobileApiPermission::class,
         ]);
+
+        // Phase 6E.3A: the closed mobile API answers before any rate limiter. Laravel sorts throttle middleware ahead of
+        // unprioritised middleware, so without this the 'login' limiter (shared with the web sign-in, per address or
+        // shared LAN source) would still count requests to the closed API.
+        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\MobileApiGate::class);
+        // Phase 6E.3B: staff sign-in is checked before any rate limiter and before route model binding. Otherwise an
+        // expired or signed-out session was counted against a route's limit (plain throttle:N,1 limits are keyed by
+        // address, one counter for everyone behind the LAN source), could be answered 429 instead of "sign in", and a
+        // missing record answered 404 before the session was checked.
+        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\ThrottleRequests::class, \App\Http\Middleware\StaffAuth::class);
 
         // Terminable — runs after response is sent; logs every page visit + errors.
         $middleware->appendToGroup('web', \App\Http\Middleware\LogPageVisit::class);
@@ -48,5 +61,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (\Throwable $e) {
             app()->instance('current.page.exception', $e);
             return null; // continue with default Laravel error rendering
+        });
+
+        // Phase 6E.3 K-3: a JSON 403 carries an approved reason (App\Support\Http\ForbiddenReason) or the generic
+        // sentence, never another message and never debug detail. Status and headers are kept. The branded HTML
+        // page applies the same list (errors/gfs-portal.blade.php).
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e, \Illuminate\Http\Request $request) {
+            if ($e->getStatusCode() !== 403 || ! $request->expectsJson()) {
+                return null;
+            }
+
+            return response()->json(['message' => \App\Support\Http\ForbiddenReason::forJson($e->getMessage())], 403, $e->getHeaders());
         });
     })->create();

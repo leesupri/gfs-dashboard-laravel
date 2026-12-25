@@ -399,12 +399,25 @@
   </div>
 </template>
 
-{{-- Notices (conflicts and failures) --}}
-<div class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4" aria-live="assertive">
+{{-- Notices (conflicts and failures). Phase 6E.3B: resources/js/notifications.js. Information closes after 6 s, an
+     error stays until closed; hovering or focusing one pauses it; at most three (one below 1024 px), later ones wait. --}}
+<div class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
   <template x-for="n in notices" :key="n.id">
-    <div class="pointer-events-auto max-w-md rounded-xl px-4 py-2 text-sm shadow-lg"
-      :class="n.type === 'error' ? 'bg-red-600 text-white' : 'bg-green-600 text-white'" x-text="n.text"></div>
+    <div x-show="n.visible" class="pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-xl py-1 pl-4 pr-1 text-sm shadow-lg"
+      :class="n.type === 'error' ? 'bg-red-600 text-white' : 'bg-blue-600 text-white'"
+      :role="n.type === 'error' ? 'alert' : 'status'" :data-notice-type="n.type"
+      @mouseenter="holdNotice(n.id, 'hover', true)" @mouseleave="holdNotice(n.id, 'hover', false)"
+      @focusin="holdNotice(n.id, 'focus', true)" @focusout="noticeBlurred(n.id, $event)" @keydown.escape.stop="dismissNotice(n.id)">
+      <p class="min-w-0 flex-1 break-words py-2" x-text="n.title"></p>
+      <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg hover:bg-black/10 active:bg-black/20"
+        @click="dismissNotice(n.id)" :aria-label="`Close notice: ${n.title}`">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
   </template>
+  <p x-show="noticesWaiting.length > 0" x-cloak class="pointer-events-auto rounded-lg px-3 py-1 text-xs font-medium shadow"
+    style="background:var(--card-bg); color:var(--text-primary)" role="status"
+    x-text="noticesWaiting.length === 1 ? '1 more notice waiting' : `${noticesWaiting.length} more notices waiting`"></p>
 </div>
 
 <p class="text-[11px]" style="color:var(--text-muted)">

@@ -19,6 +19,8 @@ class StaffUser extends Model
 
     protected $hidden = [
         'password',
+        // Phase 6E.3 RM-06: never part of a serialised staff record (the API login returns its token explicitly).
+        'api_token',
     ];
 
     protected $casts = [

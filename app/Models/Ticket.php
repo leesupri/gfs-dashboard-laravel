@@ -68,22 +68,89 @@ class Ticket extends Model
 
     // ── Ticket number generator ────────────────────────────────────────────────
 
-    public static function generateNumber(): string
+    /**
+     * Phase 6E.3 K-1: how many times createWithNumber() tries a number before it gives up. Each try that loses a
+     * race to another submission reads the highest number again, so N simultaneous submissions need at most N tries.
+     */
+    public const NUMBER_ATTEMPTS = 40;
+
+    /** "TKT-YYYYMM-" for the month of $at (default now, in the application timezone). */
+    public static function numberPrefix(?\DateTimeInterface $at = null): string
     {
-        $prefix = 'TKT-' . now()->format('Ym') . '-';
+        return 'TKT-' . ($at ? \Illuminate\Support\Carbon::instance($at) : now())->format('Ym') . '-';
+    }
 
-        $last = static::where('ticket_number', 'like', $prefix . '%')
+    /**
+     * The next free-looking number for this month: TKT-YYYYMM-NNNN (four digits, then five or more after 9999).
+     *
+     * A proposal only. Two submissions can read the same highest number; the unique index on ticket_number decides
+     * which one keeps it, and createWithNumber() retries the other. The highest number is found by length first,
+     * then text, so TKT-202612-10000 sorts after TKT-202612-9999 (text order alone puts it first). Only numbers
+     * with a purely numeric sequence count.
+     */
+    public static function generateNumber(?\DateTimeInterface $at = null): string
+    {
+        $prefix = static::numberPrefix($at);
+
+        $candidates = static::query()
+            ->where('ticket_number', 'like', $prefix . '%')
+            ->orderByRaw('LENGTH(ticket_number) DESC')
             ->orderByDesc('ticket_number')
-            ->value('ticket_number');
+            ->limit(20)
+            ->pluck('ticket_number');
 
-        if ($last) {
-            $seq = (int) substr($last, strlen($prefix));
-            $seq++;
-        } else {
-            $seq = 1;
+        $seq = 0;
+        foreach ($candidates as $number) {
+            $tail = substr((string) $number, strlen($prefix));
+            if ($tail !== '' && ctype_digit($tail)) {
+                $seq = max($seq, (int) $tail);
+            }
         }
 
-        return $prefix . str_pad($seq, 4, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) ($seq + 1), 4, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Insert a ticket under the next number. The database's unique index on ticket_number is the guarantee: a
+     * number already taken (by a simultaneous submission) raises a unique violation, the short transaction rolls
+     * back, and the next try reads the highest number again after a short random pause. A lock conflict (a
+     * deadlock, a lock wait timeout, SQLite's "database is locked") is retried the same way. Nothing else is
+     * written in the transaction, so a retry repeats nothing. $within runs inside the same transaction after the
+     * insert (a failure there removes the ticket too). Any other failure is not retried.
+     *
+     * Must not be called inside an open transaction: a repeatable-read snapshot would keep showing the old
+     * highest number to every retry.
+     *
+     * @throws \App\Exceptions\TicketNumberUnavailable after $attempts lost races or lock conflicts
+     */
+    public static function createWithNumber(array $attributes, ?callable $within = null, int $attempts = self::NUMBER_ATTEMPTS): static
+    {
+        $connection = (new static())->getConnection();
+        $conflicts = app()->bound(\Illuminate\Contracts\Database\ConcurrencyErrorDetector::class)
+            ? app(\Illuminate\Contracts\Database\ConcurrencyErrorDetector::class)
+            : new \Illuminate\Database\ConcurrencyErrorDetector();
+
+        for ($try = 1; ; $try++) {
+            try {
+                return $connection->transaction(function () use ($attributes, $within) {
+                    $ticket = static::query()->create(['ticket_number' => static::generateNumber()] + $attributes);
+                    if ($within !== null) {
+                        $within($ticket);
+                    }
+
+                    return $ticket;
+                });
+            } catch (\Illuminate\Database\QueryException $e) {
+                $retry = $e instanceof \Illuminate\Database\UniqueConstraintViolationException || $conflicts->causedByConcurrencyError($e);
+                if (! $retry) {
+                    throw $e;
+                }
+                if ($try >= $attempts) {
+                    throw new \App\Exceptions\TicketNumberUnavailable($try, $e);
+                }
+                usleep(random_int(2_000, 10_000) * min($try, 5));
+            }
+        }
     }
 
     // ── Badge helpers ─────────────────────────────────────────────────────────

@@ -224,5 +224,12 @@
         </div>
     </main>
 
+    {{-- Phase 6E.3A: this browser has no signed-in session now. Open portal tabs re-check theirs and close what they show
+         (partials/session-guard). No visible change to this page. --}}
+    <script>
+      try { if (localStorage.getItem('gfs:session') !== 'signed-out') localStorage.setItem('gfs:session', 'signed-out'); } catch (e) {}
+      try { new BroadcastChannel('gfs-session').postMessage('signed-out'); } catch (e) {}
+    </script>
+
 </body>
 </html>

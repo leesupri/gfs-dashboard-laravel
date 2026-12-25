@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\SecurityPermission;
 use App\Models\StaffUser;
+use App\Services\Staff\StaffAdministration;
+use App\Services\Staff\StaffChangeRefused;
 use Illuminate\Http\Request;
 
 class SecuritySettingController extends Controller
@@ -166,18 +167,20 @@ class SecuritySettingController extends Controller
 
         $selectedRoutes = array_values(array_intersect($selectedRoutes, $validRoutes));
 
-        SecurityPermission::where('staff_user_id', $staffUser->id)->delete();
-
-        foreach ($selectedRoutes as $routeName) {
-            SecurityPermission::create([
-                'staff_user_id' => $staffUser->id,
-                'route_name' => $routeName,
-                'can_view' => true,
-            ]);
+        // Phase 6E.3 RM-05: replaced in one transaction with its audit record (added and removed permissions);
+        // refused when it would remove the actor's own Security Settings access or the last active one.
+        try {
+            $result = app(StaffAdministration::class)->replacePermissions(app('currentStaffUser'), $staffUser, $selectedRoutes);
+        } catch (StaffChangeRefused $e) {
+            return redirect()
+                ->route('settings.security', ['staff' => $staffUser->id])
+                ->with('error', $e->getMessage());
         }
 
         return redirect()
             ->route('settings.security')
-            ->with('success', 'Security permissions updated successfully.');
+            ->with('success', $result['added'] === [] && $result['removed'] === []
+                ? 'No permission changes to save.'
+                : 'Security permissions updated successfully.');
     }
 }

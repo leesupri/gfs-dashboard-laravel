@@ -110,6 +110,11 @@
                 <p class="text-xs" style="color:var(--text-muted)">
                   {{ $grantedCount }} of {{ $totalRoutes }} routes allowed
                 </p>
+                {{-- Phase 6E.3A: this account's changes in the audit history (same permission as this page) --}}
+                <a href="{{ route('settings.auditHistory', ['target' => $selectedStaff->id]) }}"
+                  class="mt-1 inline-flex min-h-[24px] items-center text-xs font-semibold text-green-700 underline-offset-2 hover:underline">
+                  View this account's audit history
+                </a>
               </div>
             </div>
             <div class="text-right">

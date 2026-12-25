@@ -121,14 +121,18 @@ class ErrorPagesTest extends TestCase
         $this->assertSafe($r->getContent());
     }
 
-    public function test_a_403_shows_the_applications_short_reason_only(): void
+    public function test_a_403_shows_an_approved_reason_only(): void
     {
+        // Phase 6E.3 K-3 (ForbiddenReason): approved reasons are shown, escaped; any other message never is.
         Route::get('/_test/denied', fn () => abort(403, 'You do not have permission to approve stock counts.'));
         $this->get('/_test/denied')->assertForbidden()->assertSee('You do not have permission to approve stock counts.');
+        Route::get('/_test/denied-today', fn () => abort(403, "Today's sales are not available until the day is closed."));
+        $this->get('/_test/denied-today')->assertForbidden()->assertSee('Today&#039;s sales are not available until the day is closed.', false);
         Route::get('/_test/denied-long', fn () => abort(403, str_repeat('internal ', 30)));
         $this->get('/_test/denied-long')->assertForbidden()->assertDontSee('internal internal');
         Route::get('/_test/denied-html', fn () => abort(403, '<b>x</b>'));
-        $this->get('/_test/denied-html')->assertForbidden()->assertDontSee('<b>x</b>', false)->assertSee('&lt;b&gt;x&lt;/b&gt;', false);
+        $this->get('/_test/denied-html')->assertForbidden()->assertDontSee('<b>x</b>', false)->assertDontSee('&lt;b&gt;x&lt;/b&gt;', false)
+            ->assertSee('Your account cannot open this page.');
     }
 
     public function test_pages_render_without_the_database_session_or_vite(): void

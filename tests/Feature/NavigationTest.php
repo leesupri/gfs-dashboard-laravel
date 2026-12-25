@@ -85,8 +85,23 @@ class NavigationTest extends TestCase
             array_column($menu->groups(), 'label'));
         $this->assertSame(['Dashboard', 'Sales', 'Item Sales', 'Summary Sales', 'Email Reports', 'Order Board'],
             array_column($menu->groups()[0]['items'], 'label'));
-        $this->assertSame(['Staff Settings', 'Security Settings', 'Change Password', 'Activity Log', 'Printer Settings', 'Cost Alert Settings',
+        // Phase 6E.3A: Audit History follows Security Settings (opened with the same permission).
+        $this->assertSame(['Staff Settings', 'Security Settings', 'Audit History', 'Change Password', 'Activity Log', 'Printer Settings', 'Cost Alert Settings',
             'Scheduled Report Emails', 'Report Cache', 'Menu Cost Alerts', 'Log Viewer'], array_column($menu->settings(), 'label'));
+    }
+
+    public function test_audit_history_follows_the_permission_that_opens_it(): void
+    {
+        // Phase 6E.3A: the page opens with settings.security (CheckRoutePermission::MAP), so the menu checks that, not
+        // a permission named after the route.
+        $security = new NavigationMenu($this->staff(['settings.security']), 'welcome');
+        $this->assertContains('Audit History', array_column($security->settings(), 'label'));
+
+        $routeNameOnly = new NavigationMenu($this->staff(['settings.auditHistory']), 'welcome');
+        $this->assertNotContains('Audit History', array_column($routeNameOnly->settings(), 'label'));
+
+        $staffOnly = new NavigationMenu($this->staff(['settings.staff']), 'welcome');
+        $this->assertNotContains('Audit History', array_column($staffOnly->settings(), 'label'));
     }
 
     public function test_settings_follow_permissions(): void
