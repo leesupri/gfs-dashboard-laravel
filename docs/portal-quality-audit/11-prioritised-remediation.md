@@ -265,11 +265,11 @@ D-6E3A-1 to D-6E3A-10 were decided by the owner and recorded in `29` §1; the 6E
 | D-6E3B-3 limiter store | `limiter` store prepared; prune command; proxy-check row | Tests; scratch measurements | – | Not active: `.env` (D-6E3C-5) | Owner decision |
 | D-6E3B-5 duplicate ticket after 120 s | Durable submission key, `notified_at` claim | 14 tests; harness `t7`, `t8` | Late resend saved a second ticket → never; mails once | Migration not applied (D-6E3C-4) | Owner decision |
 | D-6E3B-8 notifications over form fields | Reserved space below 1024 px; column alignment; no clipping | Node 14, PHP 5, browser 90/90 | 33 to 45% of the first field covered → 0 | Monitor notices not changed | Ready for review |
-| MariaDB preparation | 9 rounds added, requirements written | SQLite self-test and fail-closed (`28` §7) | 18 → 27 rounds | **SQLite only**; not run on MariaDB | Owner decision (D-6E3A-8) |
+| MariaDB acceptance | 9 rounds added; limiter suite `l1` to `l8`; `ExactRateLimiter` after run 1 found lost counts | MariaDB run 2 PASS: 27 rounds, 171 expectations; limiter 35 (`37`) | 18 → 27 rounds; run 1 FAIL → run 2 PASS | – | Ready for review |
 
 **Remaining after 6E.3C:**
 
-- **Security blockers (`36` §6):** MariaDB acceptance (D-6E3A-8); the production cache and limiter store (D-6E3C-5); the submission-key migration (D-6E3C-4); the `23` §5 server checklist with `portal:proxy-check`; token revocation before any mobile API is enabled.
+- **Security blockers (`37` §12):** the production limiter store (D-6E3C-5); the submission-key migration (D-6E3C-4); the `23` §5 server checklist with `portal:proxy-check`; token revocation before any mobile API is enabled.
 - **P2:** RM-09, RM-14.
 - **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
 - **P4:** RM-24 and RM-25.

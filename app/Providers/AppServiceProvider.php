@@ -30,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // Exact rate-limit counters on the database cache store (App\Support\RateLimiting\ExactRateLimiter).
+        // extend(), not singleton(): the cache provider is deferred and would register its own limiter over ours.
+        $this->app->extend(\Illuminate\Cache\RateLimiter::class, fn ($limiter) => \App\Support\RateLimiting\ExactRateLimiter::from($limiter));
+
         // Smart Report Cache (config/report_cache.php).
         // Per-report settings changed on the management page are merged over the config.
         $this->app->singleton(ReportCacheRegistry::class, fn () => new ReportCacheRegistry(

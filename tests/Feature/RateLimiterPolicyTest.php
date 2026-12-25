@@ -266,6 +266,79 @@ class RateLimiterPolicyTest extends TestCase
         $this->assertContains('other-app-row', $keys, 'rows outside the prefix are never touched');
     }
 
+    // ── Exact counters on the database store (MariaDB acceptance, rounds c1 to c3) ──
+
+    /** A database store that runs one callback right after its next increment (the other request's turn). */
+    private function racingStore(): array
+    {
+        $store = new class(DB::connection(), 'cache', 'race:') extends DatabaseStore {
+            public ?\Closure $before = null;
+            public ?\Closure $after = null;
+
+            public function increment($key, $value = 1)
+            {
+                if ($cb = $this->before) {
+                    $this->before = null;
+                    $cb($key);
+                }
+                $hits = parent::increment($key, $value);
+                if ($cb = $this->after) {
+                    $this->after = null;
+                    $cb($key);
+                }
+
+                return $hits;
+            }
+        };
+
+        return [new \Illuminate\Cache\Repository($store), $store];
+    }
+
+    public function test_a_counter_another_request_created_is_never_reset_by_a_concurrent_hit(): void
+    {
+        // The MariaDB interleaving: A's add() creates the counter, B's add() finds it, B increments first (1), A
+        // increments (2), then Laravel's limiter "repairs" B's 1 with put(1) and A's hit is lost.
+        foreach ([RateLimiter::class => 1, \App\Support\RateLimiting\ExactRateLimiter::class => 2] as $class => $expected) {
+            [$repo, $store] = $this->racingStore();
+            $key = 'race-' . class_basename($class);
+            $repo->add($key, 0, 60);
+            $store->after = fn ($k) => $store->increment($k);
+            (new $class($repo))->hit($key, 60);
+            $this->assertSame($expected, (int) $repo->get($key), $class === RateLimiter::class
+                ? 'Laravel\'s limiter loses the other hit (the defect this class fixes)'
+                : 'both hits are counted');
+        }
+    }
+
+    public function test_a_counter_that_vanished_between_add_and_increment_is_counted_again(): void
+    {
+        [$repo, $store] = $this->racingStore();
+        $store->before = fn ($k) => $store->forget($k);   // expired and pruned right after add()
+        $hits = (new \App\Support\RateLimiting\ExactRateLimiter($repo))->hit('vanished', 60);
+        $this->assertSame(1, $hits, 'counted as the first hit, not as 0 (which would let requests through uncounted)');
+        $this->assertSame(1, (int) $repo->get('vanished'));
+    }
+
+    public function test_the_application_uses_the_exact_limiter_everywhere_and_keeps_other_stores_unchanged(): void
+    {
+        $booted = $this->app->make(RateLimiter::class);   // the instance the application booted with
+        $this->assertInstanceOf(\App\Support\RateLimiting\ExactRateLimiter::class, $booted);
+        $this->assertSame($booted, \Illuminate\Support\Facades\RateLimiter::getFacadeRoot());
+        foreach (['login', 'report-cache', 'report-cache-prune'] as $name) {
+            $this->assertNotNull($booted->limiter($name), "the named limit {$name} is kept");
+        }
+
+        $limiter = $this->limiterOn('limiter');   // rebuilt on the prepared store: still the exact limiter
+        $this->assertInstanceOf(\App\Support\RateLimiting\ExactRateLimiter::class, $limiter);
+        $this->assertInstanceOf(DatabaseStore::class, $this->limiterStore($limiter));
+        $throttle = $this->app->make(\App\Http\Middleware\AtomicThrottle::class);
+        $this->assertSame($limiter, (new \ReflectionProperty(\Illuminate\Routing\Middleware\ThrottleRequests::class, 'limiter'))->getValue($throttle));
+
+        $array = $this->limiterOn(null);
+        $this->assertInstanceOf(\App\Support\RateLimiting\ExactRateLimiter::class, $array);
+        $this->assertSame([1, 2, 3], [$array->hit('plain', 60), $array->hit('plain', 60), $array->hit('plain', 60)], 'other stores: Laravel\'s own counting');
+    }
+
     public function test_a_limiter_database_failure_refuses_the_limited_request_and_does_not_let_it_through(): void
     {
         config(['database.connections.broken' => ['driver' => 'sqlite', 'database' => storage_path('framework/testing/no-such-limiter.sqlite'), 'prefix' => '']]);

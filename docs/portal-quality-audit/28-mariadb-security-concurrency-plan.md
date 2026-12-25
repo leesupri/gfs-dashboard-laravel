@@ -74,7 +74,17 @@ Every defect was in the harness, not the application. Reports: `storage/app/port
 
 ## 4. For the administrator (separate review; do not run without approval)
 
-Minimum privileges: the harness runs eight migrations forward (`CREATE`, `ALTER`, `INDEX`, and `REFERENCES` for the foreign keys) and reads and writes synthetic rows. It never drops anything, so `DROP` is not granted.
+Minimum privileges: the harness runs nine migrations forward (`CREATE`, `ALTER`, `INDEX`, and `REFERENCES` for the foreign keys) and reads and writes synthetic rows. It never drops a table or database and never truncates, so `DROP` is not granted. The audit benchmark removes its temporary index with `ALTER TABLE ... DROP INDEX`, which needs `INDEX`, not `DROP`. None of the nine migrations drops, renames or truncates anything in `up()` (checked 2026-12-25).
+
+**Step 1, before creating anything (read-only).** Stop if either count is not 0. Note `@@skip_name_resolve` for the host part of the account (see the notes below).
+
+```sql
+SELECT @@hostname, @@version, @@port, @@skip_name_resolve;
+SELECT COUNT(*) AS db_exists   FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = 'gfs_portal_security_disposable';  -- must be 0
+SELECT COUNT(*) AS user_exists FROM mysql.user WHERE User = 'gfs_security_test';                                        -- must be 0
+```
+
+**Step 2, create (one statement at a time; stop at the first error).** Neither `CREATE` uses `IF NOT EXISTS`, so an existing database or account is an error, not a silent reuse.
 
 ```sql
 -- Run as an administrator on the development MariaDB only. Choose the password yourself and do not share it in chat.
@@ -88,9 +98,32 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES
 -- No GRANT OPTION, no global privilege, nothing on any other database.
 ```
 
+**Step 3, verify (read-only).** Replace `localhost` with `127.0.0.1` in the grantee if the account was created that way.
+
+```sql
+-- Only USAGE globally (USAGE means no privilege).
+SELECT PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES WHERE GRANTEE = '''gfs_security_test''@''localhost''';
+-- Exactly 8 rows, all on gfs\_portal\_security\_disposable, IS_GRANTABLE = NO.
+SELECT TABLE_SCHEMA, PRIVILEGE_TYPE, IS_GRANTABLE FROM information_schema.SCHEMA_PRIVILEGES WHERE GRANTEE = '''gfs_security_test''@''localhost''';
+-- 0 and 0: no table or column grants.
+SELECT (SELECT COUNT(*) FROM information_schema.TABLE_PRIVILEGES  WHERE GRANTEE = '''gfs_security_test''@''localhost''') AS table_grants,
+       (SELECT COUNT(*) FROM information_schema.COLUMN_PRIVILEGES WHERE GRANTEE = '''gfs_security_test''@''localhost''') AS column_grants;
+-- Underscores: the stored name must show the backslashes, gfs\_portal\_security\_disposable. Without them,
+-- each "_" would match any character (for example gfsXportal...), which would widen the grant.
+SELECT Host, Db FROM mysql.db WHERE User = 'gfs_security_test';
+-- Anonymous accounts: both must be 0. A mysql.db row with an empty User applies to every account, so it could
+-- give this account another database. If either is not 0, report it; do not change it for this run.
+SELECT (SELECT COUNT(*) FROM mysql.user WHERE User = '') AS anonymous_users, (SELECT COUNT(*) FROM mysql.db WHERE User = '') AS anonymous_db_rows;
+-- Empty database: must be 0.
+SELECT COUNT(*) AS tables_in_db FROM information_schema.TABLES WHERE TABLE_SCHEMA = 'gfs_portal_security_disposable';
+-- Capacity: max_connections minus in_use must be at least 40.
+SELECT @@max_connections AS max_connections, (SELECT COUNT(*) FROM information_schema.PROCESSLIST) AS in_use;
+```
+
 Notes:
 
-- If the portal connects with `DB_HOST=127.0.0.1` and the server runs with `skip-name-resolve`, create the account as `'gfs_security_test'@'127.0.0.1'` instead (same grant).
+- Host part: MariaDB treats a TCP connection from `127.0.0.1` as `localhost` unless the server runs with `skip-name-resolve`. So with `@@skip_name_resolve = 0` use `'gfs_security_test'@'localhost'` (as above); with `1`, create the account as `'gfs_security_test'@'127.0.0.1'` instead (same grant). Either way only this PC can connect.
+- Password: unique to this account (not the Kitchen concurrency account's, not the application's), typed in the client interactively so it does not land in a command history. The harness reads it from `SCONC_CREDENTIALS_FILE`, a new file outside the repository that nobody prints.
 - To remove everything afterwards (administrator, after the evidence is kept): `DROP DATABASE gfs_portal_security_disposable; DROP USER 'gfs_security_test'@'localhost';`
 
 ## 5. Run procedure (after approval)
@@ -167,6 +200,13 @@ Harness changes:
 | `selftest-6e3c-1` | **PASS: 27 rounds, 169 expectations, 0 failed.** `t7`: 1 ticket, 3 "already submitted", 2 mails, notified. `t8`: 4 "already submitted", 2 mails. `s1`/`s2`: 12 of 12 sessions revoked, 0 late acceptances. `c2`: 50 of 160. `c3`: 10 and 10. `c4`: 5 of 16. `d1`: both completed (SQLite waits). `z1`: 39 rows, 39 found. `b1`: 3,000 rows, indexes restored |
 | `failclosed-6e3c-1` | **PASS: 6 of 6 sabotages and the empty round detected** |
 
+### Harness changes after MariaDB run 1 (doc 37)
+
+- The limiter is built as `App\Support\RateLimiting\ExactRateLimiter`, the application's class; the harness refuses to run on any other.
+- `l1` holds the lock for 12 s (was 6 s), longer than `StaffAdministration`'s 3 tries x 1 s lock wait, so it tests the timeout itself.
+- `bench-audit` puts back any foreign-key index InnoDB dropped when a candidate was added, before removing the candidate.
+- An uncaught exception exits 1 (Laravel's console handler exited 0); `out()` refuses to print an empty line.
+
 ### Exact minimum requirements for the MariaDB run
 
 | Requirement | Value |
@@ -180,4 +220,4 @@ Harness changes:
 | Time | About 10 to 15 minutes |
 | Operator inputs | `SCONC_EXPECTED_HOST` (the server's hostname), the account's password given outside chat (`SCONC_DB_USERNAME` + `SCONC_DB_PASSWORD`, or `SCONC_CREDENTIALS_FILE` outside the repository), and a new `SCONC_OUT` folder |
 
-The administrator SQL in §4 is **unchanged**. **Not run; no database created, reset or migrated; waiting for explicit approval (D-6E3A-8).**
+The administrator `CREATE` and `GRANT` statements in §4 are **unchanged**; the read-only checks before and after them (steps 1 and 3) were added when the run was approved in principle (2026-12-25). **Not run; no database created, reset or migrated; waiting for explicit approval (D-6E3A-8).**

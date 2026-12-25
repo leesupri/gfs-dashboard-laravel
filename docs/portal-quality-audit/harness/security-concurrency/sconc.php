@@ -54,6 +54,12 @@ chdir($ROOT);
 require $ROOT . '/vendor/autoload.php';
 $app = require $ROOT . '/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+// Phase 6E.3C MariaDB acceptance: Laravel's console handler renders an uncaught exception and exits 0, which looked like
+// a clean exit with no result row. Any uncaught exception now exits 1, with its class and message on stderr only.
+set_exception_handler(function (Throwable $e): void {
+    fwrite(STDERR, 'uncaught: ' . get_class($e) . ': ' . $e->getMessage() . "\n");
+    exit(1);
+});
 
 use App\Models\StaffUser;
 use App\Services\Auth\StaffSession;
@@ -78,7 +84,7 @@ function refuse(string $m): never
 }
 function out(array $row): void
 {
-    echo json_encode($row, JSON_UNESCAPED_SLASHES), "\n";
+    echo json_encode($row, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
 }
 /** The output folder: git-ignored, under storage/app/portal-quality-audit/phase6e3a/ only. */
 function outDir(): string
@@ -177,7 +183,8 @@ function rewire(bool $selftest): void
     // lines above. Rebuilt here on the database store of this connection, with the named limits it already holds, so
     // the limiter's counters are written to the disposable database (or scratch file) like everything else.
     $old = app(Illuminate\Cache\RateLimiter::class);
-    $limiter = new Illuminate\Cache\RateLimiter(app('cache')->store('database'));
+    // Phase 6E.3C MariaDB acceptance: the application's own limiter class (AppServiceProvider), not Laravel's base one.
+    $limiter = App\Support\RateLimiting\ExactRateLimiter::from(new Illuminate\Cache\RateLimiter(app('cache')->store('database')));
     foreach ((new ReflectionProperty($old, 'limiters'))->getValue($old) as $name => $callback) {
         $limiter->for($name, $callback);
     }
@@ -191,7 +198,8 @@ function assertLimiterIsolated(): void
 {
     $limiter = app(Illuminate\Cache\RateLimiter::class);
     $store = (new ReflectionProperty($limiter, 'cache'))->getValue($limiter)->getStore();
-    if (! $store instanceof Illuminate\Cache\DatabaseStore || RateLimiter::getFacadeRoot() !== $limiter) {
+    if (! $store instanceof Illuminate\Cache\DatabaseStore || RateLimiter::getFacadeRoot() !== $limiter
+        || ! $limiter instanceof App\Support\RateLimiting\ExactRateLimiter || get_class($limiter) !== get_class(app()->make(Illuminate\Cache\RateLimiter::class))) {
         refuse('the rate limiter is not on the database store of the test connection');
     }
 }
@@ -345,6 +353,37 @@ function staff(string $u): StaffUser
     return StaffUser::query()->where('username', $u)->firstOrFail();
 }
 
+/**
+ * Phase 6E.3C run 2 (limiter suite): the prepared production set-up, in this process only. The "limiter" store
+ * (prefix gfs-limiter:) on the disposable connection, cache.limiter = limiter, and the application's limiter class.
+ * Nothing in .env or the application's configuration changes. "unavailable" points the same store at a connection
+ * that cannot be opened (nothing listens on port 1), to show that the limits fail closed.
+ */
+function usePreparedLimiter(string $mode, bool $selftest): void
+{
+    $conn = 'mysql';
+    if ($mode === 'unavailable') {
+        config(['database.connections.sconc_unavailable' => $selftest
+            ? ['driver' => 'sqlite', 'database' => outDir() . '/no-such-folder/limiter.sqlite', 'prefix' => '']
+            : array_merge(config('database.connections.mysql'), ['port' => 1, 'options' => [PDO::ATTR_TIMEOUT => 2]])]);
+        $conn = 'sconc_unavailable';
+        $GLOBALS['sconc_allowed'][$conn] = 'rw';   // same account and database name; nothing listens there
+    } elseif ($mode !== 'prepared') {
+        refuse('SCONC_LIMITER must be prepared or unavailable');
+    }
+    config(['cache.stores.limiter' => ['driver' => 'database', 'connection' => $conn, 'table' => 'cache', 'lock_connection' => $conn,
+        'lock_table' => 'cache_locks', 'prefix' => 'gfs-limiter:'], 'cache.limiter' => 'limiter']);
+    app('cache')->forgetDriver('limiter');
+    $old = app(Illuminate\Cache\RateLimiter::class);
+    $limiter = App\Support\RateLimiting\ExactRateLimiter::from(new Illuminate\Cache\RateLimiter(app('cache')->store('limiter')));
+    foreach ((new ReflectionProperty($old, 'limiters'))->getValue($old) as $name => $callback) {
+        $limiter->for($name, $callback);
+    }
+    app()->instance(Illuminate\Cache\RateLimiter::class, $limiter);
+    RateLimiter::clearResolvedInstance(Illuminate\Cache\RateLimiter::class);
+    app()->forgetInstance(App\Services\Auth\LoginThrottle::class);
+}
+
 // ── Commands ────────────────────────────────────────────────────────────────────────────────────────────────────
 rewire($SELFTEST);
 
@@ -459,6 +498,9 @@ if ($cmd === 'worker') {
         DB::connection('mysql')->statement('SET SESSION innodb_lock_wait_timeout = ' . max(1, (int) $w));
     }
     injectFailure();
+    if (($lm = getenv('SCONC_LIMITER')) !== false && $lm !== '') {
+        usePreparedLimiter($lm, $SELFTEST);
+    }
     $base = ['round' => $round, 'index' => $index, 'action' => $action];
 
     if ($action === 'ticket') {
@@ -562,8 +604,12 @@ if ($cmd === 'worker') {
     if ($action === 'throttle' || $action === 'staff-throttle') {
         // throttle <attempts> <max>: one route limit, every worker the same client (AtomicThrottle, as throttle:<max>,1)
         // staff-throttle <attempts> <max> <account>: the same through StaffThrottle as that signed-in account
+        // Phase 6E.3C run 2: [route name] [client address] for the limiter suite ("-" keeps the default).
         [$attempts, $max, $who] = [max(1, (int) ($argv[6] ?? 10)), max(1, (int) ($argv[7] ?? 50)), $argv[8] ?? ''];
-        $route = (new Illuminate\Routing\Route(['POST'], '/sconc/limited', fn () => null))->name('sconc.limited');
+        $who = $who === '-' ? '' : $who;
+        $routeName = ($argv[9] ?? '-') !== '-' ? $argv[9] : 'sconc.limited';
+        $clientIp = ($argv[10] ?? '-') !== '-' ? $argv[10] : '198.51.100.7';
+        $route = (new Illuminate\Routing\Route(['POST'], '/sconc/limited', fn () => null))->name($routeName);
         $mw = $action === 'throttle' ? app(App\Http\Middleware\AtomicThrottle::class) : app(App\Http\Middleware\StaffThrottle::class);
         if ($action === 'staff-throttle') {
             app()->instance('currentStaffUser', staff($p . $who));
@@ -574,7 +620,7 @@ if ($cmd === 'worker') {
         $result = 'done';
         try {
             for ($i = 0; $i < $attempts; $i++) {
-                $req = Illuminate\Http\Request::create('/sconc/limited', 'POST', [], [], [], ['REMOTE_ADDR' => '198.51.100.7']);
+                $req = Illuminate\Http\Request::create('/sconc/limited', 'POST', [], [], [], ['REMOTE_ADDR' => $clientIp]);
                 $req->setRouteResolver(fn () => $route);
                 try {
                     $mw->handle($req, fn () => new Illuminate\Http\Response('ok'), $max, 1, 'sconc-' . $round);
@@ -603,6 +649,105 @@ if ($cmd === 'worker') {
             $result = classify($e);
         }
         out($base + ['result' => $result, 'ms' => round((microtime(true) - $t) * 1000, 1), 'lag_ms' => $lag]);
+        exit(0);
+    }
+
+    if ($action === 'window') {
+        // window <seconds> <limit> <decay>: Phase 6E.3C run 2. Hits one key every 20 ms for <seconds> across several
+        // limit windows (ExactRateLimiter::hit), decided as AtomicThrottle decides: allowed while the count is within.
+        [$secs, $limit, $decay] = [max(1, (int) ($argv[6] ?? 6)), max(1, (int) ($argv[7] ?? 10)), max(1, (int) ($argv[8] ?? 2))];
+        $limiter = app(Illuminate\Cache\RateLimiter::class);
+        $lag = waitUntil($start);
+        $t = microtime(true);
+        $values = [];
+        $result = 'done';
+        try {
+            while (microtime(true) - $t < $secs) {
+                $values[] = (int) $limiter->hit('sconc-window:' . $round, $decay);
+                usleep(20000);
+            }
+        } catch (Throwable $e) {
+            $result = classify($e);
+        }
+        out($base + ['result' => $result, 'values' => $values, 'allowed' => count(array_filter($values, fn ($v) => $v <= $limit)),
+            'ms' => round((microtime(true) - $t) * 1000, 1), 'lag_ms' => $lag]);
+        exit(0);
+    }
+
+    if ($action === 'prune-loop') {
+        // prune-loop <seconds>: Phase 6E.3C run 2. portal:limiter-prune, again and again, while other workers count.
+        $secs = max(1, (int) ($argv[6] ?? 4));
+        $lag = waitUntil($start);
+        $t = microtime(true);
+        [$runs, $removed, $times, $result] = [0, 0, [], 'done'];
+        try {
+            while (microtime(true) - $t < $secs) {
+                $t1 = hrtime(true);
+                $code = Artisan::call('portal:limiter-prune');
+                $times[] = (hrtime(true) - $t1) / 1e6;
+                if ($code !== 0) {
+                    $result = 'error:prune_exit_' . $code;
+                    break;
+                }
+                if (preg_match('/Removed (\d+) /', Artisan::output(), $m)) {
+                    $removed += (int) $m[1];
+                }
+                $runs++;
+                usleep(100000);
+            }
+        } catch (Throwable $e) {
+            $result = classify($e);
+        }
+        sort($times);
+        out($base + ['result' => $result, 'runs' => $runs, 'removed' => $removed, 'prune_ms_median' => $times ? round($times[intdiv(count($times), 2)], 2) : null,
+            'ms' => round((microtime(true) - $t) * 1000, 1), 'lag_ms' => $lag]);
+        exit(0);
+    }
+
+    if ($action === 'login-cycle') {
+        // login-cycle <account> <success|failure> <address>: Phase 6E.3C run 2. A sign-in attempt counted before the
+        // password check (LoginThrottle::reserve); a successful one gives it back (release), as AuthController does.
+        [$who, $outcome, $ip] = [$argv[6] ?? 'u1', $argv[7] ?? 'failure', $argv[8] ?? '198.51.100.30'];
+        $req = Illuminate\Http\Request::create('/login', 'POST', [], [], [], ['REMOTE_ADDR' => $ip]);
+        $throttle = app(App\Services\Auth\LoginThrottle::class);
+        $lag = waitUntil($start);
+        $t = microtime(true);
+        try {
+            if ($throttle->reserve($req, $p . $who) !== 0) {
+                $result = 'refused';
+            } elseif ($outcome === 'success') {
+                usleep(50000);   // the password check
+                $throttle->release($req, $p . $who);
+                $result = 'released';
+            } else {
+                $result = 'allowed';
+            }
+        } catch (Throwable $e) {
+            $result = classify($e);
+        }
+        out($base + ['result' => $result, 'ms' => round((microtime(true) - $t) * 1000, 1), 'lag_ms' => $lag]);
+        exit(0);
+    }
+
+    if ($action === 'signin') {
+        // signin <account> <password>: Phase 6E.3C run 2. A whole web sign-in through the HTTP kernel (throttle:login,
+        // LoginThrottle, password check, session start), in this process only without the CSRF check.
+        [$who, $pw] = [$argv[6] ?? 'u1', $argv[7] ?? ''];
+        Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::except(['login']);
+        $kernel = app(Illuminate\Contracts\Http\Kernel::class);
+        $req = Illuminate\Http\Request::create('/login', 'POST', ['username' => $p . $who, 'password' => $pw], [], [], ['REMOTE_ADDR' => '198.51.100.90']);
+        $lag = waitUntil($start);
+        $t = microtime(true);
+        [$status, $to] = [null, null];
+        try {
+            $res = $kernel->handle($req);
+            $status = $res->getStatusCode();
+            $to = ($loc = $res->headers->get('Location')) ? parse_url($loc, PHP_URL_PATH) : null;
+            $result = $req->hasSession() && $req->session()->get(StaffSession::USER) !== null ? 'signed_in' : 'not_signed_in';
+        } catch (Throwable $e) {
+            $result = classify($e);
+        }
+        out($base + ['result' => $result, 'status' => $status, 'to' => $to, 'ms' => round((microtime(true) - $t) * 1000, 1), 'lag_ms' => $lag]);
         exit(0);
     }
 
@@ -690,6 +835,59 @@ if ($cmd === 'worker') {
     exit(0);
 }
 
+if ($cmd === 'lim-seed') {
+    // lim-seed <n>: Phase 6E.3C run 2. <n> expired limiter counters (with their timers) under the limiter prefix, and
+    // general cache rows outside it (live and expired), for the clean-up check. Synthetic keys only.
+    usePreparedLimiter('prepared', $SELFTEST);
+    $n = max(1, min(5000, (int) ($argv[2] ?? 200)));
+    $now = Carbon::now()->getTimestamp();
+    $rows = [];
+    for ($i = 1; $i <= $n; $i++) {
+        $rows[] = ['key' => 'gfs-limiter:sconc-expired:' . $i, 'value' => '3', 'expiration' => $now - 30];
+        $rows[] = ['key' => 'gfs-limiter:sconc-expired:' . $i . ':timer', 'value' => (string) ($now - 30), 'expiration' => $now - 30];
+    }
+    for ($i = 1; $i <= 20; $i++) {
+        $rows[] = ['key' => 'sconc-general:live:' . $i, 'value' => serialize('kept'), 'expiration' => $now + 3600];
+        $rows[] = ['key' => 'sconc-general:expired:' . $i, 'value' => serialize('kept'), 'expiration' => $now - 3600];
+    }
+    foreach (array_chunk($rows, 500) as $chunk) {
+        DB::table('cache')->insert($chunk);
+    }
+    out(['cmd' => 'lim-seed', 'expired_counters' => $n, 'general_rows' => 40]);
+    exit(0);
+}
+
+if ($cmd === 'lim-state') {
+    // lim-state <round> [key:<key> | login:<account>:<address>]...: Phase 6E.3C run 2. Counts on the prepared limiter
+    // store, the cache table's rows by kind, and its size on the server.
+    usePreparedLimiter('prepared', $SELFTEST);
+    $round = $argv[2] ?? '';
+    $p = 'sconc_' . str_replace('-', '', $round) . '_';
+    $limiter = app(Illuminate\Cache\RateLimiter::class);
+    $counts = [];
+    foreach (array_slice($argv, 3) as $spec) {
+        if (str_starts_with($spec, 'key:')) {
+            $counts[$spec] = (int) $limiter->attempts(substr($spec, 4));
+        } elseif (preg_match('/^login:([a-z0-9]+):([0-9.]+)$/', $spec, $m)) {
+            $req = Illuminate\Http\Request::create('/login', 'POST', [], [], [], ['REMOTE_ADDR' => $m[2]]);
+            foreach (app(App\Services\Auth\LoginThrottle::class)->buckets($req, $p . $m[1]) as $b) {
+                $counts[$spec . ':' . explode(':', $b['key'])[1] . ($b['account'] ? ':account' : '')] = (int) $limiter->attempts($b['key']);
+            }
+        }
+    }
+    $now = Carbon::now()->getTimestamp();
+    $q = fn () => DB::table('cache');
+    $size = $SELFTEST ? null : DB::selectOne('SELECT DATA_LENGTH AS d, INDEX_LENGTH AS i FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [SCONC_DB, 'cache']);
+    out(['cmd' => 'lim-state', 'counts' => $counts,
+        'rows' => ['all' => $q()->count(), 'limiter' => $q()->where('key', 'like', 'gfs-limiter:%')->count(),
+            'limiter_expired' => $q()->where('key', 'like', 'gfs-limiter:%')->where('expiration', '<=', $now)->count(),
+            'seeded_expired_left' => $q()->where('key', 'like', 'gfs-limiter:sconc-expired:%')->count(),
+            'general_live' => $q()->where('key', 'like', 'sconc-general:live:%')->count(), 'general_expired' => $q()->where('key', 'like', 'sconc-general:expired:%')->count(),
+            'other' => $q()->where('key', 'not like', 'gfs-limiter:%')->where('key', 'not like', 'sconc-general:%')->count()],
+        'bytes' => $size ? ['data' => (int) $size->d, 'index' => (int) $size->i] : null]);
+    exit(0);
+}
+
 if ($cmd === 'state') {
     // state <round>: the after-state read from the database, independently of what the workers reported.
     $round = $argv[2] ?? '';
@@ -752,6 +950,20 @@ if ($cmd === 'bench-audit') {
     $db = DB::connection('mysql');
     $schema = $db->getSchemaBuilder();
     $indexesBefore = collect($schema->getIndexes('staff_audit_logs'))->pluck('name')->sort()->values()->all();
+    // Phase 6E.3C MariaDB acceptance: InnoDB silently drops the index it created for a foreign key when a new index
+    // can enforce that key (actor+created_at, target+created_at); the candidate then cannot be dropped (1553). Each
+    // index that disappeared is put back, with its name and columns, before the candidate is removed.
+    $definitions = collect($schema->getIndexes('staff_audit_logs'))->reject(fn ($i) => $i['primary'] || $i['unique'])
+        ->mapWithKeys(fn ($i) => [$i['name'] => $i['columns']])->all();
+    $restored = [];
+    // Phase 6E.3C run 2: the whole schema of the table (every index with its columns, every foreign key) is compared
+    // before and after, and every foreign key is checked for rows pointing at nothing.
+    $schemaOf = fn () => ['indexes' => collect($schema->getIndexes('staff_audit_logs'))->map(fn ($i) => $i['name'] . '(' . implode(',', $i['columns']) . ')' . ($i['unique'] ? ' unique' : ''))->sort()->values()->all(),
+        'foreign_keys' => collect($schema->getForeignKeys('staff_audit_logs'))->map(fn ($f) => ($f['name'] ?? '') . ': ' . implode(',', $f['columns']) . ' -> ' . $f['foreign_table'] . '(' . implode(',', $f['foreign_columns']) . ')')->sort()->values()->all()];
+    $schemaBefore = $schemaOf();
+    $orphans = fn () => collect($schema->getForeignKeys('staff_audit_logs'))->mapWithKeys(fn ($f) => [implode(',', $f['columns']) => DB::table('staff_audit_logs as a')
+        ->leftJoin($f['foreign_table'] . ' as r', 'r.' . $f['foreign_columns'][0], '=', 'a.' . $f['columns'][0])
+        ->whereNotNull('a.' . $f['columns'][0])->whereNull('r.' . $f['foreign_columns'][0])->count()])->all();
     $ids = [];
     for ($i = 1; $i <= 30; $i++) {
         $u = 'sconc_bench_s' . $i;
@@ -851,13 +1063,19 @@ if ($cmd === 'bench-audit') {
             $v[$sname] = $measure($f, $page);
         }
         if ($cols) {
+            $present = collect($schema->getIndexes('staff_audit_logs'))->pluck('name')->all();
+            foreach (array_diff(array_keys($definitions), $present) as $lost) {
+                $schema->table('staff_audit_logs', fn ($t) => $t->index($definitions[$lost], $lost));
+                $restored[] = $label . ': ' . $lost;
+            }
             $schema->table('staff_audit_logs', fn ($t) => $t->dropIndex($name));
         }
         $result[$label] = $v;
     }
     $indexesAfter = collect($schema->getIndexes('staff_audit_logs'))->pluck('name')->sort()->values()->all();
     out(['cmd' => 'bench-audit', 'rows_added' => $n, 'rows_total' => DB::table('staff_audit_logs')->count(), 'load_ms' => $loadMs,
-        'indexes_restored' => $indexesBefore === $indexesAfter, 'indexes' => $indexesAfter, 'driver' => $db->getDriverName(), 'variants' => $result]);
+        'indexes_restored' => $indexesBefore === $indexesAfter, 'indexes' => $indexesAfter, 'foreign_key_indexes_put_back' => $restored,
+        'schema_before' => $schemaBefore, 'schema_after' => $schemaOf(), 'schema_identical' => $schemaBefore === $schemaOf(), 'orphan_rows_by_foreign_key' => $orphans(), 'driver' => $db->getDriverName(), 'variants' => $result]);
     exit(0);
 }
 

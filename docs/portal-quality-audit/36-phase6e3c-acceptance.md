@@ -73,11 +73,11 @@ Scratch kits (session scratchpad, `xmas/qa/k6e3c/`): `kit/boot6e3c.php`, `rateli
 | D-6E3B-1 polling kept sessions alive | Idle rule on genuine activity; passive routes and header; activity heartbeat | 11 tests; browser 17/17 | A background Kitchen tab kept every tab signed in → signed out 120 min after the last real use | Untouched Kitchen displays now sign out (D-6E3C-1); display accounts designed only (D-6E3C-2) | Owner decision |
 | Kitchen action after expiry | 401 JSON; handlers show "nothing was saved" | `SessionPolicyProgressTest` | Looked successful (200 sign-in page) → refused, state unchanged | | Ready for review |
 | D-6E3B-2 address-keyed plain limits | `StaffThrottle` per staff member and route | `RateLimiterPolicyTest` | One counter per LAN address → one per person and route | | Ready for review |
-| Limits under concurrency | `AtomicThrottle`; `LoginThrottle::reserve` | Parallel HTTP (`35`); harness `c2` to `c4` | 15 of 10, 64 of 60, all guesses → exact | Exact only on an atomic store (database or Redis) | Ready for review |
+| Limits under concurrency | `AtomicThrottle`; `LoginThrottle::reserve`; `ExactRateLimiter` (doc 37 D1) | Parallel HTTP (`35`); harness `c1` to `c4` and `l1` to `l8` on MariaDB | 15 of 10, 64 of 60, all guesses → exact; on MariaDB 65 of 50 → 50 | Exact only on an atomic store (database or Redis) | Ready for review |
 | D-6E3B-3 limiter store | `limiter` store prepared; prune command; proxy-check row | Tests; scratch measurements | – | Not active: `.env` (D-6E3C-5) | Owner decision |
 | D-6E3B-5 duplicate ticket after 120 s | Durable key, `notified_at` claim | 14 tests; harness `t7`, `t8` | Late resend saved a second ticket → never; mails once | Migration not applied (D-6E3C-4) | Owner decision |
 | D-6E3B-8 notifications over form fields | Reserved space below 1024 px; column alignment; no clipping | Node 14, PHP 5, browser 90/90 | 33 to 45% of the first field covered → 0 | Monitor notices not changed | Ready for review |
-| MariaDB preparation | 9 rounds added, requirements written | Self-test and fail-closed | 18 → 27 rounds | **SQLite only** | Owner decision (D-6E3A-8) |
+| MariaDB acceptance | 9 rounds added; limiter suite `l1` to `l8` | MariaDB run 2 PASS (doc 37) | 18 → 27 rounds; run 1 FAIL → run 2 PASS | – | Ready for review |
 
 ## 5. AntiSlop Delivery Gate (scoped)
 
@@ -98,7 +98,7 @@ Scope: the notification layout (`layouts/app.blade.php`, `theme.css`, `notificat
 
 ## 6. Remaining security blockers (before production)
 
-1. **MariaDB acceptance not run.** Every concurrency result is SQLite or single-server. Row locks, gap locks, deadlocks, the unique submission key and the limiter under InnoDB are unverified. Needs approval (D-6E3A-8), then doc 28 §4 and §5.
+1. **MariaDB acceptance: done** (doc 37). Run 1 found lost rate-limit counts on the database store (fixed by `ExactRateLimiter`). Run 2 passed all 27 rounds and the 8-check limiter suite. What remains is the production configuration (items 2 and 3).
 2. **Production cache and limiter store unknown.** On the `file` store, limits are not exact: increments are lost, and sign-in brute-force limits overshoot. Run `portal:proxy-check` on the server; activate the `limiter` store (D-6E3C-5).
 3. **Submission-key migration not applied.** Until it is, a resend after an interrupted save can still create a second ticket (D-6E3C-4; deploy with `-ApproveMigrations`, together with the pending `2026_12_31_000002`).
 4. **The server proxy checklist** (doc 23 §5) has not been run.
@@ -107,7 +107,7 @@ Scope: the notification layout (`layouts/app.blade.php`, `theme.css`, `notificat
 
 ## 7. Optional improvements (not blockers)
 
-- Retry administrator transactions on a deadlock (Laravel `DB::transaction(..., 3)`), if the MariaDB run shows deadlocks in `a1` to `a4`.
+- (Withdrawn after the MariaDB run, doc 37 D2: `StaffAdministration` already retries each change 3 times on a deadlock or lock wait timeout.)
 - The audit index, chosen from `b1` on MariaDB (doc 31 candidate: target + time). Or the no-migration alternative: an id lower bound for the session deactivation lookup.
 - Dedicated Kitchen display accounts (`33` §5).
 - A shorter idle limit for shared cashier PCs, and turning off browser session restore there (`33` §6).

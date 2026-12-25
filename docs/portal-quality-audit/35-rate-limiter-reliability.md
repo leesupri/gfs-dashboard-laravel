@@ -49,6 +49,8 @@ The fixes:
 | `App\Http\Middleware\AtomicThrottle` | Registered as the `throttle` alias, so it covers every named and plain route limit; `StaffThrottle` extends it. It counts first (`hit()`, an atomic increment) and refuses when the returned count passes the limit. Refused requests stay counted. The window is fixed from its first request, so this never lengthens a wait. Limits with an "after" callback keep Laravel's order. Responses, `Retry-After` and the 429 page are Laravel's own; `X-RateLimit-Remaining` never goes below 0 |
 | `LoginThrottle::reserve()` / `release()` | The web and API sign-in reserve the attempt in every layer **before** the password check. A success hands it back: it clears the account's counters (as before) and takes 1 off the address counters, which count failures only. The mobile API is unchanged otherwise and stays off by default |
 
+**MariaDB (doc 37, D1).** On InnoDB, Laravel's own `RateLimiter::increment()` lost counts on the database store: its `put($key, 1)` repair overwrote a concurrent increment (793 of 800 counted; 65 of 50 let through). `App\Support\RateLimiting\ExactRateLimiter` removes the overwrite on the database store; rechecked on MariaDB, 800 of 800 and 50 of 50. The SQLite figures below were not affected, because SQLite serialises writes.
+
 **Store requirement.** The exact result needs a store whose increment is atomic: the database store (or Redis). On the `file` store, increments are lost under concurrency: 2,000 parallel hits counted 409 (doc 32 found the same). Limits there still overshoot: 13 of 10, 68 of 60, 251 of 240. This is why the database store is prepared (§3).
 
 Tests:

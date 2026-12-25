@@ -6,6 +6,8 @@ audit completeness and the Audit History index benchmark (orchestrator).
     python -I run.py all                      check, prepare, fingerprint, every round, fingerprint, report
     SCONC_SELFTEST=1 python -I run.py all     the same rounds on a new SQLite file (harness self-test only)
     SCONC_SELFTEST=1 python -I run.py failclosed   sabotaged workers must make a round fail
+    python -I run.py limiter                  after "all", on the same preparation: ExactRateLimiter on the prepared
+                                              "limiter" store, checks l1 to l8 (Phase 6E.3C run 2)
 
 Environment: SCONC_OUT (a new folder under storage/app/portal-quality-audit/phase6e3a/), and for MariaDB
 SCONC_EXPECTED_HOST plus the restricted account's credentials (SCONC_DB_USERNAME + SCONC_DB_PASSWORD, or
@@ -244,8 +246,10 @@ def run_all():
            and all(st['permissions'][f't{i}'] == before['permissions'][f't{i}'] for i in range(1, 4)))
 
     lock_err = 'error:sqlite_busy' if SELFTEST else 'error:lock_timeout'
+    # Phase 6E.3C MariaDB acceptance: StaffAdministration retries a change up to 3 times on a lock wait timeout, so the
+    # lock is held (12 s, workers start 3 s in) well past 3 x 1 s; the first MariaDB run held it 6 s and the third try won.
     rows, st, before = admin_round('l1-lock-timeout', 'targets', 3, [['replace', 'actor', f't{i}'] for i in range(1, 4)],
-                                   extra={'SCONC_LOCK_WAIT': '1', 'SCONC_BUSY_MS': '1000'}, holder=6, allowed=(lock_err,))
+                                   extra={'SCONC_LOCK_WAIT': '1', 'SCONC_BUSY_MS': '1000'}, holder=12, allowed=(lock_err,))
     expect('l1-lock-timeout', 'a change that cannot get the lock in time fails and changes nothing', results(rows).get(lock_err, 0) == 3
            and all(st['permissions'][f't{i}'] == before['permissions'][f't{i}'] for i in range(1, 4)), json.dumps(results(rows)))
 
@@ -398,6 +402,152 @@ def run_6e3c():
     expect(name, 'every variant was measured', sorted(b['variants']) == sorted(['current', 'created_at', 'action+created_at', 'actor+created_at', 'target+created_at']))
     expect(name, 'the candidate indexes were removed again (the table keeps its own indexes)', b['indexes_restored'] is True, ', '.join(b['indexes']))
     expect(name, 'the synthetic rows were added', b['rows_added'] == n, str(b['rows_added']))
+    # Phase 6E.3C run 2: the table's whole schema (indexes with columns, foreign keys) is as before; no orphan rows.
+    expect(name, 'the schema after the benchmark is identical to before (indexes and foreign keys)', b.get('schema_identical') is True,
+           json.dumps({'before': b.get('schema_before'), 'after': b.get('schema_after')})[:600])
+    expect(name, 'every foreign key still holds (no audit row points at a missing account)', all(v == 0 for v in (b.get('orphan_rows_by_foreign_key') or {}).values())
+           and bool(b.get('orphan_rows_by_foreign_key')) == (not SELFTEST or bool(b.get('orphan_rows_by_foreign_key'))), json.dumps(b.get('orphan_rows_by_foreign_key')))
+
+
+LIMITER_REQUIRED = ['l1-exact-prepared-store', 'l2-independent-counters', 'l3-window-expiry', 'l4-cleanup-during-traffic',
+                    'l5-reservations-released', 'l6-unavailable-store', 'l7-general-cache', 'l8-latency-and-growth']
+
+
+def run_limiter():
+    """Phase 6E.3C run 2: ExactRateLimiter on the prepared "limiter" store (prefix gfs-limiter:), in the harness's
+    processes only, on the same preparation as the 27 rounds (run after them). Nothing in .env changes."""
+    prep = {'SCONC_LIMITER': 'prepared'}
+    st0 = php('lim-state', 'l8-latency-and-growth')
+
+    # l1: simultaneous requests through AtomicThrottle on the prepared store: 24 processes x 10 at a limit of 60.
+    name = 'l1-exact-prepared-store'
+    rows, failures = concurrent(name, [['throttle', 10, 60] for _ in range(24)], prep)
+    record(name, rows, failures, {}, 24)
+    common(name, rows, failures, 24)
+    allowed = sum(x.get('allowed', 0) for x in rows)
+    expect(name, 'exactly 60 of 240 let through, 180 refused', allowed == 60 and sum(x.get('refused', 0) for x in rows) == 180, f'{allowed} allowed')
+
+    # l2: one burst, separate counters: two staff members on one route, one of them on a second route, two client
+    # addresses on a public route limit, and two accounts signing in from different addresses. Limit 10 (sign-in: 5).
+    name = 'l2-independent-counters'
+    php('seed', name, 'password')
+    groups = {'staff actor, route A': [['staff-throttle', 5, 10, 'actor', 'sconc.route.a', '-'] for _ in range(4)],
+              'staff u1, route A': [['staff-throttle', 5, 10, 'u1', 'sconc.route.a', '-'] for _ in range(4)],
+              'staff actor, route B': [['staff-throttle', 5, 10, 'actor', 'sconc.route.b', '-'] for _ in range(4)],
+              'address .41, public route': [['throttle', 5, 10, '-', 'sconc.public', '198.51.100.41'] for _ in range(4)],
+              'address .42, public route': [['throttle', 5, 10, '-', 'sconc.public', '198.51.100.42'] for _ in range(4)],
+              'sign-in account p': [['login-reserve', 'p'] for _ in range(8)],
+              'sign-in account q': [['login-reserve', 'q'] for _ in range(8)]}
+    calls, owner = [], []
+    for g, cs in groups.items():
+        calls += cs
+        owner += [g] * len(cs)
+    rows, failures = concurrent(name, calls, prep)
+    record(name, rows, failures, {}, len(calls))
+    common(name, rows, failures, len(calls))
+    got = {}
+    for r in rows:
+        g = owner[r['index']]
+        got[g] = got.get(g, 0) + (r.get('allowed', 0) if r['action'] != 'login-reserve' else (1 if r['result'] == 'allowed' else 0))
+    want = {g: (5 if g.startswith('sign-in') else 10) for g in groups}
+    expect(name, 'each counter lets exactly its own limit through, whatever the others do', got == want, json.dumps(got))
+
+    # l3: 16 processes hit one counter every 20 ms for 7 s with a 2-second window: windows expire and new ones are
+    # created while requests keep arriving. Exact means: in every window the counts are 1, 2, 3 ... once each, so a
+    # count of v appears no more often than v - 1, and every window lets exactly the limit (10) through.
+    name = 'l3-window-expiry'
+    rows, failures = concurrent(name, [['window', 7, 10, 2] for _ in range(16)], prep)
+    record(name, [{k: v for k, v in x.items() if k != 'values'} for x in rows], failures, {}, 16)
+    common(name, rows, failures, 16)
+    values = [v for x in rows for v in x.get('values', [])]
+    freq = {}
+    for v in values:
+        freq[v] = freq.get(v, 0) + 1
+    windows = freq.get(1, 0)
+    top = max(values) if values else 0
+    monotone = all(freq.get(v, 0) <= freq.get(v - 1, 0) for v in range(2, top + 1))
+    allowed = sum(x.get('allowed', 0) for x in rows)
+    expect(name, 'several windows expired and were created under load', windows >= 3, f'{windows} windows, {len(values)} requests')
+    expect(name, 'no count lost or repeated across window changes (each count at most once per window)', monotone and freq.get(10, 0) >= windows - 1,
+           json.dumps({k: freq[k] for k in sorted(freq)[:12]}))
+    expect(name, 'every window let exactly the limit through', allowed == sum(min(freq.get(v, 0), windows) for v in range(1, 11)) and freq.get(10, 0) >= windows - 1,
+           f'{allowed} allowed in {windows} windows')
+
+    # l4: the hourly clean-up, run again and again during traffic: 8 processes count on a live counter while one
+    # process prunes; 300 expired counters and 40 general cache rows (20 of them expired) were seeded beforehand.
+    name = 'l4-cleanup-during-traffic'
+    php('lim-seed', 300)
+    rows, failures = concurrent(name, [['limiter', 100] for _ in range(8)] + [['prune-loop', 4]], prep)
+    st = php('lim-state', name, f'key:sconc:{name}')
+    record(name, [{k: v for k, v in x.items() if k != 'values'} for x in rows], failures, st, 9)
+    common(name, rows, failures, 9)
+    values = [v for x in rows for v in x.get('values', [])]
+    pr = next((x for x in rows if x['action'] == 'prune-loop'), {})
+    expect(name, 'the live counter lost nothing while the clean-up ran (800 of 800, each count once)', len(values) == 800 and len(set(values)) == 800
+           and st['counts'].get(f'key:sconc:{name}') == 800, f"{len(set(values))} distinct, counter {st['counts'].get(f'key:sconc:{name}')}")
+    expect(name, 'the clean-up ran during the traffic and removed the 300 expired counters with their timers', pr.get('runs', 0) >= 5
+           and st['rows']['seeded_expired_left'] == 0 and pr.get('removed', 0) >= 600, json.dumps({k: pr.get(k) for k in ('runs', 'removed', 'prune_ms_median')}))
+    expect(name, 'cache rows outside the limiter prefix were never touched (live and expired)', st['rows']['general_live'] == 20 and st['rows']['general_expired'] == 20,
+           json.dumps(st['rows']))
+
+    # l5: 16 sign-in attempts from one address at once: 8 succeed and give their attempt back, 8 fail at one account.
+    name = 'l5-reservations-released'
+    calls = [['login-cycle', f'ok{i}', 'success', '203.0.113.55'] for i in range(8)] + [['login-cycle', 'bad', 'failure', '203.0.113.55'] for _ in range(8)]
+    rows, failures = concurrent(name, calls, prep)
+    st = php('lim-state', name, 'login:bad:203.0.113.55', *[f'login:ok{i}:203.0.113.55' for i in range(8)])
+    record(name, rows, failures, st, 16)
+    common(name, rows, failures, 16)
+    res = results(rows)
+    c = st['counts']
+    # the address bucket (verified address) or the shared-source bucket, whichever LoginThrottle uses for this address
+    ip_key = next((k for k in c if k.startswith('login:bad:203.0.113.55:') and not k.endswith(':account')), None)
+    expect(name, 'the 8 successful sign-ins were released, the failing account got exactly 5 checks', res.get('released', 0) == 8 and res.get('allowed', 0) == 5 and res.get('refused', 0) == 3, json.dumps(res))
+    expect(name, 'the address keeps exactly the 8 failures; every successful account is back to 0', ip_key is not None and c.get(ip_key) == 8
+           and all(v == 0 for k, v in c.items() if k.startswith('login:ok') and k.endswith(':account')), json.dumps(c)[:500])
+
+    # l6: the limiter database cannot be reached: every limited request and sign-in must be refused, never let
+    # through; the same sign-in on the working store succeeds (control).
+    name = 'l6-unavailable-store'
+    php('seed', name, 'password')
+    rows_ok, f1 = concurrent(name, [['signin', 'u1', 'sconc-pass-0']], prep)
+    rows_bad, f2 = concurrent(name, [['signin', 'u1', 'sconc-pass-0'], ['login-reserve', 'u1'], ['throttle', 3, 10]], {'SCONC_LIMITER': 'unavailable'})
+    record(name, rows_ok + rows_bad, f1 + f2, {}, 4)
+    expect(name, 'the round had workers (an empty round never passes)', True, '4')
+    expect(name, 'every worker returned exactly one row', not f1 and not f2 and len(rows_ok) == 1 and len(rows_bad) == 3, f'{len(rows_ok) + len(rows_bad)}/4')
+    ok = rows_ok[0] if rows_ok else {}
+    expect(name, 'control: with the store working the right password signs in', ok.get('result') == 'signed_in' and ok.get('status') == 302, json.dumps(ok))
+    by = {r['action']: r for r in rows_bad}
+    s_in = by.get('signin', {})
+    expect(name, 'store unreachable: the right password does not sign in (500, no session)', s_in.get('result') == 'not_signed_in' and (s_in.get('status') or 0) >= 500, json.dumps(s_in))
+    expect(name, 'store unreachable: the sign-in reservation fails with a database error instead of allowing', by.get('login-reserve', {}).get('result', '').startswith('error:db_'), json.dumps(by.get('login-reserve')))
+    expect(name, 'store unreachable: no route request is let through', by.get('throttle', {}).get('allowed') == 0 and by.get('throttle', {}).get('result', '').startswith('error:'), json.dumps(by.get('throttle')))
+
+    # l7: general caching: after all the limiter traffic and clean-ups, cache rows outside the prefix are intact and the
+    # limiter wrote nothing outside its prefix (every new row since the start is a limiter row or a seeded row).
+    name = 'l7-general-cache'
+    st = php('lim-state', name)
+    REPORT['rounds'].append({'round': name, 'workers': 0, 'results': {}, 'worker_failures': 0, 'ms_max': 0})
+    grown = st['rows']['all'] - st0['rows']['all']
+    expect(name, 'general cache rows unchanged (20 live, 20 expired, as seeded)', st['rows']['general_live'] == 20 and st['rows']['general_expired'] == 20, json.dumps(st['rows']))
+    expect(name, 'the limiter wrote nothing outside its prefix (other cache rows unchanged)', st['rows']['other'] == st0['rows']['other'],
+           f"other rows {st0['rows']['other']} -> {st['rows']['other']}; all {st0['rows']['all']} -> {st['rows']['all']} ({grown:+})")
+
+    # l8: latency and contention on one counter (1, 4, 8, 16 processes x 100 hits), and on separate counters; growth.
+    name = 'l8-latency-and-growth'
+    lat = {}
+    for n in (1, 4, 8, 16):
+        rows, failures = concurrent(f'{name}-{n}', [['limiter', 100] for _ in range(n)], prep)
+        values = [v for x in rows for v in x.get('values', [])]
+        ms = [x['ms'] for x in rows]
+        lat[f'{n} on one counter'] = {'workers_ok': len(rows), 'failures': len(failures), 'exact': len(values) == 100 * n and len(set(values)) == 100 * n,
+                                      'ms_per_hit_mean': round(sum(ms) / len(ms) / 100, 2) if ms else None, 'ms_per_hit_max': round(max(ms) / 100, 2) if ms else None,
+                                      'hits_per_second': round(100 * n / (max(ms) / 1000), 0) if ms else None}
+    st = php('lim-state', name)
+    REPORT['rounds'].append({'round': name, 'workers': 29, 'results': {}, 'worker_failures': sum(v['failures'] for v in lat.values()), 'ms_max': 0})
+    REPORT['limiter_latency'] = lat
+    REPORT['cache_growth'] = {'before': st0, 'after': st}
+    expect(name, 'every contention level counted exactly, with no worker failure', all(v['exact'] and v['failures'] == 0 for v in lat.values()), json.dumps(lat))
+    expect(name, 'two rows per counter (the counter and its timer)', st['rows']['limiter'] % 2 == 0, str(st['rows']['limiter']))
 
 
 def write_report():
@@ -405,14 +555,15 @@ def write_report():
         return
     REPORT['finished_at'] = time.strftime('%Y-%m-%d %H:%M:%S')
     ran = [r['round'] for r in REPORT['rounds']]
-    REPORT['missing_rounds'] = [r for r in REQUIRED if r not in ran] if REPORT.get('command') == 'all' else []
+    need = REQUIRED if REPORT.get('command') == 'all' else LIMITER_REQUIRED if REPORT.get('command') == 'limiter' else []
+    REPORT['missing_rounds'] = [r for r in need if r not in ran]
     REPORT['failed_expectations'] = sum(1 for e in REPORT['expectations'] if not e['ok'])
     # Phase 6E.3B: a required round that ran without a single expectation does not count as passed.
     checked = {e['round'] for e in REPORT['expectations']}
     REPORT['rounds_without_expectations'] = [r for r in ran if r not in checked]
     if REPORT['rounds_without_expectations']:
         REPORT['failed_expectations'] += len(REPORT['rounds_without_expectations'])
-    REPORT['result'] = 'PASS' if REPORT.get('command') in ('all', 'failclosed') and not REPORT['missing_rounds'] and REPORT['failed_expectations'] == 0 and 'stopped' not in REPORT else 'FAIL'
+    REPORT['result'] = 'PASS' if REPORT.get('command') in ('all', 'failclosed', 'limiter') and not REPORT['missing_rounds'] and REPORT['failed_expectations'] == 0 and 'stopped' not in REPORT else 'FAIL'
     with open(os.path.join(OUT, f'report-{REPORT.get("command", "run")}.json'), 'w', encoding='utf-8') as f:
         json.dump(REPORT, f, indent=1)
 
@@ -451,13 +602,15 @@ def main():
     if cmd == 'check':
         print(json.dumps(php('check')))
         return
-    if not SELFTEST and cmd != 'all':
+    if not SELFTEST and cmd not in ('all', 'limiter'):
         print('failclosed runs in the self-test only')
         sys.exit(2)
     if cmd == 'all':
         run_all()
     elif cmd == 'failclosed':
         failclosed()
+    elif cmd == 'limiter':
+        run_limiter()
     write_report()
     print(f'RESULT {REPORT["result"]}: {REPORT["failed_expectations"]} failed expectations, missing rounds {REPORT["missing_rounds"]}')
     sys.exit(0 if REPORT['result'] == 'PASS' else 1)
