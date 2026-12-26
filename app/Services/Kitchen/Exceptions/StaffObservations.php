@@ -30,7 +30,11 @@ use Illuminate\Validation\ValidationException;
  *
  * Who may record: kitchen.exceptions.work (the Exception Centre and Order Investigation are whole-kitchen pages), or the
  * reporter of an incident on that incident only. A reporter without whole-kitchen access is restricted to the stations
- * StationAccess gives them, for recording and for reading other people's observations.
+ * StationAccess gives them (Phase 6E.4B.1 final acceptance, phase6e4b1-incident-memory.md 4.2):
+ *   recording  only their stations, and only kitchen orders with work at those stations and items routed to them;
+ *   reading    only observations they recorded themselves or that name one of their stations. Nothing tells them how
+ *              many others exist, which exceptions they belong to, or their ids; conflicts and the outcome are worked
+ *              out from the visible rows only.
  *
  * Accidental repeats: the form carries a request id (unique), and the same person recording the same observation for the
  * same bill, send, station, item and note within `staff_observation_repeat_seconds` stores nothing new. Requests for one
@@ -101,17 +105,46 @@ final class StaffObservations
      */
     public function options(int $bill, ?array $scope): array
     {
-        $sends = SourceOrder::query()->where('quinos_sales_id_at_send', $bill)->orderBy('source_created_at')->orderBy('id')->limit(50)
+        $allowed = $scope === null ? null : $this->scopeRecords($bill, $scope);
+        $sends = SourceOrder::query()->where('quinos_sales_id_at_send', $bill)->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed['sends'] ?: [0]))
+            ->orderBy('source_created_at')->orderBy('id')->limit(50)
             ->get(['id', 'quinos_kitchen_order_id', 'source_created_at'])
             ->mapWithKeys(fn ($o) => [(int) $o->id => sprintf('Kitchen order %d%s', $o->quinos_kitchen_order_id, $o->source_created_at ? ', sent ' . $o->source_created_at->format('H:i') : '')])->all();
         $stations = Station::query()->where('status', 'active')->when($scope !== null, fn ($q) => $q->whereIn('id', $scope === [] ? [0] : $scope))
             ->orderBy('sort_order')->orderBy('name')->get(['id', 'code', 'name'])->mapWithKeys(fn ($s) => [(int) $s->id => $s->name])->all();
         $items = SalesLineSnapshot::query()->where(fn ($q) => $q->where('quinos_sales_id', $bill)->orWhere('quinos_sales_id_first_seen', $bill))
-            ->where('type', 1)->whereNull('quinos_parent_id')->where('quantity', '>', 0)->orderBy('source_created_at')->orderBy('quinos_sales_line_id')->limit(100)
+            ->where('type', 1)->whereNull('quinos_parent_id')->where('quantity', '>', 0)->when($allowed !== null, fn ($q) => $q->whereIn('id', $allowed['items'] ?: [0]))
+            ->orderBy('source_created_at')->orderBy('quinos_sales_line_id')->limit(100)
             ->get(['id', 'quinos_sales_line_id', 'description', 'quantity'])
             ->mapWithKeys(fn ($l) => [(int) $l->id => sprintf('%s × %s (line %d)', \App\Http\Controllers\Kitchen\ExceptionController::qty($l->quantity), trim((string) $l->description), $l->quinos_sales_line_id)])->all();
 
         return ['sends' => $sends, 'stations' => $stations, 'items' => $items];
+    }
+
+    /**
+     * For a station-restricted person: the kitchen orders of this bill with work at their stations, and the bill's item
+     * lines routed (by their Kitchen Display printers) to a printer their stations prepare from.
+     *
+     * @param list<int> $scope
+     * @return array{sends: list<int>, items: list<int>}
+     */
+    private function scopeRecords(int $bill, array $scope): array
+    {
+        if ($scope === []) {
+            return ['sends' => [], 'items' => []];
+        }
+        $sends = \App\Models\Kitchen\WorkItem::query()->whereIn('station_key', $scope)
+            ->whereIn('source_order_id', SourceOrder::query()->select('id')->where('quinos_sales_id_at_send', $bill))
+            ->distinct()->pluck('source_order_id')->map(fn ($v) => (int) $v)->values()->all();
+        $printers = \App\Services\Kitchen\Routing\StationMap::tablesReady()
+            ? \App\Models\Kitchen\StationPrinter::query()->whereIn('station_id', $scope)->where('role', 'prepare')->where('state', 'applied')
+                ->pluck('quinos_printer_id')->map(fn ($v) => (int) $v)->unique()->values()->all() : [];
+        $items = $printers === [] ? [] : SalesLineSnapshot::query()->where(fn ($q) => $q->where('quinos_sales_id', $bill)->orWhere('quinos_sales_id_first_seen', $bill))
+            ->get(['id', 'kds_printer_ids'])
+            ->filter(fn ($l) => array_intersect(array_map('intval', (array) $l->kds_printer_ids), $printers) !== [])
+            ->pluck('id')->map(fn ($v) => (int) $v)->values()->all();
+
+        return ['sends' => $sends, 'items' => $items];
     }
 
     /**
@@ -187,6 +220,12 @@ final class StaffObservations
         if ($lineId !== null && $line === null) {
             throw ValidationException::withMessages(['sales_line_snapshot_id' => 'That item is not on this bill.']);
         }
+        if ($scope !== null && ($order !== null || $line !== null)) {
+            $allowed = $this->scopeRecords($bill, $scope);
+            if (($order !== null && ! in_array((int) $order->id, $allowed['sends'], true)) || ($line !== null && ! in_array((int) $line->id, $allowed['items'], true))) {
+                abort(403, 'You can record observations only for the stations you work at.');
+            }
+        }
         $repeat = (int) config('kitchen.exceptions.staff_observation_repeat_seconds', 120);
         $since = Carbon::parse($now)->subSeconds(max(0, $repeat))->format('Y-m-d H:i:s');
 
@@ -194,7 +233,7 @@ final class StaffObservations
             // Requests for one bill take turns on its snapshot row: everything read below sees what an earlier request committed.
             BillSnapshot::query()->whereKey($snapshot->id)->lockForUpdate()->value('id');
             if ($dup = StaffObservation::query()->where('request_id', $requestId)->first()) {
-                return ['observation' => $dup, 'created' => false];
+                return self::repeat($dup, $actor);
             }
             $same = StaffObservation::query()->where('recorded_by', $actor->id)->where('quinos_sales_id', $bill)->where('kind', $in['kind'])
                 ->where('recorded_at', '>=', $since)
@@ -234,15 +273,30 @@ final class StaffObservations
         } catch (QueryException $e) {
             // Two submissions of one form that met at the unique request id: the first one is the observation.
             if ($dup = StaffObservation::query()->where('request_id', $requestId)->first()) {
-                return ['observation' => $dup, 'created' => false];
+                return self::repeat($dup, $actor);
             }
             throw $e;
         }
     }
 
     /**
+     * A request id already stored: the same person's form sent twice gets its first observation back (nothing new is
+     * stored). Someone else's request id is refused, so one person's form can never stand in for, or reveal, another's.
+     *
+     * @return array{observation: StaffObservation, created: bool}
+     */
+    private static function repeat(StaffObservation $dup, StaffUser $actor): array
+    {
+        if ((int) $dup->recorded_by !== (int) $actor->id) {
+            throw ValidationException::withMessages(['request_id' => 'This form was already used. Reload the page and record the observation again.']);
+        }
+
+        return ['observation' => $dup, 'created' => false];
+    }
+
+    /**
      * Observations about these bills, oldest first, with conflicting ones marked. A restricted viewer sees only the
-     * observations about the stations in their scope (and those naming no station).
+     * observations they recorded and those naming one of their stations; `hidden` is for tests and is never shown.
      *
      * @param list<int> $bills
      * @return array{rows: Collection<int, StaffObservation>, hidden: int, conflicts: array<int, true>, outcome: array{state: string, label: string, detail: string}}
@@ -250,14 +304,19 @@ final class StaffObservations
     public function forBills(array $bills, StaffUser $viewer): array
     {
         if (! self::tablesReady() || $bills === []) {
-            return ['rows' => collect(), 'hidden' => 0, 'conflicts' => [], 'outcome' => self::outcome(collect(), [])];
+            return ['rows' => collect(), 'hidden' => 0, 'restricted' => self::stationScope($viewer) !== null, 'conflicts' => [], 'outcome' => self::outcome(collect(), [])];
         }
         $all = StaffObservation::query()->whereIn('quinos_sales_id', $bills)->with('recorder:id,name')->orderBy('id')->limit(500)->get();
         $scope = self::stationScope($viewer);
-        $rows = $scope === null ? $all : $all->filter(fn ($o) => $o->station_id === null || in_array((int) $o->station_id, $scope, true))->values();
+        $rows = $scope === null ? $all : $all->filter(fn ($o) => (int) $o->recorded_by === (int) $viewer->id
+            || ($o->station_id !== null && in_array((int) $o->station_id, $scope, true)))->values();
         $conflicts = self::conflicts($rows);
+        $outcome = self::outcome($rows, $conflicts);
+        if ($scope !== null) {
+            $outcome['detail'] .= ' Only the observations you can see are counted.';
+        }
 
-        return ['rows' => $rows, 'hidden' => $all->count() - $rows->count(), 'conflicts' => $conflicts, 'outcome' => self::outcome($rows, $conflicts)];
+        return ['rows' => $rows, 'hidden' => $all->count() - $rows->count(), 'restricted' => $scope !== null, 'conflicts' => $conflicts, 'outcome' => $outcome];
     }
 
     /**
@@ -276,11 +335,14 @@ final class StaffObservations
         $canRecord = $bill !== null && self::canRecord($viewer, $ex) && BillSnapshot::query()->where('quinos_sales_id', $bill)->exists();
         $options = $canRecord ? $this->options($bill, self::stationScope($viewer)) : ['sends' => [], 'stations' => [], 'items' => []];
 
-        $refs = ExceptionCase::query()->whereIn('id', $list['rows']->pluck('exception_id')->filter()->unique()->values())->get(['id', 'origin'])
+        // A restricted viewer is shown only the reference of an exception they may open: their own incident.
+        $refs = ExceptionCase::query()->whereIn('id', $list['rows']->pluck('exception_id')->filter()->unique()->values())->get(['id', 'origin', 'reported_by'])
+            ->filter(fn ($e) => ! $list['restricted'] || ($e->isIncident() && (int) $e->reported_by === (int) $viewer->id))
             ->mapWithKeys(fn ($e) => [(int) $e->id => ExceptionRecorder::reference($e)])->all();
+        unset($list['hidden']);
 
         return $list + ['ready' => true, 'bill' => $bill, 'bills' => $bills, 'refs' => $refs, 'context' => $context, 'can_record' => $canRecord, 'options' => $options,
-            'defaults' => $canRecord ? $this->defaults($ex, $options) : [], 'latest' => self::latestId($bills),
+            'defaults' => $canRecord ? $this->defaults($ex, $options) : [], 'latest' => $list['restricted'] ? 0 : self::latestId($bills),
             'recovery' => $viewer->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_REQUEST)];
     }
 

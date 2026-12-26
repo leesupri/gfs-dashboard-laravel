@@ -143,7 +143,7 @@ class RecoveryController extends KitchenController
             'version' => ['required', 'integer', 'min:1'], 'request_id' => ['required', 'string', 'regex:/^[A-Za-z0-9._:-]{8,64}$/'],
             'note' => ['nullable', 'string', 'max:500'], 'preview_hash' => ['nullable', 'string', 'size:64'], 'confirm_repeat' => ['nullable', 'boolean'],
             'width' => ['nullable', 'integer'], 'activity_event_id' => ['nullable', 'integer', 'min:1'], 'exception_version' => ['nullable', 'integer', 'min:1'],
-            'confirm_recovered' => ['nullable', 'boolean'],
+            'confirm_recovered' => ['nullable', 'boolean'], 'reports_seen' => ['nullable', 'integer', 'min:0'],
         ]);
         $now = Carbon::now()->format('Y-m-d H:i:s');
         $v = (int) $data['version'];
@@ -161,7 +161,8 @@ class RecoveryController extends KitchenController
                 'receipt' => $service->reportReceipt($staff, $attempt, $v, $note, $rid, $now),
                 'close' => $service->close($staff, $attempt, $v, $note, $rid, $now),
                 'link_activity' => $service->linkActivity($staff, $attempt, $v, (int) ($data['activity_event_id'] ?? 0), $rid, $now),
-                'resolve_exception' => ['result' => 'exception_resolved', 'exception' => $service->resolveException($staff, $attempt, (int) ($data['exception_version'] ?? 0), $note, $rid, $now, $request->boolean('confirm_recovered'))],
+                'resolve_exception' => ['result' => 'exception_resolved', 'exception' => $service->resolveException($staff, $attempt, (int) ($data['exception_version'] ?? 0), $note, $rid, $now, $request->boolean('confirm_recovered'),
+                    isset($data['reports_seen']) ? (int) $data['reports_seen'] : null)],
             };
         } catch (RecoveryRefused $e) {
             return $this->refused($request, $e, route('kitchen.recovery.attempt', $attempt));

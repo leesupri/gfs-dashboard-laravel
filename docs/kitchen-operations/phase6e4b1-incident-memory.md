@@ -1,6 +1,6 @@
 # Phase 6E.4B.1: Operational incident memory and investigation closure
 
-Status: implemented for local development, uncommitted, awaiting review. Builds on Phase 6E.4B ([phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md)), committed as f1c4d7a.
+Status: committed as `fdbe797` and accepted for local development on 26 Dec 2026. The final acceptance changes (section 8) are uncommitted. Builds on Phase 6E.4B ([phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md)), committed as f1c4d7a.
 
 This is a targeted refinement of three existing pages: the Exception Centre, Incident Reports and Order Investigation. It adds no new module, no new permission and no new menu entry.
 
@@ -86,7 +86,7 @@ The portal fills in the bill, the staff account and the time. The form pre-selec
 | Incident page | `kitchen.exceptions.work`, or the person who reported that incident (holding `kitchen.incidents.create`) |
 | Order Investigation page | `kitchen.exceptions.work` (viewing needs `kitchen.investigation.view`, as before) |
 
-A reporter who has no whole-kitchen access is limited to the stations they work at (`kitchen.monitor.station` plus a station assignment). Choosing another station is refused with 403, and observations about other stations are hidden from them, with a count of how many are hidden. The exception history line names only the kind and the observation number, so the history does not reveal another station's details either. No permission was added or granted.
+A reporter who has no whole-kitchen access is limited to the stations they work at (`kitchen.monitor.station` plus a station assignment). Choosing another station, or another station's item or kitchen order, is refused with 403. They see only observations they recorded or that name one of their stations, with the note "Only observations you recorded or that name one of your stations are shown." No count of hidden rows is shown. Section 8.1 lists everything that is filtered. No permission was added or granted.
 
 ### 4.3 What an observation never does
 
@@ -96,7 +96,7 @@ It does not resolve or change an exception (status and version stay as they are;
 
 - Append-only: there is no edit or delete. "Ticket received" and "ticket not received" about the same bill (and overlapping send, station and item) are both kept and both marked "Disagrees with another report"; the outcome reads "Conflicting staff reports".
 - Duplicates: each form carries a request id (unique in the table), the submit button disables itself, and the same person submitting the same content for the same bill within 120 s (`kitchen.exceptions.staff_observation_repeat_seconds`) gets the first row back. Requests for one bill take turns on its bill snapshot row (a record lock on an existing row). A different person, different content or a later repeat is stored.
-- Closing over a report: the resolve and reject forms send the newest observation id the supervisor saw. If a newer one was recorded since, the closure is refused with "A staff observation was recorded after you opened this page. Review it, then close again." The exception's version is not used for this, so recording an observation never breaks someone else's open form for other actions.
+- Closing over a report: the resolve and reject forms send the newest observation id the supervisor saw. If a newer one was recorded since, the closure is refused with "A staff observation was recorded after you opened this page. Review it, then close again." If the form sends no marker while observations exist, the closure is refused too (section 8.2). The exception's version is not used for this, so recording an observation never breaks someone else's open form for other actions.
 
 ### 4.5 Storage
 
@@ -104,7 +104,7 @@ New table `kitchen_staff_observations` (migration `database/migrations/kitchen/2
 
 Why a new table and not `kitchen_exception_findings`: findings are technical evidence; the incident statement there is classed "confirmed", findings carry no station, item or request id, and observations on the Order Investigation page belong to a bill, not to an exception.
 
-The migration was tested on SQLite test databases and on an isolated copy only. It is **not applied** to any populated database. Until it is, every page renders and shows "Staff observations are not available in this database yet: migration 2027_01_03_000001 is not applied", recording is refused, and closures work as before.
+The migration was applied to the local development database on 26 Dec (section 8.4) and to no other populated database. Where it is not applied, every page renders and shows "Staff observations are not available in this database yet: migration 2027_01_03_000001 is not applied", recording is refused, and closures work as before.
 
 ## 5. Early visibility (Part C)
 
@@ -158,7 +158,97 @@ Defects found and fixed during this phase: the exception history copied the obse
 
 ## 7. Open items
 
-- Apply migration 2027_01_03_000001 to a populated database only after review, with the deployment steps in [phase6-readiness.md](phase6-readiness.md). Migrations 2026_12_31_000002 and 2026_12_25_000001 remain pending as before.
+- Apply migration 2027_01_03_000001 to any other database only after review, with the deployment steps in [phase6-readiness.md](phase6-readiness.md). On the local development database it is applied (section 8.4). Migrations 2026_12_31_000002 and 2026_12_25_000001 remain pending there.
 - The Quinos vendor investigation for 186094, 186108 and 186259 stays open.
-- 26 December remains untouched holdout data.
-- Phase 6E.4C has not started.
+- No real observation was recorded and 186259 was not closed on the populated database (it has no exception there; the 186259 case exists only in the isolated copies).
+- 26 December remains untouched holdout data. Phase 6E.4C is prepared, not run: [phase6e4c-holdout-plan.md](phase6e4c-holdout-plan.md).
+- Pre-existing, not changed: a reporter still sees the suggestions and subjects of their own incident, as before this phase. The staff audit log keeps the note text and is visible to administrators only.
+
+## 8. Final acceptance (26 Dec 2026)
+
+### 8.1 Station isolation
+
+A station-restricted reader is someone without `kitchen.exceptions.view`, `kitchen.exceptions.work` or `kitchen.investigation.view`, whose stations come from `kitchen.monitor.station` plus an active station assignment. For them:
+
+| Where | What they get |
+|---|---|
+| Observation form | Only kitchen orders sent to their stations and items printed at their stations' preparation printers |
+| Recording | Another station, another station's item or kitchen order: 403 "You can record observations only for the stations you work at." (approved in `ForbiddenReason`, code `observation_station_scope`) |
+| Observation list and count | Only rows they recorded or that name one of their stations; the count, the conflict marks and the outcome line are computed from those rows only, and the outcome says "Only the observations you can see are counted." No hidden-row count |
+| Exception history | No staff-observation lines at all. For everyone else the line names only the kind and the observation number |
+| Observation and incident references | Only their own incidents. The pre-existing "Related exceptions" list is filtered the same way for readers without `kitchen.exceptions.view` |
+| Page data | Rows have no element id, and the page marker for closures is 0 for them, so neither the HTML nor any embedded value reveals another station's observation number |
+| Order Investigation | Recording needs `kitchen.exceptions.work`, so a station-restricted reporter cannot reach it |
+| Analytics, reports and exports | Never read `kitchen_staff_observations` (static scan in the test) |
+
+Permissions are read on every request. Removing the work permission, deactivating the station assignment or removing the decide permission takes effect on the next submit from a page that is already open (403).
+
+### 8.2 Outdated pages
+
+- **Another person's form.** A request id already used by someone else is refused with "This form was already used. Reload the page and record the observation again." The stored row is never changed. The same person repeating their own request id gets their row back, as before.
+- **Closure guard.** A resolve or reject from the exception page or from the Recovery Centre must carry the newest observation id the page showed. A closure with no marker while observations exist is refused ("Staff observations exist for this bill that this page did not show. Reload the page, review them, then close again."). So is a closure with an older marker.
+- **Recovery Centre.** The "resolve exception" form on the recovery attempt page now carries the marker. When observations exist, it links to them before resolving.
+- **Methods.** The observation routes accept POST only.
+
+### 8.3 Simultaneous submissions (isolated SQLite copies)
+
+Each round copies the accepted 23 to 25 Dec state with the migration applied. Separate PHP processes start at the same millisecond. Writers take the SQLite write lock at BEGIN, as the simulator does.
+
+| Scenario | Rounds | Result |
+|---|---|---|
+| One form sent 8 times at once (same person, same request id) | 3 | 1 row each round, every process answered with the same row, no error |
+| The same report from 8 tabs (same person and content, different request ids) | 3 | 1 row each round |
+| 8 people reporting at once | 3 | 8 rows and 8 history lines each round, the exception's status and version unchanged |
+| A supervisor closes while a new observation arrives | 10 | 5 rounds: the observation committed first and the closure was refused. 5 rounds: the closure committed first and the observation is listed after it. Never a closure over an observation it had not seen |
+| Two supervisors close at once (inconclusive and reject, same version) | 5 | Exactly one closure each round, the other refused as stale |
+
+24 of 24 rounds passed. No process queried any connection other than its own copy.
+
+### 8.4 Local migration
+
+Applied only `2027_01_03_000001` to `db_gfs_dashboard`.
+
+**Before applying:**
+
+- **Identity.** MariaDB 10.5.6 on 127.0.0.1:3306, environment `local`, configuration not cached. The database has no Quinos table. Quinos (`db_gundaling`) is a separate connection and was asked only for its identity.
+- **Switches and processes.** Collector, detection, simulation and physical printing were all off. No scheduler, collector or queue worker was running.
+- **Pending migrations.** Three: `2026_12_25_000001`, `2026_12_31_000002` and `2027_01_03_000001`.
+- **Backup.** `storage/app/kitchen-backups/20261226-phase6e4b1-staff-observations/` (git-ignored): 42 kitchen tables, `migrations`, `staff_audit_logs` and `security_permissions`, 27,435 rows, verified with no problems.
+- **Pretend.** Five read-only guard checks, one `CREATE TABLE`, three indexes. No change to any existing table, no foreign key. The longest identifier is 44 characters (MariaDB limit 64). `down()` refuses while rows exist.
+
+**Command:**
+
+```text
+php artisan migrate --database=mysql --path=database/migrations/kitchen/2027_01_03_000001_create_kitchen_staff_observations.php
+```
+
+Result: done in 58.95 ms, batch 30.
+
+**After applying:**
+
+- **Changed.** Only `migrations` changed (43 to 44 rows).
+- **New table.** `kitchen_staff_observations` is InnoDB, `utf8mb4_unicode_ci`, 0 rows. It has the primary key, `kitchen_staff_observations_request_id_unique`, `kitchen_staff_observations_bill_index` (`quinos_sales_id`, `id`) and `kitchen_staff_observations_exception_index` (`exception_id`, `id`). No foreign key, and no table references it.
+- **Unchanged.** Every kitchen table, `security_permissions`, `staff_users` and `staff_audit_logs` are unchanged (row count, content hash and `CHECKSUM TABLE`). So are every exception's status, closure reason and version, the history event mix, and the identities and switches.
+- **Backup check.** A verify run against the backup afterwards found only `migrations` different.
+- **Other migrations.** `2026_12_25_000001` and `2026_12_31_000002` are still pending.
+- **Data.** No sample or real observation was recorded, and no exception was closed.
+
+**Rollback on isolated copies:**
+
+- With 4 observations, rollback was refused and nothing changed.
+- With none, the migration was applied, rolled back (the table dropped) and applied again.
+- In both runs the other kitchen tables were unchanged.
+
+### 8.5 Regression
+
+| Check | Result |
+|---|---|
+| Full suite, run alone | 1,466 tests (1,465 passed, 1 optional skip), 36,019 assertions, 9 min 29 s. Baseline 1,457 + 9 new |
+| New `tests/Feature/Kitchen/StaffObservationIsolationTest.php` | 9 tests: approved 403 sentence, rate limits on both routes, isolation, direct URLs, permission changes on an open page, outdated pages, no effect on metrics or operational tables, no analytics reader |
+| `RecoveryCentreTest` | Extended: resolving from the Recovery Centre without the marker, or with an old one, is refused (422, nothing changes); with the current marker it succeeds |
+| Targeted permission and privacy run | 83 tests, 1,657 assertions, pass (isolation, observations, Recovery Centre, 403 policy, rate-limit policy, employee privacy) |
+| Kitchen simulator | 170 checks, 0 failed |
+| Analytics simulator | 57 checks, 0 failed |
+| `npm run build` | built |
+
+Observations never count as technical confirmation, recovery, preparation or service. In the test, the missing-record count, cohorts, activity, exceptions by code and recovery by station are identical before and after observations are recorded. So are the work, service, link, recovery, finding and exception tables (apart from the history line).

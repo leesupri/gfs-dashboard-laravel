@@ -205,6 +205,9 @@
         @else
           <form method="POST" action="{{ $form('resolve_exception') }}" class="space-y-2 rounded-xl border p-3" style="border-color:var(--card-border)">@csrf
             <input type="hidden" name="version" value="{{ $x->version }}"><input type="hidden" name="request_id" value="{{ $rid() }}"><input type="hidden" name="exception_version" value="{{ $x->exception->version }}">
+            @php($soLatest = $x->exception->quinos_sales_id ? \App\Services\Kitchen\Exceptions\StaffObservations::latestId([(int) $x->exception->quinos_sales_id]) : 0)
+            @if (\App\Services\Kitchen\Exceptions\StaffObservations::tablesReady())<input type="hidden" name="reports_seen" value="{{ $soLatest }}">@endif
+            @if ($soLatest > 0)<p class="text-xs" style="color:var(--text-muted)">Staff have recorded observations for this bill. <a href="{{ route('kitchen.exceptions.show', $x->exception->id) }}#staff-observations" class="underline">Review them on {{ $x->exception->reference }}</a> before resolving.</p>@endif
             <label for="ra-resolve" class="text-sm font-medium">Resolve {{ $x->exception->reference }} as recovered</label>
             <input id="ra-resolve" name="note" required minlength="5" maxlength="500" class="{{ $field }}" style="{{ $fieldStyle }}" placeholder="How the kitchen recovered (who made it, when it was handed over)">
             <label class="flex items-start gap-2 text-xs"><input type="checkbox" name="confirm_recovered" value="1" required class="mt-0.5">

@@ -187,10 +187,17 @@ class ExceptionController extends KitchenController
             'subjects' => $this->describeSubjects($subjects),
             'subjectCount' => $ex->subjects()->count(),
             'notes' => $ex->notes()->with('author:id,name')->orderBy('id')->get(),
-            'events' => ExceptionEvent::query()->where('exception_id', $ex->id)->with('actor:id,name')->orderByDesc('id')->paginate(30, ['*'], 'events')->withQueryString(),
+            // Phase 6E.4B.1: a station-restricted reader (an incident's reporter) does not see staff-observation history lines;
+            // the observations they may read are listed under Staff observations.
+            'events' => ExceptionEvent::query()->where('exception_id', $ex->id)
+                ->when(\App\Services\Kitchen\Exceptions\StaffObservations::stationScope($staff) !== null, fn ($q) => $q->where('event', '!=', 'staff_observation'))
+                ->with('actor:id,name')->orderByDesc('id')->paginate(30, ['*'], 'events')->withQueryString(),
             'observations' => ExceptionObservation::query()->where('exception_id', $ex->id)->orderByDesc('id')->limit(10)->get(),
             'children' => $ex->children()->with('assignee:id,name')->orderByDesc('last_observed_at')->paginate(20, ['*'], 'children')->withQueryString(),
-            'related' => $this->related($ex),
+            // Phase 6E.4B.1 final acceptance: an incident's reporter without Exception Centre access sees only their own
+            // incidents here, never another person's report or a system finding they cannot open.
+            'related' => $staff->hasAccess(self::PERM_VIEW) ? $this->related($ex)
+                : $this->related($ex)->filter(fn ($r) => $r->isIncident() && (int) $r->reported_by === (int) $staff->id)->values(),
             'suggestions' => $ex->isIncident() ? $ex->suggestions()->with('decider:id,name')->orderBy('id')->get() : collect(),
             'linkChoices' => $ex->code === 'TXN_LINK_LOW_CONFIDENCE' ? $this->linkChoices($subjects) : [],
             'staffOptions' => StaffUser::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']),

@@ -637,7 +637,20 @@ class RecoveryCentreTest extends TestCase
         $this->act($this->supervisor2, $id, 'resolve_exception', ['note' => 'Recovered.', 'exception_version' => $ex->version, 'confirm_recovered' => 1])->assertForbidden();   // no exceptions.decide
         $this->act($this->supervisor, $id, 'resolve_exception', ['note' => 'Recovered.', 'exception_version' => $ex->version + 5, 'confirm_recovered' => 1])->assertStatus(409)->assertJsonPath('result', 'stale');
         $this->assertFalse(RecoveryEvent::query()->where('attempt_id', $id)->where('event', 'operational_recovery_confirmed')->exists(), 'a failed resolution leaves no confirmation behind');
-        $this->act($this->supervisor, $id, 'resolve_exception', ['note' => 'Reprint taken to HOT; platter served at 12:20.', 'exception_version' => $ex->version, 'confirm_recovered' => 1])
+        // Phase 6E.4B.1: a staff observation recorded while the attempt page was open stops the closure until it is reviewed,
+        // and a request without the marker (a page from before the feature) is refused too. Nothing is left behind.
+        $observer = $this->kitchenStaff(['kitchen.exceptions.view', 'kitchen.exceptions.work'], 'Observer');
+        $obs = app(\App\Services\Kitchen\Exceptions\StaffObservations::class)->record($observer, 6001, ['kind' => 'already_served'], 'so-rc-6001', 'exception', $ex, $this->now())['observation'];
+        $this->actingAsStaff($this->supervisor)->get(route('kitchen.recovery.attempt', $id))->assertOk()
+            ->assertSee('name="reports_seen" value="' . $obs->id . '"', false)->assertSee('Review them on ' . $ex->reference);
+        foreach ([['reports_seen' => $obs->id - 1], []] as $marker) {
+            $this->act($this->supervisor, $id, 'resolve_exception', $marker + ['note' => 'Recovered.', 'exception_version' => $ex->version, 'confirm_recovered' => 1])
+                ->assertStatus(422)->assertJsonPath('result', 'invalid')->assertSee('observation', false);
+        }
+        $this->assertSame('investigating', $ex->refresh()->status);
+        $this->assertFalse(RecoveryEvent::query()->where('attempt_id', $id)->where('event', 'operational_recovery_confirmed')->exists(), 'a refused resolution leaves no confirmation behind');
+        $this->act($this->supervisor, $id, 'resolve_exception', ['note' => 'Reprint taken to HOT; platter served at 12:20.', 'exception_version' => $ex->version, 'confirm_recovered' => 1,
+            'reports_seen' => $obs->id])
             ->assertOk()->assertJsonPath('result', 'exception_resolved');
         $ex->refresh();
         $this->assertSame(['resolved', 'recovered'], [$ex->status, $ex->resolution_code]);

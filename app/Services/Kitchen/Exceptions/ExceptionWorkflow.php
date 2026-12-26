@@ -34,8 +34,9 @@ final class ExceptionWorkflow
     }
 
     /**
-     * @param int|null $reportsSeen Phase 6E.4B.1: the newest staff observation id the person saw on the page. A closure is
-     *                              refused when a newer one was recorded since, so a report is never closed over unseen.
+     * @param int|null $reportsSeen Phase 6E.4B.1: the newest staff observation id the person saw on the page (0: none). A
+     *                              closure (resolve or reject) is refused when a newer one was recorded since, or when it
+     *                              is null while observations exist, so a report is never closed over unseen.
      */
     public function transition(int $id, int $version, string $to, StaffUser $actor, ?string $reason = null, ?string $resolutionCode = null, ?int $reportsSeen = null): ExceptionCase
     {
@@ -75,7 +76,13 @@ final class ExceptionWorkflow
                     ExceptionCatalogue::STATUSES[$ex->status] ?? $ex->status, ExceptionCatalogue::STATUSES[$to])]);
             }
             $bills = $ex->quinos_sales_id ? [(int) $ex->quinos_sales_id] : [];
-            if ($reportsSeen !== null && in_array($to, ['resolved', 'rejected'], true) && StaffObservations::latestId($bills) > $reportsSeen) {
+            // Phase 6E.4B.1: a closure names the newest staff observation its page showed. A newer one, or a closure from a
+            // page that showed none while some exist (a page from before the feature, or one without the marker), is refused.
+            $latest = in_array($to, ['resolved', 'rejected'], true) ? StaffObservations::latestId($bills) : 0;
+            if ($latest > 0 && $reportsSeen === null) {
+                throw ValidationException::withMessages(['status' => 'Staff observations exist for this bill that this page did not show. Reload the page, review them, then close again.']);
+            }
+            if ($latest > 0 && $latest > $reportsSeen) {
                 throw ValidationException::withMessages(['status' => 'A staff observation was recorded after you opened this page. Review it, then close again.']);
             }
             $old = $ex->status;

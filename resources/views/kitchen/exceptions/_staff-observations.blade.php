@@ -31,7 +31,7 @@
       <ol class="divide-y text-sm" style="border-color:var(--card-border)">
         @foreach ($rows as $o)
           @php $conflict = isset($obs['conflicts'][(int) $o->id]); @endphp
-          <li id="staff-observation-{{ $o->id }}" class="py-2.5 first:pt-0 last:pb-0" style="border-color:var(--card-border)">
+          <li class="py-2.5 first:pt-0 last:pb-0" style="border-color:var(--card-border)">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="font-medium" style="color:var(--text-primary)">{{ SO::label($o->kind) }}</span>
               <span class="k-badge bg-gray-100 text-gray-700 ring-gray-300" title="{{ SO::EVIDENCE_LABEL }}">Reported by staff</span>
@@ -52,8 +52,8 @@
     @else
       <p class="text-sm" style="color:var(--text-muted)">No staff observation yet.@if ($obs['can_record'] ?? false) Record what the station or the floor team reported below.@endif</p>
     @endif
-    @if (($obs['hidden'] ?? 0) > 0)
-      <p class="mt-2 text-xs" style="color:var(--text-muted)">{{ $obs['hidden'] }} observation(s) about stations outside your access are not shown.</p>
+    @if ($obs['restricted'] ?? false)
+      <p class="mt-2 text-xs" style="color:var(--text-muted)">Only observations you recorded or that name one of your stations are shown.</p>
     @endif
 
     @if ($obs['can_record'] ?? false)

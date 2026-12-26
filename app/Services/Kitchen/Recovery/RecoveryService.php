@@ -449,7 +449,7 @@ final class RecoveryService
      * recovered operationally (the dish was made and handed over). Needs a real handoff and a staff receipt
      * statement; the confirmation is recorded first as human-reported evidence. Never automatic.
      */
-    public function resolveException(StaffUser $actor, int $id, int $exceptionVersion, string $reason, string $requestId, string $now, bool $confirmed = false): ExceptionCase
+    public function resolveException(StaffUser $actor, int $id, int $exceptionVersion, string $reason, string $requestId, string $now, bool $confirmed = false, ?int $reportsSeen = null): ExceptionCase
     {
         abort_unless($actor->hasAccess(ExceptionWorkflow::PERM_DECIDE) && $actor->hasAccess(self::PERM_VIEW), 403);
         $reason = $this->statement($reason, 'Describe how the kitchen recovered (at least 5 characters).');
@@ -461,7 +461,7 @@ final class RecoveryService
             throw new RecoveryRefused('confirmation_required', 'Confirm that you checked with the station that the order was recovered (made and handed over).', 422);
         }
 
-        return DB::connection((string) config('kitchen.app_connection'))->transaction(function () use ($actor, $x, $exceptionVersion, $reason, $requestId, $now) {
+        return DB::connection((string) config('kitchen.app_connection'))->transaction(function () use ($actor, $x, $exceptionVersion, $reason, $requestId, $now, $reportsSeen) {
             if (RecoveryEvent::query()->where('attempt_id', $x->id)->where('request_id', $requestId)->exists()) {
                 return ExceptionCase::query()->findOrFail($x->exception_id);   // a repeated submission
             }
@@ -469,7 +469,7 @@ final class RecoveryService
                 ['receipt_reported_by' => RecoveryDocument::name($x->receipt_reported_by), 'receipt_reported_at' => $x->receipt_reported_at?->format('Y-m-d H:i:s'),
                     'handoff_channel' => $x->handoff_channel], $requestId, $now);
             $ex = $this->exceptions->transition((int) $x->exception_id, $exceptionVersion, 'resolved', $actor,
-                sprintf('Recovery %s (%s): %s', $x->reference, self::STATUSES[$x->status] ?? $x->status, $reason), 'recovered');
+                sprintf('Recovery %s (%s): %s', $x->reference, self::STATUSES[$x->status] ?? $x->status, $reason), 'recovered', $reportsSeen);   // 6E.4B.1: the newest staff observation the page showed
             $this->event($x, 'exception_resolved', $x->status, $x->status, $actor, 'decision', $reason, ['exception' => $ex->reference], null, $now);
 
             return $ex;

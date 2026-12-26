@@ -372,7 +372,8 @@ class StaffObservationTest extends TestCase
         $this->assertSame(3, StaffAuditLog::query()->where('action', 'kitchen_incident.staff_observation')->count());
 
         $html = $this->actingAsStaff($reporter)->get(route('kitchen.exceptions.show', $incident->id))->assertOk()->getContent();
-        $this->assertStringContainsString('1 observation(s) about stations outside your access are not shown.', $html);
+        $this->assertStringContainsString('Only observations you recorded or that name one of your stations are shown.', $html);
+        $this->assertStringNotContainsString('outside your access', $html, 'no count of hidden observations');
         $this->assertStringNotContainsString('Bar printed nothing for it.', $html, 'not in the list and not in the history');
         $this->assertStringNotContainsString('Station BAR', $html);
         $this->assertStringContainsString('Station HOT', $html);
