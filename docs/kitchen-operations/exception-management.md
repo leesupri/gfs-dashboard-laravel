@@ -261,9 +261,11 @@ stateDiagram-v2
 
 Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening needs a reason. Every transition writes a `kitchen_exception_events` row (who, when, from, to, reason) and a `staff_audit_logs` entry.
 
-**Resolution reasons** (a code plus a note; the note is required for `other` and `cannot_determine`):
+**Resolution reasons** (a code plus a note; the note is required for `other`, `recovered` and `inconclusive`):
 
-`late_sync`, `prepared_from_paper`, `not_required`, `config_corrected`, `config_intended`, `pos_operator_error`, `printer_fault`, `paper_ticket_lost`, `item_voided`, `duplicate_prepared`, `test_transaction`, `removed_by_quinos_cleanup`, `cannot_determine`, `other`.
+`late_sync`, `prepared_from_paper`, `not_required`, `config_corrected`, `config_intended`, `pos_operator_error`, `printer_fault`, `paper_ticket_lost`, `item_voided`, `duplicate_prepared`, `test_transaction`, `removed_by_quinos_cleanup`, `recovered`, `inconclusive`, `other`.
+
+Phase 6E.4B.1: `inconclusive` ("Inconclusive: insufficient evidence") replaces `cannot_determine` for new closures; older closures keep `cannot_determine` and its label. Each reason is grouped by what it says (root cause, operational outcome, finding reviewed, no determination, other), and the exception page shows the technical finding, the staff-reported outcome, the root cause and the closure as four separate facts. An inconclusive closure is Resolved, not Rejected: the finding, its evidence and the missing-record count stay as they are, and it is not a recovery. See [phase6e4b1-incident-memory.md](phase6e4b1-incident-memory.md), sections 2 and 3.
 
 ### 7.3 Grouping repeated observations
 
@@ -323,6 +325,10 @@ On Christmas Day a 7-minute stall of the kitchen-record writer (replayed) raised
 | Records read after an interruption (catch-up) | Stored as observed late | Assessed as retrospective; never held as a live delay. The investigation says "records from then were collected afterwards, not live" |
 
 The pending state is held, never cleared: a finding already open or being worked keeps its status. The warning clears by itself when the delay ends. While the delay lasts it stays open, even when no item is waiting at that moment ("no item awaiting verification now"), so one delay gives one warning. The Investigation summary shows "Verification pending" with the count and the time the lines will be raised, and lines awaiting verification are not counted as missing.
+
+### 7.6a Staff observations (Phase 6E.4B.1)
+
+Exception, incident and Order Investigation pages have a "Staff observations" section: what staff said about a bill (ticket received, ticket not received, communicated verbally, reprint requested, already preparing, already served, unable to verify), with item, kitchen order, station and an optional note. Observations are append-only statements with evidence class `human_reported`, stored in `kitchen_staff_observations`, never in findings. They change no status, version, work item, recovery or Quinos record; conflicting reports stay visible and marked; a closure made from a page opened before a newer report is refused. Recording needs `kitchen.exceptions.work`, or being the reporter of that incident (limited to their stations). See [phase6e4b1-incident-memory.md](phase6e4b1-incident-memory.md), section 4.
 
 ### 7.7 Monitoring interruptions (Phase 6E.4B)
 

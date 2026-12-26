@@ -50,7 +50,7 @@ class KitchenSafetyTest extends TestCase
         $this->assertFalse(Schema::connection('reports_mysql')->hasTable('kitchen_source_orders'));
         $this->assertSame([], array_filter(glob(database_path('migrations/*kitchen*')), 'is_file'));
         $files = glob(database_path('migrations/kitchen/*.php'));
-        $this->assertCount(19, $files);   // Phase 1: 3, Phase 1A: exceptions + investigation indexes, Phase 2: stations + finding steps, Phase 3: rule categories + monitor, Phase 4: category names + preparation workflow, Phase 5: recovery, Phase 5A: work-item workflow mode, Phase 6A: expo coordination, Phase 6B: service, Phase 6C.1A: bill business date + analytics activity indexes, Phase 6C.2C: routing rules, Phase 6C.2F: routing responsibility
+        $this->assertCount(20, $files);   // Phase 1: 3, Phase 1A: exceptions + investigation indexes, Phase 2: stations + finding steps, Phase 3: rule categories + monitor, Phase 4: category names + preparation workflow, Phase 5: recovery, Phase 5A: work-item workflow mode, Phase 6A: expo coordination, Phase 6B: service, Phase 6C.1A: bill business date + analytics activity indexes, Phase 6C.2C: routing rules, Phase 6C.2F: routing responsibility, Phase 6E.4B.1: staff observations
         foreach ($files as $file) {
             $this->assertStringContainsString('KitchenMigrationGuard::assertSafe', file_get_contents($file), basename($file) . ' must be guarded');
         }

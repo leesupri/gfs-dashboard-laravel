@@ -136,6 +136,11 @@ return [
         'stream_delay_min_seconds' => (int) env('KITCHEN_STREAM_DELAY_MIN_SECONDS', 60),
         'stream_delay_escalation_seconds' => (int) env('KITCHEN_STREAM_DELAY_ESCALATION_SECONDS', 900),
         'stream_delay_window_seconds' => (int) env('KITCHEN_STREAM_DELAY_WINDOW_SECONDS', 1200),
+        // Phase 6E.4B.1 (Part C): on the Order Investigation page only, an item line with no kitchen record yet is shown as
+        // "normal processing" for this many seconds after the portal first saw it, then as "awaiting kitchen record" until
+        // the grace period ends. Informational: no finding, no alert, no extra query; the integrity rules and their
+        // thresholds are unchanged. Kept below grace_seconds.
+        'awaiting_after_seconds' => 120,
     ],
 
     /*
@@ -163,6 +168,10 @@ return [
         // closed with no kitchen send recorded after the item was keyed, is annotated "consistent with accepted direct
         // payment" in the Exception Centre and the reports. The finding is never resolved, excluded or re-coded by it, and
         // it is not a confirmed printer failure. Default: category 41 (Gelato). Empty = no annotation.
+        // Phase 6E.4B.1 (Part B): staff observations (append-only statements on exception, incident and investigation pages).
+        // The same person recording the same observation for the same bill, send, station and item within this many seconds
+        // is treated as an accidental repeat and not stored twice. A different observation is always stored.
+        'staff_observation_repeat_seconds' => 120,
         'direct_payment_category_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('KITCHEN_DIRECT_PAYMENT_CATEGORIES', '41'))))),
     ],
 

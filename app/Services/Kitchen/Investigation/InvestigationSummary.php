@@ -71,7 +71,7 @@ final class InvestigationSummary
      * @return array{state: string, headline: string, detail: string, facts: list<array<string, mixed>>,
      *               direct_payment: array<int, array<string, string>>, direct_payment_lines: array<int, array<string, mixed>>}
      */
-    public function build(array $d, ?array $recovery = null): array
+    public function build(array $d, ?array $recovery = null, ?array $staff = null): array
     {
         $exceptions = array_values(array_map(fn ($x) => $x['exception'], $d['exceptions'] ?? []));
         $dp = $this->directPayment->assess(array_filter($exceptions, fn (ExceptionCase $e) => in_array($e->code, DirectPaymentPattern::CODES, true)));
@@ -82,7 +82,7 @@ final class InvestigationSummary
         $pending = $d['pending_verification'] ?? ['items' => [], 'delay' => 0, 'exception' => null];
 
         $this->s = [
-            'd' => $d, 'recovery' => $recovery, 'kinds' => $kinds, 'dp' => $dp,
+            'd' => $d, 'recovery' => $recovery, 'kinds' => $kinds, 'dp' => $dp, 'staff' => $staff,
             'active' => $active,
             'closed' => array_values(array_filter($exceptions, fn ($e) => ! $isActive($e) && ! $isGroup($e))),
             'explained' => array_values(array_filter($active, fn ($e) => isset($dp[$e->id]))),
@@ -94,7 +94,9 @@ final class InvestigationSummary
             'duplicates' => count(array_filter($active, fn ($e) => $e->code === 'TXN_DUPLICATE_KITCHEN_RECORD')),
             'unlinked' => ($kinds['kitchen_unlinked'] ?? 0) + ($kinds['kitchen_ambiguous'] ?? 0),
             'not_assessable' => array_sum(array_intersect_key($kinds, array_flip(self::NOT_ASSESSABLE_KINDS))),
-            'grace' => $kinds['grace'] ?? 0,
+            // Phase 6E.4B.1 (Part C): inside the grace period, "awaiting" lines passed the informational threshold
+            'grace' => ($kinds['grace'] ?? 0) + ($kinds['awaiting'] ?? 0),
+            'awaiting' => $kinds['awaiting'] ?? 0,
         ];
         [$state, $detail] = $this->headline();
         $dpLines = [];
@@ -116,7 +118,7 @@ final class InvestigationSummary
         }
 
         return ['state' => $state, 'headline' => self::STATES[$state], 'detail' => $detail,
-            'facts' => array_merge($this->identityFacts(), $this->recordFacts(), $this->missingFacts(), $this->activityFacts(), $this->contextFacts(), $this->nextFacts($state)),
+            'facts' => array_merge($this->identityFacts(), $this->recordFacts(), $this->missingFacts(), $this->activityFacts(), $this->staffFacts(), $this->contextFacts(), $this->nextFacts($state)),
             'direct_payment' => $dp, 'direct_payment_lines' => $dpLines, 'direct_payment_parents' => $dpParents, 'snapshot_lines' => $snapshotLines];
     }
 
@@ -250,6 +252,12 @@ final class InvestigationSummary
             $n === 1 ? 'finding stays' : 'findings stay');
     }
 
+    /** ' (2 awaiting a kitchen record)' when some lines inside the grace period passed the informational threshold. */
+    private function awaitingNote(): string
+    {
+        return $this->s['awaiting'] > 0 ? ' (' . $this->s['awaiting'] . ' awaiting a kitchen record)' : '';
+    }
+
     /** @return list<string> */
     private function notAssessableReasons(): array
     {
@@ -258,7 +266,7 @@ final class InvestigationSummary
             $why[] = self::plural($this->s['not_assessable'], self::ITEM_LINE) . ' outside monitoring coverage or without the routing in force at the time';
         }
         if ($this->s['grace'] > 0) {
-            $why[] = self::plural($this->s['grace'], self::ITEM_LINE) . ' still inside the grace period';
+            $why[] = self::plural($this->s['grace'], self::ITEM_LINE) . ' still inside the grace period' . $this->awaitingNote();
         }
         $pending = array_sum(array_column($this->s['pending']['items'], 'lines'));
         if ($pending > 0) {
@@ -424,7 +432,14 @@ final class InvestigationSummary
             $facts[] = self::fact('not_assessable', 'Not assessable', 'Bill never observed', 'No local snapshot of the bill', self::FINDINGS, 'muted');
         } elseif ($na > 0) {
             $facts[] = self::fact('not_assessable', 'Not assessable', self::plural($na, self::ITEM_LINE),
-                $this->s['grace'] > 0 ? self::plural($this->s['grace'], 'line') . ' still inside the grace period' : 'Outside monitoring coverage, or the routing at the time is unknown', self::FINDINGS, 'muted');
+                $this->s['grace'] > 0 ? self::plural($this->s['grace'], 'line') . ' still inside the grace period' . $this->awaitingNote() : 'Outside monitoring coverage, or the routing at the time is unknown', self::FINDINGS, 'muted');
+        }
+        if ($this->s['awaiting'] > 0) {
+            // Informational: never an alert or a finding. The integrity check assesses the line once the grace period ends.
+            $facts[] = self::fact('awaiting', 'Awaiting kitchen record', self::plural($this->s['awaiting'], self::ITEM_LINE),
+                sprintf('No kitchen record yet, %s or more after the sale was first seen. Informational; assessed after the %s grace period',
+                    ExceptionRecorder::duration((int) config('kitchen.integrity.awaiting_after_seconds', 120)), ExceptionRecorder::duration((int) config('kitchen.integrity.grace_seconds', 300))),
+                self::FINDINGS, 'muted');
         }
 
         return $facts;
@@ -460,6 +475,24 @@ final class InvestigationSummary
     }
 
     /** @return list<array<string, mixed>> */
+    /**
+     * Phase 6E.4B.1: what staff reported about the bill, as a statement. It never changes the headline or any other fact.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function staffFacts(): array
+    {
+        $staff = $this->s['staff'];
+        $n = $staff !== null ? $staff['rows']->count() : 0;
+        if ($n === 0) {
+            return [];
+        }
+
+        return [self::fact('staff_observations', 'Staff observations', $staff['outcome']['label'],
+            self::plural($n, 'staff report') . '. Statements, not evidence: they change nothing else', '#staff-observations',
+            $staff['outcome']['state'] === 'conflict' ? 'attention' : 'plain')];
+    }
+
     private function contextFacts(): array
     {
         $d = $this->s['d'];

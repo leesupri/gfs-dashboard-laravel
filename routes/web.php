@@ -302,6 +302,9 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::post('/exceptions/{exception}/notes', [$ex, 'note'])->whereNumber('exception')->middleware($work)->name('exceptions.note');
     Route::post('/exceptions/{exception}/suggestions/{suggestion}', [$ex, 'suggestion'])->whereNumber(['exception', 'suggestion'])
         ->middleware($work)->name('exceptions.suggestion');
+    // Phase 6E.4B.1: staff observations (work, or the incident's own reporter; the controller checks which)
+    Route::post('/exceptions/{exception}/observations', [$ex, 'observe'])->whereNumber('exception')
+        ->middleware(['kitchen.permission:kitchen.exceptions.work,kitchen.incidents.create', 'staff.throttle:30,1'])->name('exceptions.observe');
     $decide = 'kitchen.permission:kitchen.exceptions.decide';
     Route::post('/exceptions/{exception}/recurrence', [$ex, 'recurrence'])->whereNumber('exception')->middleware($decide)->name('exceptions.recurrence');
     Route::post('/exceptions/{exception}/link', [$ex, 'link'])->whereNumber('exception')->middleware($decide)->name('exceptions.link');
@@ -312,6 +315,8 @@ Route::middleware(['staff.auth'])->prefix('kitchen')->name('kitchen.')->group(fu
     Route::get('/investigation/find', [$inv, 'find'])->middleware(['kitchen.permission:kitchen.investigation.view', 'staff.throttle:60,1'])->name('investigation.find');
     Route::get('/investigation/bills/{salesId}', [$inv, 'show'])->whereNumber('salesId')
         ->middleware('kitchen.permission:kitchen.investigation.view')->name('investigation.show');
+    Route::post('/investigation/bills/{salesId}/observations', [$inv, 'observe'])->whereNumber('salesId')
+        ->middleware(['kitchen.permission:kitchen.exceptions.work', 'staff.throttle:30,1'])->name('investigation.observe');
     Route::get('/investigation/raw/{type}/{id}', [$inv, 'raw'])->whereNumber('id')
         ->where('type', '[a-z_]+')->middleware('kitchen.permission:kitchen.investigation.raw')->name('investigation.raw');
 

@@ -200,7 +200,40 @@ class ExceptionController extends KitchenController
             'steps' => ExceptionCatalogue::steps((string) $ex->code),
             'recovery' => $this->recovery($ex, $subjects, $staff),
             'directPayment' => $this->directPayment($ex),
+            // Phase 6E.4B.1: staff observations about the bill, and the four facts of the investigation
+            'staffObs' => $staffObs = app(\App\Services\Kitchen\Exceptions\StaffObservations::class)->panel($staff,
+                $ex->quinos_sales_id ? [(int) $ex->quinos_sales_id] : [], $ex->quinos_sales_id ? (int) $ex->quinos_sales_id : null, $ex,
+                $ex->isIncident() ? 'incident' : 'exception'),
+            'outcomeFacts' => app(\App\Services\Kitchen\Exceptions\InvestigationOutcome::class)->facts($ex,
+                $findings->where('source_kind', '!=', 'staff_statement')->whereNull('superseded_by_id')->values(),
+                $staffObs['outcome'] ?? \App\Services\Kitchen\Exceptions\StaffObservations::outcome(collect(), [])),
         ]);
+    }
+
+    /** Phase 6E.4B.1 (Part B): record a staff observation about this exception's bill. Never changes the exception. */
+    public function observe(Request $request, int $exception, \App\Services\Kitchen\Exceptions\StaffObservations $observations)
+    {
+        $staff = $this->staff();
+        $ex = ExceptionCase::query()->findOrFail($exception);
+        abort_unless(\App\Services\Kitchen\Exceptions\StaffObservations::canRecord($staff, $ex), 403);
+        $data = self::observationInput($request);
+        abort_if($ex->quinos_sales_id === null, 422, 'This exception names no bill.');
+        $r = $observations->record($staff, (int) $ex->quinos_sales_id, $data, $data['request_id'], $ex->isIncident() ? 'incident' : 'exception', $ex,
+            Carbon::now()->format('Y-m-d H:i:s'));
+
+        return redirect()->to(route('kitchen.exceptions.show', $ex->id) . '#staff-observations')
+            ->with('success', $r['created'] ? 'Staff observation recorded. It is a statement and changes nothing else.' : 'This observation was already recorded; nothing new was stored.');
+    }
+
+    /** @return array{kind: string, source_order_id: ?int, station_id: ?int, sales_line_snapshot_id: ?int, note: ?string, request_id: string} */
+    public static function observationInput(Request $request): array
+    {
+        return $request->validate([
+            'kind' => ['required', Rule::in(array_keys(\App\Services\Kitchen\Exceptions\StaffObservations::KINDS))],
+            'source_order_id' => ['nullable', 'integer'], 'station_id' => ['nullable', 'integer'], 'sales_line_snapshot_id' => ['nullable', 'integer'],
+            'note' => ['nullable', 'string', 'max:' . \App\Services\Kitchen\Exceptions\StaffObservations::NOTE_MAX],
+            'request_id' => ['required', 'string', 'regex:/^[A-Za-z0-9._:-]{8,64}$/'],
+        ], ['kind.required' => 'Choose what staff reported.']) + ['source_order_id' => null, 'station_id' => null, 'sales_line_snapshot_id' => null, 'note' => null];
     }
 
     /**
@@ -228,10 +261,11 @@ class ExceptionController extends KitchenController
     public function status(Request $request, int $exception, ExceptionWorkflow $workflow)
     {
         $data = $request->validate(['version' => ['required', 'integer'], 'status' => ['required', Rule::in(array_keys(ExceptionCatalogue::TRANSITIONS))],
-            'reason' => ['nullable', 'string', 'max:2000'], 'resolution_code' => ['nullable', Rule::in(array_keys(ExceptionCatalogue::RESOLUTION_REASONS))]]);
+            'reason' => ['nullable', 'string', 'max:2000'], 'resolution_code' => ['nullable', Rule::in(array_keys(ExceptionCatalogue::RESOLUTION_REASONS))],
+            'reports_seen' => ['nullable', 'integer', 'min:0']]);
 
         return $this->act($exception, fn () => $workflow->transition($exception, (int) $data['version'], $data['status'], $this->staff(),
-            $data['reason'] ?? null, $data['resolution_code'] ?? null), 'Status updated.');
+            $data['reason'] ?? null, $data['resolution_code'] ?? null, isset($data['reports_seen']) ? (int) $data['reports_seen'] : null), 'Status updated.');
     }
 
     public function assign(Request $request, int $exception, ExceptionWorkflow $workflow)

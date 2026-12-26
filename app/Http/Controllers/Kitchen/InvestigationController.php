@@ -96,18 +96,35 @@ class InvestigationController extends KitchenController
         }
         $data = $investigation->build($salesId, max(1, (int) $request->query('tl', 1)));
         $recovery = $data !== null ? $this->recovery($data['bill_ids'] ?? [$salesId]) : null;
+        // Phase 6E.4B.1: staff observations about these bills; a new one is attached to the bill being investigated
+        $staffObs = $data !== null ? app(\App\Services\Kitchen\Exceptions\StaffObservations::class)->panel($staff,
+            array_map('intval', $data['bill_ids'] ?? [$salesId]), $salesId, null, 'investigation') : null;
 
         return view('kitchen.investigation.show', ['salesId' => $salesId, 'd' => $data,
             'recovery' => $recovery,
             // Phase 6E.2 (RM-07): the summary above the sections, from the data the sections show
-            'summary' => $data !== null ? app(\App\Services\Kitchen\Investigation\InvestigationSummary::class)->build($data, $recovery) : null,
+            'summary' => $data !== null ? app(\App\Services\Kitchen\Investigation\InvestigationSummary::class)->build($data, $recovery,
+                ($staffObs['ready'] ?? false) ? $staffObs : null) : null,
             'can' => ['raw' => $staff->hasAccess(self::PERM_RAW), 'exceptions' => $staff->hasAccess(self::PERM_VIEW),
                 'report' => $staff->hasAccess(self::PERM_REPORT),
                 // Phase 6C.4: the per-bill workbook (the Order Journey export) needs Kitchen Analytics, its details and the export permission.
                 'export' => $staff->hasAccess(\App\Services\Kitchen\Analytics\AnalyticsAccess::PERM_VIEW) && $staff->hasAccess(\App\Services\Kitchen\Reports\KitchenReports::PERM_EXPORT)
                     && $staff->hasAccess(\App\Services\Kitchen\Reports\KitchenReports::PERM_DETAILS),
                 'recovery' => $staff->hasAccess(\App\Services\Kitchen\Recovery\RecoveryService::PERM_VIEW)],
-            'liveLookup' => (bool) config('kitchen.investigation.live_lookup_enabled')]);
+            'liveLookup' => (bool) config('kitchen.investigation.live_lookup_enabled'),
+            'staffObs' => $staffObs]);
+    }
+
+    /** Phase 6E.4B.1 (Part B): record a staff observation about this bill. Never resolves or changes anything else. */
+    public function observe(Request $request, int $salesId, \App\Services\Kitchen\Exceptions\StaffObservations $observations)
+    {
+        $staff = $this->need(self::PERM_INVESTIGATE);
+        abort_unless(\App\Services\Kitchen\Exceptions\StaffObservations::canRecord($staff, null), 403);
+        $data = ExceptionController::observationInput($request);
+        $r = $observations->record($staff, $salesId, $data, $data['request_id'], 'investigation', null, \Illuminate\Support\Carbon::now()->format('Y-m-d H:i:s'));
+
+        return redirect()->to(route('kitchen.investigation.show', $salesId) . '#staff-observations')
+            ->with('success', $r['created'] ? 'Staff observation recorded. It is a statement and changes nothing else.' : 'This observation was already recorded; nothing new was stored.');
     }
 
     /**

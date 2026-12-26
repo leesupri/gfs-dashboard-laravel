@@ -112,7 +112,7 @@ class BusinessDateCollectorTest extends TestCase
         $this->bill(6007, 'HALL C1', ['date' => '2026-12-20 00:00:00']);
         $this->collect();
         try {
-            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 4, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first); +1: the Phase 6C.2F routing-responsibility migration is newer still (no rules use it here, it rolls back first)
+            Artisan::call('migrate:rollback', ['--database' => 'mysql', '--path' => 'database/migrations/kitchen', '--step' => 5, '--force' => true]);   // +1: the Phase 6C.2C routing-rule migration is the newest (empty here, it rolls back first); +1: the Phase 6C.2F routing-responsibility migration is newer still (no rules use it here, it rolls back first); +1: the Phase 6E.4B.1 staff-observation migration is newer still (empty here, it rolls back first)
             $this->fail('rollback must be refused while business dates are recorded');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('rollback refused: bills record their Quinos business date', $e->getMessage());

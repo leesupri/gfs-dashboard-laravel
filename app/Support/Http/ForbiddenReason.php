@@ -31,6 +31,8 @@ final class ForbiddenReason
         'today_production_locked' => "Today's production is not available until the day is closed.",
         'cost_alert_drafts_only' => 'You may save drafts but not send alerts.',
         'analytics_station_scope' => 'That station is outside your analytics scope.',
+        // Phase 6E.4B.1: a station-restricted reporter recording a staff observation about another station.
+        'observation_station_scope' => 'You can record observations only for the stations you work at.',
     ];
 
     /** The approved sentence for this exactly matching text, else null. Surrounding spaces are ignored. */

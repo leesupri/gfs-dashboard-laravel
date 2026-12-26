@@ -62,6 +62,19 @@
   <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
     <div class="space-y-5 lg:col-span-2">
 
+      {{-- Phase 6E.4B.1 (Part A): four separate facts. A closure changes only the last one. --}}
+      <x-kitchen.section id="outcome" title="Investigation outcome" hint="Each fact has its own source. Closing an investigation never changes the technical finding.">
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          @foreach ($outcomeFacts as $fact)
+            <div>
+              <dt class="text-xs" style="color:var(--text-muted)">{{ $fact['label'] }}</dt>
+              <dd class="font-medium {{ $fact['tone'] === 'attention' ? 'text-amber-800' : '' }}" @if ($fact['tone'] !== 'attention') style="color:var(--text-primary)" @endif>{{ $fact['value'] }}</dd>
+              <dd class="text-xs" style="color:var(--text-secondary)">{{ $fact['detail'] }}</dd>
+            </div>
+          @endforeach
+        </dl>
+      </x-kitchen.section>
+
       @if ($ex->isIncident())
         <x-kitchen.section title="Staff statement" hint="What the reporter said. It is the person's statement, not verified evidence.">
           <dl class="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
@@ -92,8 +105,13 @@
         @if ($superseded)<p class="mt-2 text-xs" style="color:var(--text-muted)">{{ $superseded }} earlier finding(s) superseded by newer observations are kept in the record.</p>@endif
       </x-kitchen.section>
 
+      @if ($ex->quinos_sales_id || ($staffObs['rows'] ?? collect())->isNotEmpty())
+        @include('kitchen.exceptions._staff-observations', ['obs' => $staffObs, 'action' => route('kitchen.exceptions.observe', $ex->id), 'fmt' => $fmt,
+          'recoveryHref' => $recovery !== null && ($recovery['attempts']->isNotEmpty() || $recovery['sends']->isNotEmpty()) ? '#recovery' : null])
+      @endif
+
       @if ($recovery !== null && ($recovery['attempts']->isNotEmpty() || $recovery['sends']->isNotEmpty()))
-        <x-kitchen.section title="Recovery" :count="$recovery['attempts']->count()" hint="Recovery status is separate from this exception. Authorising or printing a recovery never resolves it; a supervisor resolves it with a reason.">
+        <x-kitchen.section id="recovery" title="Recovery" :count="$recovery['attempts']->count()" hint="Recovery status is separate from this exception. Authorising or printing a recovery never resolves it; a supervisor resolves it with a reason.">
           @foreach ($recovery['attempts'] as $x)
             <div class="flex flex-wrap items-center justify-between gap-2 border-b py-1.5 text-sm last:border-b-0" style="border-color:var(--card-border)">
               <span><a class="font-mono underline" href="{{ route('kitchen.recovery.attempt', $x->id) }}">{{ $x->reference }}</a> <span class="text-xs" style="color:var(--text-muted)">{{ $x->recoveryCase?->station?->code }} · {{ \App\Services\Kitchen\Recovery\RecoveryService::METHODS[$x->method] ?? $x->method }}</span></span>
@@ -414,16 +432,20 @@
                 @continue($to === 'investigating')
                 <form method="POST" action="{{ route('kitchen.exceptions.status', $ex->id) }}" class="space-y-2 rounded-xl border p-3" style="border-color:var(--card-border)">@csrf
                   <input type="hidden" name="version" value="{{ $ex->version }}"><input type="hidden" name="status" value="{{ $to }}">
+                  @if (in_array($to, ['resolved', 'rejected'], true) && ($staffObs['ready'] ?? false))<input type="hidden" name="reports_seen" value="{{ $staffObs['latest'] }}">@endif
                   <div class="text-xs font-semibold" style="color:var(--text-primary)">{{ ['confirmed' => 'Confirm the problem is real', 'rejected' => 'Reject (not a problem)', 'resolved' => 'Resolve', 'open' => 'Reopen'][$to] }}</div>
                   @if ($to === 'resolved')
-                    <select name="resolution_code" required class="{{ $field }}" style="{{ $fieldStyle }}" aria-label="Resolution reason">
+                    <select name="resolution_code" required class="{{ $field }}" style="{{ $fieldStyle }}" aria-label="Resolution reason" aria-describedby="kx-resolve-help">
                       <option value="">Resolution reason…</option>
-                      @foreach (Cat::RESOLUTION_REASONS as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach
+                      @foreach (Cat::resolutionChoices() as $group => $reasons)
+                        <optgroup label="{{ $group }}">@foreach ($reasons as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</optgroup>
+                      @endforeach
                     </select>
+                    <p id="kx-resolve-help" class="text-xs" style="color:var(--text-muted)">Inconclusive keeps the finding, its evidence and its count. It is not a recovery and not a rejection.</p>
                   @endif
                   @if ($to !== 'confirmed')
                     <textarea name="reason" rows="2" @if ($needsReason && $to !== 'resolved') required @endif maxlength="2000" class="{{ $field }}" style="{{ $fieldStyle }}"
-                      placeholder="{{ $to === 'resolved' ? 'Note (required for Other and Cannot determine)' : 'Reason (required)' }}" aria-label="Reason"></textarea>
+                      placeholder="{{ $to === 'resolved' ? 'Note (required for Inconclusive, Recovered and Other)' : 'Reason (required)' }}" aria-label="Reason"></textarea>
                   @endif
                   <button class="{{ $to === 'open' ? $btn : $primary }}" @if ($to === 'open') style="{{ $btnStyle }}" @endif>{{ ['confirmed' => 'Confirm', 'rejected' => 'Reject', 'resolved' => 'Resolve', 'open' => 'Reopen'][$to] }}</button>
                 </form>
@@ -434,7 +456,7 @@
         </x-kitchen.section>
       @endif
 
-      <x-kitchen.section title="Recent observations" :count="number_format($ex->observation_count) . ' total'" hint="A held condition is recorded at most every {{ (int) config('kitchen.exceptions.observation_interval_seconds') / 60 }} min.">
+      <x-kitchen.section title="Repeat detections" :count="number_format($ex->observation_count) . ' total'" hint="Recorded by the integrity check. A held condition is recorded at most every {{ (int) config('kitchen.exceptions.observation_interval_seconds') / 60 }} min.">
         <ul class="space-y-1 text-xs" style="color:var(--text-secondary)">
           @forelse ($observations as $o)
             <li class="flex justify-between gap-2"><span>{{ $fmt($o->observed_at) }}</span><span class="font-mono" style="color:var(--text-muted)">{{ $o->details ? 'details changed' : 'unchanged' }}</span></li>

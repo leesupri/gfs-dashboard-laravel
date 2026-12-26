@@ -281,6 +281,7 @@ These tables serve the Exception Management Centre. Rules: [exception-management
 - `kitchen_exception_observations` uses `check_run` (the check run's id) in place of `collector_run_id`.
 - New table `kitchen_incident_suggestions`: `exception_id`, `subject_type`, `subject_id`, `label`, `reason`, `evidence_class`, `state` (`suggested` / `accepted` / `rejected`), `decided_by`, `decided_at`. Unique per exception and subject.
 - New table `kitchen_no_preparation_rules`: `match_type` (`item_id` / `description_prefix`), `match_value`, `reason`, `active`, `created_by`, `deactivated_by`, `deactivated_at`.
+- New table `kitchen_staff_observations` (Phase 6E.4B.1, migration `2027_01_03_000001`): `request_id` (unique), `quinos_sales_id`, `exception_id`, `source_order_id`, `quinos_kitchen_order_id`, `station_id`, `station_label`, `sales_line_snapshot_id`, `item_label`, `kind`, `note` (500), `context` (`exception` / `incident` / `investigation`), `evidence_class` (always `human_reported`), `recorded_by`, `recorded_at`. Append-only; indexed by bill and by exception. Staff statements, never technical findings ([phase6e4b1-incident-memory.md](phase6e4b1-incident-memory.md), 4.5).
 - Not created yet: `kitchen_live_lookups` (no live lookup exists).
 
 ### 2.5 Monitoring coverage and clocks

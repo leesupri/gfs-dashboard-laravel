@@ -112,6 +112,20 @@ Table Balkon A05, 2 guests. Opened 12:22:33 terminal (12:32:02 corrected) by E03
 - Strong inference: Print checker succeeded three times, so the three items were saved and treated as sent, yet Quinos wrote no kitchen order.
 - Possible explanation: running Print checker again from a second terminal two minutes later suggests staff looked for a ticket that had not arrived. It does not show whether paper printed.
 
+### 5.1 Follow-up with staff (added 26 Dec, Phase 6E.4B.1)
+
+After Christmas service, management contacted the staff who worked the shift. Nobody remembers bill 186259: the restaurant was extremely busy and the order did not stand out.
+
+| Question | Status |
+|---|---|
+| Technical evidence (sections 5 and 9) | Unchanged. The sales lines, the three Print checker uses and the absence of any kitchen order stand as recorded. |
+| Operational outcome (was the order prepared, served, remade or compensated?) | Unknown. No staff report either way. This report does not infer that the order was or was not served. |
+| Root cause | Undetermined. |
+| Responsibility | Not assigned to any employee. Nothing here points to a person; the open question is why Quinos wrote no kitchen order. |
+| Vendor investigation (section 10) | Still open. |
+
+No record in any populated database was changed for this follow-up. When the portal's staff-observation table is available ([phase6e4b1-incident-memory.md](phase6e4b1-incident-memory.md)), a supervisor may record "Unable to verify" against the bill and, if they choose, close the exception as "Inconclusive: insufficient evidence". That closure keeps the finding, its evidence and the missing-record count, and it is not a recovery or a rejection. It is a supervisor's decision, not something this document does.
+
 ## 6. The three incidents side by side
 
 | Question | 186108 | 186094 | 186259 |

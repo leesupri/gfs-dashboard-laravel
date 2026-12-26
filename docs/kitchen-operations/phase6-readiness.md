@@ -11,6 +11,8 @@ Phase 7 (production rollout) has **not** started and nothing in this report star
 
 **Update 2026-12-26 (Phase 6E.4B, uncommitted, awaiting review).** The two collector findings of the Christmas Day validation are fixed: monitoring interruptions of any age stay visible and searchable, and late changes to recently closed bills are found by a bounded primary-key re-read. False alerts while kitchen records arrive late are replaced by one warning with verification pending. See [phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md). Items R10 to R14 and M6 below are new, and G1 now includes M6. Verified locally: 1,440 tests passed and 1 skipped, simulator 170 of 170 and analytics 57 of 57, the 23 to 25 Dec regression and four full-day 25 Dec replays on isolated copies; the collector cycle median is unchanged (87.2 ms against 87.9 ms). Nothing is activated, scheduled or verified on the production host.
 
+**Update 2026-12-26 (Phase 6E.4B.1, uncommitted, awaiting review).** Investigation closure "Inconclusive: insufficient evidence" and staff observations, see [phase6e4b1-incident-memory.md](phase6e4b1-incident-memory.md). Adds migration `2027_01_03_000001` (section 4), not applied to any populated database; no permission added. Verified locally: 1,456 tests passed and 1 skipped, simulator 170 of 170, analytics 57 of 57.
+
 ---
 
 ## 1. Completed functionality
@@ -74,6 +76,7 @@ None is a known wrong figure. Each is a limit of evidence or of testing.
 - **Local development database:** every kitchen migration is applied except `2026_12_31_000002` (four work-item indexes).
   - That migration stays pending until the MariaDB benchmark (section 5).
   - `2027_01_02_000001` was applied in 6C.2G (batch 29).
+  - `2027_01_03_000001` (Phase 6E.4B.1, `kitchen_staff_observations`) is new and not applied to any populated database. Until it is, pages say staff observations are not available and closures work as before. Apply it only after review.
 - **Production:** no kitchen migration has been applied or verified. The rollout plan must apply them in order:
   1. on a restored production backup first;
   2. then on production, after a verified backup.

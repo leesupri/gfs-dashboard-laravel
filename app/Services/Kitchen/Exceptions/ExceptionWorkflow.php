@@ -33,7 +33,11 @@ final class ExceptionWorkflow
     {
     }
 
-    public function transition(int $id, int $version, string $to, StaffUser $actor, ?string $reason = null, ?string $resolutionCode = null): ExceptionCase
+    /**
+     * @param int|null $reportsSeen Phase 6E.4B.1: the newest staff observation id the person saw on the page. A closure is
+     *                              refused when a newer one was recorded since, so a report is never closed over unseen.
+     */
+    public function transition(int $id, int $version, string $to, StaffUser $actor, ?string $reason = null, ?string $resolutionCode = null, ?int $reportsSeen = null): ExceptionCase
     {
         $rule = ExceptionCatalogue::TRANSITIONS[$to] ?? null;
         if ($rule === null) {
@@ -46,6 +50,9 @@ final class ExceptionWorkflow
         if ($to === 'resolved') {
             if (! isset(ExceptionCatalogue::RESOLUTION_REASONS[$resolutionCode ?? ''])) {
                 throw ValidationException::withMessages(['resolution_code' => 'Choose a resolution reason.']);
+            }
+            if (in_array($resolutionCode, ExceptionCatalogue::RETIRED_RESOLUTIONS, true)) {
+                throw ValidationException::withMessages(['resolution_code' => 'Cannot determine is no longer offered. Use Inconclusive: insufficient evidence.']);
             }
             if ($reason === null && in_array($resolutionCode, ExceptionCatalogue::NOTE_REQUIRED_REASONS, true)) {
                 throw ValidationException::withMessages(['reason' => 'A note is required for this resolution reason.']);
@@ -62,10 +69,14 @@ final class ExceptionWorkflow
             throw ValidationException::withMessages(['reason' => $to === 'open' ? 'Reopening needs a reason.' : 'A reason is required.']);
         }
 
-        return $this->change($id, $version, function (ExceptionCase $ex, string $now) use ($from, $to, $actor, $reason, $resolutionCode) {
+        return $this->change($id, $version, function (ExceptionCase $ex, string $now) use ($from, $to, $actor, $reason, $resolutionCode, $reportsSeen) {
             if (! in_array($ex->status, $from, true)) {
                 throw ValidationException::withMessages(['status' => sprintf('%s cannot move from %s to %s.', $ex->reference,
                     ExceptionCatalogue::STATUSES[$ex->status] ?? $ex->status, ExceptionCatalogue::STATUSES[$to])]);
+            }
+            $bills = $ex->quinos_sales_id ? [(int) $ex->quinos_sales_id] : [];
+            if ($reportsSeen !== null && in_array($to, ['resolved', 'rejected'], true) && StaffObservations::latestId($bills) > $reportsSeen) {
+                throw ValidationException::withMessages(['status' => 'A staff observation was recorded after you opened this page. Review it, then close again.']);
             }
             $old = $ex->status;
             $changes = ['status' => $to];
@@ -84,6 +95,12 @@ final class ExceptionWorkflow
             }
             $ex->forceFill($changes);
             $detail = $to === 'resolved' ? (ExceptionCatalogue::RESOLUTION_REASONS[$resolutionCode] . ($reason ? ' — ' . $reason : '')) : $reason;
+            if ($to === 'resolved' && ExceptionCatalogue::RESOLUTION_FACETS[$resolutionCode] === 'undetermined') {
+                // Phase 6E.4B.1 (Part A): the four facts as they stood when the investigation was closed without a determination.
+                $findings = \App\Models\Kitchen\ExceptionFinding::query()->where('exception_id', $ex->id)->where('source_kind', '!=', 'staff_statement')->whereNull('superseded_by_id')->get();
+                $obs = app(StaffObservations::class)->forBills($bills, $actor);
+                $detail = app(InvestigationOutcome::class)->auditLine($ex, $findings, $obs['outcome'], (string) $resolutionCode, $reason);
+            }
             $this->recorder->event($ex, $to === 'open' ? 'reopened' : 'status_changed', $old, $to, $detail, $now, $actor->id);
             if (isset($changes['assigned_to'])) {
                 $this->recorder->event($ex, 'assigned', null, $actor->name, 'Taken when investigation started.', $now, $actor->id);

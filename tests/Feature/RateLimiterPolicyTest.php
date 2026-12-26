@@ -84,7 +84,7 @@ class RateLimiterPolicyTest extends TestCase
             }
         }
         $this->assertSame(0, $plain, 'no address-keyed plain limit is left');
-        $this->assertSame(14, $staff);
+        $this->assertSame(16, $staff);   // Phase 6E.4B.1: + the two staff-observation routes (30 a minute each)
         $this->assertTrue(is_subclass_of(StaffThrottle::class, \Illuminate\Routing\Middleware\ThrottleRequests::class), 'sorted after StaffAuth like every throttle');
     }
 

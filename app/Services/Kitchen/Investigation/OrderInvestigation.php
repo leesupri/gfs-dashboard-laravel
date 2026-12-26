@@ -23,6 +23,7 @@ use App\Models\Kitchen\WorkItem;
 use App\Models\Kitchen\WorkItemEvent;
 use App\Services\Kitchen\Coverage\CoverageTracker;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
+use App\Services\Kitchen\Exceptions\ExceptionRecorder;
 use App\Services\Kitchen\Monitor\WorkItemBuilder;
 use App\Services\Kitchen\Privacy\QuinosText;
 use App\Services\Kitchen\Sync\KitchenSync;
@@ -52,6 +53,8 @@ final class OrderInvestigation
     private string $now;
     private CoverageTracker $coverage;
     private ?string $lastSuccess;
+    /** The open stream-delay finding; false until read (Phase 6E.4B.1). */
+    private ExceptionCase|false|null $delay = false;
     /** @var array<int, PrinterSnapshot> latest snapshot per printer id */
     private array $printers = [];
 
@@ -66,6 +69,7 @@ final class OrderInvestigation
     public function build(int $salesId, int $timelinePage = 1, bool $fullTimeline = false): ?array
     {
         $this->now = Carbon::now()->format('Y-m-d H:i:s');
+        $this->delay = false;
         $this->coverage = new CoverageTracker((int) $this->cfg['collector']['coverage_max_lag_seconds']);
         $this->lastSuccess = CollectorState::query()->find(KitchenSync::LINES)?->last_success_at?->format('Y-m-d H:i:s');
         $this->printers = PrinterSnapshot::query()->orderBy('observed_from')->get()->keyBy('quinos_printer_id')->all();
@@ -829,7 +833,21 @@ final class OrderInvestigation
                 continue;
             }
             if ($s->first_seen_at->gt($cutoff)) {
-                $f[] = self::finding('uncertain', "{$label}: no kitchen record yet; still inside the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'grace', $s->id);
+                // Phase 6E.4B.1 (Part C): informational only. The integrity rules, their grace period and the stream-delay
+                // detector are unchanged; this splits the time inside the grace period into two plain states.
+                $age = (int) $s->first_seen_at->diffInSeconds(Carbon::parse($this->now), true);
+                $after = min((int) ($this->cfg['integrity']['awaiting_after_seconds'] ?? 120), $grace);
+                if ($age < $after) {
+                    $f[] = self::finding('uncertain', "{$label}: normal processing. No kitchen record yet, " . ExceptionRecorder::duration($age)
+                        . " after the portal first saw the sale; nothing is assessed during the {$grace} s grace period.", 'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'grace', $s->id);
+                } else {
+                    $delay = $this->activeDelay();
+                    $f[] = self::finding('uncertain', "{$label}: awaiting kitchen record. None yet, " . ExceptionRecorder::duration($age)
+                        . ' after the portal first saw the sale. Informational: if it is still missing at ' . $s->first_seen_at->copy()->addSeconds($grace)->format('H:i:s')
+                        . ', the integrity check assesses it.' . ($delay !== null ? ' Kitchen records are arriving late for every bill right now ('
+                        . ExceptionRecorder::reference($delay) . '), so it may simply be delayed.' : ''),
+                        'rule', $s->source_created_at, $this->now, 'INTEGRITY_NOT_OBSERVED@' . $rule, 'awaiting', $s->id);
+                }
                 continue;
             }
             if (isset($moves[$s->id])) {
@@ -945,8 +963,7 @@ final class OrderInvestigation
     private function pendingVerification(array $bills): array
     {
         $none = ['items' => [], 'delay' => 0, 'exception' => null];
-        $e = ExceptionCase::query()->where('code', 'COL_KITCHEN_STREAM_DELAYED')->whereIn('status', ExceptionCatalogue::ACTIVE)
-            ->whereNull('condition_cleared_at')->orderByDesc('id')->first();
+        $e = $this->activeDelay();
         if ($e === null) {
             return $none;
         }
@@ -954,6 +971,17 @@ final class OrderInvestigation
         $items = array_values(array_filter((array) ($x['waiting'] ?? []), fn ($w) => in_array((int) ($w['bill'] ?? 0), $bills, true)));
 
         return $items === [] ? $none : ['items' => $items, 'delay' => (int) ($x['delay']['seconds'] ?? 0), 'exception' => (int) $e->id];
+    }
+
+    /** The open shared-delay finding (kitchen records arriving late for every bill), read once per page. */
+    private function activeDelay(): ?ExceptionCase
+    {
+        if ($this->delay === false) {
+            $this->delay = ExceptionCase::query()->where('code', 'COL_KITCHEN_STREAM_DELAYED')->whereIn('status', ExceptionCatalogue::ACTIVE)
+                ->whereNull('condition_cleared_at')->orderByDesc('id')->first();
+        }
+
+        return $this->delay;
     }
 
     private function gaps(array $span): array

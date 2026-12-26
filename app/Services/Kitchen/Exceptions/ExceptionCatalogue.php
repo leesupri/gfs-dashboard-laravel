@@ -293,12 +293,59 @@ final class ExceptionCatalogue
         'test_transaction' => 'Test transaction',
         'removed_by_quinos_cleanup' => 'Removed by Quinos cleanup',
         'recovered' => 'Recovered (cites a handed-off recovery attempt)',
+        'inconclusive' => 'Inconclusive: insufficient evidence',
         'cannot_determine' => 'Cannot determine',
         'other' => 'Other',
     ];
 
     /** Resolution reasons that need a note in any case. */
-    public const NOTE_REQUIRED_REASONS = ['other', 'cannot_determine', 'recovered'];
+    public const NOTE_REQUIRED_REASONS = ['other', 'cannot_determine', 'recovered', 'inconclusive'];
+
+    /**
+     * Phase 6E.4B.1 (Part A): reasons kept for closures made before, never offered again. "Cannot determine" became
+     * "Inconclusive: insufficient evidence", which also records the four separate facts below. Old closures keep their
+     * reason and label: they were not made under the new rules, so they are not relabelled.
+     */
+    public const RETIRED_RESOLUTIONS = ['cannot_determine'];
+
+    /**
+     * Phase 6E.4B.1 (Part A): what each resolution reason says. A closure names one reason; the Exception page shows four
+     * separate facts: the technical finding (from the integrity check, never changed by a closure), the operational outcome
+     * staff reported, the root cause, and the closure itself. Every reason closes with status Resolved, which keeps the
+     * finding counted as missing in Analytics; only Rejected (not a problem) and AutoCleared leave that count.
+     *   root_cause     the reason names the cause
+     *   operational    the reason names what happened at the station or with the guest; the cause stays not recorded
+     *   finding_review the reason says the finding needs no further action (record arrived later, not required, ...)
+     *   undetermined   closed without a determination
+     */
+    public const RESOLUTION_FACETS = [
+        'late_sync' => 'finding_review', 'not_required' => 'finding_review', 'config_intended' => 'finding_review',
+        'item_voided' => 'finding_review', 'test_transaction' => 'finding_review', 'removed_by_quinos_cleanup' => 'finding_review',
+        'config_corrected' => 'root_cause', 'pos_operator_error' => 'root_cause', 'printer_fault' => 'root_cause', 'paper_ticket_lost' => 'root_cause',
+        'prepared_from_paper' => 'operational', 'duplicate_prepared' => 'operational', 'recovered' => 'operational',
+        'inconclusive' => 'undetermined', 'cannot_determine' => 'undetermined',
+        'other' => 'other',
+    ];
+
+    public const RESOLUTION_FACET_LABELS = [
+        'root_cause' => 'Root cause identified', 'operational' => 'Operational outcome', 'finding_review' => 'Finding reviewed',
+        'undetermined' => 'No determination', 'other' => 'Other',
+    ];
+
+    /** @return array<string, array<string, string>> facet label => [code => label], the reasons a supervisor may choose now */
+    public static function resolutionChoices(): array
+    {
+        $out = [];
+        foreach (self::RESOLUTION_FACET_LABELS as $facet => $label) {
+            foreach (self::RESOLUTION_FACETS as $code => $f) {
+                if ($f === $facet && ! in_array($code, self::RETIRED_RESOLUTIONS, true)) {
+                    $out[$label][$code] = self::RESOLUTION_REASONS[$code];
+                }
+            }
+        }
+
+        return $out;
+    }
 
     public const INCIDENT_CATEGORIES = [
         'missing_item' => 'Item never arrived',
