@@ -26,7 +26,7 @@
   <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
     @foreach ([['Items in category', $c['total']], ['Would be excluded', $c['excluded']], ['…with kitchen or paper routing', $c['routed']], ['Kept by overrides', $c['kept_by_override']]] as [$label, $n])
       <div class="{{ $card }} px-4 py-3" style="{{ $cardStyle }}">
-        <div class="text-[11px]" style="color:var(--text-muted)">{{ $label }}</div>
+        <div class="text-xs" style="color:var(--text-muted)">{{ $label }}</div>
         <div class="text-xl font-semibold tabular-nums" style="color:var(--text-primary)">{{ $n }}</div>
       </div>
     @endforeach
@@ -42,22 +42,22 @@
   <x-kitchen.section title="Affected items" :count="$c['total']" hint="Current item routing snapshots. Items that join the category later will be excluded too.">
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-sm">
-        <thead><tr class="text-left text-[11px] uppercase tracking-wide" style="color:var(--text-muted)">
+        <thead><tr class="text-left text-xs uppercase tracking-wide" style="color:var(--text-muted)">
           <th class="px-4 py-2 sm:px-5">Item</th><th class="px-3 py-2">Status</th><th class="px-3 py-2">Kitchen Display</th><th class="px-3 py-2">Printer slots</th><th class="px-3 py-2 sm:pr-5">Outcome</th>
         </tr></thead>
         <tbody>
           @forelse ($p['items'] as $i)
             <tr class="border-t" style="border-color:var(--card-border)">
               <td class="px-4 py-2 sm:px-5"><span class="font-mono text-xs" style="color:var(--text-muted)">#{{ $i['id'] }}</span> <span style="color:var(--text-primary)">{{ $i['name'] }}</span>
-                @if ($i['modifier'])<span class="ml-1 text-[11px]" style="color:var(--text-muted)">modifier</span>@endif</td>
+                @if ($i['modifier'])<span class="ml-1 text-xs" style="color:var(--text-muted)">modifier</span>@endif</td>
               <td class="whitespace-nowrap px-3 py-2 text-xs" style="color:var(--text-muted)">{{ $i['active'] ? 'active' : 'inactive' }}{{ $i['sales'] ? '' : ' · not for sale' }}</td>
               <td class="px-3 py-2 font-mono text-xs" style="color:var(--text-primary)">{{ $i['kds'] === [] ? '—' : '#' . implode(', #', $i['kds']) }}</td>
               <td class="px-3 py-2 font-mono text-xs" style="color:var(--text-primary)">{{ $i['slots'] === [] ? 'none' : '#' . implode(', #', $i['slots']) }}</td>
               <td class="px-3 py-2 sm:pr-5">
                 <span class="{{ $chip }} {{ $outcome[$i['outcome']][1] }}">{{ $outcome[$i['outcome']][0] }}</span>
                 @if ($i['routed'] && $i['outcome'] === 'excluded')<span class="{{ $chip }} ml-1 bg-red-50 text-red-700 ring-red-200">routed</span>@endif
-                @if ($i['existing'])<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">rule #{{ $i['existing']['id'] }}: {{ $i['existing']['reason'] }}</div>@endif
-                @if ($i['override'])<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">override #{{ $i['override']['id'] }}: {{ $i['override']['reason'] }}</div>@endif
+                @if ($i['existing'])<div class="mt-0.5 text-xs" style="color:var(--text-muted)">rule #{{ $i['existing']['id'] }}: {{ $i['existing']['reason'] }}</div>@endif
+                @if ($i['override'])<div class="mt-0.5 text-xs" style="color:var(--text-muted)">override #{{ $i['override']['id'] }}: {{ $i['override']['reason'] }}</div>@endif
               </td>
             </tr>
           @empty

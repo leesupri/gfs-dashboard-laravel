@@ -42,7 +42,7 @@
     <div class="overflow-x-auto">
       <table class="min-w-[880px] w-full text-sm">
         <thead>
-          <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+          <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap"
             style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
             <th class="px-4 py-3">Report</th>
             <th class="px-4 py-3">Filters</th>
@@ -65,7 +65,7 @@
             <tr class="align-top">
               <td class="px-4 py-2.5">
                 <p class="text-xs font-semibold" style="color:var(--text-primary)">{{ $e['name'] }}</p>
-                <p class="text-[10px]" style="color:var(--text-muted)">{{ $e['window'] === 'history' ? 'History window' : 'Current window' }}</p>
+                <p class="text-xs" style="color:var(--text-muted)">{{ $e['window'] === 'history' ? 'History window' : 'Current window' }}</p>
               </td>
               <td class="px-4 py-2.5 text-xs tabular-nums" style="color:var(--text-secondary)">
                 @if(isset($e['params']['from']))
@@ -73,13 +73,13 @@
                 @endif
                 @foreach($extra as $k => $v)
                   @if($v !== null && $v !== '')
-                    <span class="ml-1 inline-block rounded px-1.5 py-0.5 text-[10px]" style="background:var(--content-bg)">{{ $k }}: {{ \Illuminate\Support\Str::limit((string) $v, 30) }}</span>
+                    <span class="ml-1 inline-block rounded px-1.5 py-0.5 text-[11px]" style="background:var(--content-bg)">{{ $k }}: {{ \Illuminate\Support\Str::limit((string) $v, 30) }}</span>
                   @endif
                 @endforeach
               </td>
               <td class="px-4 py-2.5 whitespace-nowrap">
                 <p class="text-xs tabular-nums" style="color:var(--text-primary)">{{ $e['computed_at']?->format('d M, H:i:s') }}</p>
-                <p class="text-[10px]" style="color:var(--text-muted)">{{ $ago($e['age']) }}</p>
+                <p class="text-xs" style="color:var(--text-muted)">{{ $ago($e['age']) }}</p>
               </td>
               <td class="px-4 py-2.5 whitespace-nowrap">
                 <p class="flex items-center gap-1.5 text-xs font-medium" style="color:var(--text-primary)">

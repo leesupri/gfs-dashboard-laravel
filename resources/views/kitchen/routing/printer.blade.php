@@ -18,10 +18,10 @@
     <x-kitchen.section title="Current configuration">
       <div class="flex flex-wrap gap-1.5">{!! $flag($p->active, 'Active') !!} {!! $flag($p->kitchen_display, 'Kitchen Display') !!} {!! $flag($p->expo, 'Expo') !!} {!! $flag($p->order_no, 'Order number') !!}</div>
       <dl class="mt-3 space-y-1.5 text-sm">
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Exact name</dt><dd class="font-mono" style="color:var(--text-primary)">{{ RD::visible($p->name) }} <span class="text-[11px]" style="color:var(--text-muted)">({{ strlen((string) $p->name) }} characters)</span></dd></div>
-        @if ($p->kitchen_station)<div><dt class="text-[11px]" style="color:var(--text-muted)">Quinos kitchen station</dt><dd style="color:var(--text-primary)">{{ $p->kitchen_station }}</dd></div>@endif
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Items</dt><dd style="color:var(--text-primary)">{{ number_format($row['items_14']) }} in Printer 1-4, {{ number_format($row['items_56']) }} in Printer 5-6</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Observed</dt><dd style="color:var(--text-primary)">since {{ $p->observed_from?->format('d M Y H:i') }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Exact name</dt><dd class="font-mono" style="color:var(--text-primary)">{{ RD::visible($p->name) }} <span class="text-xs" style="color:var(--text-muted)">({{ strlen((string) $p->name) }} characters)</span></dd></div>
+        @if ($p->kitchen_station)<div><dt class="text-xs" style="color:var(--text-muted)">Quinos kitchen station</dt><dd style="color:var(--text-primary)">{{ $p->kitchen_station }}</dd></div>@endif
+        <div><dt class="text-xs" style="color:var(--text-muted)">Items</dt><dd style="color:var(--text-primary)">{{ number_format($row['items_14']) }} in Printer 1-4, {{ number_format($row['items_56']) }} in Printer 5-6</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Observed</dt><dd style="color:var(--text-primary)">since {{ $p->observed_from?->format('d M Y H:i') }}</dd></div>
       </dl>
       @if ($p->kitchen_display && ! $p->active)<p class="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">Inactive, but Quinos still writes kitchen records for it: the Kitchen Display path does not check the active flag.</p>@endif
       @foreach ($row['hazards'] as $h)
@@ -44,7 +44,7 @@
       @forelse ($assignments as $a)
         <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
           <a href="{{ route('kitchen.stations.show', $a->station_id) }}" class="text-sm font-medium hover:underline" style="color:var(--text-primary)">{{ $a->station->code ?? '#' . $a->station_id }} — {{ $a->station->name ?? '' }}</a>
-          <div class="text-[11px]" style="color:var(--text-muted)">{{ \App\Models\Kitchen\StationPrinter::ROLES[$a->role][0] ?? $a->role }} ·
+          <div class="text-xs" style="color:var(--text-muted)">{{ \App\Models\Kitchen\StationPrinter::ROLES[$a->role][0] ?? $a->role }} ·
             @if ($a->state === 'draft') draft, not in force
             @else {{ $a->valid_from?->format('d M Y H:i') }} – {{ $a->valid_to?->format('d M Y H:i') ?? 'now' }}@if ($a->end_pending) · removal drafted @endif
             @endif</div>
@@ -66,7 +66,7 @@
         @if ($p->kitchen_display) An unmapped Kitchen Display printer: its records belong to no station and are reported as unmapped. @endif
       @endif
     </p>
-    <p class="mt-1 text-[11px]" style="color:var(--text-muted)">Inactive is not legacy: Quinos ignores the active flag when it writes kitchen records. A printer kept for a future station (for example a future Gelato Bar) is not legacy either; give it a station in observation only instead.</p>
+    <p class="mt-1 text-xs" style="color:var(--text-muted)">Inactive is not legacy: Quinos ignores the active flag when it writes kitchen records. A printer kept for a future station (for example a future Gelato Bar) is not legacy either; give it a station in observation only instead.</p>
     @if ($canManage)
       <form method="POST" action="{{ route('kitchen.printers.classify', $printerId) }}" class="mt-3 flex flex-wrap items-end gap-2">@csrf
         <input type="hidden" name="expected" value="{{ $classification ?? 0 }}">
@@ -85,7 +85,7 @@
   <x-kitchen.section title="Configuration history" :count="count($history)" hint="Each version as observed by the collector. Before the first, the configuration is unknown.">
     <div class="-mx-4 overflow-x-auto sm:-mx-5">
       <table class="min-w-full text-left text-sm">
-        <thead><tr class="text-[11px] uppercase tracking-wide" style="color:var(--text-muted)"><th class="px-4 py-2 font-medium sm:px-5">From</th><th class="px-3 py-2 font-medium">Until</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Active</th><th class="px-4 py-2 font-medium sm:px-5">Kitchen Display</th></tr></thead>
+        <thead><tr class="text-xs uppercase tracking-wide" style="color:var(--text-muted)"><th class="px-4 py-2 font-medium sm:px-5">From</th><th class="px-3 py-2 font-medium">Until</th><th class="px-3 py-2 font-medium">Name</th><th class="px-3 py-2 font-medium">Active</th><th class="px-4 py-2 font-medium sm:px-5">Kitchen Display</th></tr></thead>
         <tbody class="divide-y" style="border-color:var(--card-border)">
           @foreach ($history as $h)
             <tr><td class="px-4 py-2 text-xs sm:px-5" style="color:var(--text-secondary)">{{ $h->observed_from?->format('d M Y H:i:s') }}</td><td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">{{ $h->observed_to?->format('d M Y H:i:s') ?? 'current' }}</td>
@@ -102,12 +102,12 @@
     @else
       <div class="-mx-4 overflow-x-auto sm:-mx-5">
         <table class="min-w-full text-left text-sm">
-          <thead><tr class="text-[11px] uppercase tracking-wide" style="color:var(--text-muted)"><th class="px-4 py-2 font-medium sm:px-5">Item</th><th class="px-3 py-2 font-medium">Slot(s)</th><th class="px-4 py-2 font-medium sm:px-5">Effect</th></tr></thead>
+          <thead><tr class="text-xs uppercase tracking-wide" style="color:var(--text-muted)"><th class="px-4 py-2 font-medium sm:px-5">Item</th><th class="px-3 py-2 font-medium">Slot(s)</th><th class="px-4 py-2 font-medium sm:px-5">Effect</th></tr></thead>
           <tbody class="divide-y" style="border-color:var(--card-border)">
             @foreach ($items as $it)
               @php $slots = array_values(array_filter(range(1, 6), fn ($s) => (int) $it->{"printer{$s}_id"} === $printerId)); @endphp
               <tr><td class="px-4 py-2 sm:px-5"><a href="{{ route('kitchen.routing', ['q' => $it->quinos_item_id]) }}" class="hover:underline" style="color:var(--text-primary)">{{ $it->name }}</a>
-                <span class="text-[11px]" style="color:var(--text-muted)">#{{ $it->quinos_item_id }}{{ $it->active ? '' : ' · inactive' }}{{ $it->is_modifier ? ' · modifier' : '' }}</span></td>
+                <span class="text-xs" style="color:var(--text-muted)">#{{ $it->quinos_item_id }}{{ $it->active ? '' : ' · inactive' }}{{ $it->is_modifier ? ' · modifier' : '' }}</span></td>
                 <td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">{{ implode(', ', array_map(fn ($s) => 'P' . $s, $slots)) }}</td>
                 <td class="px-4 py-2 text-xs sm:px-5" style="color:var(--text-secondary)">
                   @if ($p->kitchen_display && min($slots) <= 4) Kitchen Display record + paper where the terminal lists it

@@ -3,6 +3,7 @@
 namespace App\Services\Kitchen\Investigation;
 
 use App\Models\Kitchen\ExceptionCase;
+use App\Services\Kitchen\Coverage\CoverageHistory;
 use App\Services\Kitchen\Exceptions\DirectPaymentPattern;
 use App\Services\Kitchen\Exceptions\ExceptionCatalogue;
 use App\Services\Kitchen\Exceptions\ExceptionRecorder;
@@ -45,7 +46,12 @@ final class InvestigationSummary
     private const NOT_ASSESSABLE_KINDS = ['before_monitoring', 'unmonitored', 'routing_unavailable'];
 
     /** Codes the summary names on their own line; any other open finding is counted as "other". */
-    private const NAMED_CODES = ['TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_LINK_LOW_CONFIDENCE'];
+    private const NAMED_CODES = ['TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_LINK_LOW_CONFIDENCE',
+        'TXN_CHANGED_AFTER_CLOSE'];
+
+    /** Phase 6E.4B (Part E): the order in which an open finding gives the summary its next step. */
+    private const NEXT_STEP_ORDER = ['TXN_EXPECTED_NOT_OBSERVED', 'TXN_GROUP_SHORT', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_CHANGED_AFTER_CLOSE',
+        'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_KITCHEN_LINE_UNLINKED'];
 
     private const RECORD = 'kitchen record';
     private const ITEM_LINE = 'item line';
@@ -73,6 +79,7 @@ final class InvestigationSummary
         $isActive = fn (ExceptionCase $e) => in_array($e->status, ExceptionCatalogue::ACTIVE, true);
         $active = array_values(array_filter($exceptions, fn ($e) => $isActive($e) && ! $isGroup($e)));
         $kinds = array_count_values(array_map(fn ($f) => $f['kind'] ?? 'context', $d['findings'] ?? []));
+        $pending = $d['pending_verification'] ?? ['items' => [], 'delay' => 0, 'exception' => null];
 
         $this->s = [
             'd' => $d, 'recovery' => $recovery, 'kinds' => $kinds, 'dp' => $dp,
@@ -80,8 +87,10 @@ final class InvestigationSummary
             'closed' => array_values(array_filter($exceptions, fn ($e) => ! $isActive($e) && ! $isGroup($e))),
             'explained' => array_values(array_filter($active, fn ($e) => isset($dp[$e->id]))),
             'needs_person' => array_values(array_filter($active, fn ($e) => $e->severity !== 'info' && ! isset($dp[$e->id]))),
-            'missing' => $this->missing($exceptions, $dp, $kinds),
+            'pending' => $pending,
+            'missing' => $this->missing($exceptions, $dp, $kinds, array_sum(array_column($pending['items'], 'lines'))),
             'moves' => count(array_filter($active, fn ($e) => $e->code === 'TXN_UNLOGGED_MOVE_CANDIDATE')),
+            'changed' => array_values(array_filter($active, fn ($e) => $e->code === 'TXN_CHANGED_AFTER_CLOSE')),
             'duplicates' => count(array_filter($active, fn ($e) => $e->code === 'TXN_DUPLICATE_KITCHEN_RECORD')),
             'unlinked' => ($kinds['kitchen_unlinked'] ?? 0) + ($kinds['kitchen_ambiguous'] ?? 0),
             'not_assessable' => array_sum(array_intersect_key($kinds, array_flip(self::NOT_ASSESSABLE_KINDS))),
@@ -107,7 +116,7 @@ final class InvestigationSummary
         }
 
         return ['state' => $state, 'headline' => self::STATES[$state], 'detail' => $detail,
-            'facts' => array_merge($this->identityFacts(), $this->recordFacts(), $this->missingFacts(), $this->activityFacts(), $this->contextFacts()),
+            'facts' => array_merge($this->identityFacts(), $this->recordFacts(), $this->missingFacts(), $this->activityFacts(), $this->contextFacts(), $this->nextFacts($state)),
             'direct_payment' => $dp, 'direct_payment_lines' => $dpLines, 'direct_payment_parents' => $dpParents, 'snapshot_lines' => $snapshotLines];
     }
 
@@ -119,7 +128,7 @@ final class InvestigationSummary
      * @param list<ExceptionCase> $exceptions
      * @return array{source: string, groups: array<string, array{lines: int, modifiers: int, exceptions: int, direct_payment: int, dp_modifiers: int}>}
      */
-    private function missing(array $exceptions, array $dp, array $kinds): array
+    private function missing(array $exceptions, array $dp, array $kinds, int $pendingLines = 0): array
     {
         $groups = [];
         $stored = 0;
@@ -147,10 +156,15 @@ final class InvestigationSummary
         }
         $source = 'stored';
         if ($stored === 0) {
-            // The integrity check has stored nothing about missing records here: count the page's own findings.
+            // The integrity check has stored nothing about missing records here: count the page's own findings, less the
+            // lines the check holds while kitchen records arrive late (Phase 6E.4B): those are shown as awaiting verification.
             foreach (self::LIVE_MISSING as $kind => $group) {
-                if (($kinds[$kind] ?? 0) > 0) {
-                    $groups[$group] = ['lines' => $kinds[$kind], 'modifiers' => 0, 'exceptions' => 0, 'direct_payment' => 0, 'dp_modifiers' => 0];
+                $n = (int) ($kinds[$kind] ?? 0);
+                if ($group === 'expected') {
+                    $n = max(0, $n - $pendingLines);
+                }
+                if ($n > 0) {
+                    $groups[$group] = ['lines' => $n, 'modifiers' => 0, 'exceptions' => 0, 'direct_payment' => 0, 'dp_modifiers' => 0];
                 }
             }
             $source = $groups === [] ? 'none' : 'live';
@@ -206,6 +220,9 @@ final class InvestigationSummary
         if ($this->s['moves'] > 0) {
             $reasons[] = self::plural($this->s['moves'], 'possible bill movement') . ' for a supervisor to decide';
         }
+        if ($this->s['changed'] !== []) {
+            $reasons[] = 'the bill changed after it closed, for a supervisor to review';
+        }
         if ($this->s['unlinked'] > 0) {
             $reasons[] = self::plural($this->s['unlinked'], self::RECORD) . ' not linked to a sales line';
         }
@@ -242,6 +259,10 @@ final class InvestigationSummary
         }
         if ($this->s['grace'] > 0) {
             $why[] = self::plural($this->s['grace'], self::ITEM_LINE) . ' still inside the grace period';
+        }
+        $pending = array_sum(array_column($this->s['pending']['items'], 'lines'));
+        if ($pending > 0) {
+            $why[] = self::plural($pending, self::ITEM_LINE) . ' awaiting verification while kitchen records arrive late';
         }
         // A gap or partial coverage matters only when no item line could be assessed: each line's own finding already
         // says whether it was inside coverage, so a bill whose every routed line has a kitchen record is assessed.
@@ -365,6 +386,30 @@ final class InvestigationSummary
             $facts[] = self::fact('missing_' . $group, self::GROUP_LABELS[$group], $value, $note . '. Not a confirmed printer failure', self::FINDINGS,
                 $g['direct_payment'] >= $g['lines'] ? 'practice' : 'attention');
         }
+        // Phase 6E.4B (Part E): where the missing records were expected (the Kitchen Display printers the items were routed to)
+        $missingCodes = array_keys(self::MISSING);
+        $stations = array_values(array_unique(array_filter(array_map(fn (ExceptionCase $e) => in_array($e->code, $missingCodes, true) ? trim((string) $e->station) : '',
+            $this->s['active']))));
+        if ($stations !== []) {
+            $facts[] = self::fact('expected_at', 'Expected at', implode(', ', $stations), 'The Kitchen Display routing in force when the items were sent', self::FINDINGS);
+        }
+        $pending = $this->s['pending'];
+        if ($pending['items'] !== []) {
+            $lines = array_sum(array_column($pending['items'], 'lines'));
+            $by = max(array_column($pending['items'], 'verify_by'));
+            $facts[] = self::fact('pending', 'Verification pending', self::plural($lines, self::ITEM_LINE) . ' awaiting a kitchen record',
+                sprintf('Kitchen records are arriving about %s late for every bill. Checked again automatically; still missing at %s, it is raised as a finding',
+                    ExceptionRecorder::duration((int) $pending['delay']), Carbon::parse($by)->format('H:i')),
+                $pending['exception'] !== null ? route('kitchen.exceptions.show', $pending['exception']) : null, 'attention');
+        }
+        foreach ($this->s['changed'] as $e) {
+            $x = (array) $e->details;
+            $facts[] = self::fact('changed_after_close', 'Changed after closing', (string) preg_replace('/^Bill \d+ changed after it closed: /', '', (string) $e->title),
+                sprintf('First observed %s, after the bill was seen closed%s. For a supervisor to review; nothing is backdated',
+                    isset($x['first_observed_at']) ? Carbon::parse($x['first_observed_at'])->format('d M H:i') : 'at an unknown time',
+                    isset($x['closed_seen_at']) ? ' at ' . Carbon::parse($x['closed_seen_at'])->format('d M H:i') : ''),
+                route('kitchen.exceptions.show', $e->id), 'attention');
+        }
         if ($this->s['moves'] > 0) {
             $facts[] = self::fact('moves', 'Possible bill movements', (string) $this->s['moves'], 'A matching kitchen record is on another bill. Not counted as missing', self::FINDINGS, 'attention');
         }
@@ -424,8 +469,13 @@ final class InvestigationSummary
         $current = $fresh !== null && Carbon::parse($d['generated_at'])->diffInSeconds(Carbon::parse($fresh), true) <= $lag;
         $covered = ($d['coverage']['state'] ?? '') === 'covered' && ($k['gaps'] ?? 0) === 0;
         $span = ($d['span']['from'] ?? null) ? 'Span ' . Carbon::parse($d['span']['from'])->format('d M H:i') . ' to ' . Carbon::parse($d['span']['to'])->format('d M H:i') . '. ' : '';
+        // Phase 6E.4B (Part E): each interruption over the bill with its times and cause; records from it came later by catch-up
+        $gaps = array_map(fn ($g) => sprintf('Monitoring interrupted %s to %s (%s, %s)', Carbon::parse($g['from'])->format('d M H:i'), Carbon::parse($g['to'])->format('d M H:i'),
+            ExceptionRecorder::duration(Carbon::parse($g['from'])->diffInSeconds(Carbon::parse($g['to']), true)), mb_strtolower(CoverageHistory::reasonLabel((string) ($g['reason'] ?? '')))),
+            array_slice($d['gaps'] ?? [], 0, 3));
         $facts = [self::fact('coverage', 'Monitoring', (string) ($d['coverage']['label'] ?? 'Outside coverage') . (($k['gaps'] ?? 0) > 0 ? ', with a gap' : ''),
-            $span . ($fresh === null ? 'The collector has not completed a cycle' : 'Collector last completed ' . Carbon::parse($fresh)->format('d M H:i') . ($current ? '' : ' (not current)')),
+            $span . ($gaps === [] ? '' : implode('. ', $gaps) . '; records from then were collected afterwards, not live. ')
+            . ($fresh === null ? 'The collector has not completed a cycle' : 'Collector last completed ' . Carbon::parse($fresh)->format('d M H:i') . ($current ? '' : ' (not current)')),
             null, $covered ? 'plain' : 'muted')];
 
         $context = [];
@@ -449,6 +499,41 @@ final class InvestigationSummary
         $facts[] = self::fact('paper', 'Paper printing', 'Not observable', 'Quinos does not record printing results', null, 'muted');
 
         return $facts;
+    }
+
+    /**
+     * Phase 6E.4B (Part E): the one next step for a manager, from the catalogue's first step for the most important open
+     * finding. None when nothing is open; while records are only awaiting verification the step is to wait for the recheck.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function nextFacts(string $state): array
+    {
+        if ($state === 'investigate') {
+            $codes = array_map(fn (ExceptionCase $e) => $e->code, $this->s['needs_person']);
+            $code = null;
+            foreach (self::NEXT_STEP_ORDER as $c) {
+                if (in_array($c, $codes, true)) {
+                    $code = $c;
+                    break;
+                }
+            }
+            $code ??= $codes[0] ?? null;
+            $step = $code !== null ? (ExceptionCatalogue::steps($code)[0] ?? null) : null;
+            if ($step === null && $this->s['missing']['source'] === 'live') {
+                $step = 'Ask the station whether the items reached it; the integrity check records the finding on its next run.';
+            }
+
+            return $step === null ? [] : [self::fact('next', 'Next step', $step, null, self::FINDINGS, 'attention')];
+        }
+        if ($state === 'practice') {
+            return [self::fact('next', 'Next step', 'None required: the items follow the accepted practice. The findings stay open for the record.', null, self::FINDINGS)];
+        }
+        if ($this->s['pending']['items'] !== []) {
+            return [self::fact('next', 'Next step', 'Nothing yet: the bill is checked again automatically. Ask the station only if a ticket is reported missing.', null, null)];
+        }
+
+        return [];
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────────────────

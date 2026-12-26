@@ -125,6 +125,7 @@ final class KitchenOverview
         return match ($status) {
             'ok' => ['state' => 'ok', 'label' => 'Connected', 'detail' => 'As of the last successful collection.'],
             'stale' => ['state' => 'warn', 'label' => 'No recent collection', 'detail' => 'The collector has not succeeded within the coverage limit.'],
+            'paused' => ['state' => 'idle', 'label' => 'Paused by configuration', 'detail' => 'The scheduled collector is switched off on purpose. Nothing is being monitored until it is switched on again.'],
             'failing' => ['state' => 'bad', 'label' => 'Failing', 'detail' => 'Last error: ' . ($c['last_error_code'] ?? 'unknown') . '.'],
             'circuit_open' => ['state' => 'bad', 'label' => 'Paused after failures', 'detail' => 'One probe a minute until Quinos answers again.'],
             'never_run' => ['state' => 'idle', 'label' => 'Not yet run', 'detail' => 'The collector has never completed a cycle.'],

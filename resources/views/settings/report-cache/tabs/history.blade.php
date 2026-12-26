@@ -47,7 +47,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-[760px] w-full text-sm">
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-3 w-32">Finished</th>
               <th class="px-4 py-3">Report</th>
@@ -68,7 +68,7 @@
               <tr class="align-top">
                 <td class="px-4 py-2.5 whitespace-nowrap">
                   <p class="text-xs font-medium tabular-nums" style="color:var(--text-primary)">{{ $at?->format('d/m/Y') }}</p>
-                  <p class="text-[10px] tabular-nums" style="color:var(--text-muted)">{{ $at?->format('H:i:s') }} WIB</p>
+                  <p class="text-xs tabular-nums" style="color:var(--text-muted)">{{ $at?->format('H:i:s') }} WIB</p>
                 </td>
                 <td class="px-4 py-2.5">
                   <p class="text-xs font-semibold" style="color:var(--text-primary)">{{ $name }}</p>
@@ -94,7 +94,7 @@
                 <td class="px-4 py-2.5 text-xs" style="color:var(--text-secondary)">
                   {{ $triggerLabel[$run->trigger] ?? $run->trigger }}
                   @if($run->staff_user_id)
-                    <p class="text-[10px]" style="color:var(--text-muted)">{{ $staffNames[$run->staff_user_id] ?? 'Staff #' . $run->staff_user_id }}</p>
+                    <p class="text-xs" style="color:var(--text-muted)">{{ $staffNames[$run->staff_user_id] ?? 'Staff #' . $run->staff_user_id }}</p>
                   @endif
                 </td>
                 <td class="px-4 py-2.5 whitespace-nowrap text-xs tabular-nums" style="color:var(--text-secondary)">

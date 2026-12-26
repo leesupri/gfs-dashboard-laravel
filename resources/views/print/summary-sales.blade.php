@@ -8,15 +8,16 @@
 
 @push('styles')
 <style>
-  .sec   { font-weight: bold; font-size: 9px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 1mm; }
+  /* Phase 6E.4 print pass: one step larger, and the greys that failed (#777, #999) are dark ink. */
+  .sec   { font-weight: bold; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 1mm; break-after: avoid; page-break-after: avoid; }
   .rows  { width: 100%; border-collapse: collapse; }
-  .rows td { font-size: 9.5px; padding: 0.3px 0; vertical-align: top; }
-  .rows td.n  { text-align: right; white-space: nowrap; color: #555; width: 15%; }
+  .rows td { font-size: 10.5px; padding: 0.3px 0; vertical-align: top; }
+  .rows td.n  { text-align: right; white-space: nowrap; color: #333; width: 15%; }
   .rows td.a  { text-align: right; white-space: nowrap; font-weight: bold; width: 32%; }
   .rows tr.sum td { border-top: 1px solid #000; font-weight: bold; padding-top: 0.8mm; color: #000; }
-  .rows tr.sub td { font-size: 8.5px; color: #777; padding-left: 2mm; }
+  .rows tr.sub td { font-size: 10px; color: #333; padding-left: 2mm; }
   .rows tr.grp td { font-weight: bold; padding-top: 1mm; }
-  .muted { color: #999; font-size: 9px; }
+  .muted { color: #444; font-size: 10px; }
 </style>
 @endpush
 
@@ -255,7 +256,7 @@
 <div class="sec">Profit &amp; Loss</div>
 <div class="kpi-row"><span>Net Sales</span><span class="kpi-val">{{ $m($profit->netSales) }}</span></div>
 <div class="kpi-row"><span>Total Cost</span><span class="kpi-val">{{ $m($profit->totalCost) }}</span></div>
-<div class="kpi-row" style="{{ $profit->costPercent > 45 ? 'color:#e11d48' : 'color:#16a34a' }}">
+<div class="kpi-row" style="{{ $profit->costPercent > 45 ? 'color:#e11d48' : 'color:#15803d' }}">
   <span>Cost %</span><span class="kpi-val bold">{{ number_format($profit->costPercent, 1) }}%</span>
 </div>
 <div class="kpi-row total" style="{{ $profit->profit < 0 ? 'color:#e11d48' : '' }}">

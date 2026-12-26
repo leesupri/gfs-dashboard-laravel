@@ -15,7 +15,7 @@
   $statusText = ['pending' => 'not acknowledged', 'acknowledged' => 'acknowledged, not started', 'preparing' => 'in preparation', 'ready' => 'marked ready'];
 @endphp
 <!doctype html>
-<html lang="id">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -46,9 +46,11 @@
       .page + .page { border-top: 3px double #999; margin-top: 4mm; padding-top: 4mm; }
       .page::before { content: 'page ' attr(data-page); position: absolute; right: -2mm; top: -3mm; font: 10px ui-sans-serif, system-ui, sans-serif; color: #6b7280; }
       .page + .page::before { top: 0; }
-      .toolbar { position: fixed; top: 0; left: 0; right: 0; min-height: 52px; background: #0f1117; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; z-index: 10; font: 12px ui-sans-serif, system-ui, sans-serif; color: rgba(255,255,255,.75); }
-      .toolbar a, .toolbar button { color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 8px; padding: 6px 10px; text-decoration: none; font: inherit; cursor: pointer; }
-      .toolbar a[aria-current] { background: #15803d; border-color: #15803d; }
+      /* Phase 6E.4: 44 px preview controls; the chosen width is forest with a heavier edge and weight, not colour alone. */
+      .toolbar { position: fixed; top: 0; left: 0; right: 0; min-height: 60px; background: #1F2A1F; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; z-index: 10; font: 13px ui-sans-serif, system-ui, sans-serif; color: rgba(255,255,255,.85); }
+      .toolbar a, .toolbar button { display: inline-flex; align-items: center; min-height: 44px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 10px; padding: 0 14px; text-decoration: none; font: inherit; font-size: 14px; cursor: pointer; }
+      .toolbar a[aria-current] { background: #30553A; border: 2px solid #A8C38E; font-weight: 700; }
+      .toolbar a:focus-visible, .toolbar button:focus-visible { outline: 3px solid #A8C38E; outline-offset: 2px; }
       .toolbar .note { margin-right: auto; max-width: 52ch; }
     }
     @media print { .toolbar { display: none !important; } }

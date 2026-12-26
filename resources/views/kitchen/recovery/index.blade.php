@@ -38,7 +38,7 @@
       </select>
     </div>
     <div class="flex items-end"><button class="w-full rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Find</button></div>
-    <p class="col-span-full text-[11px]" style="color:var(--text-muted)">Table, order number and station searches cover the last {{ (int) config('kitchen.recovery.search_days') }} days. A bill search also finds sends whose lines were transferred to that bill.</p>
+    <p class="col-span-full text-xs" style="color:var(--text-muted)">Table, order number and station searches cover the last {{ (int) config('kitchen.recovery.search_days') }} days. A bill search also finds sends whose lines were transferred to that bill.</p>
   </form>
 
   @if ($results !== null)
@@ -56,7 +56,7 @@
                 <tr class="border-t" style="border-color:var(--card-border)">
                   <td class="whitespace-nowrap px-3 py-2 tabular-nums">{{ $t($r['order']->source_created_at) }}</td>
                   <td class="px-3 py-2">{{ trim((string) $r['order']->table_name_at_send) ?: 'No table' }} @if ($r['order']->order_no)<span class="font-mono text-xs" style="color:var(--text-muted)">#{{ $r['order']->order_no }}</span>@endif
-                    <div class="text-[11px]" style="color:var(--text-muted)">kitchen order {{ $r['order']->quinos_kitchen_order_id }}@if ($r['order']->quinos_invoice_id) · inv {{ $r['order']->quinos_invoice_id }}@endif</div></td>
+                    <div class="text-xs" style="color:var(--text-muted)">kitchen order {{ $r['order']->quinos_kitchen_order_id }}@if ($r['order']->quinos_invoice_id) · inv {{ $r['order']->quinos_invoice_id }}@endif</div></td>
                   <td class="px-3 py-2 tabular-nums">{{ $r['order']->quinos_sales_id_at_send ?? '—' }}</td>
                   <td class="px-3 py-2">{{ $r['station'] }}</td>
                   <td class="px-3 py-2 tabular-nums">{{ $r['lines'] }}</td>
@@ -80,7 +80,7 @@
               <div class="min-w-0">
                 <a class="font-mono text-sm font-medium underline" href="{{ route('kitchen.recovery.attempt', $x->id) }}">{{ $x->reference }}</a>
                 <div class="text-xs" style="color:var(--text-muted)">{{ $x->recoveryCase?->station?->code ?? 'station' }} · {{ R::METHODS[$x->method] ?? $x->method }}{{ $x->is_repeat ? ' · repeat' : '' }}{{ $x->requires_review ? ' · review needed' : '' }}</div>
-                <div class="text-[11px]" style="color:var(--text-muted)">{{ $x->requester?->name }} · {{ $t($x->requested_at) }}</div>
+                <div class="text-xs" style="color:var(--text-muted)">{{ $x->requester?->name }} · {{ $t($x->requested_at) }}</div>
               </div>
               @include('kitchen.recovery._status', ['status' => $x->status])
             </li>

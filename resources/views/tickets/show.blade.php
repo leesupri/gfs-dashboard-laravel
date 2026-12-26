@@ -24,7 +24,7 @@
       <div class="rounded-2xl p-5 text-white" style="background:var(--sidebar-bg);">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span class="font-mono text-xs font-semibold" style="color:rgba(255,255,255,0.45);">{{ $ticket->ticket_number }}</span>
+            <span class="font-mono text-xs font-semibold" style="color:rgba(255,255,255,0.75);">{{ $ticket->ticket_number }}</span>
             <h1 class="mt-1 text-lg font-bold text-white leading-snug">{{ $ticket->subject }}</h1>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -37,30 +37,30 @@
           </div>
         </div>
 
-        <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3" style="color:rgba(255,255,255,0.5);">
+        <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-xs sm:grid-cols-3" style="color:rgba(255,255,255,0.75);">
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Submitter</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Submitter</span>
             <span class="font-medium text-white/80">{{ $ticket->submitter_name }}</span>
           </div>
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Email</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Email</span>
             <span class="font-medium text-white/80">{{ $ticket->submitter_email }}</span>
           </div>
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Category</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Category</span>
             <span class="font-medium text-white/80">{{ $categoryLabels[$ticket->category] ?? $ticket->category }}</span>
           </div>
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Assigned To</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Assigned To</span>
             <span class="font-medium text-white/80">{{ $ticket->assignedTo?->name ?? 'Unassigned' }}</span>
           </div>
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Created</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Created</span>
             <span class="font-medium text-white/80">{{ $ticket->created_at->format('d M Y, H:i') }}</span>
           </div>
           @if($ticket->resolved_at)
           <div>
-            <span class="block uppercase tracking-wide text-[10px]" style="color:rgba(255,255,255,0.3);">Resolved</span>
+            <span class="block uppercase tracking-wide text-[11px]" style="color:rgba(255,255,255,0.75);">Resolved</span>
             <span class="font-medium text-white/80">{{ $ticket->resolved_at->format('d M Y, H:i') }}</span>
           </div>
           @endif
@@ -90,9 +90,9 @@
                       {{ strtoupper(substr($reply->reply_by_name, 0, 1)) }}
                     </div>
                     <span class="text-sm font-semibold text-white">{{ $reply->reply_by_name }}</span>
-                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold" style="background:rgba(168,195,142,0.15);color:#A8C38E;">Staff</span>
+                    <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" style="background:rgba(168,195,142,0.15);color:#A8C38E;">Staff</span>
                   </div>
-                  <span class="text-[11px]" style="color:rgba(255,255,255,0.35);">{{ $reply->created_at->format('d M Y, H:i') }}</span>
+                  <span class="text-xs" style="color:rgba(255,255,255,0.75);">{{ $reply->created_at->format('d M Y, H:i') }}</span>
                 </div>
                 <p class="text-sm leading-relaxed whitespace-pre-wrap" style="color:rgba(255,255,255,0.80);">{{ $reply->message }}</p>
               </div>
@@ -105,7 +105,7 @@
                       {{ strtoupper(substr($reply->reply_by_name, 0, 1)) }}
                     </div>
                     <span class="text-sm font-semibold" style="color:var(--text-primary);">{{ $reply->reply_by_name }}</span>
-                    <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-gray-100 text-gray-500">Submitter</span>
+                    <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-gray-100 text-gray-600">Submitter</span>
                   </div>
                   <span class="text-[11px]" style="color:var(--text-muted);">{{ $reply->created_at->format('d M Y, H:i') }}</span>
                 </div>

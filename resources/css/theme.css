@@ -125,6 +125,11 @@
     outline: 2px solid var(--gfs-primary-hover);
     outline-offset: 2px;
   }
+  /* Date and time fields: Chromium focuses a part of the field, so neither :focus-visible nor :focus matches the input. */
+  :is(input[type="date"], input[type="time"], input[type="datetime-local"]):focus-within {
+    outline: 2px solid var(--gfs-primary-hover);
+    outline-offset: 2px;
+  }
 
   /* App background: warm cream with soft sage / beige light, no photo behind data. */
   body.gfs-app {

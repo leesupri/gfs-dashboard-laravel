@@ -274,3 +274,27 @@ D-6E3A-1 to D-6E3A-10 were decided by the owner and recorded in `29` §1; the 6E
 - **P3:** RM-16, RM-17, RM-19 to RM-23, the print-view greys, and the pre-existing items in `24` §4.
 - **P4:** RM-24 and RM-25.
 - **Decisions:** D-6E3C-1 to D-6E3C-5 (`36` §8); D-6E3B-4 and D-6E3B-6 (`29` §8; D-6E3B-7 is now a recorded requirement, D-6E3B-9 continues as D-6E3C-3); D-H (P8); D-K2-1, D-K2-2.
+
+## Phase 6E.4 acceptance matrix (2026-12-25)
+
+6E.3C and its MariaDB fix were committed as `fcf3ecc` and `b3b5d7c`; MariaDB run 2 is accepted. The 6E.4 brief (design, typography, accessibility and mobile usability) was applied in the working tree. Everything is **uncommitted and awaiting owner review**. Details are in `38` (summary, verification, decisions) and `39` to `43`. No file in `app/`, `routes/`, `config/`, `database/`, `bootstrap/` or `lang/` changed.
+
+| Item | Fix (6E.4) | Regression evidence | Before → after | Limitations | Acceptance |
+|---|---|---|---|---|---|
+| Part A connection marker | Editor marker removed from `errors/report-preparing` | `TemplateHygieneTest` (3); source scan | Marker printed on the page → none | The marker is in pushed commit `b3b5d7c` (D-6E4-9) | Ready for review |
+| RF-6E4-1 limiter unavailable | Recorded only (`37` §12) | – | – | Generic 500 after about 8 s remains | Later phase |
+| **RM-19** typography | DESIGN.md scale: h1 20 / 24 px semibold, secondary 12 px, badges 11 px, Kitchen card sizes (`39`) | 771 shots before and after | Text below 12 px 52.9% → 12.9%; below 11 px 8,060 → 317 elements | Report views that need Quinos data not measured (D-6E4-6); section heading size (D-6E4-1) | Ready for review |
+| **RM-09** touch targets | 44 px controls on phones and touch screens; Kitchen actions 44 px everywhere (`40`) | Phone probe; touch probe 15 pages | Phone small targets 3,916 → 1,900; touch: 0 on the Kitchen boards, Recovery, dashboard and sales | Compact exceptions recorded (D-6E4-4); no real device | Ready for review |
+| **RM-17** public tickets and error frame | Tokens, 44 px fields, plain copy, error summary; light error frame without loops (`41`) | Ticket tests unchanged in the suite; 54 ticket shots | Contrast flags 219 → 0; phone small targets 87 → 0 | – | Ready for review |
+| Print-view greys and print layout | Black print ink; column gap; totals kept on one page; controls never printed (`41`) | Print emulation and PDF on 8 views | Non-black print text: 72 on the thermal views and 59 on the A4 receipt (each orientation) → 0 | Paper not verified; 58 mm portal layouts (D-6E4-3) | Ready for review |
+| Contrast | Login card, 503 footer, ticket reply time, thermal preview green, internal ticket header | Probe; computed pairs (`39` §7) | Flagged elements 668 → 129 (all remaining verified false positives, `43` §4) | – | Ready for review |
+| Kitchen usability | Type, 44 px actions, readable chips, sr-only captions (`42`) | Kitchen simulator 170 / 0; analytics 57 / 0; visible-text diff | Kitchen boards below 11 px 1,234 → 5; heading skips 30 → 0 | No routing, matching, evidence, timing or permission change | Ready for review |
+| Accessibility revalidation | – (`43`) | 29 keyboard records; DOM checks on 771 shots | Focus indicator visible on 191 of 191 stops; page overflow 4 → 0 shots; JS errors 0 → 0 | No screen reader, no real device; no WCAG conformance claim | Ready for review |
+
+**Remaining after 6E.4:**
+
+- **Security blockers (`37` §12):** unchanged from 6E.3C.
+- **P2:** RM-14; a real-device pass on one phone and one kitchen tablet (`40` §5).
+- **P3:** RM-16, RM-20 to RM-23, the 10 px text in unrendered report views (D-6E4-6), and the pre-existing items in `24` §4.
+- **P4:** RM-24 and RM-25.
+- **Decisions:** D-6E4-1 to D-6E4-10 (`38` §7); D-6E3C-1 to D-6E3C-5 (`36` §8); D-6E3B-4 and D-6E3B-6; D-H (P8); D-K2-1, D-K2-2.

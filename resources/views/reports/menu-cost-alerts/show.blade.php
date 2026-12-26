@@ -46,7 +46,7 @@
         <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $sevStyle[$alert->severity] ?? '' }}">{{ MenuCostAlert::SEVERITIES[$alert->severity] ?? $alert->severity }}</span>
         <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $deliveryStyle[$alert->delivery_status] ?? '' }}" title="Notification status">Delivery: {{ MenuCostAlert::DELIVERY[$alert->delivery_status] }}</span>
         <span class="inline-flex rounded-full bg-white px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ring-gray-300" style="color:var(--text-secondary)" title="Investigation status">Status: {{ MenuCostAlert::WORKFLOW[$wf] }}</span>
-        <span class="text-[11px]" style="color:var(--text-muted)">{{ MenuCostAlert::TYPES[$alert->type] ?? $alert->type }}</span>
+        <span class="text-xs" style="color:var(--text-muted)">{{ MenuCostAlert::TYPES[$alert->type] ?? $alert->type }}</span>
       </div>
     </div>
     <a href="{{ route('reports.menuCostAlerts.email', $alert) }}" target="_blank" rel="noopener" class="{{ $btn }}" style="{{ $btnStyle }}">View e-mail</a>
@@ -104,7 +104,7 @@
               @empty
                 <p class="text-xs" style="color:var(--text-muted)">No recipient group has addresses yet.</p>
               @endforelse
-              <div x-show="unique.length" class="rounded-lg px-2.5 py-1.5 text-[11px]" style="background:var(--content-bg);color:var(--text-secondary)">
+              <div x-show="unique.length" class="rounded-lg px-2.5 py-1.5 text-xs" style="background:var(--content-bg);color:var(--text-secondary)">
                 <span class="font-semibold" x-text="'Final recipients (' + unique.length + ', each once)'"></span>
                 <ul class="mt-0.5 max-h-28 overflow-y-auto break-all"><template x-for="e in unique" :key="e"><li x-text="e"></li></template></ul>
               </div>
@@ -116,10 +116,10 @@
               <form method="POST" action="{{ route('reports.menuCostAlerts.retry', $alert) }}" x-data="{ busy: false, off: @js(!$emailEnabled) }" @submit="busy = true">@csrf
                 <button type="submit" :disabled="busy || off" class="{{ $btn }} w-full disabled:opacity-50" style="{{ $btnStyle }}">Retry {{ $retryable }} failed recipient(s)</button>
               </form>
-              <p class="text-[11px]" style="color:var(--text-muted)">Recipients already accepted are not sent again.</p>
+              <p class="text-xs" style="color:var(--text-muted)">Recipients already accepted are not sent again.</p>
             @endif
             @if ($unknown)
-              <p class="text-[11px] text-amber-700">{{ $unknown }} delivery outcome(s) unknown (the sending process stopped). They may have arrived, so they are not retried; check with the recipient and use Resend only if needed.</p>
+              <p class="text-xs text-amber-700">{{ $unknown }} delivery outcome(s) unknown (the sending process stopped). They may have arrived, so they are not retried; check with the recipient and use Resend only if needed.</p>
             @endif
             <form method="POST" action="{{ route('reports.menuCostAlerts.resend', $alert) }}" x-data="{ sure: false, busy: false, off: @js(!$emailEnabled) }" @submit="busy = true" class="space-y-2">@csrf
               <label class="flex items-center gap-2 text-xs" style="color:var(--text-secondary)"><input type="checkbox" name="confirm" value="1" x-model="sure" class="h-4 w-4 rounded border-gray-300 text-green-600"> Send again to all {{ $alert->deliveries->count() }} recipient(s)</label>
@@ -167,12 +167,12 @@
   <div class="{{ $card }} overflow-hidden" style="{{ $cardStyle }}">
     <div class="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-3" style="border-color:var(--card-border)">
       <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Items at alert time ({{ $alert->items->count() }})</h2>
-      <p class="text-[11px]" style="color:var(--text-muted)">Stored when the alert was created; later Quinos changes do not alter it. Recipe cost = current calculated recipe cost then, not historical COGS.</p>
+      <p class="text-xs" style="color:var(--text-muted)">Stored when the alert was created; later Quinos changes do not alter it. Recipe cost = current calculated recipe cost then, not historical COGS.</p>
     </div>
     <div class="overflow-x-auto">
       <table class="min-w-full text-sm">
         <thead>
-          <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
+          <tr class="border-b text-xs font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
             <th class="px-4 py-2.5 text-left min-w-[11rem]">Item</th>
             <th class="px-3 py-2.5 text-right">Price</th>
             <th class="px-3 py-2.5 text-right whitespace-nowrap">Recipe cost</th>
@@ -192,15 +192,15 @@
             <tr class="border-b last:border-b-0 align-top" style="border-color:var(--card-border)">
               <td class="px-4 py-3">
                 <div class="font-medium" style="color:var(--text-primary)">{{ $i->item_name }}</div>
-                <div class="text-[11px]" style="color:var(--text-muted)"><span class="font-mono">{{ $i->item_code }}</span> · {{ $i->department }} / {{ $i->category ?: 'No category' }}@if($i->class) · {{ Svc::classLabel($i->class) }}@endif</div>
-                <span class="mt-1 inline-flex rounded-full px-1.5 text-[10px] font-medium ring-1 ring-inset {{ $sevStyle[$i->severity] ?? '' }}">{{ MenuCostAlert::SEVERITIES[$i->severity] ?? $i->severity }}</span>
+                <div class="text-xs" style="color:var(--text-muted)"><span class="font-mono">{{ $i->item_code }}</span> · {{ $i->department }} / {{ $i->category ?: 'No category' }}@if($i->class) · {{ Svc::classLabel($i->class) }}@endif</div>
+                <span class="mt-1 inline-flex rounded-full px-1.5 text-[11px] font-medium ring-1 ring-inset {{ $sevStyle[$i->severity] ?? '' }}">{{ MenuCostAlert::SEVERITIES[$i->severity] ?? $i->severity }}</span>
               </td>
-              <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">{{ $num($i->price) }}<div class="text-[10px] {{ $i->price_source === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i->price_source !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ Svc::priceSourceLabel($i->price_source) }}</div></td>
+              <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">{{ $num($i->price) }}<div class="text-xs {{ $i->price_source === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i->price_source !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ Svc::priceSourceLabel($i->price_source) }}</div></td>
               <td class="px-3 py-3 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
                 {{ Svc::costText($i->cost, $i->complete) }}
-                <div class="text-[10px] {{ $i->complete ? '' : 'text-amber-800' }}" @if($i->complete) style="color:var(--text-muted)" @endif title="{{ Ev::costSourceLabel($i->cost_source) }}">{{ Svc::costSourceShort($i->cost_source) }}</div>
+                <div class="text-xs {{ $i->complete ? '' : 'text-amber-800' }}" @if($i->complete) style="color:var(--text-muted)" @endif title="{{ Ev::costSourceLabel($i->cost_source) }}">{{ Svc::costSourceShort($i->cost_source) }}</div>
                 @if (isset($i->previous['cost_change_pct']))
-                  <div class="text-[10px] {{ $i->previous['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i->previous['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i->previous['cost_change_pct']) }} vs {{ $num($i->previous['previous']['cost'] ?? null, 0) }}</div>
+                  <div class="text-xs {{ $i->previous['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i->previous['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i->previous['cost_change_pct']) }} vs {{ $num($i->previous['previous']['cost'] ?? null, 0) }}</div>
                 @endif
               </td>
               <td class="px-3 py-3 text-right tabular-nums font-medium {{ $i->severity === 'critical' ? 'text-red-600' : '' }}">{{ $i->complete ? $pct($i->cost_pct) : '—' }}</td>
@@ -210,16 +210,16 @@
                 <td class="px-3 py-3 text-right tabular-nums">{{ $i->complete ? $num($i->cm_unit) : '—' }}</td>
                 <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-muted)">{{ $num($i->cost_at_sale, 0) }}</td>
               @endif
-              <td class="px-3 py-3 whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ Svc::thresholdLabel($i->thresholds) }}<div class="text-[10px]" style="color:var(--text-muted)">{{ $i->thresholds['source']['warning'] ?? '' }}</div></td>
+              <td class="px-3 py-3 whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ Svc::thresholdLabel($i->thresholds) }}<div class="text-xs" style="color:var(--text-muted)">{{ $i->thresholds['source']['warning'] ?? '' }}</div></td>
               <td class="px-4 py-3 text-xs" style="color:var(--text-secondary)">
                 {{ collect($i->reasons)->reject(fn ($r) => $r === 'negative_margin')->map(fn ($r) => Ev::reasonLabel($r))->implode('; ') ?: 'Below alert thresholds' }}
                 @if (!empty($i->previous['ingredients']))
-                  <div class="mt-1 text-[11px]" style="color:var(--text-muted)">Cost drivers per portion:
+                  <div class="mt-1 text-xs" style="color:var(--text-muted)">Cost drivers per portion:
                     @foreach ($i->previous['ingredients'] as $d){{ $loop->first ? '' : ', ' }}{{ $d['name'] }} {{ $d['delta'] > 0 ? '+' : '' }}{{ $num($d['delta'], 2) }}@endforeach
                   </div>
                 @endif
                 @if (!$i->complete && ($evidence = Ev::evidence(['ingredients' => $i->ingredients, 'reasons' => $i->reasons])))
-                  <div class="mt-1.5 text-[11px]">
+                  <div class="mt-1.5 text-xs">
                     <span class="font-medium text-amber-700">Full cost cannot be verified{{ (float) $i->cost <= 0 ? '' : ($i->cost_source === 'recipe_incomplete' ? ' (partial cost ' . $num($i->cost, 2) . ' is a lower bound)' : ' (' . $num($i->cost, 2) . ' is a reference cost, not a recipe cost)') }}:</span>
                     <ul class="mt-0.5 space-y-0.5" style="color:var(--text-muted)">
                       @foreach ($evidence as $e)<li class="break-words">{{ Ev::evidenceText($e, $i->item_name) }}</li>@endforeach
@@ -239,7 +239,7 @@
     <div class="{{ $card }} overflow-hidden" style="{{ $cardStyle }}">
       <div class="border-b px-5 py-3" style="border-color:var(--card-border)">
         <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Recipients</h2>
-        <p class="text-[11px]" style="color:var(--text-muted)">"Accepted" = accepted by the mail server; it is not proof that the message reached the inbox.</p>
+        <p class="text-xs" style="color:var(--text-muted)">"Accepted" = accepted by the mail server; it is not proof that the message reached the inbox.</p>
       </div>
       @if ($alert->deliveries->isEmpty())
         <p class="px-5 py-4 text-sm" style="color:var(--text-muted)">{{ $alert->delivery_status === 'draft' ? 'Draft: not sent yet.' : 'No recipients.' }}
@@ -250,8 +250,8 @@
             <li class="flex flex-wrap items-start justify-between gap-2 px-5 py-2.5">
               <div class="min-w-0">
                 <div class="truncate" style="color:var(--text-primary)">{{ $d->recipient }}</div>
-                <div class="text-[11px]" style="color:var(--text-muted)">{{ $d->group_name }} · {{ $d->attempts }} attempt(s){{ $d->last_attempt_at ? ' · last ' . $d->last_attempt_at->timezone($tz)->format('d M H:i') : '' }}{{ $d->next_attempt_at ? ' · retry ' . $d->next_attempt_at->timezone($tz)->format('H:i') : '' }}</div>
-                @if ($d->last_error)<div class="text-[11px] text-red-600">{{ $d->last_error }}</div>@endif
+                <div class="text-xs" style="color:var(--text-muted)">{{ $d->group_name }} · {{ $d->attempts }} attempt(s){{ $d->last_attempt_at ? ' · last ' . $d->last_attempt_at->timezone($tz)->format('d M H:i') : '' }}{{ $d->next_attempt_at ? ' · retry ' . $d->next_attempt_at->timezone($tz)->format('H:i') : '' }}</div>
+                @if ($d->last_error)<div class="text-xs text-red-600">{{ $d->last_error }}</div>@endif
               </div>
               <span class="inline-flex shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $deliveryStyle[$d->status] ?? '' }}">{{ MenuCostAlertDelivery::STATUSES[$d->status] ?? $d->status }}</span>
             </li>
@@ -267,7 +267,7 @@
         @forelse ($timeline as $t)
           <li>
             <div style="color:var(--text-primary)">{{ \Illuminate\Support\Str::after($t->description, $alert->reference . ': ') }}</div>
-            <div class="text-[11px]" style="color:var(--text-muted)">{{ $actors[$t->actor_staff_user_id] ?? 'System' }} · {{ $t->created_at->timezone($tz)->format('d M Y, H:i') }}</div>
+            <div class="text-xs" style="color:var(--text-muted)">{{ $actors[$t->actor_staff_user_id] ?? 'System' }} · {{ $t->created_at->timezone($tz)->format('d M Y, H:i') }}</div>
           </li>
         @empty
           <li class="text-sm" style="color:var(--text-muted)">No entries.</li>
@@ -280,7 +280,7 @@
     <div class="{{ $card }} overflow-hidden" style="{{ $cardStyle }}">
       <div class="border-b px-5 py-3" style="border-color:var(--card-border)">
         <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Cost history of {{ $alert->items->first()->item_name }}</h2>
-        <p class="text-[11px]" style="color:var(--text-muted)">Verified recipe-cost snapshots (newest first). Incomplete calculations are listed but never compared.</p>
+        <p class="text-xs" style="color:var(--text-muted)">Verified recipe-cost snapshots (newest first). Incomplete calculations are listed but never compared.</p>
       </div>
       <div class="overflow-x-auto">
         <table class="min-w-full text-xs">

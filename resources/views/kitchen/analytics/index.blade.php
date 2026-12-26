@@ -63,7 +63,7 @@
   {{-- Active selection --}}
   <div class="gfs-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-xs" style="color:var(--text-secondary)" aria-label="Active selection">
     <span class="font-semibold" style="color:var(--text-primary)">{{ $periodLabel }}</span>
-    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">{{ Q::PRESETS[$query->preset] }} · {{ $query->dayCount() }} day{{ $query->dayCount() > 1 ? 's' : '' }}</span>
+    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">{{ Q::PRESETS[$query->preset] }} · {{ $query->dayCount() }} day{{ $query->dayCount() > 1 ? 's' : '' }}</span>
     <span>Date basis: <strong>{{ $query->basis === W::BUSINESS ? 'Quinos business date' : 'Kitchen send time' }}</strong></span>
     <span>Stations: <strong>{{ $query->stations === [] ? ($wholeKitchen ? 'All stations' : 'My stations (' . count($stationOptions) . ')') : implode(', ', array_map($stationName, $query->stations)) }}</strong></span>
     @foreach ([['Order type', array_map($typeLabel, $f->orderTypes ?? [])], ['Workflow', array_map(fn ($m) => $modeLabel[$m] ?? $m, $f->serviceModes ?? [])],
@@ -98,15 +98,15 @@
         <div x-show="preset === 'custom'" x-cloak>
           <label for="an-to" class="{{ $label }}" style="color:var(--text-muted)">To</label>
           <input id="an-to" type="date" name="to" value="{{ $query->to }}" max="{{ now(W::TIMEZONE)->format('Y-m-d') }}" class="{{ $field }}" :disabled="preset !== 'custom'">
-          <p class="mt-1 text-[11px]" style="color:var(--text-muted)">At most {{ Q::MAX_DAYS }} days (Asia/Jakarta dates).</p>
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">At most {{ Q::MAX_DAYS }} days (Asia/Jakarta dates).</p>
         </div>
         <fieldset>
           <legend class="{{ $label }}" style="color:var(--text-muted)">Date basis</legend>
           <div class="space-y-1.5 text-sm" style="color:var(--text-secondary)">
             <label class="flex items-start gap-2"><input type="radio" name="basis" value="{{ W::COHORT }}" @checked($query->basis === W::COHORT) class="mt-0.5 border-gray-300 text-green-600 focus:ring-green-500">
-              <span>Kitchen send time <span class="block text-[11px]" style="color:var(--text-muted)">Sends by their Quinos send time, calendar day WIB.</span></span></label>
+              <span>Kitchen send time <span class="block text-xs" style="color:var(--text-muted)">Sends by their Quinos send time, calendar day WIB.</span></span></label>
             <label class="flex items-start gap-2 {{ $businessAvailable ? '' : 'opacity-60' }}"><input type="radio" name="basis" value="{{ W::BUSINESS }}" @checked($query->basis === W::BUSINESS) @disabled(! $businessAvailable) class="mt-0.5 border-gray-300 text-green-600 focus:ring-green-500">
-              <span>Quinos business date <span class="block text-[11px]" style="color:var(--text-muted)">{{ $businessAvailable ? 'The business date of the bill at send, as recorded; sends without one are disclosed.' : 'Unavailable: the business date is not recorded in this database (migration not applied).' }}</span></span></label>
+              <span>Quinos business date <span class="block text-xs" style="color:var(--text-muted)">{{ $businessAvailable ? 'The business date of the bill at send, as recorded; sends without one are disclosed.' : 'Unavailable: the business date is not recorded in this database (migration not applied).' }}</span></span></label>
           </div>
         </fieldset>
       </div>
@@ -130,7 +130,7 @@
                 @endforeach
               </div>
             @endif
-            <p class="mt-1 text-[11px]" style="color:var(--text-muted)">{{ $hint }}</p>
+            <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ $hint }}</p>
           </fieldset>
         @endforeach
       </div>
@@ -229,7 +229,7 @@
         @include('kitchen.analytics._kpi', ['id' => 'ack_on_time', 'kpi' => $q1, 'display' => $pct($q1['value']),
           'sub' => $n($q1['numerator']) . ' of ' . $n($q1['denominator']) . ($q1['within_warning'] !== null ? ' · ' . $n($q1['within_warning']) . ' before warning' : '')])
       </div>
-      <p class="text-[11px]" style="color:var(--text-muted)">Percentiles use the nearest-rank method on the period's own samples; they are never averaged across days or stations. A time that could not be observed is left out (never counted as zero).
+      <p class="text-xs" style="color:var(--text-muted)">Percentiles use the nearest-rank method on the period's own samples; they are never averaged across days or stations. A time that could not be observed is left out (never counted as zero).
         Acknowledgement thresholds: {{ $vm['thresholds']['history'] ? 'those in force at each station at the time (setting history; defaults ' . $vm['thresholds']['defaults']['warning'] . ' s warning, ' . $vm['thresholds']['defaults']['overdue'] . ' s overdue from the current configuration)' : 'reference target ' . $vm['thresholds']['defaults']['warning'] . ' s / ' . $vm['thresholds']['defaults']['overdue'] . ' s (no setting history available)' }}{{ count($vm['thresholds']['changes']) ? ' · ' . count($vm['thresholds']['changes']) . ' recorded change(s)' : '' }}.</p>
     </section>
   @endif
@@ -292,9 +292,9 @@
   <section class="rounded-2xl border-2 border-dashed bg-white p-4 shadow-sm sm:p-5" style="border-color:var(--card-border)" aria-labelledby="attention-head">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 id="attention-head" class="flex items-center gap-2 text-sm font-semibold" style="color:var(--text-primary)">
-        <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-blue-700">Live now</span> Management attention
+        <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-blue-700">Live now</span> Management attention
       </h2>
-      <p class="text-[11px]" style="color:var(--text-muted)">Not part of the selected period: sends of yesterday and today, as of {{ $at($live['as_of']) }}. Filters other than stations do not apply.</p>
+      <p class="text-xs" style="color:var(--text-muted)">Not part of the selected period: sends of yesterday and today, as of {{ $at($live['as_of']) }}. Filters other than stations do not apply.</p>
     </div>
     <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
       @foreach ([
@@ -306,9 +306,9 @@
         ['Recovery outcome unknown', $live['L3_recovery_outcome_unknown']['count'] ?? null, $live['L3_recovery_outcome_unknown'] === null ? 'needs Recovery Centre access' : 'whether the copy arrived is not known', 'L3'],
       ] as [$al, $av, $as, $aid])
         <div class="rounded-xl border px-3 py-2.5" style="border-color:var(--card-border)" data-live="{{ $aid }}">
-          <div class="text-[11px] font-medium" style="color:var(--text-muted)">{{ $al }}</div>
+          <div class="text-xs font-medium" style="color:var(--text-muted)">{{ $al }}</div>
           <div class="mt-0.5 text-lg font-semibold tabular-nums" style="color:var(--text-primary)">{{ $av === null ? 'Unavailable' : $n($av) }}</div>
-          <div class="text-[11px]" style="color:var(--text-muted)">{{ $as }}</div>
+          <div class="text-xs" style="color:var(--text-muted)">{{ $as }}</div>
         </div>
       @endforeach
     </div>
@@ -380,11 +380,11 @@
             <span class="h-2.5 w-2.5 rounded-full {{ $tone[$vm['collector']['state']] ?? 'bg-gray-400' }}" aria-hidden="true"></span>
             {{ $vm['collector']['label'] }}@if ($access['coverage']) · last successful collection {{ $at($vm['collector']['last_success_at']) }}@endif
           </p>
-          <p class="mt-0.5 text-[11px]" style="color:var(--text-muted)" data-coverage-state="{{ $vm['coverage_state'] }}">Live coverage in the selected period: {{ ['complete' => 'complete', 'incomplete' => 'incomplete (interrupted)', 'none' => 'none', 'not_started' => 'not started yet'][$vm['coverage_state']] }}</p>
+          <p class="mt-0.5 text-xs" style="color:var(--text-muted)" data-coverage-state="{{ $vm['coverage_state'] }}">Live coverage in the selected period: {{ ['complete' => 'complete', 'incomplete' => 'incomplete (interrupted)', 'none' => 'none', 'not_started' => 'not started yet'][$vm['coverage_state']] }}</p>
           @isset($vm['coverage'])
             @php $gaps = collect($vm['coverage']['Q10b'])->flatMap(fn ($g, $s) => collect($g)->map(fn ($x) => $x + ['stream' => $s]))->sortByDesc('seconds')->take(5); @endphp
             @foreach ($gaps as $g)
-              <p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">Interruption: {{ $streamLabel[$g['stream']] ?? $g['stream'] }} {{ $at($g['from']) }} – {{ $at($g['to']) }} ({{ $age($g['seconds']) }})</p>
+              <p class="mt-0.5 text-xs" style="color:var(--text-muted)">Interruption: {{ $streamLabel[$g['stream']] ?? $g['stream'] }} {{ $at($g['from']) }} – {{ $at($g['to']) }} ({{ $age($g['seconds']) }})</p>
             @endforeach
           @endisset
         </div>
@@ -432,7 +432,7 @@
       @endforeach
     </dl>
     @unless ($access['performance'])
-      <p class="mt-3 text-[11px]" style="color:var(--text-muted)">Timing figures need the analytics performance permission.</p>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">Timing figures need the analytics performance permission.</p>
     @endunless
   </x-kitchen.section>
 

@@ -61,9 +61,9 @@
           placeholder="What happened, who noticed it, what was done. Names as given; never PINs or cards.">{{ old('description') }}</textarea>
       </div>
     </div>
-    <p class="text-[11px]" style="color:var(--text-muted)">Give at least one of table, bill, item or station. Times are estimates; the window may be up to 24 hours.</p>
+    <p class="text-xs" style="color:var(--text-muted)">Give at least one of table, bill, item or station. Times are estimates; the window may be up to 24 hours.</p>
     <div class="flex justify-end gap-2">
-      <a href="{{ route('kitchen.incidents') }}" class="rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Cancel</a>
+      <a href="{{ route('kitchen.incidents') }}" class="inline-flex items-center rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Cancel</a>
       <button type="submit" class="rounded-xl bg-green-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 active:scale-95">Submit report</button>
     </div>
   </form>

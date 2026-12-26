@@ -20,7 +20,7 @@
 {{-- Full-screen station display for kitchen tablets and wall monitors: no sidebar or header, large type. --}}
 <body class="gfs-app min-h-screen" style="background:var(--content-bg)">
 @isset($kitchenSimulation)
-  <div class="shrink-0 bg-amber-400 py-0.5 text-center text-[11px] font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
+  <div class="shrink-0 bg-amber-400 py-0.5 text-center text-xs font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
 @endisset
 <div class="mx-auto max-w-[2560px] space-y-3 px-3 py-3 sm:px-5" x-data="kitchenMonitor(@js($cfg))">
   <header class="flex flex-wrap items-center gap-3">

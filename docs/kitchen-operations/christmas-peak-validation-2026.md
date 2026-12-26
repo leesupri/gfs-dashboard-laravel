@@ -2,6 +2,8 @@
 
 Status: **validation complete (2026-12-25), local development only, uncommitted.** Findings P1–P7 were approved and are implemented in the Phase 6D reliability acceptance work, re-validated on isolated copies: [phase6d-reliability-acceptance.md](phase6d-reliability-acceptance.md). The sections below describe the state **before** those fixes; corrections to this document are marked *Correction (6D reliability)*.
 
+The 25 December data, which this document marks as not yet in the backup, are validated in [christmas-day-peak-validation-2026-12-25.md](christmas-day-peak-validation-2026-12-25.md) (Phase 6E.4A). The reliability fixes that followed it, and a 23 to 25 Dec regression with the same results, are in [phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md) (Phase 6E.4B).
+
 What was and was not done:
 
 - **Data.** A newer Quinos backup was imported by the user into the local `db_gundaling` on 24 Dec 2026 (data files written 21:08–21:14 WIB). Quinos was read only: a read-only session, and a statement filter that refused anything but SELECT, SHOW and SET. No staff, customer or credential column was selected.

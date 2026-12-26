@@ -76,8 +76,10 @@ final class CollectorHealth
         $out += [
             'collector' => self::collectorRow($global),
             'streams' => $streams,
+            // Phase 6E.4B: gaps that ENDED in the last 24 hours, each with its original start (however long ago it began)
             'coverage_gaps_24h' => array_merge(...array_map(fn ($s) => array_map(fn ($g) => ['stream' => $s] + $g,
                 $coverage->gaps($s, $since)), KitchenCollector::COVERAGE_STREAMS)),
+            'coverage_interrupted_now' => $coverage->current(\App\Services\Kitchen\Sync\KitchenSync::LINES, $streams[\App\Services\Kitchen\Sync\KitchenSync::LINES]['last_success_at'] ?? null, $now->format('Y-m-d H:i:s')),
             'recent_runs' => CollectorRun::query()->orderByDesc('id')->limit(5)->get()->map(fn (CollectorRun $r) => [
                 'trigger' => $r->trigger, 'status' => $r->status, 'started_at' => $r->started_at?->format('Y-m-d H:i:s'),
                 'cycles' => $r->cycles, 'failed_cycles' => $r->failed_cycles, 'queries' => $r->queries,
@@ -142,7 +144,8 @@ final class CollectorHealth
             return 'failing';
         }
         if ($now->diffInSeconds(Carbon::parse($c['last_success_at']), true) > $maxLag) {
-            return 'stale';
+            // Phase 6E.4B: the scheduled collector switched off by configuration is a planned pause, not an outage
+            return CoverageTracker::paused() ? 'paused' : 'stale';
         }
 
         return 'ok';

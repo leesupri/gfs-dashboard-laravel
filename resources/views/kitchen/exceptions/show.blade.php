@@ -35,7 +35,7 @@
     <div class="flex flex-wrap items-center gap-1.5">
       <x-kitchen.severity :severity="$ex->severity" /><x-kitchen.status :status="$ex->status" /><x-kitchen.provisional :code="$ex->code" :status="$ex->status" />
       <span class="rounded-full bg-gray-100 px-2 py-0.5 font-mono text-[11px] text-gray-600">{{ $ex->code }}</span>
-      <span class="text-[11px]" style="color:var(--text-muted)">{{ Cat::ORIGINS[$ex->origin] ?? $ex->origin }}</span>
+      <span class="text-xs" style="color:var(--text-muted)">{{ Cat::ORIGINS[$ex->origin] ?? $ex->origin }}</span>
     </div>
     @if (Cat::explanation($ex->code))<p class="text-xs" style="color:var(--text-muted)">{{ Cat::explanation($ex->code) }}</p>@endif
   </div>
@@ -68,7 +68,7 @@
             @foreach ([['Reported by', ($ex->reporter->name ?? '—') . ' · ' . $fmt($ex->reported_at)], ['Category', Cat::INCIDENT_CATEGORIES[$ex->incident_category] ?? $ex->incident_category],
               ['Incident time (estimate)', $fmt($ex->incident_from) . ' – ' . ($ex->incident_to ? $ex->incident_to->format('H:i') : '')], ['Bill / table', trim(($ex->incident_bill_ref ? 'bill ' . $ex->incident_bill_ref : '') . ' ' . ($ex->incident_table_ref ? 'table ' . $ex->incident_table_ref : '')) ?: '—'],
               ['Item', $ex->incident_item_ref ?? '—'], ['Station', $ex->station ?? '—']] as [$k, $v])
-              <div><dt class="text-[11px]" style="color:var(--text-muted)">{{ $k }}</dt><dd style="color:var(--text-primary)">{{ $v }}</dd></div>
+              <div><dt class="text-xs" style="color:var(--text-muted)">{{ $k }}</dt><dd style="color:var(--text-primary)">{{ $v }}</dd></div>
             @endforeach
           </dl>
           @foreach ($statements->where('finding_code', 'STAFF_STATEMENT') as $st)
@@ -83,13 +83,13 @@
             <p class="text-sm" style="color:var(--text-primary)">{{ $fi->summary }}</p>
             <x-kitchen.evidence class="mt-1" :ev="$evOf($fi)" />
             @if ($fi->suggested_steps && $fi->suggested_steps !== $steps)
-              <ul class="mt-1 space-y-0.5 text-[11px]" style="color:var(--text-secondary)">@foreach ($fi->suggested_steps as $step)<li>→ {{ $step }}</li>@endforeach</ul>
+              <ul class="mt-1 space-y-0.5 text-xs" style="color:var(--text-secondary)">@foreach ($fi->suggested_steps as $step)<li>→ {{ $step }}</li>@endforeach</ul>
             @endif
           </div>
         @empty
           <p class="text-sm" style="color:var(--text-muted)">{{ $ex->isIncident() ? 'No technical findings: a staff report is not evidence by itself. Accept suggested records below, or investigate the bill.' : 'No findings recorded.' }}</p>
         @endforelse
-        @if ($superseded)<p class="mt-2 text-[11px]" style="color:var(--text-muted)">{{ $superseded }} earlier finding(s) superseded by newer observations are kept in the record.</p>@endif
+        @if ($superseded)<p class="mt-2 text-xs" style="color:var(--text-muted)">{{ $superseded }} earlier finding(s) superseded by newer observations are kept in the record.</p>@endif
       </x-kitchen.section>
 
       @if ($recovery !== null && ($recovery['attempts']->isNotEmpty() || $recovery['sends']->isNotEmpty()))
@@ -123,7 +123,7 @@
             </div>
           @endif
           @if (($ex->details['cause_key'] ?? null) && $ex->code !== 'ROUTING_CAUSE')
-            <p class="mt-2 text-[11px]" style="color:var(--text-muted)">Probable cause: {{ \App\Services\Kitchen\Exceptions\ExceptionRecorder::causeLabel($ex->details['cause_key']) }}.</p>
+            <p class="mt-2 text-xs" style="color:var(--text-muted)">Probable cause: {{ \App\Services\Kitchen\Exceptions\ExceptionRecorder::causeLabel($ex->details['cause_key']) }}.</p>
           @endif
         </x-kitchen.section>
       @endif
@@ -134,8 +134,8 @@
             <div class="flex flex-col gap-2 border-b py-2.5 first:pt-0 last:border-b-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between" style="border-color:var(--card-border)">
               <div class="min-w-0">
                 <div class="text-sm" style="color:var(--text-primary)">{{ $sg->label }}</div>
-                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]" style="color:var(--text-muted)"><x-kitchen.class-badge :class="$sg->evidence_class" /> {{ $sg->reason }}</div>
-                @if ($sg->state !== 'suggested')<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ ucfirst($sg->state) }} by {{ $sg->decider->name ?? '—' }} · {{ $fmt($sg->decided_at) }}</div>@endif
+                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs" style="color:var(--text-muted)"><x-kitchen.class-badge :class="$sg->evidence_class" /> {{ $sg->reason }}</div>
+                @if ($sg->state !== 'suggested')<div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ ucfirst($sg->state) }} by {{ $sg->decider->name ?? '—' }} · {{ $fmt($sg->decided_at) }}</div>@endif
               </div>
               @if ($sg->state === 'suggested' && $can['work'])
                 <form method="POST" action="{{ route('kitchen.exceptions.suggestion', [$ex->id, $sg->id]) }}" class="flex shrink-0 gap-1.5">@csrf
@@ -150,7 +150,7 @@
             <p class="text-sm" style="color:var(--text-muted)">No matching records were found in the local snapshots.</p>
           @endforelse
           @if ($statements->where('finding_code', 'STAFF_LINK')->isNotEmpty())
-            <div class="mt-3 border-t pt-2 text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
+            <div class="mt-3 border-t pt-2 text-xs" style="border-color:var(--card-border); color:var(--text-muted)">
               Links recorded by staff (their decision, not verified evidence):
               @foreach ($statements->where('finding_code', 'STAFF_LINK') as $st)<div style="color:var(--text-secondary)">· {{ $st->summary }} ({{ $fmt($st->observed_at) }})</div>@endforeach
             </div>
@@ -162,7 +162,7 @@
         <x-kitchen.section title="Kitchen match decision" hint="Kitchen line {{ $linkChoices['kitchen']->quinos_kitchen_order_line_id }}: {{ $linkChoices['kitchen']->description }}">
           <div class="-mx-4 overflow-x-auto sm:-mx-5">
             <table class="min-w-full text-sm">
-              <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
+              <thead><tr class="border-b text-xs" style="border-color:var(--card-border); color:var(--text-muted)">
                 <th class="px-4 py-2 text-left sm:px-5">Sales line</th><th class="px-3 py-2 text-left">Bill</th><th class="px-3 py-2 text-right">Δ time</th><th class="px-3 py-2 text-left">Current link</th><th class="px-4 py-2 text-right sm:px-5">Decision</th></tr></thead>
               <tbody>
                 @foreach ($linkChoices['rows'] as $row)
@@ -178,14 +178,14 @@
                           <button name="decision" value="confirmed" class="{{ $btn }}" style="{{ $btnStyle }}">Confirm</button>
                           @if ($row['link'])<button name="decision" value="rejected" class="{{ $btn }}" style="{{ $btnStyle }}">Reject</button>@endif
                         </form>
-                      @else<span class="text-[11px]" style="color:var(--text-muted)">supervisor</span>@endif
+                      @else<span class="text-xs" style="color:var(--text-muted)">supervisor</span>@endif
                     </td>
                   </tr>
                 @endforeach
               </tbody>
             </table>
           </div>
-          <p class="mt-2 text-[11px]" style="color:var(--text-muted)">A decision is kept by the matcher and the bill is matched again from the local snapshots. It says nothing about paper tickets.</p>
+          <p class="mt-2 text-xs" style="color:var(--text-muted)">A decision is kept by the matcher and the bill is matched again from the local snapshots. It says nothing about paper tickets.</p>
         </x-kitchen.section>
       @endif
 
@@ -204,7 +204,7 @@
         <x-kitchen.section title="Items in this incident" :count="(int) ($xd['items'] ?? 0)" hint="Times as stamped by the terminal; corrected only where its clock offset was measured.">
           <div class="-mx-4 overflow-x-auto sm:-mx-5">
             <table class="min-w-full text-sm">
-              <thead><tr class="border-b text-[11px]" style="border-color:var(--card-border); color:var(--text-muted)">
+              <thead><tr class="border-b text-xs" style="border-color:var(--card-border); color:var(--text-muted)">
                 <th class="px-4 py-2 text-left sm:px-5">Item</th><th class="px-3 py-2 text-right">Lines</th><th class="px-3 py-2 text-left">Finding</th><th class="px-3 py-2 text-left">Terminal</th><th class="px-3 py-2 text-left">Saved (terminal clock)</th><th class="px-4 py-2 text-left sm:px-5">Corrected</th></tr></thead>
               <tbody>
                 @foreach ($xd['lines'] as $li)
@@ -233,6 +233,40 @@
             </div>
           @endif
         </x-kitchen.section>
+      @elseif ($ex->code === 'COL_KITCHEN_STREAM_DELAYED' && ! empty($xd['waiting']))
+        {{-- Phase 6E.4B (Part D/E): the item lines held while kitchen records arrive late; each is checked again automatically --}}
+        <x-kitchen.section title="Awaiting verification" :count="(int) ($xd['items'] ?? count($xd['waiting']))" hint="Each line is checked again on every run. One still missing at its time is raised as its own finding.">
+          <div class="-mx-4 overflow-x-auto sm:-mx-5">
+            <table class="min-w-full text-sm">
+              <thead><tr class="border-b text-xs" style="border-color:var(--card-border); color:var(--text-muted)">
+                <th class="px-4 py-2 text-left sm:px-5">Bill</th><th class="px-3 py-2 text-left">Item</th><th class="px-3 py-2 text-right">Lines</th><th class="px-3 py-2 text-left">Sales line first seen</th><th class="px-4 py-2 text-left sm:px-5">Raised if still missing at</th></tr></thead>
+              <tbody>
+                @foreach ($xd['waiting'] as $w)
+                  <tr class="border-b last:border-b-0" style="border-color:var(--card-border)">
+                    <td class="px-4 py-2 tabular-nums sm:px-5" style="color:var(--text-primary)">@if ($can['investigate'])<a href="{{ route('kitchen.investigation.show', $w['bill']) }}" class="inline-flex min-h-11 items-center hover:underline sm:min-h-0">#{{ $w['bill'] }}</a>@else#{{ $w['bill'] }}@endif</td>
+                    <td class="px-3 py-2" style="color:var(--text-primary)">{{ $w['item'] }}</td>
+                    <td class="px-3 py-2 text-right text-xs tabular-nums" style="color:var(--text-secondary)">{{ $w['lines'] }}</td>
+                    <td class="px-3 py-2 text-xs tabular-nums" style="color:var(--text-secondary)">{{ $w['first_seen_at'] }}</td>
+                    <td class="px-4 py-2 text-xs tabular-nums sm:px-5" style="color:var(--text-secondary)">{{ $w['verify_by'] }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+          @if (($xd['items'] ?? 0) > count($xd['waiting']))<p class="mt-2 text-xs" style="color:var(--text-muted)">The first {{ count($xd['waiting']) }} of {{ $xd['items'] }} are listed.</p>@endif
+          <p class="mt-2 text-xs" style="color:var(--text-muted)">A late kitchen record is not a missing one, and silence alone does not show an outage. Paper printing is not observable.</p>
+        </x-kitchen.section>
+      @elseif ($ex->code === 'TXN_CHANGED_AFTER_CLOSE' && ! empty($xd['changes']))
+        {{-- Phase 6E.4B (Part C/E): what changed on the bill after it was seen closed, at the time the portal first observed it --}}
+        <x-kitchen.section title="Changes after closing" :count="count($xd['changes'])" hint="Times are when the portal first observed each change. Quinos does not record when it was made.">
+          <ul class="space-y-1 text-sm" style="color:var(--text-primary)">
+            @foreach ($xd['changes'] as $c)
+              <li><span class="text-xs tabular-nums" style="color:var(--text-secondary)">{{ $c['at'] }}</span>
+                · {{ $c['what'] === 'line' ? 'Line ' . $c['line'] . ' ' . trim((string) $c['item']) : 'Bill' }}: {{ str_replace('_', ' ', $c['field']) }} {{ $c['old'] ?? 'none' }} to {{ $c['new'] ?? 'none' }}</li>
+            @endforeach
+          </ul>
+          <p class="mt-2 text-xs" style="color:var(--text-muted)">Seen closed at {{ $xd['closed_seen_at'] ?? 'an unknown time' }}{{ ! empty($xd['reopened']) ? '; the bill was reopened' : '' }}. Kitchen work already recorded is not changed.</p>
+        </x-kitchen.section>
       @elseif (! empty($xd['modifiers']) && $ex->code !== 'BURST')
         <x-kitchen.section title="Modifiers that follow this item" :count="count($xd['modifiers'])" hint="They have no kitchen record of their own and are not raised separately.">
           <ul class="space-y-1 text-xs" style="color:var(--text-secondary)">
@@ -245,23 +279,23 @@
         <ul class="space-y-1.5 text-sm">
           @foreach ($subjects as $sub)
             <li class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gray-600">{{ str_replace('_', ' ', $sub['type']) }}</span>
+              <span class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-gray-600">{{ str_replace('_', ' ', $sub['type']) }}</span>
               @if ($sub['exception_id'])
                 <a href="{{ route('kitchen.exceptions.show', $sub['exception_id']) }}" class="text-green-700 hover:underline">{{ $sub['label'] }}</a>
               @else
                 <span style="color:var(--text-primary)">{{ $sub['label'] }}</span>
               @endif
-              @if ($sub['role'] !== 'primary')<span class="text-[11px]" style="color:var(--text-muted)">{{ $sub['role'] }}</span>@endif
-              @if ($sub['linked_by'] === 'staff')<span class="text-[11px]" style="color:var(--text-muted)">linked by staff</span>@endif
-              @if ($sub['bill'] && $can['investigate'])<a href="{{ route('kitchen.investigation.show', $sub['bill']) }}" class="text-[11px] font-medium text-green-700 hover:underline">investigate</a>@endif
-              @if ($can['stations'] && $sub['type'] === 'printer')<a href="{{ route('kitchen.printers.show', $sub['id']) }}" class="text-[11px] font-medium text-green-700 hover:underline">printer</a>@endif
-              @if ($can['stations'] && $sub['type'] === 'station')<a href="{{ route('kitchen.stations.show', $sub['id']) }}" class="text-[11px] font-medium text-green-700 hover:underline">station</a>@endif
-              @if ($can['stations'] && $sub['type'] === 'item')<a href="{{ route('kitchen.routing', ['q' => $sub['id'], 'all' => 1]) }}" class="text-[11px] font-medium text-green-700 hover:underline">routing</a>@endif
-              @if ($sub['raw'] && $can['raw'])<a href="{{ route('kitchen.investigation.raw', ['type' => $sub['raw'][0], 'id' => $sub['raw'][1]]) }}" class="text-[11px] font-medium text-green-700 hover:underline">raw</a>@endif
+              @if ($sub['role'] !== 'primary')<span class="text-xs" style="color:var(--text-muted)">{{ $sub['role'] }}</span>@endif
+              @if ($sub['linked_by'] === 'staff')<span class="text-xs" style="color:var(--text-muted)">linked by staff</span>@endif
+              @if ($sub['bill'] && $can['investigate'])<a href="{{ route('kitchen.investigation.show', $sub['bill']) }}" class="text-xs font-medium text-green-700 hover:underline">investigate</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'printer')<a href="{{ route('kitchen.printers.show', $sub['id']) }}" class="text-xs font-medium text-green-700 hover:underline">printer</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'station')<a href="{{ route('kitchen.stations.show', $sub['id']) }}" class="text-xs font-medium text-green-700 hover:underline">station</a>@endif
+              @if ($can['stations'] && $sub['type'] === 'item')<a href="{{ route('kitchen.routing', ['q' => $sub['id'], 'all' => 1]) }}" class="text-xs font-medium text-green-700 hover:underline">routing</a>@endif
+              @if ($sub['raw'] && $can['raw'])<a href="{{ route('kitchen.investigation.raw', ['type' => $sub['raw'][0], 'id' => $sub['raw'][1]]) }}" class="text-xs font-medium text-green-700 hover:underline">raw</a>@endif
             </li>
           @endforeach
           @if ($subjects === [])<li style="color:var(--text-muted)">None.</li>@endif
-          @if ($subjectCount > count($subjects))<li class="text-[11px]" style="color:var(--text-muted)">… and {{ $subjectCount - count($subjects) }} more.</li>@endif
+          @if ($subjectCount > count($subjects))<li class="text-xs" style="color:var(--text-muted)">… and {{ $subjectCount - count($subjects) }} more.</li>@endif
         </ul>
       </x-kitchen.section>
 
@@ -295,7 +329,7 @@
       <x-kitchen.section title="Investigation notes" :count="$notes->count()" hint="Append-only. A correction is a new note; the original stays visible.">
         @forelse ($notes as $note)
           <div id="note-{{ $note->id }}" class="border-b py-2.5 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
-            <div class="text-[11px]" style="color:var(--text-muted)">#{{ $note->id }} · {{ $note->author->name ?? '—' }} · {{ $fmt($note->created_at) }}@if ($note->corrects_note_id) · corrects <a href="#note-{{ $note->corrects_note_id }}" class="underline">note #{{ $note->corrects_note_id }}</a>@endif</div>
+            <div class="text-xs" style="color:var(--text-muted)">#{{ $note->id }} · {{ $note->author->name ?? '—' }} · {{ $fmt($note->created_at) }}@if ($note->corrects_note_id) · corrects <a href="#note-{{ $note->corrects_note_id }}" class="underline">note #{{ $note->corrects_note_id }}</a>@endif</div>
             <p class="mt-0.5 whitespace-pre-line text-sm" style="color:var(--text-primary)">{{ $note->body }}</p>
           </div>
         @empty
@@ -326,7 +360,7 @@
               <div class="min-w-0">
                 <div style="color:var(--text-primary)"><span class="font-medium">{{ ucfirst(str_replace('_', ' ', $ev->event)) }}</span>@if ($ev->from_value || $ev->to_value) <span style="color:var(--text-secondary)">{{ $ev->from_value ? (Cat::STATUSES[$ev->from_value] ?? $ev->from_value) : '' }}{{ $ev->from_value && $ev->to_value ? ' → ' : '' }}{{ $ev->to_value ? (Cat::STATUSES[$ev->to_value] ?? $ev->to_value) : '' }}</span>@endif</div>
                 @if ($ev->reason)<div class="text-xs" style="color:var(--text-secondary)">{{ $ev->reason }}</div>@endif
-                <div class="text-[11px]" style="color:var(--text-muted)">{{ $ev->actor_type === 'staff' ? ($ev->actor->name ?? 'staff #' . $ev->actor_id) : 'System' }} · {{ $fmt($ev->created_at) }}</div>
+                <div class="text-xs" style="color:var(--text-muted)">{{ $ev->actor_type === 'staff' ? ($ev->actor->name ?? 'staff #' . $ev->actor_id) : 'System' }} · {{ $fmt($ev->created_at) }}</div>
               </div>
             </li>
           @endforeach
@@ -395,7 +429,7 @@
                 </form>
               @endforeach
             @endif
-            @if ($ex->children()->exists())<p class="text-[11px]" style="color:var(--text-muted)">Decisions here do not change the grouped exceptions.</p>@endif
+            @if ($ex->children()->exists())<p class="text-xs" style="color:var(--text-muted)">Decisions here do not change the grouped exceptions.</p>@endif
           </div>
         </x-kitchen.section>
       @endif

@@ -125,10 +125,10 @@
                 <h1 class="text-lg font-semibold text-white leading-tight">
                     {{ config('brand.name') }}
                 </h1>
-                <p class="text-xs text-white/80 mt-1 font-light tracking-wide">
+                <p class="text-xs text-white/90 mt-1 tracking-wide">
                     {{ config('brand.description') }}
                 </p>
-                <p class="text-[11px] text-white/75 mt-1 font-light tracking-wide">
+                <p class="text-xs text-white/90 mt-1 tracking-wide">
                     Staff access only
                 </p>
             </div>
@@ -206,17 +206,17 @@
 
             {{-- Support ticket link --}}
             <div class="mt-4 text-center">
-                <a href="{{ route('tickets.create') }}" class="text-xs text-white/80 hover:text-white hover:underline transition">
-                    🎫 Need help? Submit a Support Ticket
+                <a href="{{ route('tickets.create') }}" class="inline-flex min-h-11 items-center text-xs text-white/80 hover:text-white hover:underline transition">
+                    Need help? Submit a Support Ticket
                 </a>
             </div>
 
             {{-- Footer --}}
             <div class="mt-8 pt-6 glass-divider border-t text-center">
-                <p class="text-xs text-white/75 font-light">
+                <p class="text-xs text-white/90">
                     © {{ date('Y') }} {{ config('brand.owner') }}. All rights reserved.
                 </p>
-                <p class="mt-1 text-[11px] text-white/70 font-light">
+                <p class="mt-1 text-xs text-white/90">
                     {{ config('brand.attribution') }}
                 </p>
             </div>

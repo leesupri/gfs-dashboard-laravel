@@ -15,7 +15,7 @@
     'empty' => ['No items', 'bg-gray-100 text-gray-600 ring-gray-200']];
   $tone = ['bad' => 'bg-red-50 text-red-700 ring-red-200', 'warn' => 'bg-amber-50 text-amber-800 ring-amber-200', 'idle' => 'bg-gray-100 text-gray-600 ring-gray-200'];
   $conf = ['high' => 'High', 'medium' => 'Medium', 'low' => 'Low', 'unlinked' => 'Not linked to a sale', 'unknown' => 'Unknown'];
-  $badge = 'inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ring-1';
+  $badge = 'inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1';
   $links = $can['links'];
   $stageOrder = ['sale', 'kitchen_record', 'paper', 'routing'];
   $L = \App\Services\Kitchen\Reports\OrderJourney::STAGES;
@@ -52,10 +52,10 @@
     </div>
   @endif
   @if (! $j['whole'])
-    <p class="text-[11px]" style="color:var(--text-muted)">Showing your stations only. Sales lines without a kitchen record, exceptions and Quinos activity name no station: they are shown with every station in scope.</p>
+    <p class="text-xs" style="color:var(--text-muted)">Showing your stations only. Sales lines without a kitchen record, exceptions and Quinos activity name no station: they are shown with every station in scope.</p>
   @endif
   @if ($j['truncated'])
-    <p class="text-[11px] text-amber-800">The bill's sends span more than 31 days: only the first 31 days are shown.</p>
+    <p class="text-xs text-amber-800">The bill's sends span more than 31 days: only the first 31 days are shown.</p>
   @endif
 
   @foreach ($j['sends'] as $s)
@@ -81,7 +81,7 @@
                 @if ($it['visibility'] !== 'full')<span class="{{ $badge }} {{ $tone['warn'] }}">Partly in your scope</span>@endif
               </span>
             </div>
-            @if ($it['modifiers'])<p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $it['modifiers'] }}</p>@endif
+            @if ($it['modifiers'])<p class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $it['modifiers'] }}</p>@endif
 
             <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2 xl:grid-cols-4">
               @foreach ($stageOrder as $k)
@@ -104,26 +104,26 @@
                     @foreach ($it['stations'] as $q)
                       <tr class="border-t align-top" style="border-color:var(--card-border)">
                         <td class="py-1.5 pr-3"><span class="font-medium" style="color:var(--text-primary)">{{ $q['station'] }}</span>
-                          <span class="block text-[11px]" style="color:var(--text-muted)">{{ $q['assignment'] }}{{ $q['counted'] ? '' : ' · not counted' }}{{ $q['role'] ? ' · ' . $q['role'] : '' }}</span></td>
+                          <span class="block text-xs" style="color:var(--text-muted)">{{ $q['assignment'] }}{{ $q['counted'] ? '' : ' · not counted' }}{{ $q['role'] ? ' · ' . $q['role'] : '' }}</span></td>
                         <td class="py-1.5 pr-3">{{ $q['mode'] }}</td>
                         @foreach (['screen', 'acknowledged', 'started', 'ready'] as $k)
                           @php $st = $q[$k]; @endphp
                           <td class="py-1.5 pr-3" data-stage="{{ $k }}" data-state="{{ $st['state'] }}">
                             <span class="{{ $badge }} {{ $stateStyle[$st['state']][1] }}">{{ $stateStyle[$st['state']][0] }}</span>
                             @if (! empty($st['at']))<span class="block tabular-nums">{{ $st['at'] }}</span>@endif
-                            @if (! empty($st['note']))<span class="block max-w-[16rem] text-[11px]" style="color:var(--text-muted)">{{ $st['note'] }}</span>@endif
+                            @if (! empty($st['note']))<span class="block max-w-[16rem] text-xs" style="color:var(--text-muted)">{{ $st['note'] }}</span>@endif
                           </td>
                         @endforeach
                       </tr>
                       @if ($q['timing_note'] || $q['cancel_notice'])
-                        <tr><td colspan="6" class="pb-1.5 text-[11px]" style="color:var(--text-muted)">{{ $q['timing_note'] }}{{ $q['timing_note'] && $q['cancel_notice'] ? ' · ' : '' }}{{ $q['cancel_notice'] ? 'Cancellation notice: ' . str_replace('_', ' ', $q['cancel_notice']) : '' }}</td></tr>
+                        <tr><td colspan="6" class="pb-1.5 text-xs" style="color:var(--text-muted)">{{ $q['timing_note'] }}{{ $q['timing_note'] && $q['cancel_notice'] ? ' · ' : '' }}{{ $q['cancel_notice'] ? 'Cancellation notice: ' . str_replace('_', ' ', $q['cancel_notice']) : '' }}</td></tr>
                       @endif
                     @endforeach
                   </tbody>
                 </table>
               </div>
             @else
-              <p class="mt-2 text-[11px]" style="color:var(--text-muted)">{{ $L['expected'] }}: no station work recorded for this item.</p>
+              <p class="mt-2 text-xs" style="color:var(--text-muted)">{{ $L['expected'] }}: no station work recorded for this item.</p>
             @endif
 
             <dl class="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">
@@ -156,14 +156,14 @@
                 <tr class="border-t align-top" style="border-color:var(--card-border)">
                   <td class="py-1.5 pr-3 tabular-nums">{{ $u['sold_at'] ?? '—' }}</td>
                   <td class="py-1.5 pr-3">{{ $u['description'] }}</td>
-                  <td class="py-1.5 pr-3 text-right tabular-nums">{{ \App\Services\Kitchen\Monitor\Quantity::show($u['quantity']) }}@if ($u['void_quantity'] > 0) <span class="block text-[11px]" style="color:var(--text-muted)">{{ \App\Services\Kitchen\Monitor\Quantity::show($u['void_quantity']) }} void</span>@endif</td>
+                  <td class="py-1.5 pr-3 text-right tabular-nums">{{ \App\Services\Kitchen\Monitor\Quantity::show($u['quantity']) }}@if ($u['void_quantity'] > 0) <span class="block text-xs" style="color:var(--text-muted)">{{ \App\Services\Kitchen\Monitor\Quantity::show($u['void_quantity']) }} void</span>@endif</td>
                   <td class="py-1.5 pr-3">{{ $u['expected'] }}</td>
                   <td class="py-1.5 pr-3">{{ $u['terminal'] ?? '—' }}</td>
                   <td class="py-1.5 pr-3"><span class="{{ $badge }} {{ $tone[$u['state']['tone']] ?? $tone['idle'] }}">{{ $u['state']['text'] }}</span></td>
                   <td class="py-1.5">
                     @forelse ($u['findings'] as $x)
                       @if ($links['exceptions'])<a href="{{ route('kitchen.exceptions.show', $x['id']) }}" class="block font-medium text-green-700 hover:underline">{{ $x['reference'] }}</a>@else<span class="block">{{ $x['reference'] }}</span>@endif
-                      <span class="block text-[11px]" style="color:var(--text-muted)">{{ $x['title'] }} · {{ $x['status'] }}</span>
+                      <span class="block text-xs" style="color:var(--text-muted)">{{ $x['title'] }} · {{ $x['status'] }}</span>
                     @empty<span style="color:var(--text-muted)">{{ $can['exceptions'] ? 'None' : 'Needs the Exception Centre' }}</span>@endforelse
                   </td>
                 </tr>
@@ -228,7 +228,7 @@
     </div>
   </x-kitchen.section>
 
-  <p class="text-[11px]" style="color:var(--text-muted)">
+  <p class="text-xs" style="color:var(--text-muted)">
     Stages are kept apart: a sale recorded is not a kitchen record; a kitchen record never proves paper was printed (not observable); a screen observation is not a staff action;
     observation-only stations record no acknowledgement, preparation or readiness. Times from historical imports are never used for timing figures.
   </p>

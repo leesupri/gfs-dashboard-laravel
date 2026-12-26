@@ -4,7 +4,7 @@
   $cfg = ['mode' => 'supervisor', 'station' => 'all', 'canAck' => false, 'refresh' => $refresh, 'feedUrl' => $feedUrl, 'ackUrl' => $ackUrl,
     'phase4' => $phase4, 'progressUrl' => $progressUrl, 'correctUrl' => $correctUrl, 'receiptsUrl' => $receiptsUrl, 'historyUrl' => $historyUrl,
     'csrf' => csrf_token(), 'requestPrefix' => $requestPrefix, 'tz' => config('app.timezone')];
-  $tab = 'inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-sm font-medium transition';
+  $tab = 'inline-flex min-h-11 sm:min-h-9 items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-1.5 text-sm font-medium transition';
 @endphp
 
 @section('content')
@@ -22,7 +22,7 @@
       <button type="button" x-show="q !== ''" @click="q = ''; search()" class="rounded-xl border px-3 py-2 text-sm" style="border-color:var(--card-border); color:var(--text-muted)">Clear</button>
     </form>
     @if ($canConfigure)
-      <a href="{{ route('kitchen.monitor.settings') }}" class="ml-auto text-sm underline" style="color:var(--text-muted)">Monitor settings</a>
+      <a href="{{ route('kitchen.monitor.settings') }}" class="ml-auto inline-flex min-h-11 items-center text-sm underline" style="color:var(--text-muted)">Monitor settings</a>
     @endif
   </div>
 
@@ -53,9 +53,9 @@
 
   <div class="flex flex-wrap gap-3 text-xs" style="color:var(--text-muted)">
     @foreach ($stations as $s)
-      <a href="{{ route('kitchen.monitor.station', $s) }}" class="underline">Open {{ $s->code }} station view</a>
+      <a href="{{ route('kitchen.monitor.station', $s) }}" class="inline-flex min-h-11 items-center underline sm:min-h-0">Open {{ $s->code }} station view</a>
     @endforeach
-    <a href="{{ route('kitchen.exceptions', ['queue' => 'all', 'code' => 'WF_ACK_OVERDUE']) }}" class="underline">Overdue acknowledgement exceptions</a>
+    <a href="{{ route('kitchen.exceptions', ['queue' => 'all', 'code' => 'WF_ACK_OVERDUE']) }}" class="inline-flex min-h-11 items-center underline sm:min-h-0">Overdue acknowledgement exceptions</a>
   </div>
 </div>
 @endsection

@@ -9,6 +9,8 @@ Phase 7 (production rollout) has **not** started and nothing in this report star
 - Committed on `feature/kitchen-operations`: 0–6D, the Christmas validation and the reliability work P1–P7, last commit `d3823f1`.
 - Uncommitted: P8 ([phase6d-privacy-p8.md](phase6d-privacy-p8.md)) and this report.
 
+**Update 2026-12-26 (Phase 6E.4B, uncommitted, awaiting review).** The two collector findings of the Christmas Day validation are fixed: monitoring interruptions of any age stay visible and searchable, and late changes to recently closed bills are found by a bounded primary-key re-read. False alerts while kitchen records arrive late are replaced by one warning with verification pending. See [phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md). Items R10 to R14 and M6 below are new, and G1 now includes M6. Verified locally: 1,440 tests passed and 1 skipped, simulator 170 of 170 and analytics 57 of 57, the 23 to 25 Dec regression and four full-day 25 Dec replays on isolated copies; the collector cycle median is unchanged (87.2 ms against 87.9 ms). Nothing is activated, scheduled or verified on the production host.
+
 ---
 
 ## 1. Completed functionality
@@ -23,7 +25,8 @@ Phase 7 (production rollout) has **not** started and nothing in this report star
 | Recovery | Recovery Centre: portal ticket, authorisation, document. Never redirected automatically; paper never claimed | [reprint-and-recovery.md](reprint-and-recovery.md) |
 | Analytics and reports | Analytics dashboard, 12 Kitchen Reports, Order Journey, streaming XLSX exports, Welcome page section | [phase6c2-implementation.md](phase6c2-implementation.md), [phase6c3-implementation.md](phase6c3-implementation.md), [phase6c4-implementation.md](phase6c4-implementation.md) |
 | Scalability | Performance, storage and peak simulation on SQLite; export memory bounds; production limits proposed | [phase6d-implementation.md](phase6d-implementation.md) |
-| Real-data validation | 23–24 Dec peak: 930 eligible lines; 13 missing records (10 parents, 3 modifiers) on 3 bills, 13/13 against the independent reconciliation | [christmas-peak-validation-2026.md](christmas-peak-validation-2026.md), [phase6d-reliability-acceptance.md](phase6d-reliability-acceptance.md) |
+| Real-data validation | 23–24 Dec peak: 930 eligible lines; 13 missing records (10 parents, 3 modifiers) on 3 bills, 13/13 against the independent reconciliation. 25 Dec: 4 lines on 2 bills (0.41%), 4/4. 23 to 25 Dec re-run after Phase 6E.4B with the same results | [christmas-peak-validation-2026.md](christmas-peak-validation-2026.md), [phase6d-reliability-acceptance.md](phase6d-reliability-acceptance.md), [christmas-day-peak-validation-2026-12-25.md](christmas-day-peak-validation-2026-12-25.md), [phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md) |
+| Reliability (Phase 6E.4B) | Monitoring interruption history; closed-bill re-read and `TXN_CHANGED_AFTER_CLOSE`; verification pending during delayed kitchen records (`COL_KITCHEN_STREAM_DELAYED`); manager-facing summary of each incident | [phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md), [collector-reconciliation-policy.md](collector-reconciliation-policy.md) |
 | Privacy | Employee names in Quinos free text and the sender field kept out of ordinary views, feeds and exports; departments classified | [phase6d-privacy-p8.md](phase6d-privacy-p8.md) |
 
 ---
@@ -43,6 +46,11 @@ None is a known wrong figure. Each is a limit of evidence or of testing.
 | R7 | **No genuine department** in the current Quinos data | The Analytics department filter offers no choices | None (P8, section 4) |
 | R8 | **Stored findings written before P8** are not rewritten (they are evidence) | None contain a name on the 23–24 Dec copy | None |
 | R9 | **Unrecognised future Quinos text formats** are withheld, not interpreted | A new format appears as "withheld" until a rule and a test are added | Review after Quinos upgrades |
+| R10 | **Cause of 186108, 186094 and 186259 unknown** (no kitchen order written for a save). No common root cause assumed | Each stays a finding; the portal raises such saves about 5 to 10 minutes after the save | Quinos support: the questions in [quinos-missing-order-investigation.md](quinos-missing-order-investigation.md), section 10; POS client logs |
+| R11 | **Changes more than 24 hours after closing**, a change reverted between two re-reads, and changes to a bill first stored already closed (by a catch-up) that opened more than 24 hours earlier, are not seen | A very late correction is not reported | Review the lookback after the pilot ([collector-reconciliation-policy.md](collector-reconciliation-policy.md), section 7) |
+| R12 | **Closed-bill re-read cost on MySQL 5.0.21 not measured**; the indexes it relies on are verified on the local copy only | Expected small (about 1,250 primary-key queries a day at the 25 Dec volume) | G1 / M6 |
+| R13 | **A shared delay of more than 15 minutes** still raises per-item alerts after the cap, by design (they clear by themselves) | Temporary alerts during a long stall, each saying records were late at the time | None; the cap stops a real failure being hidden |
+| R14 | **Check interval and worker count not measured on the server** (alert delay up to about 10 minutes at the 5-minute check; 5 vs 6 workers estimated) | Capacity margins are model estimates | M2 |
 
 ---
 
@@ -84,6 +92,7 @@ All Phase 6D measurements ran on SQLite, except one read-only storage pass on th
 | M3 | Export timings at holiday volume on MySQL (five reports took 14–22 s on SQLite at 1,650 sends a day) | Same | D2 decision |
 | M4 | Production query budget (collector and live lookup) | Production, read-only, outside 08:30–18:00 WIB | G1 |
 | M5 | Sales-line `description` index (D6) | Production-like data | D6 |
+| M6 | Closed-bill re-read (Phase 6E.4B): `tbl_sales` PRIMARY and `tbl_sales_lines.sales_id` present, and the query cost per hour | Production, read-only, outside 08:30–18:00 WIB (part of G1) | Enabling `KITCHEN_CLOSED_BILL_RECHECK` in production |
 
 P8 adds one cached set of observed table names per request. A known-item lookup runs only for a description ending in "by <word>". Page timings on the audit copy were unchanged within noise.
 
@@ -95,7 +104,7 @@ P8 adds one cached set of observed table names per request. A known-item lookup 
 
 | Gate | Work | Status |
 |---|---|---|
-| G1 | Production read-only checks P1–P11 ([production-verification.md](production-verification.md)) outside 08:30–18:00 WIB, the Report Cache check and the terminal clock spread | **Open** |
+| G1 | Production read-only checks P1–P11 ([production-verification.md](production-verification.md)) outside 08:30–18:00 WIB, the Report Cache check, the terminal clock spread and M6 (closed-bill re-read indexes) | **Open** |
 | G2 | Configuration decision (B1), made in Quinos by the Quinos administrator, with date and time recorded | **Open** |
 | G3 | Operator test T1–T16 on a non-production printer; paper confirmed unaffected by a person at the printer | **Open** |
 
@@ -143,6 +152,7 @@ Also before any production work: the **Phase 2.3 host checklist** on the Docker 
 6. Kitchen migrations rehearsed on a restored backup; the M1 decision on `2026_12_31_000002`.
 7. MariaDB/MySQL capacity measured on the Docker host (M2, M3).
 8. Permissions decided per person (B4), and B2 on customer names.
-9. Review and commit of P8; the Phase 7 rollout plan written and approved.
+9. Review and commit of P8 and Phase 6E.4B; the Phase 7 rollout plan written and approved.
+10. The 26 Dec holdout run (Phase 6E.4B, section 12), once 26 Dec has been imported.
 
 **Phase 7 has not been started.**

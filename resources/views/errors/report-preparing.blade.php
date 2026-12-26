@@ -1,4 +1,3 @@
--- Active: 1767537137339@@127.0.0.1@3306@gfs_portal_security_disposable
 @extends('layouts.error')
 
 {{--
@@ -8,15 +7,12 @@
 --}}
 @section('content')
 
-  <div class="slide-up-1 relative mx-auto mb-2 w-56">
-    <div class="mascot-float">
-      <img src="{{ asset('images/brand/53-480.png') }}"
-           alt=""
-           class="w-full drop-shadow-2xl">
-    </div>
+  {{-- Phase 6E.4 (RM-17): portal tokens on the light public frame; the mascot stands still (no loop). --}}
+  <div class="slide-up-1 relative mx-auto mb-2 w-40 sm:w-48">
+    <img src="{{ asset('images/brand/53-480.png') }}" alt="" width="480" height="480" class="h-auto w-full">
   </div>
 
-  <h1 class="slide-up-2 mt-2 text-xl font-bold sm:text-2xl" style="color:rgba(255,255,255,0.95)">
+  <h1 class="slide-up-2 mt-2 text-xl font-semibold sm:text-2xl" style="color:var(--text-primary)">
     @if($reason === 'busy')
       {{ $reportName }} will start shortly
     @else
@@ -24,7 +20,7 @@
     @endif
   </h1>
 
-  <p class="slide-up-3 mx-auto mt-3 max-w-sm text-sm leading-relaxed" style="color:rgba(255,255,255,0.6)">
+  <p class="slide-up-3 mx-auto mt-3 max-w-md text-sm leading-relaxed" style="color:var(--text-secondary)">
     @if($reason === 'busy')
       Several large reports are being calculated right now.<br>
       To keep the point-of-sale database fast, only a few run at the same time.
@@ -34,24 +30,23 @@
     @endif
   </p>
 
-  <p id="gfs-retry-auto" class="slide-up-3 mt-3 text-xs" style="color:rgba(255,255,255,0.55)" role="status" aria-live="polite">
-    Checking again in <span id="gfs-countdown" style="color:#A8C38E; font-weight:700">{{ $retryAfter }}</span>s
+  <p id="gfs-retry-auto" class="slide-up-3 mt-3 text-sm" style="color:var(--text-secondary)" role="status" aria-live="polite">
+    Checking again in <span id="gfs-countdown" class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $retryAfter }}</span> s
     <span id="gfs-attempt"></span>
   </p>
-  <p id="gfs-retry-manual" class="slide-up-3 mt-3 hidden text-xs" style="color:rgba(255,255,255,0.55)" role="status">
+  <p id="gfs-retry-manual" class="slide-up-3 mt-3 hidden text-sm" style="color:var(--text-secondary)" role="status">
     Still not ready. Use “Check now” when you are ready; it will not keep reloading on its own.
   </p>
 
-  <div class="slide-up-4 mt-8 flex flex-wrap justify-center gap-3">
+  <div class="slide-up-4 mt-8 flex flex-wrap justify-center gap-3 print:hidden">
     <button type="button" id="gfs-check-now"
-      class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5 active:scale-95"
-      style="background:linear-gradient(135deg,#527C42,#30553A)">
+      class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700">
       Check now
     </button>
     <a href="{{ route('welcome') }}"
-       class="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-medium transition-all hover:-translate-y-0.5 active:scale-95"
-       style="background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.75); border:1px solid rgba(255,255,255,0.15)">
-      Back to Home
+       class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium transition hover:bg-gray-50"
+       style="color:var(--text-primary)">
+      Back to portal
     </a>
   </div>
 

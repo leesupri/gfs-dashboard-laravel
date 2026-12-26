@@ -23,7 +23,7 @@
   <div class="gfs-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-xs" style="color:var(--text-secondary)" aria-label="Selection">
     <span class="font-semibold" style="color:var(--text-primary)">Sends of {{ $day($window->firstDate) }} – {{ $day($window->lastDate) }}</span>
     <span>Stations: <strong>{{ $scope === null ? 'All stations' : ($scope === [] ? 'None in your scope' : implode(', ', array_map(fn ($id) => $stationOptions[$id] ?? "Station {$id}", $scope))) }}</strong></span>
-    <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-blue-700">Current position</span>
+    <span class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-blue-700">Current position</span>
     <span class="ml-auto tabular-nums" style="color:var(--text-muted)">Calculated in {{ number_format($calculationMs) }} ms</span>
   </div>
 
@@ -46,9 +46,9 @@
         ['Outstanding orders', $work['L7_longest_outstanding']['count'], 'sends not fully served', 'L7'],
       ] as [$label, $value, $sub, $id])
         <div class="gfs-card px-3 py-2.5" data-live="{{ $id }}">
-          <div class="text-[11px] font-medium" style="color:var(--text-muted)">{{ $label }}</div>
+          <div class="text-xs font-medium" style="color:var(--text-muted)">{{ $label }}</div>
           <div class="mt-0.5 text-lg font-semibold tabular-nums" style="color:var(--text-primary)">{{ $n($value) }}</div>
-          <div class="text-[11px]" style="color:var(--text-muted)">{{ $sub }}</div>
+          <div class="text-xs" style="color:var(--text-muted)">{{ $sub }}</div>
         </div>
       @endforeach
     </section>
@@ -80,7 +80,7 @@
     </x-kitchen.section>
   @endif
 
-  <p class="text-[11px]" style="color:var(--text-muted)">
+  <p class="text-xs" style="color:var(--text-muted)">
     Sends before {{ $day($window->firstDate) }} are not checked here for collection and service; their never-acknowledged station work is counted above.
     {{ $links['investigation'] ? 'Use Order Investigation for an older bill.' : '' }} Nothing is closed or hidden by this view: it only reads.
   </p>

@@ -72,16 +72,23 @@ final class SalesSync
 
         $closedSince = BillSnapshot::query()->where('closed', false)->where('presence', 'present')
             ->whereNotIn('quinos_sales_id', array_keys($rows) ?: [0])->pluck('quinos_sales_id')->map(fn ($v) => (int) $v)->all();
-        $unknown = array_values(array_diff(array_keys($c->bills), array_keys($rows),
-            BillSnapshot::query()->whereIn('quinos_sales_id', array_keys($c->bills) ?: [0])->pluck('quinos_sales_id')->map(fn ($v) => (int) $v)->all()));
-        $byKey = array_values(array_unique(array_merge($closedSince, $unknown)));
+        $touched = BillSnapshot::query()->whereIn('quinos_sales_id', array_keys($c->bills) ?: [0])->get(['quinos_sales_id', 'closed', 'presence']);
+        $unknown = array_values(array_diff(array_keys($c->bills), array_keys($rows), $touched->pluck('quinos_sales_id')->map(fn ($v) => (int) $v)->all()));
+        // Phase 6E.4B (Part C): a closed bill named by new evidence this cycle (an activity row, a kitchen record) is re-read
+        // at once, and recently closed bills are re-read in a bounded rotation (closedRecheck). Closed bills were never read
+        // again before, so a later quantity change, void or move on them went unseen.
+        $touchedClosed = $touched->filter(fn ($b) => $b->closed && $b->presence === 'present' && ! isset($rows[(int) $b->quinos_sales_id]))
+            ->pluck('quinos_sales_id')->map(fn ($v) => (int) $v)->all();
+        [$sweep, $sweepLines] = $this->closedRecheck($c, array_merge(array_keys($rows), $closedSince, $touchedClosed));
+        $byKey = array_values(array_unique(array_merge($closedSince, $unknown, $touchedClosed, $sweep)));
         $returned = [];
         foreach ($byKey === [] ? [] : $c->src->billsByIds($byKey) as $row) {
             $rows[(int) $row['id']] = $row;
             $returned[(int) $row['id']] = true;
         }
         $c->read('bills_by_key', count($returned));
-        foreach ($closedSince as $id) {
+        $c->count('closed_bills_rechecked', count($sweep) + count($touchedClosed));
+        foreach (array_unique(array_merge($closedSince, $touchedClosed, $sweep)) as $id) {
             if (! isset($returned[$id])) {
                 BillSnapshot::query()->where('quinos_sales_id', $id)->update(['presence' => 'removed', 'updated_at' => $c->now]);
                 $c->count('bills_removed');
@@ -111,7 +118,74 @@ final class SalesSync
             }
         }
         $this->sales->flushSeenBills($c->now);
-        $this->rereadLines($c, $reread, $startWatermark);
+        // a bill closed within the lines window, or named by new evidence, has its lines re-read too: a line edit need not
+        // change the bill row
+        $extra = array_values(array_diff(array_intersect(array_merge($sweepLines, $touchedClosed), array_keys($returned)), $reread));
+        $c->count('closed_bills_lines_rechecked', count($extra));
+        // a scheduled re-read of an unchanged closed bill is a check, not new evidence: its bill is touched (and matched
+        // again) only if a line is new, changed or gone. Matching it again hours later, against bills that arrived since,
+        // changed a first-observed link (25 Dec replay, 186289) and cost time every cycle.
+        $quiet = array_values(array_diff($extra, $touchedClosed, array_keys($c->bills)));
+        $this->rereadLines($c, array_values(array_unique(array_merge($reread, $extra))), $startWatermark, $quiet);
+    }
+
+    /**
+     * Phase 6E.4B (Part C): the recently closed bills due for a re-read this cycle, oldest check first, at most per_cycle.
+     * A bill is due when a quarter of its age since closing (between the minimum and maximum interval) has passed since it
+     * was last read. Candidates come from the newest id_span stored bills (unique index on quinos_sales_id), never the
+     * whole table. When one is due, those due within coalesce_seconds are read in the same query (fewer, larger reads at
+     * the 5 s active interval). Returns the ids to read and those whose lines are also re-read (closed within
+     * lines_within_seconds).
+     *
+     * A bill first stored already closed (read by a catch-up or after a pause) has no observed close time: its
+     * closed_seen_at is only when the collector first saw it. Its age is then taken from when it opened in Quinos, and it
+     * is left out once it opened before the lookback. Without this, every bill a catch-up stored counted as just closed and
+     * was swept again each cycle (25 Dec replay: 896 bills from as far back as 8 Dec, about 100 ms a cycle).
+     *
+     * @param list<int> $already bills read this cycle anyway
+     * @return array{0: list<int>, 1: list<int>}
+     */
+    private function closedRecheck(CycleContext $c, array $already): array
+    {
+        $cfg = (array) config('kitchen.collector.closed_bill_recheck', []);
+        if (! (bool) ($cfg['enabled'] ?? false)) {
+            return [[], []];
+        }
+        $now = strtotime($c->now);
+        $max = BillSnapshot::query()->max('quinos_sales_id');
+        if ($max === null) {
+            return [[], []];
+        }
+        $skip = array_flip($already);
+        $due = [];
+        $coalesce = max(0, (int) ($cfg['coalesce_seconds'] ?? 60));
+        $cutoff = date('Y-m-d H:i:s', $now - 3600 * (int) ($cfg['lookback_hours'] ?? 24));
+        $candidates = BillSnapshot::query()->toBase()->where('quinos_sales_id', '>', (int) $max - (int) ($cfg['id_span'] ?? 2000))
+            ->where('closed', true)->where('presence', 'present')->where('closed_seen_at', '>=', $cutoff)
+            ->where(fn ($q) => $q->whereColumn('first_seen_at', '<', 'closed_seen_at')->orWhere('source_opened_at', '>=', $cutoff))
+            ->get(['quinos_sales_id', 'first_seen_at', 'closed_seen_at', 'last_seen_at', 'source_opened_at']);
+        foreach ($candidates as $b) {
+            $id = (int) $b->quinos_sales_id;
+            if (isset($skip[$id]) || $b->closed_seen_at === null || $b->last_seen_at === null) {
+                continue;
+            }
+            $seenOpen = $b->first_seen_at !== null && strtotime((string) $b->first_seen_at) < strtotime((string) $b->closed_seen_at);
+            $age = $now - strtotime((string) ($seenOpen ? $b->closed_seen_at : $b->source_opened_at));
+            $interval = min(max(intdiv(max(0, $age), 4), (int) ($cfg['min_interval_seconds'] ?? 300)), (int) ($cfg['max_interval_seconds'] ?? 3600));
+            $since = $now - strtotime((string) $b->last_seen_at);
+            if ($since >= $interval - $coalesce) {
+                $due[] = [$since - $interval, $id, $age];
+            }
+        }
+        // nothing is read until one bill is really due; then those due within coalesce_seconds come along in the same query
+        if ($due === [] || max(array_column($due, 0)) < 0) {
+            return [[], []];
+        }
+        rsort($due);   // the most overdue first
+        $due = array_slice($due, 0, (int) ($cfg['per_cycle'] ?? 25));
+        $lines = array_values(array_map(fn ($d) => $d[1], array_filter($due, fn ($d) => $d[2] <= (int) ($cfg['lines_within_seconds'] ?? 3600))));
+
+        return [array_map(fn ($d) => $d[1], $due), $lines];
     }
 
     private function linkTableChange(array $result, int $billId): void
@@ -126,8 +200,11 @@ final class SalesSync
         }
     }
 
-    /** @param list<int> $billIds */
-    private function rereadLines(CycleContext $c, array $billIds, ?int $startWatermark): void
+    /**
+     * @param list<int> $billIds
+     * @param list<int> $quiet bills re-read only as a scheduled check: touched only when a line is new, changed or gone
+     */
+    private function rereadLines(CycleContext $c, array $billIds, ?int $startWatermark, array $quiet = []): void
     {
         if ($billIds === []) {
             return;
@@ -138,7 +215,7 @@ final class SalesSync
         foreach ($rows as $row) {
             $returned[(int) $row['id']] = true;
         }
-        $this->saveLines($c, $rows, false, $startWatermark);
+        $this->saveLines($c, $rows, false, $startWatermark, array_flip($quiet));
 
         $gone = SalesLineSnapshot::query()->whereIn('quinos_sales_id', $billIds)->where('presence', 'present')
             ->whereNotIn('quinos_sales_line_id', array_keys($returned) ?: [0])->get()->keyBy('quinos_sales_line_id');
@@ -151,7 +228,7 @@ final class SalesSync
         foreach ($found as $row) {
             $foundIds[(int) $row['id']] = true;
         }
-        $this->saveLines($c, $found, false);
+        $this->saveLines($c, $found, false, null, array_flip($quiet));
         foreach ($gone as $qid => $line) {
             if (! isset($foundIds[$qid])) {
                 $this->sales->markLineRemoved($line, $c->now);
@@ -169,7 +246,8 @@ final class SalesSync
      *
      * @param list<array<string, mixed>> $rows
      */
-    private function saveLines(CycleContext $c, array $rows, bool $late, ?int $startWatermark = null): void
+    /** @param array<int, mixed> $quiet bills (as keys) not touched for an unchanged line */
+    private function saveLines(CycleContext $c, array $rows, bool $late, ?int $startWatermark = null, array $quiet = []): void
     {
         if ($rows === []) {
             return;
@@ -200,7 +278,9 @@ final class SalesSync
             $missed = $missed || $catchUp;
             $r = $this->sales->upsertLine($row, $c->now, $missed, $routing, true, $existing);
             $line = $r['model'];
-            $c->touch((int) $line->quinos_sales_id);
+            if ($r['new'] || $r['changes'] !== [] || ! isset($quiet[(int) $line->quinos_sales_id])) {
+                $c->touch((int) $line->quinos_sales_id);
+            }
             if ($r['new']) {
                 $c->count('sales_lines_new');
                 $c->count('sales_lines_late', $missed ? 1 : 0);

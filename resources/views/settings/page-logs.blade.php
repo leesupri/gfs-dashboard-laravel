@@ -104,7 +104,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Period</p>
+        <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Period</p>
         <p class="mt-0.5 text-xs font-bold" style="color:var(--text-primary)">
           {{ \Carbon\Carbon::parse($start)->format('d M') }} – {{ \Carbon\Carbon::parse($end)->format('d M Y') }}
         </p>
@@ -117,7 +117,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Total Visits</p>
+        <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Total Visits</p>
         <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format($totalRows) }}</p>
       </div>
     </div>
@@ -128,7 +128,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Errors</p>
+        <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Errors</p>
         <p class="mt-0.5 text-lg font-bold leading-none {{ $errorCount > 0 ? 'text-red-600' : '' }}"
           @if(!$errorCount) style="color:var(--text-primary)" @endif>
           {{ number_format($errorCount) }}
@@ -142,7 +142,7 @@
         </svg>
       </div>
       <div>
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">This Page</p>
+        <p class="text-xs font-semibold uppercase tracking-wider" style="color:var(--text-muted)">This Page</p>
         <p class="mt-0.5 text-sm font-bold leading-none" style="color:var(--text-primary)">
           {{ number_format($rows->count()) }}<span class="text-xs font-normal" style="color:var(--text-muted)"> / {{ $rows->perPage() }}</span>
         </p>
@@ -163,7 +163,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider"
+            <tr class="text-left text-xs font-semibold uppercase tracking-wider"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-3 w-36">Date / Time</th>
               <th class="px-4 py-3 w-36">Staff</th>
@@ -188,7 +188,7 @@
                   <p class="text-xs tabular-nums font-medium" style="color:var(--text-primary)">
                     {{ $ts->format('d/m/Y') }}
                   </p>
-                  <p class="text-[10px] tabular-nums" style="color:var(--text-muted)">
+                  <p class="text-xs tabular-nums" style="color:var(--text-muted)">
                     {{ $ts->format('H:i:s') }} WIB
                   </p>
                 </td>
@@ -196,7 +196,7 @@
                 {{-- Staff --}}
                 <td class="px-4 py-3">
                   <div class="flex items-center gap-1.5">
-                    <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white"
+                    <div class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
                       style="background:var(--sidebar-bg)">
                       {{ strtoupper(substr($log->staff_name, 0, 1)) }}
                     </div>
@@ -237,11 +237,11 @@
                       {{ $log->route_name }}
                     </p>
                   @endif
-                  <p class="truncate text-[10px] max-w-xs" style="color:var(--text-muted)" title="{{ $log->url }}">
+                  <p class="truncate text-xs max-w-xs" style="color:var(--text-muted)" title="{{ $log->url }}">
                     {{ $log->url }}
                   </p>
                   @if($log->error_message)
-                    <p class="mt-1 truncate text-[10px] text-red-600 max-w-xs" title="{{ $log->error_message }}">
+                    <p class="mt-1 truncate text-xs text-red-600 max-w-xs" title="{{ $log->error_message }}">
                       ⚠ {{ $log->error_message }}
                     </p>
                   @endif
@@ -249,7 +249,7 @@
 
                 {{-- IP --}}
                 <td class="px-4 py-3">
-                  <span class="font-mono text-[10px]" style="color:var(--text-muted)">
+                  <span class="font-mono text-xs" style="color:var(--text-muted)">
                     {{ $log->ip_address ?: '—' }}
                   </span>
                 </td>

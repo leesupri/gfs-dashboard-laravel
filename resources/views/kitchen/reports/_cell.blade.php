@@ -9,7 +9,7 @@
   };
   $tones = ['ok' => 'bg-green-50 text-green-800 ring-green-200', 'warn' => 'bg-amber-50 text-amber-800 ring-amber-200', 'bad' => 'bg-red-50 text-red-700 ring-red-200',
     'idle' => 'bg-gray-100 text-gray-600 ring-gray-200'];
-  $na = '<span class="text-[11px] italic" style="color:var(--text-muted)">Not available</span>';
+  $na = '<span class="text-xs italic" style="color:var(--text-muted)">Not available</span>';
   $isArr = is_array($v);
 @endphp
 @switch($format)
@@ -31,16 +31,16 @@
     @break
   @case('badge')
     @if ($v === null)<span style="color:var(--text-muted)">—</span>
-    @else<span class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 {{ $tones[$v['tone'] ?? 'idle'] ?? $tones['idle'] }}">{{ $v['text'] }}</span>@endif
+    @else<span class="inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 {{ $tones[$v['tone'] ?? 'idle'] ?? $tones['idle'] }}">{{ $v['text'] }}</span>@endif
     @break
   @case('links')
     <span class="flex flex-wrap justify-end gap-x-2 gap-y-1 whitespace-nowrap">
-      @foreach ($v ?? [] as $l)<a href="{{ $l['url'] }}" class="text-[11px] font-medium text-green-700 hover:underline">{{ $l['text'] }}</a>@endforeach
+      @foreach ($v ?? [] as $l)<a href="{{ $l['url'] }}" class="text-xs font-medium text-green-700 hover:underline">{{ $l['text'] }}</a>@endforeach
     </span>
     @break
   @case('reasons')
     @if (($v ?? []) === [])<span style="color:var(--text-muted)">—</span>
-    @else<span class="text-[11px]">{{ collect($v)->map(fn ($n, $k) => str_replace('_', ' ', $k) . ' ' . $n)->implode(', ') }}</span>@endif
+    @else<span class="text-xs">{{ collect($v)->map(fn ($n, $k) => str_replace('_', ' ', $k) . ' ' . $n)->implode(', ') }}</span>@endif
     @break
   @default
     {{-- text, or a cell {text, url?, tone?} --}}

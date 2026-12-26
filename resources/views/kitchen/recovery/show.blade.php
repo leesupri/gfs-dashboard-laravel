@@ -172,7 +172,7 @@
                 @endif
               @endif
               <button class="min-h-11 rounded-xl bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Request recovery</button>
-              <p class="text-[11px]" style="color:var(--text-muted)">The request goes to a supervisor. Nothing is printed until it is authorised, and the evidence is checked again then.</p>
+              <p class="text-xs" style="color:var(--text-muted)">The request goes to a supervisor. Nothing is printed until it is authorised, and the evidence is checked again then.</p>
             </form>
           @elseif (! $can['request'])
             <p class="text-xs" style="color:var(--text-muted)">You can view this send but not request a recovery.</p>
@@ -219,7 +219,7 @@
         @forelse ($exceptions as $e)
           <li class="py-2 text-sm">
             @if ($can['exceptions'])<a class="font-mono underline" href="{{ route('kitchen.exceptions.show', $e->id) }}">{{ $e->reference }}</a>@else<span class="font-mono">{{ $e->reference }}</span>@endif
-            <x-kitchen.status :status="$e->status" /> <span class="font-mono text-[11px]" style="color:var(--text-muted)">{{ $e->code }}</span>
+            <x-kitchen.status :status="$e->status" /> <span class="font-mono text-xs" style="color:var(--text-muted)">{{ $e->code }}</span>
             <div class="text-xs" style="color:var(--text-muted)">{{ $e->title }}</div>
           </li>
         @empty

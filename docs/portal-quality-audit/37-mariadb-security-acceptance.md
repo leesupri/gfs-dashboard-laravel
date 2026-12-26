@@ -251,6 +251,15 @@ Sanitised: a search of `mariadb-2` and `mariadb-1-diag` found 0 occurrences of t
 
 No security blocker remains in the code paths tested here: MariaDB acceptance is complete for them.
 
+**Reliability follow-up RF-6E4-1 (recorded in Phase 6E.4, not implemented):** when the limiter store cannot be reached, sign-in is refused correctly (`l6`), but the person sees the generic 500 page after about 8 s. The intended behaviour, for a later phase:
+- Authentication stays blocked. Nothing is let through when the limiter cannot count.
+- The response is a generic, branded HTTP 503 ("sign-in is temporarily unavailable, try again in a few minutes").
+- No host, port, driver, error number or exception text is shown. The detail stays in the log.
+- No automatic retry or reload on that page.
+- Authentication and rate-limit policy (limits, buckets, keys, reservations) are not changed by this follow-up.
+
+Phase 6E.4 is a visual phase, so it changes none of this.
+
 **Optional:**
 - Shorten the unreachable-limiter wait with a connection timeout on the cache connection, so a refusal comes in about 2 s instead of 8 s.
 - Measure the audit table again past 1 million rows.

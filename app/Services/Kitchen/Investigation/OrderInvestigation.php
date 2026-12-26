@@ -105,6 +105,9 @@ final class OrderInvestigation
         return [
             'sales_id' => $salesId, 'bill_ids' => $billIds, 'generated_at' => $this->now, 'span' => $span,
             'coverage' => $this->coverageFor($span),
+            // Phase 6E.4B (Part E): the monitoring gaps that overlap the bill, for the summary's interruption line
+            'gaps' => $this->gaps($span),
+            'pending_verification' => $this->pendingVerification(array_map('intval', $billIds)),
             // Phase 6E.2: when the kitchen-record collector last completed a cycle (null: never), for the summary's freshness line
             'freshness' => $this->lastSuccess,
             'lines_truncated' => $lineCount > $lines->count(), 'line_count' => $lineCount,
@@ -930,6 +933,27 @@ final class OrderInvestigation
             ! $start && ! $end && $gaps === [] => ['state' => 'outside', 'label' => 'Outside coverage'],
             default => ['state' => 'partial', 'label' => 'Partly outside coverage'],
         };
+    }
+
+    /**
+     * Phase 6E.4B (Part D/E): the item lines of these bills that the integrity check holds while kitchen records arrive
+     * late, read from the open system finding (it names each waiting line).
+     *
+     * @param list<int> $bills
+     * @return array{items: list<array<string, mixed>>, delay: int, exception: ?int}
+     */
+    private function pendingVerification(array $bills): array
+    {
+        $none = ['items' => [], 'delay' => 0, 'exception' => null];
+        $e = ExceptionCase::query()->where('code', 'COL_KITCHEN_STREAM_DELAYED')->whereIn('status', ExceptionCatalogue::ACTIVE)
+            ->whereNull('condition_cleared_at')->orderByDesc('id')->first();
+        if ($e === null) {
+            return $none;
+        }
+        $x = (array) $e->details;
+        $items = array_values(array_filter((array) ($x['waiting'] ?? []), fn ($w) => in_array((int) ($w['bill'] ?? 0), $bills, true)));
+
+        return $items === [] ? $none : ['items' => $items, 'delay' => (int) ($x['delay']['seconds'] ?? 0), 'exception' => (int) $e->id];
     }
 
     private function gaps(array $span): array

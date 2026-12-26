@@ -94,7 +94,8 @@ html.dark {
 @layer base {
   @media screen {
     html.dark ::selection { background: rgba(168, 195, 142, 0.35); color: #fff; }
-    html.dark :focus-visible { outline-color: #A8C38E; }
+    html.dark :focus-visible,
+    html.dark :is(input[type="date"], input[type="time"], input[type="datetime-local"]):focus-within { outline-color: #A8C38E; }
 
     html.dark body.gfs-app {
       background-image:

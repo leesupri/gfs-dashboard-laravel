@@ -84,7 +84,7 @@
       <input type="checkbox" name="grouped" value="1" @checked($f['grouped']) class="rounded border-gray-300 text-green-600 focus:ring-green-500"> Also list exceptions grouped under a burst
     </label>
     <div class="col-span-2 flex items-end justify-end gap-2 sm:col-span-4 lg:col-span-4">
-      <a href="{{ route('kitchen.exceptions', ['queue' => $f['queue']]) }}" class="rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Clear</a>
+      <a href="{{ route('kitchen.exceptions', ['queue' => $f['queue']]) }}" class="inline-flex items-center rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Clear</a>
       <button type="submit" class="rounded-xl bg-green-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 active:scale-95">Apply filters</button>
     </div>
   </form>
@@ -106,7 +106,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
+            <tr class="border-b text-xs font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-2.5 text-left">Exception</th>
               <th class="px-3 py-2.5 text-left">Severity</th>
               <th class="px-3 py-2.5 text-left">Status</th>
@@ -120,9 +120,9 @@
               <tr class="border-b align-top transition-colors last:border-b-0 hover:bg-gray-50/60" style="border-color:var(--card-border)">
                 <td class="max-w-[28rem] px-4 py-3">
                   <a href="{{ route('kitchen.exceptions.show', $e->id) }}" class="font-mono text-xs font-semibold text-green-700 hover:underline">{{ $e->reference }}</a>
-                  @if ($e->quinos_sales_id)<span class="ml-1 whitespace-nowrap font-mono text-[11px]" style="color:var(--text-muted)">bill {{ $e->quinos_sales_id }}</span>@endif
+                  @if ($e->quinos_sales_id)<span class="ml-1 whitespace-nowrap font-mono text-xs" style="color:var(--text-muted)">bill {{ $e->quinos_sales_id }}</span>@endif
                   <div class="mt-0.5 text-sm" style="color:var(--text-primary)">{{ $e->title }}</div>
-                  <div class="mt-0.5 flex flex-wrap gap-x-2 text-[11px]" style="color:var(--text-muted)">
+                  <div class="mt-0.5 flex flex-wrap gap-x-2 text-xs" style="color:var(--text-muted)">
                     <span>{{ Cat::ORIGINS[$e->origin] ?? $e->origin }}</span>
                     @if ($e->children_count)<a href="{{ route('kitchen.exceptions', ['parent' => $e->id, 'queue' => 'all']) }}" class="font-medium text-green-700 hover:underline">{{ $e->children_count }} grouped</a>@endif
                     @if ($e->parent)<span>in <a href="{{ route('kitchen.exceptions.show', $e->parent->id) }}" class="hover:underline">{{ $e->parent->reference }}</a></span>@endif
@@ -133,7 +133,7 @@
                     {{-- Phase 6E.2 (Part D): an annotation; the row keeps its status, severity and count --}}
                     <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span class="k-badge bg-blue-50 text-blue-700 ring-blue-200" title="{{ \App\Services\Kitchen\Exceptions\DirectPaymentPattern::HINT }}"><span aria-hidden="true">◆</span>{{ \App\Services\Kitchen\Exceptions\DirectPaymentPattern::LABEL }}</span>
-                      @if ($directPayment[$e->id]['of'] > 1)<span class="text-[11px]" style="color:var(--text-secondary)">{{ $directPayment[$e->id]['findings'] }} of {{ $directPayment[$e->id]['of'] }} grouped findings</span>@endif
+                      @if ($directPayment[$e->id]['of'] > 1)<span class="text-xs" style="color:var(--text-secondary)">{{ $directPayment[$e->id]['findings'] }} of {{ $directPayment[$e->id]['of'] }} grouped findings</span>@endif
                     </div>
                   @endif
                 </td>
@@ -141,11 +141,11 @@
                 <td class="px-3 py-3">
                   <x-kitchen.status :status="$e->status" />
                   <x-kitchen.provisional :code="$e->code" :status="$e->status" />
-                  @if ($e->assignee)<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">→ {{ $e->assignee->name }}</div>@endif
+                  @if ($e->assignee)<div class="mt-0.5 text-xs" style="color:var(--text-muted)">→ {{ $e->assignee->name }}</div>@endif
                 </td>
-                <td class="hidden px-3 py-3 text-xs md:table-cell" style="color:var(--text-secondary)">{{ $e->station ?? '—' }}<div class="text-[11px]" style="color:var(--text-muted)">{{ $e->terminal ?? '' }}</div></td>
+                <td class="hidden px-3 py-3 text-xs md:table-cell" style="color:var(--text-secondary)">{{ $e->station ?? '—' }}<div class="text-xs" style="color:var(--text-muted)">{{ $e->terminal ?? '' }}</div></td>
                 <td class="px-3 py-3 text-right text-xs tabular-nums" style="color:var(--text-secondary)" title="Observations">{{ number_format($e->observation_count) }}×</td>
-                <td class="hidden whitespace-nowrap px-3 py-3 text-xs sm:table-cell" style="color:var(--text-secondary)">{{ $e->last_observed_at->format('d M H:i') }}<div class="text-[11px]" style="color:var(--text-muted)">first {{ $e->first_observed_at->format('d M H:i') }}</div></td>
+                <td class="hidden whitespace-nowrap px-3 py-3 text-xs sm:table-cell" style="color:var(--text-secondary)">{{ $e->last_observed_at->format('d M H:i') }}<div class="text-xs" style="color:var(--text-muted)">first {{ $e->first_observed_at->format('d M H:i') }}</div></td>
               </tr>
             @endforeach
           </tbody>

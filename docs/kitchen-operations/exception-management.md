@@ -227,7 +227,8 @@ Phrases such as "printed successfully", "ticket delivered" or "kitchen received 
 |---|---|
 | Integrity check | The `CFG_*`, `TXN_*` and `ROUTING_*` codes in [order-integrity.md](order-integrity.md) and [station-routing.md](station-routing.md). Configuration codes and `TXN_ROUTING_UNCERTAIN` are implemented in Phase 2 ([phase2-implementation.md](phase2-implementation.md), sections 1.4–1.5). Phase 6C.2B separates confirmed from uncertain missing records: `TXN_EXPECTED_NOT_OBSERVED` (routing known), `TXN_PROBABLE_NOT_OBSERVED` (warning, routing inferred), `TXN_POSSIBLE_NOT_OBSERVED` (review, routing unknown), plus `TXN_UNLOGGED_MOVE_CANDIDATE`, `ROUTING_PREVIOUS_IN_USE` and `CFG_LEGACY_PRINTER_ROUTED` ([phase6c2b-implementation.md](phase6c2b-implementation.md)). Phase 6C.2C adds `TXN_KITCHEN_LINE_MOVED_OUT`, and reassesses possible missing records with logged Back Office save times: a finding that no longer holds keeps its evidence and is cleared with the reason "Reassessed: not expected" ([phase6c2c-implementation.md](phase6c2c-implementation.md), 1.4). Phase 6C.2D holds findings whose evidence is still being read, neither raising nor clearing them, and reassesses them with a reason when it arrives; a reclassified subject becomes a new finding and the original is kept ([order-integrity.md](order-integrity.md), 3.3a). Phase 6D reliability adds `TXN_SALES_LINE_ORPHANED` (a sales line without an identifiable bill: not assessable, never a missing send), `BILL_INCIDENT`, modifiers that follow their parent, and the `CONFIG_ACROSS_OUTAGE` finding ([phase6d-reliability-acceptance.md](phase6d-reliability-acceptance.md)). |
 | Workflow | `WF_*` codes in [workflow-and-statuses.md](workflow-and-statuses.md) |
-| Collector | `COL_COVERAGE_GAP` (collector down longer than the grace period), `COL_SOURCE_REMOVED_UNEXPECTEDLY` |
+| Collector | `COL_COVERAGE_GAP` (collector down longer than the grace period), `COL_SOURCE_REMOVED_UNEXPECTEDLY`. Phase 6E.4B adds `COL_KITCHEN_STREAM_DELAYED` (warning): kitchen records arriving late for all orders, one system finding listing the item lines awaiting verification (section 7.6) |
+| Bill changes (Phase 6E.4B) | `TXN_CHANGED_AFTER_CLOSE` (review): a bill reopened, or its lines changed, after the portal saw it close. Found by the bounded closed-bill re-read; never cleared automatically; nothing is backdated ([collector-reconciliation-policy.md](collector-reconciliation-policy.md)) |
 | Expo coordination (Phase 6A) | `EXPO_PROGRESS_UNAVAILABLE`, `EXPO_READINESS_CONFLICT`, `EXPO_COORDINATION_INCOMPLETE` ([phase6a-implementation.md](phase6a-implementation.md), section 7) |
 | Collection and service (Phase 6B) | `SERVICE_AWAITING_COLLECTION`, `SERVICE_AWAITING_DELIVERY`, `SERVICE_CANCELLED_AFTER_COLLECTION`, `SERVICE_CANCELLED_AFTER_SERVICE`, `SERVICE_DESTINATION_CONFLICT`, `SERVICE_INCORRECT_DELIVERY`, `SERVICE_RETURN_REVIEW`, `SERVICE_QUANTITY_INCONSISTENT`, `SERVICE_PROVISIONAL_RECORD` ([phase6b-implementation.md](phase6b-implementation.md), sections 12 and 20) |
 | **Manual incident** | Reported by staff (section 8) |
@@ -308,6 +309,25 @@ Confirm, reject, resolve and reopen need `kitchen.exceptions.decide`. Reopening 
 
 At some counters (Gelato, category 41 by default: `kitchen.exceptions.direct_payment_category_ids`) the cashier may take payment without a separate Send Order. A `TXN_EXPECTED_NOT_OBSERVED` or `TXN_PROBABLE_NOT_OBSERVED` finding is annotated **"Consistent with accepted direct payment"** (inferred) when its item's category at the time is configured, the bill was observed closed, and no kitchen send is recorded on the bill at or after the item was keyed. The annotation is computed when the page or report is read; it stores nothing, never resolves, clears, excludes or re-codes the finding, and is not a printer failure. Modifiers such as T.Skip are not evidence. The Missing Kitchen Records report shows it in a Context column and in the card "Of which: accepted direct payment pattern" (Q6d), a subset of Q6. See [phase6d-privacy-p8.md](phase6d-privacy-p8.md), section 6.
 
+### 7.6 Verification pending while kitchen records arrive late (Phase 6E.4B)
+
+On Christmas Day a 7-minute stall of the kitchen-record writer (replayed) raised 77 temporary missing-record alerts on 12 bills, all of which cleared when the records arrived. The check now tells these conditions apart:
+
+| Condition | Evidence | What the manager sees |
+|---|---|---|
+| One item without a kitchen record while records for other orders keep arriving | Normal traffic, grace period passed | `TXN_EXPECTED_NOT_OBSERVED` (or probable / possible), after the 5-minute grace period, as before |
+| Kitchen records late for all orders | Linked records read later than their sales lines (lag), or no kitchen record read while orders continued on two or more bills (silence). Silence alone in a quiet period proves nothing | One `COL_KITCHEN_STREAM_DELAYED` warning listing the item lines awaiting verification and the time each will be raised. No per-item alert |
+| A genuine send failure during that delay | Still no record after grace + the measured delay, capped at 15 minutes (`stream_delay_escalation_seconds`) | The item is raised as missing with the note that records were arriving late at the time, so it is never hidden for more than about 20 minutes |
+| Collector stopped, Quinos unreachable or portal database error | No successful cycle | Coverage gap, shown as a monitoring interruption; no missing-record finding inside it |
+| Collector paused by configuration | `kitchen.collector.enabled` off | "Paused by configuration" on System Health. Recorded as an information-level `COL_COVERAGE_GAP` titled "Monitoring paused by configuration", never as an outage |
+| Records read after an interruption (catch-up) | Stored as observed late | Assessed as retrospective; never held as a live delay. The investigation says "records from then were collected afterwards, not live" |
+
+The pending state is held, never cleared: a finding already open or being worked keeps its status. The warning clears by itself when the delay ends. While the delay lasts it stays open, even when no item is waiting at that moment ("no item awaiting verification now"), so one delay gives one warning. The Investigation summary shows "Verification pending" with the count and the time the lines will be raised, and lines awaiting verification are not counted as missing.
+
+### 7.7 Monitoring interruptions (Phase 6E.4B)
+
+System Health lists every monitoring interruption, current or recovered, however old, with a search by date, state (current or recovered) and minimum length, 10 per page. Each shows its start, end, length and recorded cause (collector stopped, Quinos unreachable, portal database error, collector not running, paused by configuration, cause not recorded). One `COL_COVERAGE_GAP` per interruption, never one per check. A current interruption is shown as current on every page that reports coverage. An intentional pause is listed as a pause (information severity), never as an outage.
+
 ## 8. Manual incident reporting
 
 Staff report what they saw, such as "Table B05 says their Nasi Goreng never came", even when no system exception exists.
@@ -358,7 +378,8 @@ A live lookup is only for records **outside coverage**, for example a bill from 
 `kitchen_coverage_periods` records, per stream, the time spans in which the collector was running successfully, with a lag below the grace period. Gaps are recorded with their cause (`collector_disabled`, `quinos_unreachable`, `deploy`, `unknown`).
 
 - The transaction check evaluates only lines inside coverage ([order-integrity.md](order-integrity.md), section 3.1).
-- The investigation page shows a coverage strip for the bill's time span.
+- The investigation page shows a coverage strip for the bill's time span. From Phase 6E.4B the summary also names any interruption in that span (times, length, cause) and says that records from then were collected afterwards, not live.
+- Gaps of any age stay visible in the System Health interruption history (section 7.7).
 - A kitchen record that Quinos could have deleted before first observation (bumped and older than 7 days at first sight) is outside coverage.
 - Routing before the first configuration snapshot is **Unavailable**. Back-office save times from the activity log can be shown as context, but they do not show what changed.
 

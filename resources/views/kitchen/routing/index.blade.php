@@ -4,7 +4,7 @@
   use App\Services\Kitchen\Routing\RoutingDiagnostics as RD;
   $field = 'w-full rounded-xl border bg-white px-3 py-2 text-sm outline-none transition focus:border-green-500 focus:ring-2 focus:ring-green-500/20';
   $fieldStyle = 'border-color:var(--card-border); color:var(--text-primary)';
-  $label = 'mb-1 block text-[11px] font-medium';
+  $label = 'mb-1 block text-xs font-medium';
   $pname = fn ($id) => RD::visible($printers[$id]->name ?? null);
   $statusStyle = [
     'exact' => 'bg-green-50 text-green-700 ring-green-200', 'resolved_by_item_routing' => 'bg-blue-50 text-blue-700 ring-blue-200',
@@ -72,7 +72,7 @@
       @else
         <div class="-mx-4 overflow-x-auto sm:-mx-5">
           <table class="min-w-full text-left text-sm">
-            <thead><tr class="text-[11px] uppercase tracking-wide" style="color:var(--text-muted)">
+            <thead><tr class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">
               <th class="px-4 py-2 font-medium sm:px-5">Item</th><th class="px-3 py-2 font-medium">Printer slots</th>
               <th class="px-3 py-2 font-medium">Kitchen Display</th><th class="px-3 py-2 font-medium">Paper ticket</th>
               <th class="px-3 py-2 font-medium">Stations</th><th class="px-4 py-2 font-medium sm:px-5">Findings</th></tr></thead>
@@ -82,9 +82,9 @@
                 <tr class="align-top">
                   <td class="px-4 py-2.5 sm:px-5">
                     <div class="font-medium" style="color:var(--text-primary)">{{ $it->name ?? '—' }}</div>
-                    <div class="text-[11px]" style="color:var(--text-muted)">#{{ $r['id'] }} · category {{ $it->category_id ? '#' . $it->category_id : '—' }}@if ($r['department']) · {{ implode(', ', $r['department']) }}@elseif ($r['department_unavailable'] ?? false) · {{ \App\Services\Kitchen\Privacy\QuinosText::DEPARTMENT_UNAVAILABLE }}@endif
+                    <div class="text-xs" style="color:var(--text-muted)">#{{ $r['id'] }} · category {{ $it->category_id ? '#' . $it->category_id : '—' }}@if ($r['department']) · {{ implode(', ', $r['department']) }}@elseif ($r['department_unavailable'] ?? false) · {{ \App\Services\Kitchen\Privacy\QuinosText::DEPARTMENT_UNAVAILABLE }}@endif
                       @if ($it->is_modifier) · modifier @endif @if (! $it->active) · inactive @endif @if (! $it->sales) · not for sale @endif</div>
-                    @if ($r['excluded'])<div class="mt-0.5 text-[11px] text-green-700">No-preparation rule: {{ $r['excluded']->reason }}</div>@endif
+                    @if ($r['excluded'])<div class="mt-0.5 text-xs text-green-700">No-preparation rule: {{ $r['excluded']->reason }}</div>@endif
                   </td>
                   <td class="px-3 py-2.5">
                     <div class="flex max-w-xs flex-wrap gap-1">
@@ -109,14 +109,14 @@
                     @if ($a['slot_printer_ids'] === [])
                       <span style="color:var(--text-muted)">{{ $it->is_modifier ? 'Follows its parent' : 'No printer' }}</span>
                     @elseif ($r['paper_terminals'])
-                      {{ count($r['paper_terminals']) }} terminal(s)<div class="text-[11px]" style="color:var(--text-muted)">{{ \Illuminate\Support\Str::limit(implode(', ', array_map([RD::class, 'visible'], $r['paper_terminals'])), 80) }}</div>
+                      {{ count($r['paper_terminals']) }} terminal(s)<div class="text-xs" style="color:var(--text-muted)">{{ \Illuminate\Support\Str::limit(implode(', ', array_map([RD::class, 'visible'], $r['paper_terminals'])), 80) }}</div>
                     @else
                       <span style="color:var(--text-muted)">On no terminal</span>
                     @endif
                   </td>
                   <td class="px-3 py-2.5 text-xs" style="color:var(--text-secondary)">
                     @forelse ($r['stations'] as $s)<a href="{{ route('kitchen.stations.show', $s->id) }}" class="block whitespace-nowrap font-mono hover:underline">{{ $s->code }}</a>@empty<span style="color:var(--text-muted)">—</span>@endforelse
-                    @foreach ($r['rules'] ?? [] as $rule)<a href="{{ route('kitchen.routing-rules') }}" class="block whitespace-nowrap text-[11px] hover:underline" style="color:var(--text-muted)"
+                    @foreach ($r['rules'] ?? [] as $rule)<a href="{{ route('kitchen.routing-rules') }}" class="block whitespace-nowrap text-xs hover:underline" style="color:var(--text-muted)"
                       title="{{ $rule->label() }}">rule #{{ $rule->id }}: {{ \App\Models\Kitchen\RoutingRule::ACTIONS[$rule->action][0] ?? $rule->action }}</a>@endforeach
                   </td>
                   <td class="px-4 py-2.5 sm:px-5">
@@ -147,7 +147,7 @@
       @else
         <div class="-mx-4 overflow-x-auto sm:-mx-5">
           <table class="min-w-full text-left text-sm">
-            <thead><tr class="text-[11px] uppercase tracking-wide" style="color:var(--text-muted)">
+            <thead><tr class="text-xs uppercase tracking-wide" style="color:var(--text-muted)">
               <th class="px-4 py-2 font-medium sm:px-5">Text (exact)</th><th class="px-3 py-2 font-medium">Result</th><th class="px-3 py-2 font-medium">Printers / readings</th>
               <th class="px-3 py-2 font-medium">Stations</th><th class="px-3 py-2 text-right font-medium">Lines</th><th class="px-4 py-2 font-medium sm:px-5">Last seen</th></tr></thead>
             <tbody class="divide-y" style="border-color:var(--card-border)">
@@ -155,7 +155,7 @@
                 @php $res = $s['resolution']; @endphp
                 <tr class="align-top">
                   <td class="px-4 py-2.5 sm:px-5"><span class="break-all font-mono text-xs" style="color:var(--text-primary)">{{ RD::visible($res['raw']) }}</span>
-                    @if ($res['field'] === 'printerName')<div class="text-[11px]" style="color:var(--text-muted)">from printerName (station empty)</div>@endif</td>
+                    @if ($res['field'] === 'printerName')<div class="text-xs" style="color:var(--text-muted)">from printerName (station empty)</div>@endif</td>
                   <td class="px-3 py-2.5"><span class="{{ $chip }} {{ $statusStyle[$res['status']] ?? $statusStyle['empty'] }}">{{ $statusLabel[$res['status']] ?? $res['status'] }}</span>
                     <div class="mt-1"><x-kitchen.class-badge :class="$res['class']" /></div></td>
                   <td class="px-3 py-2.5 text-xs" style="color:var(--text-secondary)">
@@ -163,10 +163,10 @@
                     @elseif ($res['candidates'])@foreach ($res['candidates'] as $c)<div>or {{ $c['label'] }}</div>@endforeach
                     @elseif ($res['segments'])
                       <div class="flex flex-wrap gap-1">@foreach ($res['segments'] as $seg)<span class="{{ $chip }} {{ $seg['printer_id'] ? 'bg-white ring-gray-300' : 'bg-red-50 text-red-700 ring-red-200' }}" @if ($seg['printer_id']) style="color:var(--text-primary)" @endif>{{ RD::visible($seg['text']) }}{{ $seg['printer_id'] ? ' #' . $seg['printer_id'] : ' ?' }}</span>@endforeach</div>
-                      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">Hint only: parts that match a known name.</div>
+                      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">Hint only: parts that match a known name.</div>
                     @else —
                     @endif
-                    <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $res['summary'] }}</div>
+                    <div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $res['summary'] }}</div>
                   </td>
                   <td class="px-3 py-2.5 text-xs" style="color:var(--text-secondary)">
                     @forelse ($res['stations'] as $st)<div>{{ $st['code'] }} <span style="color:var(--text-muted)">({{ $st['basis'] === 'current_mapping' ? 'current mapping' : 'in force' }})</span></div>
@@ -189,7 +189,7 @@
           <div class="border-b py-2.5 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <span class="font-mono text-sm" style="color:var(--text-primary)">{{ RD::visible((string) $name) }}</span>
-              <span class="text-[11px]" style="color:var(--text-muted)">Quinos station #{{ $t->quinos_station_id }} · observed {{ $t->observed_from?->format('d M Y H:i') }}</span>
+              <span class="text-xs" style="color:var(--text-muted)">Quinos station #{{ $t->quinos_station_id }} · observed {{ $t->observed_from?->format('d M Y H:i') }}</span>
             </div>
             <div class="mt-1 flex flex-wrap gap-1">
               @foreach (range(1, 10) as $i)
@@ -200,7 +200,7 @@
               @endforeach
               @if ($ids === [])<span class="text-xs" style="color:var(--text-muted)">No printers</span>@endif
             </div>
-            <div class="mt-1 text-[11px]" style="color:var(--text-muted)">Checker printer: {{ $t->checker_printer_id ? $pname((int) $t->checker_printer_id) . ' (prints the whole order separately)' : 'none' }}
+            <div class="mt-1 text-xs" style="color:var(--text-muted)">Checker printer: {{ $t->checker_printer_id ? $pname((int) $t->checker_printer_id) . ' (prints the whole order separately)' : 'none' }}
               @if ($t->connect_all_printer) · <span class="text-amber-700">connect-all-printers variant: paper routing not verified</span>@endif</div>
           </div>
         @empty
@@ -214,7 +214,7 @@
               <span class="font-mono text-sm" style="color:var(--text-primary)">{{ RD::visible($s['terminal']) }}</span>
               @if (! $s['configured'])
                 <span class="{{ $chip }} ml-1 bg-amber-50 text-amber-700 ring-amber-200">Missing terminal mapping</span>
-                <div class="text-[11px]" style="color:var(--text-muted)">{{ $s['trimmed_match'] !== null ? 'Differs only in spaces from configured "' . RD::visible($s['trimmed_match']) . '": names are compared exactly.' : 'No terminal configuration with this exact name: its paper printers are undetermined.' }}</div>
+                <div class="text-xs" style="color:var(--text-muted)">{{ $s['trimmed_match'] !== null ? 'Differs only in spaces from configured "' . RD::visible($s['trimmed_match']) . '": names are compared exactly.' : 'No terminal configuration with this exact name: its paper printers are undetermined.' }}</div>
               @endif
             </div>
             <span class="text-xs tabular-nums" style="color:var(--text-muted)">{{ number_format($s['lines']) }} lines · last {{ $s['last_at'] ? \Illuminate\Support\Carbon::parse($s['last_at'])->format('d M H:i') : '—' }}</span>

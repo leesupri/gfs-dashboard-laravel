@@ -62,11 +62,12 @@
     @if ($stations === [])<span class="font-medium">No portal station exists yet: every Kitchen Display printer is unassigned.</span>@endif</p>
 
   {{-- Desktop and tablet: the matrix. --}}
-  <div class="{{ $card }} hidden overflow-x-auto md:block" style="{{ $cardStyle }}">
+  {{-- Phase 6E.4: relative, so the screen-reader labels in the cells stay inside the scroll area (they widened the page by 38 px at 820 px). --}}
+  <div class="{{ $card }} relative hidden overflow-x-auto md:block" style="{{ $cardStyle }}">
     <table class="min-w-full text-sm">
       <caption class="sr-only">Routing matrix: items in rows, stations in columns</caption>
       <thead>
-        <tr class="text-left text-[11px] uppercase tracking-wide" style="color:var(--text-muted)">
+        <tr class="text-left text-xs uppercase tracking-wide" style="color:var(--text-muted)">
           @if ($canManage)<th scope="col" class="w-8 px-3 py-2"><span class="sr-only">Select</span></th>@endif
           <th scope="col" class="sticky left-0 bg-white px-3 py-2">Item</th>
           <th scope="col" class="px-3 py-2">Quinos printers</th>
@@ -79,7 +80,7 @@
           <tr class="border-t align-top" style="border-color:var(--card-border)">
             @if ($canManage)<td class="px-3 py-2"><input type="checkbox" name="items[]" value="{{ $r['item_id'] }}" form="mx-bulk" aria-label="Select {{ $r['name'] }}" class="rounded border-gray-300 text-green-600 focus:ring-green-500"></td>@endif
             <th scope="row" class="sticky left-0 bg-white px-3 py-2 text-left font-medium" style="color:var(--text-primary)">{{ $r['name'] }}
-              <div class="text-[11px] font-normal" style="color:var(--text-muted)">#{{ $r['item_id'] }}{{ $r['category_id'] ? ' · ' . ($categories[$r['category_id']] ?? 'category #' . $r['category_id']) : '' }}{{ $r['is_modifier'] ? ' · modifier' : '' }}{{ $r['active'] ? '' : ' · inactive' }}</div></th>
+              <div class="text-xs font-normal" style="color:var(--text-muted)">#{{ $r['item_id'] }}{{ $r['category_id'] ? ' · ' . ($categories[$r['category_id']] ?? 'category #' . $r['category_id']) : '' }}{{ $r['is_modifier'] ? ' · modifier' : '' }}{{ $r['active'] ? '' : ' · inactive' }}</div></th>
             <td class="px-3 py-2 text-[12px]" style="color:var(--text-secondary)">
               @foreach ($r['slots'] as $sl)<div>P{{ $sl['slot'] }} #{{ $sl['id'] }} {{ RD::visible($sl['name'] ?? '?') }}{{ $sl['kds'] ? ' · KDS' : ' · paper' }}{{ $sl['legacy'] ? ' · legacy' : '' }}</div>@endforeach
               @if ($r['slots'] === [])<span style="color:var(--text-muted)">No printer</span>@endif
@@ -88,13 +89,13 @@
               @php $c = $r['cells'][$sid] ?? null; @endphp
               <td class="px-3 py-2 text-center">
                 @if ($c)<span class="{{ $chip }} {{ $respChip[$c['resp']] }}" title="{{ implode(', ', $c['via']) }}">{{ $respShort[$c['resp']] }}</span>
-                  <div class="mt-0.5 text-[10px]" style="color:var(--text-muted)">{{ implode(', ', $c['via']) }}</div>
+                  <div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ implode(', ', $c['via']) }}</div>
                 @else<span class="sr-only">nothing</span><span aria-hidden="true" style="color:var(--text-muted)">·</span>@endif
               </td>
             @endforeach
             <td class="px-3 py-2">
               <div class="flex flex-wrap gap-1">@foreach ($r['flags'] as $fl)<span class="{{ $chip }} {{ $flagChip[$fl] }}">{{ RoutingMatrix::FLAGS[$fl] }}</span>@endforeach</div>
-              @foreach ($r['notes'] as $n)<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $n }}</div>@endforeach
+              @foreach ($r['notes'] as $n)<div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $n }}</div>@endforeach
             </td>
           </tr>
         @empty
@@ -106,13 +107,14 @@
 
   {{-- Mobile: one card per item instead of a squeezed matrix. --}}
   <div class="space-y-3 md:hidden">
+    <h2 class="sr-only">Items</h2>
     @forelse ($m['rows'] as $r)
       <article class="{{ $card }} p-4" style="{{ $cardStyle }}">
         <div class="flex items-start gap-3">
           @if ($canManage)<input type="checkbox" name="items[]" value="{{ $r['item_id'] }}" form="mx-bulk" aria-label="Select {{ $r['name'] }}" class="mt-1 rounded border-gray-300 text-green-600 focus:ring-green-500">@endif
           <div class="min-w-0 flex-1">
             <h3 class="text-sm font-semibold" style="color:var(--text-primary)">{{ $r['name'] }}</h3>
-            <p class="text-[11px]" style="color:var(--text-muted)">#{{ $r['item_id'] }}{{ $r['category_id'] ? ' · ' . ($categories[$r['category_id']] ?? 'category #' . $r['category_id']) : '' }}{{ $r['is_modifier'] ? ' · modifier' : '' }}</p>
+            <p class="text-xs" style="color:var(--text-muted)">#{{ $r['item_id'] }}{{ $r['category_id'] ? ' · ' . ($categories[$r['category_id']] ?? 'category #' . $r['category_id']) : '' }}{{ $r['is_modifier'] ? ' · modifier' : '' }}</p>
             <p class="mt-1 text-[12px]" style="color:var(--text-secondary)">Printers: {{ $r['slots'] === [] ? 'none' : implode(', ', array_map(fn ($sl) => 'P' . $sl['slot'] . ' ' . RD::visible($sl['name'] ?? '#' . $sl['id']) . ($sl['kds'] ? ' (KDS)' : ''), $r['slots'])) }}</p>
             <ul class="mt-2 space-y-1">
               @forelse ($r['cells'] as $sid => $c)
@@ -123,7 +125,7 @@
               @endforelse
             </ul>
             @if ($r['flags'])<div class="mt-2 flex flex-wrap gap-1">@foreach ($r['flags'] as $fl)<span class="{{ $chip }} {{ $flagChip[$fl] }}">{{ RoutingMatrix::FLAGS[$fl] }}</span>@endforeach</div>@endif
-            @foreach ($r['notes'] as $n)<p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $n }}</p>@endforeach
+            @foreach ($r['notes'] as $n)<p class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $n }}</p>@endforeach
           </div>
         </div>
       </article>
@@ -143,7 +145,7 @@
   @if ($canManage)
     <form id="mx-bulk" method="POST" action="{{ route('kitchen.routing-matrix.draft') }}" class="{{ $card }} grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4" style="{{ $cardStyle }}">@csrf
       <div class="sm:col-span-2 lg:col-span-4"><h2 class="text-sm font-semibold" style="color:var(--text-primary)">Draft a rule for the selected items</h2>
-        <p class="text-[11px]" style="color:var(--text-muted)">One item rule per selected item, added to the draft only. Nothing changes until the draft is previewed (affected records, responsibilities, Expo impact, conflicts) and applied with a reason.</p></div>
+        <p class="text-xs" style="color:var(--text-muted)">One item rule per selected item, added to the draft only. Nothing changes until the draft is previewed (affected records, responsibilities, Expo impact, conflicts) and applied with a reason.</p></div>
       <div><label for="bx-action" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Action</label>
         <select id="bx-action" name="action" class="{{ $field }}" style="{{ $fieldStyle }}">
           <option value="add">Also route to station</option><option value="station">Route to station instead</option><option value="exclude">Exclude (no station work)</option>
@@ -154,7 +156,7 @@
       <div><label for="bx-resp" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Responsibility</label>
         <select id="bx-resp" name="responsibility" class="{{ $field }} disabled:cursor-not-allowed disabled:opacity-60" style="{{ $fieldStyle }}" @disabled(! $extended)>
           @foreach ($responsibilities as $k => [$rl, $rh])<option value="{{ $k }}" title="{{ $rh }}">{{ $rl }}</option>@endforeach</select>
-        @unless ($extended)<p class="mt-1 text-[11px]" style="color:var(--text-muted)">Information only needs the routing responsibility migration (2027_01_02_000001); until then every rule is preparation.</p>@endunless</div>
+        @unless ($extended)<p class="mt-1 text-xs" style="color:var(--text-muted)">Information only needs the routing responsibility migration (2027_01_02_000001); until then every rule is preparation.</p>@endunless</div>
       <div><label for="bx-printer" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Printer</label>
         <select id="bx-printer" name="printer" class="{{ $field }}" style="{{ $fieldStyle }}"><option value="">Any printer of the line</option>
           @foreach ($printers as $id => $p)<option value="{{ $id }}">#{{ $id }} {{ RD::visible($p->name) }}</option>@endforeach</select></div>

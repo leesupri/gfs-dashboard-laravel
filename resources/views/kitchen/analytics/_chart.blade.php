@@ -3,7 +3,7 @@
 <div class="gfs-card min-w-0 p-4 sm:p-5 {{ $class ?? '' }}" data-chart-card="{{ $id }}">
   <div class="mb-3">
     <h2 class="text-sm font-semibold" style="color:var(--text-primary)">{{ $heading }}
-      @if (! empty($statDriven))<span class="ml-1 text-[11px] font-normal" style="color:var(--text-muted)" data-stat-label></span>@endif
+      @if (! empty($statDriven))<span class="ml-1 text-xs font-normal" style="color:var(--text-muted)" data-stat-label></span>@endif
     </h2>
     <p class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $note }}</p>
   </div>

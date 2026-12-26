@@ -13,7 +13,7 @@
 <nav class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Routing views">
   @foreach ($tabLinks as $key => [$label, $url])
     <a href="{{ $url }}" @if ($active === $key) aria-current="page" @endif
-      class="whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition {{ $active === $key ? 'bg-green-600 text-white shadow-sm' : 'border bg-white hover:bg-gray-50' }}"
+      class="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 py-1.5 text-sm font-medium transition sm:min-h-9 {{ $active === $key ? 'bg-green-600 text-white shadow-sm' : 'border bg-white hover:bg-gray-50' }}"
       @if ($active !== $key) style="border-color:var(--card-border); color:var(--text-primary)" @endif>{{ $label }}</a>
   @endforeach
 </nav>
@@ -28,5 +28,5 @@
       ({{ \App\Services\Kitchen\Exceptions\ExceptionRecorder::duration((int) $freshness['age_seconds']) }} ago).
       @if ($fs !== 'fresh') Quinos may have changed since; this is the last observed configuration. @endif</span>
   @endif
-  <span class="text-[11px]" style="color:var(--text-muted)">Local snapshots only. Quinos is never queried from this page.</span>
+  <span class="text-xs" style="color:var(--text-muted)">Local snapshots only. Quinos is never queried from this page.</span>
 </div>

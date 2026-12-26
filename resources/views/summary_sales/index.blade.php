@@ -127,7 +127,7 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Subtotal</p>
+        <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Subtotal</p>
         <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format((float)$summary->subtotal, 0, ',', '.') }}</p>
       </div>
     </div>
@@ -140,7 +140,7 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Discount</p>
+        <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Discount</p>
         <p class="mt-0.5 text-lg font-bold leading-none text-red-600">{{ number_format((float)$summary->discount, 0, ',', '.') }}</p>
       </div>
     </div>
@@ -153,7 +153,7 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Net Sales</p>
+        <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Net Sales</p>
         <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format($netSales, 0, ',', '.') }}</p>
       </div>
     </div>
@@ -167,7 +167,7 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Service</p>
+          <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Service</p>
           <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format((float)$summary->service, 0, ',', '.') }}</p>
         </div>
       </div>
@@ -182,7 +182,7 @@
           </svg>
         </div>
         <div class="min-w-0">
-          <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Tax</p>
+          <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Tax</p>
           <p class="mt-0.5 text-lg font-bold leading-none" style="color:var(--text-primary)">{{ number_format((float)$summary->tax, 0, ',', '.') }}</p>
         </div>
       </div>
@@ -196,7 +196,7 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Grand Total</p>
+        <p class="text-xs font-semibold uppercase tracking-wide text-green-200">Grand Total</p>
         <p class="mt-0.5 text-lg font-bold leading-none text-green-300">{{ number_format((float)$summary->total, 0, ',', '.') }}</p>
       </div>
     </div>
@@ -305,7 +305,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
           <thead>
-            <tr class="whitespace-nowrap text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
+            <tr class="whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">
               <th class="px-5 py-2">Type</th>
               <th class="px-3 py-2 text-right">Trx</th>
               <th class="px-3 py-2 text-right">Pax</th>
@@ -332,7 +332,7 @@
       </div>
       @if($shifts->count() > 1)
         <div class="border-t border-gray-100 px-5 py-3">
-          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">By Shift</p>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">By Shift</p>
           @foreach($shifts as $sh)
             <div class="flex justify-between py-1 text-sm">
               <span style="color:var(--text-secondary)">{{ $sh->label }} <span class="text-xs" style="color:var(--text-muted)">({{ number_format($sh->qty) }} trx)</span></span>
@@ -368,7 +368,7 @@
       </div>
       @if($voidPayments->isNotEmpty())
         <div class="border-t border-gray-100 px-5 py-3" style="background:var(--content-bg)">
-          <p class="mb-2 text-[10px] font-semibold uppercase tracking-wider text-red-600">Voided Payments</p>
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-red-600">Voided Payments</p>
           @foreach($voidPayments as $vp)
             <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
               <span>{{ $vp->description }} · {{ $vp->invoice_id ? '#'.$vp->invoice_id : 'Bill '.$vp->sales_id }}@if($vp->voidEmployee) · by {{ $vp->voidEmployee }}@endif</span>
@@ -621,7 +621,7 @@
             <table class="w-full text-xs" style="table-layout:fixed; min-width:26rem">
               <colgroup><col style="width:5.5rem"><col><col style="width:4rem"><col style="width:6.5rem"></colgroup>
               <thead>
-                <tr class="whitespace-nowrap text-left text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted); border-bottom:1px solid var(--card-border)">
+                <tr class="whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted); border-bottom:1px solid var(--card-border)">
                   <th class="py-1.5 pr-3">Code</th>
                   <th class="py-1.5 pr-3">Item</th>
                   <th class="py-1.5 pr-3 text-right">Qty</th>
@@ -671,7 +671,7 @@
       </div>
       @if($discountDepartments->isNotEmpty())
         <div class="border-t border-gray-100 px-5 py-3">
-          <p class="mb-1 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">By Department</p>
+          <p class="mb-1 text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">By Department</p>
           @foreach($discountDepartments as $dd)
             <div class="flex justify-between py-0.5 text-xs" style="color:var(--text-secondary)">
               <span>{{ $dd->department }}</span><span>{{ $rp($dd->amount) }}</span>
@@ -771,7 +771,7 @@
         ['AR Settled', $arPaymentDetails->sum('amount'), $arPaymentDetails->count().' payment(s) this period', 'text-green-600'],
       ] as [$lbl, $val, $sub, $cls])
         <div class="px-5 py-4">
-          <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ $lbl }}</p>
+          <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">{{ $lbl }}</p>
           <p class="mt-1 text-xl font-bold tabular-nums {{ $cls }}" @if(!$cls) style="color:var(--text-primary)" @endif>{{ $rp($val) }}</p>
           <p class="text-xs" style="color:var(--text-muted)">{{ $sub }}</p>
         </div>
@@ -781,7 +781,7 @@
     <div class="grid grid-cols-1 divide-y divide-gray-100 lg:grid-cols-3 lg:divide-x lg:divide-y-0">
       {{-- Outstanding --}}
       <div>
-        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Outstanding AR</p>
+        <p class="px-5 pt-4 text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Outstanding AR</p>
         <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
           @forelse($outstandingAr as $o)
             <div class="flex items-start justify-between gap-3 py-2.5">
@@ -803,7 +803,7 @@
 
       {{-- Charged in period --}}
       <div>
-        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Put on AR this period</p>
+        <p class="px-5 pt-4 text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Put on AR this period</p>
         <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
           @forelse($arCharges as $c)
             <div class="flex items-start justify-between gap-3 py-2.5">
@@ -822,7 +822,7 @@
 
       {{-- Settled in period --}}
       <div>
-        <p class="px-5 pt-4 text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">AR Payment (settled this period)</p>
+        <p class="px-5 pt-4 text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">AR Payment (settled this period)</p>
         <div class="max-h-80 divide-y divide-gray-100 overflow-y-auto px-5">
           @forelse($arPaymentDetails as $p)
             <div class="flex items-start justify-between gap-3 py-2.5">

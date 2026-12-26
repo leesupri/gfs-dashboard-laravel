@@ -67,7 +67,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider"
+            <tr class="text-left text-xs font-semibold uppercase tracking-wide"
               style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-3">Time</th>
               <th class="px-4 py-3">Schedule</th>

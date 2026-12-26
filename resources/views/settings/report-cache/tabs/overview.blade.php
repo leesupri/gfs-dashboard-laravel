@@ -18,7 +18,7 @@
     @endphp
 
     <div class="gfs-card p-4">
-      <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Caching</p>
+      <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Caching</p>
       <p class="mt-1 flex items-center gap-2 text-lg font-bold" style="color:var(--text-primary)">
         <span class="h-2 w-2 rounded-full" style="background:{{ $o['enabled'] ? $good : $off }}" aria-hidden="true"></span>
         {{ $o['enabled'] ? 'On' : 'Off' }}
@@ -29,7 +29,7 @@
     </div>
 
     <div class="gfs-card p-4">
-      <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Scheduled warming</p>
+      <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Scheduled warming</p>
       <div class="mt-1 flex items-center justify-between gap-2">
         <p class="flex items-center gap-2 text-lg font-bold" style="color:var(--text-primary)">
           <span class="h-2 w-2 rounded-full" style="background:{{ $warmState[0] }}" aria-hidden="true"></span>
@@ -55,7 +55,7 @@
       $budgetTone = $pct === null ? $off : ($pct >= 90 ? $bad : ($pct >= 70 ? $warn : $good));
     @endphp
     <div class="gfs-card p-4">
-      <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Cache budget</p>
+      <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Cache budget</p>
       <p class="mt-1 flex items-baseline gap-2 text-lg font-bold tabular-nums" style="color:var(--text-primary)">
         @if($st)
           {{ $kb($st['bytes']) }} <span class="text-xs font-medium" style="color:var(--text-muted)">of {{ $kb($st['budget']) }}</span>
@@ -75,7 +75,7 @@
     </div>
 
     <div class="gfs-card p-4">
-      <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Processing window now</p>
+      <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Processing window now</p>
       <p class="mt-1 text-lg font-bold" style="color:var(--text-primary)">
         {{ $o['windows'] ? implode(' + ', array_map(fn ($w) => str_replace('_', ' ', $w), $o['windows'])) : 'None' }}
       </p>
@@ -109,7 +109,7 @@
             </p>
           </div>
           @if($canOpen && \Illuminate\Support\Facades\Route::has($p->route))
-            <a href="{{ route($p->route) }}" class="text-xs font-medium underline-offset-2 hover:underline" style="color:var(--text-secondary)">Open report →</a>
+            <a href="{{ route($p->route) }}" class="inline-flex min-h-11 items-center text-xs font-medium underline-offset-2 hover:underline sm:min-h-0" style="color:var(--text-secondary)">Open report →</a>
           @endif
         </div>
 
@@ -120,7 +120,7 @@
               @php [$tone, $word] = $entryTone($e); @endphp
               <div class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl px-3 py-2.5" style="background:var(--content-bg)">
                 <div class="min-w-[7rem]">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ ucfirst($label) }}</p>
+                  <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ ucfirst($label) }}</p>
                   <p class="flex items-center gap-1.5 text-sm font-semibold" style="color:var(--text-primary)">
                     <span class="h-2 w-2 rounded-full" style="background:{{ $tone }}" aria-hidden="true"></span>{{ $word }}
                   </p>
@@ -194,7 +194,7 @@
               <table class="w-full text-xs tabular-nums">
                 <caption class="sr-only">{{ $p->name }}: visits per day</caption>
                 <thead>
-                  <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);border-bottom:1px solid var(--card-border)">
+                  <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);border-bottom:1px solid var(--card-border)">
                     <th class="py-1.5 pr-3 font-semibold">Day</th>
                     <th class="py-1.5 pr-3 text-right font-semibold">Fresh</th>
                     <th class="py-1.5 pr-3 text-right font-semibold">Stale</th>

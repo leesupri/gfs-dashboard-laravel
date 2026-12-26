@@ -192,7 +192,7 @@
           <p class="text-xs text-white/80">Logged in as</p>
           <p class="truncate text-sm font-semibold text-white/90" title="{{ $staffUser->name ?? '' }}">{{ $staffUser->name ?? '—' }}</p>
           @if($staffUser && $staffUser->role ?? null)
-            <p class="mt-0.5 truncate text-[11px] text-white/80" title="{{ $staffUser->role }}">{{ $staffUser->role }}</p>
+            <p class="mt-0.5 truncate text-xs text-white/80" title="{{ $staffUser->role }}">{{ $staffUser->role }}</p>
           @endif
         </div>
         <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-green-500/20 text-green-400 ring-1 ring-green-500/20">

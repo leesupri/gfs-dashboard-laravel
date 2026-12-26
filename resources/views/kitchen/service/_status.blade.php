@@ -4,7 +4,7 @@
     <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800" role="alert">
       <strong>Connection problem.</strong> <span x-text="error"></span>
       <span class="opacity-80" x-text="lastOk ? 'Showing what was received at ' + fmtTime(new Date(lastOk).toISOString()) + ' — not current.' : 'Nothing received yet.'"></span>
-      <button type="button" @click="poll(true)" class="ml-auto min-h-10 rounded-lg border border-red-300 bg-white px-3 text-sm font-medium text-red-800">Retry now</button>
+      <button type="button" @click="poll(true)" class="ml-auto min-h-11 rounded-lg border border-red-300 bg-white px-3 text-sm font-medium text-red-800">Retry now</button>
     </div>
   </template>
   <template x-if="!error && loaded && isStale()">

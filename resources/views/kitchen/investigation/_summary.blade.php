@@ -20,7 +20,7 @@
     @foreach ($summary['facts'] as $f)
       <div class="min-w-0" data-fact="{{ $f['key'] }}">
         <dt class="text-xs font-medium" style="color:var(--text-muted)">
-          @if ($f['href'])<a href="{{ $f['href'] }}" class="hover:underline focus-visible:underline">{{ $f['label'] }}</a>@else{{ $f['label'] }}@endif
+          @if ($f['href'])<a href="{{ $f['href'] }}" class="inline-flex min-h-11 items-center hover:underline focus-visible:underline sm:min-h-0">{{ $f['label'] }}</a>@else{{ $f['label'] }}@endif
         </dt>
         <dd class="text-sm font-medium" style="color:{{ $toneInk[$f['tone']] ?? $toneInk['plain'] }}">{{ $f['value'] }}</dd>
         @if ($f['note'])<dd class="text-xs" style="color:var(--text-secondary)">{{ $f['note'] }}</dd>@endif

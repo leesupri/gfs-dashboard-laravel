@@ -24,7 +24,7 @@
               <span class="font-mono text-xs font-semibold" style="color:var(--text-muted)">{{ $s->code }}</span>
               <span class="text-sm font-medium" style="color:var(--text-primary)">{{ $s->name }}</span>
               <span class="{{ $chip }} {{ $statusStyle[$s->status] ?? $statusStyle['inactive'] }}">{{ \App\Models\Kitchen\Station::STATUSES[$s->status] ?? $s->status }}</span>
-              <span class="text-[11px]" style="color:var(--text-muted)">{{ $kinds[$s->kind] ?? $s->kind }}</span>
+              <span class="text-xs" style="color:var(--text-muted)">{{ $kinds[$s->kind] ?? $s->kind }}</span>
             </div>
             @if ($s->description)<p class="mt-0.5 truncate text-xs" style="color:var(--text-muted)">{{ $s->description }}</p>@endif
             <div class="mt-1 flex flex-wrap gap-1">
@@ -48,10 +48,10 @@
     @if ($canManage)
       <form method="POST" action="{{ route('kitchen.stations.store') }}" class="{{ $card }} space-y-3 p-5" style="{{ $cardStyle }}">@csrf
         <h2 class="text-sm font-semibold" style="color:var(--text-primary)">New station</h2>
-        <p class="text-[11px]" style="color:var(--text-muted)">Created as a draft. It is published when its first draft is applied.</p>
+        <p class="text-xs" style="color:var(--text-muted)">Created as a draft. It is published when its first draft is applied.</p>
         <div><label for="ns-code" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Code</label>
           <input id="ns-code" name="code" required maxlength="40" pattern="[A-Z0-9][A-Z0-9_\-]*" value="{{ old('code') }}" class="{{ $field }} font-mono uppercase" style="{{ $fieldStyle }}" placeholder="e.g. HOT-1">
-          <p class="mt-1 text-[11px]" style="color:var(--text-muted)">Capital letters, digits, - and _. Fixed once published.</p></div>
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">Capital letters, digits, - and _. Fixed once published.</p></div>
         <div><label for="ns-name" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Name</label>
           <input id="ns-name" name="name" required minlength="2" maxlength="120" value="{{ old('name') }}" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
         <div><label for="ns-desc" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Description</label>

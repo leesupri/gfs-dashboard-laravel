@@ -6,7 +6,7 @@
 <div class="gfs-card flex min-w-0 flex-col gap-1 p-3.5" data-kpi="{{ $id }}" @if ($stats !== null) data-kpi-stats='@json($stats)' @endif
   x-data="{ tip: false }" @keydown.escape="tip = false" @click.outside="tip = false">
   <div class="flex items-start justify-between gap-2">
-    <span class="min-w-0 text-[11px] font-medium leading-snug" style="color:var(--text-muted)">{{ $kpi['label'] }}</span>
+    <span class="min-w-0 text-xs font-medium leading-snug" style="color:var(--text-muted)">{{ $kpi['label'] }}</span>
     <button type="button" class="-m-1 shrink-0 rounded-full p-1 transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-400"
       @click="tip = !tip" @mouseenter="tip = true" @mouseleave="tip = false" :aria-expanded="tip.toString()" aria-controls="{{ $tipId }}"
       aria-label="Definition of {{ $kpi['label'] }}">
@@ -19,14 +19,14 @@
     <div class="break-words text-xl font-semibold leading-tight tabular-nums" style="color:var(--text-primary)" data-kpi-value>{{ $display }}</div>
   @endif
   @if (! empty($sub) || ! empty($badge))
-    <div class="flex flex-wrap items-center gap-1.5 text-[11px] leading-snug" style="color:var(--text-muted)">
-      @if (! empty($badge))<span class="rounded-full bg-amber-50 px-1.5 py-px text-[10px] font-medium text-amber-800 ring-1 ring-amber-200">{{ $badge }}</span>@endif
+    <div class="flex flex-wrap items-center gap-1.5 text-xs leading-snug" style="color:var(--text-muted)">
+      @if (! empty($badge))<span class="rounded-full bg-amber-50 px-1.5 py-px text-[11px] font-medium text-amber-800 ring-1 ring-amber-200">{{ $badge }}</span>@endif
       @if (! empty($sub))<span class="min-w-0 break-words">{{ $sub }}</span>@endif
     </div>
   @endif
   <div id="{{ $tipId }}" role="status" aria-live="polite">
-    <p x-show="tip" x-cloak class="mt-1 rounded-lg bg-gray-50 px-2.5 py-2 text-[11px] leading-snug" style="color:var(--text-secondary)">
-      {{ $kpi['definition'] }} <span class="whitespace-nowrap font-mono text-[10px]" style="color:var(--text-muted)">[{{ $kpi['metric'] }}]</span>
+    <p x-show="tip" x-cloak class="mt-1 rounded-lg bg-gray-50 px-2.5 py-2 text-xs leading-snug" style="color:var(--text-secondary)">
+      {{ $kpi['definition'] }} <span class="whitespace-nowrap font-mono text-[11px]" style="color:var(--text-muted)">[{{ $kpi['metric'] }}]</span>
     </p>
   </div>
 </div>

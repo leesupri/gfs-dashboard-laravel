@@ -50,12 +50,12 @@
         <a href="{{ route('kitchen.exceptions.show', $e->id) }}" class="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-gray-50/60 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--card-border)">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2"><span class="font-mono text-xs font-semibold text-green-700">{{ $e->reference }}</span><span class="text-sm" style="color:var(--text-primary)">{{ $e->title }}</span></div>
-            <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $e->reporter->name ?? '—' }} · {{ $e->reported_at?->format('d M Y H:i') }} · incident {{ $e->incident_from?->format('d M H:i') }}–{{ $e->incident_to?->format('H:i') }}
+            <div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $e->reporter->name ?? '—' }} · {{ $e->reported_at?->format('d M Y H:i') }} · incident {{ $e->incident_from?->format('d M H:i') }}–{{ $e->incident_to?->format('H:i') }}
               @if ($e->pending_suggestions) · {{ $e->pending_suggestions }} suggestion(s) to review @endif</div>
           </div>
           <div class="flex shrink-0 items-center gap-1.5">
             <x-kitchen.status :status="$e->status" />
-            @if ($e->assignee)<span class="text-[11px]" style="color:var(--text-muted)">→ {{ $e->assignee->name }}</span>@endif
+            @if ($e->assignee)<span class="text-xs" style="color:var(--text-muted)">→ {{ $e->assignee->name }}</span>@endif
           </div>
         </a>
       @endforeach

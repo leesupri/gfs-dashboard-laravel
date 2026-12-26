@@ -64,7 +64,7 @@
               <button name="reset" value="1" class="rounded-xl border px-3 py-2 text-sm" style="border-color:var(--card-border); color:var(--text-muted)">Reset to default</button>
             @endif
           </div>
-          <div class="text-[11px]" style="color:var(--text-muted)">Allowed {{ $min }}–{{ $max }} {{ $unit }}. Default from configuration: {{ (int) config($path) }} {{ $unit }}.</div>
+          <div class="text-xs" style="color:var(--text-muted)">Allowed {{ $min }}–{{ $max }} {{ $unit }}. Default from configuration: {{ (int) config($path) }} {{ $unit }}.</div>
         </form>
       @endforeach
     </div>
@@ -93,12 +93,12 @@
                     <input type="hidden" name="expected" value="{{ $v['value'] }}">
                     <div class="flex items-center gap-1.5">
                       @if ($definitions[$k][5] === '0/1' || isset($switchLabels[$k]))
-                        <select name="value" required class="{{ $field }} w-44" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
+                        <select name="value" required class="{{ $field }} w-44 min-w-32" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
                           @foreach (($switchLabels[$k] ?? [0 => 'Off', 1 => 'On']) as $sv => $st)<option value="{{ $sv }}" @selected((int) $v['value'] === $sv)>{{ $st }}</option>@endforeach
                         </select>
                       @else
                         <input name="value" type="number" min="{{ $definitions[$k][2] }}" max="{{ $definitions[$k][3] }}" required value="{{ $v['value'] }}"
-                          class="{{ $field }} w-24 tabular-nums" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
+                          class="{{ $field }} w-24 min-w-20 tabular-nums" style="{{ $fieldStyle }}" aria-label="{{ $definitions[$k][0] }} for {{ $s->code }}">
                       @endif
                       <span class="{{ $chip }} {{ $src[$v['source']][1] }}">{{ in_array($v['source'], ['station', 'legacy_station'], true) ? 'override' : 'inherited' }}</span>
                     </div>

@@ -16,6 +16,13 @@
       body { background: white !important; padding: 0; margin: 0; }
       .print-card { box-shadow: none !important; border: none !important; border-radius: 0 !important; max-width: 100% !important; }
       .print-wrapper { padding: 0 !important; }
+      /* Phase 6E.4 print pass: browsers drop background colours by default, so the white-on-forest header would print
+         white on white. In print it is black on white, the logo in its own colours, every line solid black. */
+      .receipt-head { background: none !important; border-bottom: 2px solid #000; }
+      .receipt-head img { filter: none !important; }
+      .print-card, .print-card * { color: #000 !important; }
+      thead { display: table-header-group; }
+      tr, .print-keep { break-inside: avoid; page-break-inside: avoid; }
     }
   </style>
 </head>
@@ -25,7 +32,7 @@
     <div class="print-card overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
 
       {{-- Brand header --}}
-      <div class="flex flex-col items-center gap-3 px-6 py-8 text-center"
+      <div class="receipt-head flex flex-col items-center gap-3 px-6 py-8 text-center"
         style="background: linear-gradient(135deg, #1F3326 0%, #30553A 100%)">
         <img src="{{ asset('images/brand/62.png') }}" alt="Gundaling Farmstead"
           class="h-14 w-auto" style="filter:brightness(0) invert(1); opacity:0.95">
@@ -42,26 +49,26 @@
       {{-- Meta info --}}
       <div class="grid grid-cols-2 gap-x-6 gap-y-4 border-b border-gray-100 px-6 py-5 sm:grid-cols-4">
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Date opened</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Date opened</p>
           <p class="mt-1 text-sm font-medium text-gray-900">
             {{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('d/m/Y') : '-' }}
           </p>
           <p class="text-xs text-gray-500">{{ $sale->date ? \Carbon\Carbon::parse($sale->date)->format('H:i:s') : '' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Closed</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Closed</p>
           <p class="mt-1 text-sm font-medium text-gray-900">
             {{ $sale->closedTime ? \Carbon\Carbon::parse($sale->closedTime)->format('d/m/Y') : '-' }}
           </p>
           <p class="text-xs text-gray-500">{{ $sale->closedTime ? \Carbon\Carbon::parse($sale->closedTime)->format('H:i:s') : '' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Table</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Table</p>
           <p class="mt-1 text-sm font-medium text-gray-900">{{ $sale->tableName ?: '-' }}</p>
           <p class="text-xs text-gray-500">Pax: {{ $sale->pax ?: '-' }}</p>
         </div>
         <div>
-          <p class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Cashier</p>
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">Cashier</p>
           <p class="mt-1 text-sm font-medium text-gray-900">{{ $sale->cashier ?: '-' }}</p>
           <p class="text-xs text-gray-500">{{ $sale->member ? 'Member: '.$sale->member : 'Print #'.($sale->printCount ?? 0) }}</p>
         </div>
@@ -69,11 +76,11 @@
 
       {{-- Items --}}
       <div class="px-6 py-5">
-        <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Items</p>
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Items</p>
         <div class="overflow-hidden rounded-xl border border-gray-100">
           <table class="min-w-full text-sm">
             <thead>
-              <tr class="text-left text-[10px] font-semibold uppercase tracking-wider text-gray-500 bg-gray-50"
+              <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-500 bg-gray-50"
                 style="border-bottom:1px solid #f3f4f6">
                 <th class="px-4 py-3">Description</th>
                 <th class="px-4 py-3 text-right w-14">Qty</th>
@@ -127,7 +134,7 @@
 
         {{-- Payments --}}
         <div>
-          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Payment</p>
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Payment</p>
           @php
             $pBadge = [
               'CASH' => 'bg-green-100 text-green-700',
@@ -150,7 +157,7 @@
                     {{ number_format((float)$payment->amount, 0, ',', '.') }}
                   </span>
                   @if((float)($payment->changeAmount ?? 0) > 0)
-                    <p class="text-[11px] text-gray-500">Received {{ number_format((float)$payment->received, 0, ',', '.') }} · change {{ number_format((float)$payment->changeAmount, 0, ',', '.') }}</p>
+                    <p class="text-xs text-gray-500">Received {{ number_format((float)$payment->received, 0, ',', '.') }} · change {{ number_format((float)$payment->changeAmount, 0, ',', '.') }}</p>
                   @endif
                 </div>
               </div>
@@ -160,9 +167,9 @@
           </div>
         </div>
 
-        {{-- Summary --}}
-        <div>
-          <p class="mb-3 text-[10px] font-semibold uppercase tracking-wider text-gray-500">Summary</p>
+        {{-- Summary (kept on one printed page: the totals and the balance line must never split) --}}
+        <div class="print-keep">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">Summary</p>
           <div class="overflow-hidden rounded-xl border border-gray-100">
             <div class="divide-y divide-gray-100">
               @php

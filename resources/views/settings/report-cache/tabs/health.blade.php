@@ -53,7 +53,7 @@
       <p class="mt-0.5 text-xs" style="color:var(--text-secondary)">
         @if($sched['last_success'])
           Last successful task {{ $ago($age) }} · expires after {{ $mins($sched['max_age']) }}
-          <span class="block truncate font-mono text-[10px]" style="color:var(--text-muted)" title="{{ $sched['last_success']['command'] }}">{{ $sched['last_success']['command'] }}</span>
+          <span class="block truncate font-mono text-xs" style="color:var(--text-muted)" title="{{ $sched['last_success']['command'] }}">{{ $sched['last_success']['command'] }}</span>
         @else
           Recorded after the next scheduled task finishes.
         @endif
@@ -212,7 +212,7 @@
         <table class="w-full text-xs tabular-nums">
           <caption class="sr-only">Successful calculations in the last 24 hours</caption>
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);background:var(--content-bg);border-bottom:2px solid var(--card-border)">
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);background:var(--content-bg);border-bottom:2px solid var(--card-border)">
               <th class="px-4 py-2.5">Report · last 24 h</th>
               <th class="px-4 py-2.5 text-right">Calculations</th>
               <th class="px-4 py-2.5 text-right">Avg</th>
@@ -307,7 +307,7 @@
         <table class="w-full text-xs tabular-nums">
           <caption class="sr-only">Configured and effective report classes</caption>
           <thead>
-            <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);background:var(--content-bg);border-bottom:2px solid var(--card-border)">
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap" style="color:var(--text-muted);background:var(--content-bg);border-bottom:2px solid var(--card-border)">
               <th class="px-4 py-2.5">Report</th>
               <th class="px-4 py-2.5">Configured</th>
               <th class="px-4 py-2.5">Effective</th>
@@ -322,7 +322,7 @@
                 <td class="px-4 py-2" style="color:var(--text-secondary)">{{ $c['configured'] }}</td>
                 <td class="px-4 py-2 font-semibold" style="color:var(--text-primary)">
                   @if($c['elevated'])<span class="mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle" style="background:{{ $warn }}" aria-hidden="true"></span>@endif{{ $c['effective'] }}
-                  @if($c['cooldown'])<span class="block text-[10px] font-normal" style="color:{{ $bad }}">cooling down until {{ date('H:i', $c['cooldown']['until']) }}</span>@endif
+                  @if($c['cooldown'])<span class="block text-xs font-normal" style="color:{{ $bad }}">cooling down until {{ date('H:i', $c['cooldown']['until']) }}</span>@endif
                 </td>
                 <td class="px-4 py-2 text-right" style="color:var(--text-primary)">{{ $secs($c['typical_ms']) }}</td>
                 <td class="px-4 py-2 text-right" style="color:var(--text-secondary)">{{ $c['samples'] }}</td>

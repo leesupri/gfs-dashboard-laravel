@@ -156,7 +156,7 @@
           @click="open('collect', g.items.filter((i) => selectable(i)).map((i) => ({ ...i, group: g })))"
           x-text="'Collect all releasable (' + g.items.filter((i) => selectable(i)).length + ')'"></button>
         <span x-text="g.service.items + ' item(s)' + (Number(g.service.not_ready) > 0 ? ' · ' + qty(g.service.not_ready) + ' portion(s) still at the stations' : '')"></span>
-        <a x-show="g.links.investigation" :href="g.links.investigation" class="ml-auto underline">Order Investigation</a>
+        <a x-show="g.links.investigation" :href="g.links.investigation" class="ml-auto inline-flex min-h-11 items-center underline">Order Investigation</a>
       </footer>
     </article>
   </template>

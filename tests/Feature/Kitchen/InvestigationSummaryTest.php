@@ -360,4 +360,72 @@ class InvestigationSummaryTest extends TestCase
         $text = $s['headline'] . $s['detail'] . json_encode($s['facts'], JSON_UNESCAPED_UNICODE);
         $this->assertStringNotContainsString('—', $text);
     }
+
+    // ── Phase 6E.4B (Part E): the Christmas incidents ───────────────────────────────
+
+    public function test_186259_expected_records_name_the_printer_the_reprint_and_the_next_step(): void
+    {
+        $ex = fn (int $id, string $station) => tap($this->ex($id, 'TXN_EXPECTED_NOT_OBSERVED', 'open', ['sales_line' => 1400000 + $id], 300), fn ($x) => $x['exception']->forceFill(['station' => $station]));
+        $s = $this->summary($this->d([
+            'items' => [$this->row(1), $this->row(2), $this->row(3)],
+            'findings' => [$this->f('expected_missing', 1), $this->f('expected_missing', 2), $this->f('expected_missing', 3), $this->f('paper')],
+            'prints' => [['label' => 'Print checker'], ['label' => 'Print checker'], ['label' => 'Print checker']],
+            'exceptions' => [$this->ex(300, 'BILL_INCIDENT'), $ex(301, 'KITCHEN'), $ex(302, 'KITCHEN'), $ex(303, 'BAR')],
+        ]));
+
+        $this->assertSame('investigate', $s['state']);
+        $this->assertSame('KITCHEN, BAR', self::fact($s, 'expected_at')['value']);
+        $this->assertSame('None observed', self::fact($s, 'kitchen')['value']);
+        $this->assertSame('Print checker ×3', self::fact($s, 'prints')['value']);
+        $this->assertStringContainsString('not observable', self::fact($s, 'prints')['note']);
+        $this->assertSame(\App\Services\Kitchen\Exceptions\ExceptionCatalogue::steps('TXN_EXPECTED_NOT_OBSERVED')[0], self::fact($s, 'next')['value']);
+        $this->assertSame('Not observable', self::fact($s, 'paper')['value']);
+    }
+
+    public function test_lines_awaiting_verification_are_not_counted_as_missing_and_say_when_they_are_raised(): void
+    {
+        $pending = ['items' => [['type' => 'line', 'id' => 1, 'bill' => 7001, 'item' => 'Nasi Goreng', 'lines' => 2, 'first_seen_at' => '2026-12-20 11:50:00', 'verify_by' => '2026-12-20 12:02:00']],
+            'delay' => 420, 'exception' => 77];
+        $s = $this->summary($this->d(['items' => [$this->row(1), $this->row(2)], 'findings' => [$this->f('expected_missing', 1), $this->f('expected_missing', 2)],
+            'pending_verification' => $pending]));
+
+        $this->assertSame('not_assessable', $s['state'], 'a late record is not a missing one');
+        $this->assertStringContainsString('2 item lines awaiting verification while kitchen records arrive late', $s['detail']);
+        $this->assertNull(self::fact($s, 'missing_expected'));
+        $this->assertSame('2 item lines awaiting a kitchen record', self::fact($s, 'pending')['value']);
+        $this->assertStringContainsString('about 7 min late', self::fact($s, 'pending')['note']);
+        $this->assertStringContainsString('still missing at 12:02, it is raised as a finding', self::fact($s, 'pending')['note']);
+        $this->assertStringContainsString('/77', (string) self::fact($s, 'pending')['href']);
+        $this->assertStringStartsWith('Nothing yet', self::fact($s, 'next')['value']);
+
+        // one line still waiting, a third one not: the third is shown as missing
+        $s = $this->summary($this->d(['items' => [$this->row(1), $this->row(2), $this->row(3)],
+            'findings' => [$this->f('expected_missing', 1), $this->f('expected_missing', 2), $this->f('expected_missing', 3)], 'pending_verification' => $pending]));
+        $this->assertSame('investigate', $s['state']);
+        $this->assertSame('1 kitchen record', self::fact($s, 'missing_expected')['value']);
+    }
+
+    public function test_a_change_after_closing_is_for_a_supervisor_and_shows_when_it_was_observed(): void
+    {
+        $e = $this->ex(400, 'TXN_CHANGED_AFTER_CLOSE', 'open', ['closed_seen_at' => '2026-12-20 10:00:00', 'first_observed_at' => '2026-12-20 16:30:10'], null, 'review');
+        $e['exception']->forceFill(['title' => 'Bill 7001 changed after it closed: quantity changed']);
+        $s = $this->summary($this->d(['items' => [$this->row(1)], 'findings' => [$this->f('linked', 1)], 'exceptions' => [$e]]));
+
+        $this->assertSame('investigate', $s['state']);
+        $this->assertStringContainsString('The bill changed after it closed, for a supervisor to review.', $s['detail']);
+        $this->assertSame('quantity changed', self::fact($s, 'changed_after_close')['value']);
+        $this->assertStringContainsString('First observed 20 Dec 16:30, after the bill was seen closed at 20 Dec 10:00', self::fact($s, 'changed_after_close')['note']);
+        $this->assertStringContainsString('nothing is backdated', self::fact($s, 'changed_after_close')['note']);
+        $this->assertSame(\App\Services\Kitchen\Exceptions\ExceptionCatalogue::steps('TXN_CHANGED_AFTER_CLOSE')[0], self::fact($s, 'next')['value']);
+    }
+
+    public function test_a_monitoring_interruption_over_the_bill_is_named_with_its_times_and_cause(): void
+    {
+        $s = $this->summary($this->d(['coverage' => ['state' => 'partial', 'label' => 'Partly outside coverage'], 'items' => [$this->row(1)],
+            'findings' => [$this->f('linked', 1), $this->f('gaps')],
+            'gaps' => [['from' => '2026-12-20 11:05:00', 'to' => '2026-12-20 11:50:00', 'reason' => 'collector_stopped']]]));
+
+        $this->assertStringContainsString('Monitoring interrupted 20 Dec 11:05 to 20 Dec 11:50 (45 min, collector stopped)', self::fact($s, 'coverage')['note']);
+        $this->assertStringContainsString('collected afterwards, not live', self::fact($s, 'coverage')['note']);
+    }
 }

@@ -64,7 +64,7 @@
   {{-- Active selection --}}
   <div class="gfs-card flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-xs" style="color:var(--text-secondary)" aria-label="Active selection">
     <span class="font-semibold" style="color:var(--text-primary)">{{ $periodLabel }}</span>
-    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">{{ Q::PRESETS[$query->preset] }} · {{ $query->dayCount() }} day{{ $query->dayCount() > 1 ? 's' : '' }}</span>
+    <span class="rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">{{ Q::PRESETS[$query->preset] }} · {{ $query->dayCount() }} day{{ $query->dayCount() > 1 ? 's' : '' }}</span>
     <span>Date basis: <strong>{{ $query->basis === W::BUSINESS ? 'Quinos business date' : 'Kitchen send time' }}</strong></span>
     <span>Stations: <strong>{{ $query->stations === [] ? ($wholeKitchen ? 'All stations' : 'My stations (' . count($stationOptions) . ')') : implode(', ', array_map($stationName, $query->stations)) }}</strong></span>
     @foreach ($f as $k => $v)<span>{{ $filterLabels[$k] ?? $k }}: <strong>{{ $filterValue($k, $v) }}</strong></span>@endforeach
@@ -97,7 +97,7 @@
         <div x-show="preset === 'custom'" x-cloak>
           <label for="rp-to" class="{{ $label }}" style="color:var(--text-muted)">To</label>
           <input id="rp-to" type="date" name="to" value="{{ $query->to }}" max="{{ now(W::TIMEZONE)->format('Y-m-d') }}" class="{{ $field }}" :disabled="preset !== 'custom'">
-          <p class="mt-1 text-[11px]" style="color:var(--text-muted)">At most {{ Q::MAX_DAYS }} days (Asia/Jakarta dates).</p>
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">At most {{ Q::MAX_DAYS }} days (Asia/Jakarta dates).</p>
         </div>
         <fieldset>
           <legend class="{{ $label }}" style="color:var(--text-muted)">Date basis</legend>
@@ -105,7 +105,7 @@
             <label class="flex items-start gap-2"><input type="radio" name="basis" value="{{ W::COHORT }}" @checked($query->basis === W::COHORT) class="mt-0.5 border-gray-300 text-green-600 focus:ring-green-500">
               <span>Kitchen send time</span></label>
             <label class="flex items-start gap-2 {{ $businessAvailable ? '' : 'opacity-60' }}"><input type="radio" name="basis" value="{{ W::BUSINESS }}" @checked($query->basis === W::BUSINESS) @disabled(! $businessAvailable) class="mt-0.5 border-gray-300 text-green-600 focus:ring-green-500">
-              <span>Quinos business date <span class="block text-[11px]" style="color:var(--text-muted)">{{ $businessAvailable ? 'Sends without one are disclosed, never moved.' : 'Not recorded in this database.' }}</span></span></label>
+              <span>Quinos business date <span class="block text-xs" style="color:var(--text-muted)">{{ $businessAvailable ? 'Sends without one are disclosed, never moved.' : 'Not recorded in this database.' }}</span></span></label>
           </div>
         </fieldset>
         <fieldset class="min-w-0">
@@ -119,7 +119,7 @@
               @endforeach
             </div>
           @endif
-          <p class="mt-1 text-[11px]" style="color:var(--text-muted)">{{ $wholeKitchen ? 'None selected: all stations.' : 'None selected: all your stations.' }}</p>
+          <p class="mt-1 text-xs" style="color:var(--text-muted)">{{ $wholeKitchen ? 'None selected: all stations.' : 'None selected: all your stations.' }}</p>
         </fieldset>
       </div>
 
@@ -161,7 +161,7 @@
             </select></div>
         </div>
         @unless ($details)
-          <p class="mt-2 text-[11px]" style="color:var(--text-muted)">Bill, invoice, order and table filters need restricted report details (kitchen.analytics.details).</p>
+          <p class="mt-2 text-xs" style="color:var(--text-muted)">Bill, invoice, order and table filters need restricted report details (kitchen.analytics.details).</p>
         @endunless
       </fieldset>
 
@@ -192,15 +192,15 @@
           @php $value = $show($c); @endphp
           <div class="gfs-card flex min-w-0 flex-col gap-1 p-3.5 {{ $cardTone[$c['tone'] ?? 'ok'] ?? '' }}" data-card="{{ $c['id'] }}">
             <div class="flex items-start justify-between gap-2">
-              <span class="min-w-0 text-[11px] font-medium leading-snug" style="color:var(--text-muted)">{{ $c['label'] }}</span>
-              <span class="shrink-0 font-mono text-[10px]" style="color:var(--text-muted)">{{ $c['id'] }}</span>
+              <span class="min-w-0 text-xs font-medium leading-snug" style="color:var(--text-muted)">{{ $c['label'] }}</span>
+              <span class="shrink-0 font-mono text-[11px]" style="color:var(--text-muted)">{{ $c['id'] }}</span>
             </div>
             @if ($value === null)
               <div class="text-base font-semibold leading-tight" style="color:var(--text-muted)" data-card-value="unavailable">Not available</div>
             @else
               <div class="break-words text-xl font-semibold leading-tight tabular-nums" style="color:var(--text-primary)" data-card-value>{{ $value }}</div>
             @endif
-            @if (! empty($c['sub']))<div class="text-[11px] leading-snug" style="color:var(--text-muted)">{{ $c['sub'] }}</div>@endif
+            @if (! empty($c['sub']))<div class="text-xs leading-snug" style="color:var(--text-muted)">{{ $c['sub'] }}</div>@endif
           </div>
         @endforeach
       </section>

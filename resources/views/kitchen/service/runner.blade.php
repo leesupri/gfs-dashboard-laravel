@@ -14,7 +14,7 @@
 <div class="mx-auto max-w-3xl space-y-4" x-data="kitchenService(@js($cfg))">
   <x-kitchen.page-head title="Runner" icon="repeat"
     subtitle="Food you collected, food awaiting delivery and what is ready. Every action is a portal record of what you did: nothing is inferred and Quinos is unchanged.">
-    <a href="{{ route('kitchen.expo.collection') }}" class="inline-flex min-h-9 items-center rounded-xl border bg-white px-3 text-sm" style="border-color:var(--card-border); color:var(--text-primary)">Pass collection</a>
+    <a href="{{ route('kitchen.expo.collection') }}" class="inline-flex min-h-11 items-center sm:min-h-9 rounded-xl border bg-white px-3 text-sm" style="border-color:var(--card-border); color:var(--text-primary)">Pass collection</a>
   </x-kitchen.page-head>
 
   @include('kitchen.service._status')

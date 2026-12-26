@@ -5,8 +5,10 @@
   Every state is shown with an icon and words, never by colour alone.
 --}}
 @php
-  $t = $big ? ['head' => 'text-xl sm:text-2xl', 'desc' => 'text-lg', 'meta' => 'text-sm', 'chip' => 'text-xs', 'btn' => 'min-h-12 px-4 text-base', 'grid' => 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2400px]:grid-cols-5 min-[3200px]:grid-cols-6']
-            : ['head' => 'text-base', 'desc' => 'text-sm', 'meta' => 'text-[11px]', 'chip' => 'text-[11px]', 'btn' => 'min-h-9 px-3 text-sm', 'grid' => 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4 min-[2400px]:grid-cols-5 min-[3200px]:grid-cols-6'];
+  // Phase 6E.4 (RM-19, RM-09): metadata 12 px, modifiers and instructions ('mod') 13 px, chips a compact 11 px; every
+  // control at least 44 px. Display mode ($big) is unchanged apart from the 'mod' key.
+  $t = $big ? ['head' => 'text-xl sm:text-2xl', 'desc' => 'text-lg', 'meta' => 'text-sm', 'mod' => 'text-base', 'chip' => 'text-xs', 'btn' => 'min-h-12 px-4 text-base', 'grid' => 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[2400px]:grid-cols-5 min-[3200px]:grid-cols-6']
+            : ['head' => 'text-lg', 'desc' => 'text-sm', 'meta' => 'text-xs', 'mod' => 'text-[13px]', 'chip' => 'text-[11px]', 'btn' => 'min-h-11 px-3 text-sm', 'grid' => 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-4 min-[2400px]:grid-cols-5 min-[3200px]:grid-cols-6'];
   $stateTabs = [['', 'All'], ['ready', 'Ready'], ['partial', 'Partly ready'], ['preparing', 'Preparing'], ['waiting', 'Waiting'], ['scheduled', 'Scheduled'], ['review', 'Needs review']];
   $chip = 'inline-flex max-w-full items-center gap-1 rounded-lg px-2 py-0.5 font-medium ring-1 ring-inset';   // wraps inside the card: long labels never overflow
 @endphp
@@ -83,16 +85,16 @@
   <div class="ml-auto flex items-center gap-1 {{ $t['meta'] }}" role="group" aria-label="Group by">
     <span style="color:var(--text-muted)">Group by</span>
     @foreach (['send' => 'Send', 'bill' => 'Bill', 'table' => 'Table'] as $k => $label)
-      <button type="button" class="{{ $big ? 'min-h-12 px-3' : 'min-h-8 px-2.5' }} rounded-lg border font-medium" :class="groupBy === '{{ $k }}' ? 'border-green-600 bg-green-50 text-green-800' : 'bg-white'"
-        style="border-color:var(--card-border)" @click="setGroupBy('{{ $k }}')" :aria-pressed="groupBy === '{{ $k }}'">{{ $label }}</button>
+      <button type="button" class="{{ $big ? 'min-h-12 px-3' : 'min-h-11 px-3' }} rounded-lg border" :class="groupBy === '{{ $k }}' ? 'border-green-600 bg-green-50 font-semibold text-green-800' : 'bg-white font-medium'"
+        :style="groupBy === '{{ $k }}' ? '' : 'border-color:var(--card-border)'" @click="setGroupBy('{{ $k }}')" :aria-pressed="groupBy === '{{ $k }}'">{{ $label }}</button>
     @endforeach
   </div>
 </form>
 
 <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Show groups">
   @foreach ($stateTabs as [$k, $label])
-    <button type="button" class="{{ $t['btn'] }} rounded-xl border font-medium" :class="filters.state === '{{ $k }}' ? 'border-green-600 bg-green-50 text-green-800' : 'bg-white'"
-      style="border-color:var(--card-border); color:var(--text-primary)" @click="filters.state = '{{ $k }}'; apply()" :aria-pressed="filters.state === '{{ $k }}'">
+    <button type="button" class="{{ $t['btn'] }} rounded-xl border" :class="filters.state === '{{ $k }}' ? 'border-green-600 bg-green-50 font-semibold text-green-800' : 'bg-white font-medium'"
+      :style="filters.state === '{{ $k }}' ? '' : 'border-color:var(--card-border); color:var(--text-primary)'" @click="filters.state = '{{ $k }}'; apply()" :aria-pressed="filters.state === '{{ $k }}'">
       {{ $label }}
       @if ($k === 'ready')<span class="ml-1 tabular-nums" x-text="(counts.ready || 0) + (counts.ready_unverified || 0)"></span>@endif
       @if ($k === 'partial')<span class="ml-1 tabular-nums" x-text="(counts.partial || 0) + (counts.check_at_pass || 0) + (counts.awaiting_confirmation || 0)"></span>@endif
@@ -204,11 +206,11 @@
                     <div class="{{ $t['desc'] }} font-semibold" :class="i.state === 'excluded' && i.exclusion === 'cancelled' ? 'line-through' : ''">
                       <span class="tabular-nums" x-text="qty(i.quantity_sent) + '×'"></span> <span x-text="i.description"></span>
                     </div>
-                    <div x-show="i.modifiers.length || i.children.length" class="{{ $t['meta'] }}">
+                    <div x-show="i.modifiers.length || i.children.length" class="{{ $t['mod'] }}">
                       <template x-for="m in i.modifiers"><span class="mr-2" x-text="'· ' + m"></span></template>
                       <template x-for="c in i.children"><span class="mr-2" :class="c.cancelled ? 'line-through' : ''" x-text="'+ ' + qty(c.quantity) + '× ' + c.description"></span></template>
                     </div>
-                    <div x-show="i.instructions.length" class="{{ $t['meta'] }} font-medium italic" x-text="'“' + i.instructions.join('; ') + '”'"></div>
+                    <div x-show="i.instructions.length" class="{{ $t['mod'] }} font-medium italic" x-text="'“' + i.instructions.join('; ') + '”'"></div>
                     <div class="{{ $t['meta'] }} flex flex-wrap gap-x-3">
                       <template x-for="r in i.requirements" :key="r.work_item_id">
                         <span :class="reqTone(r.state)">
@@ -245,7 +247,7 @@
 
           <footer class="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 {{ $t['meta'] }}">
             <span x-text="g.counts.ready + ' of ' + g.counts.items + ' item(s) ready' + (g.counts.excluded ? ' · ' + g.counts.excluded + ' not counted' : '')"></span>
-            <a x-show="g.links.investigation" :href="g.links.investigation" class="ml-auto underline">Order Investigation</a>
+            <a x-show="g.links.investigation" :href="g.links.investigation" class="ml-auto inline-flex min-h-11 items-center underline">Order Investigation</a>
           </footer>
         </article>
       </template>

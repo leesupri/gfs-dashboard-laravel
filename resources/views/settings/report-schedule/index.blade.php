@@ -34,7 +34,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h2 class="font-semibold" style="color:var(--text-primary)">{{ $s->name }}</h2>
-            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $s->enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
+            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {{ $s->enabled ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500' }}">
               {{ $s->enabled ? 'ON' : 'OFF' }}
             </span>
           </div>
@@ -78,11 +78,11 @@
 
       <dl class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
         <div>
-          <dt class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Send to</dt>
+          <dt class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Send to</dt>
           <dd class="mt-0.5 break-words" style="color:var(--text-primary)">{{ $s->recipients }}</dd>
         </div>
         <div>
-          <dt class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Reports ({{ count($keys) }})</dt>
+          <dt class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Reports ({{ count($keys) }})</dt>
           <dd class="mt-1 flex flex-wrap gap-1">
             @foreach($keys as $k)
               <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs" style="color:var(--text-secondary)">{{ $reports[$k]['label'] }}</span>
@@ -90,7 +90,7 @@
           </dd>
         </div>
         <div>
-          <dt class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">If sent today, covers</dt>
+          <dt class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">If sent today, covers</dt>
           <dd class="mt-0.5" style="color:var(--text-primary)">
             {{ $pFrom->format('d M Y') }}{{ $pFrom->isSameDay($pTo) ? '' : ' – ' . $pTo->format('d M Y') }}
           </dd>

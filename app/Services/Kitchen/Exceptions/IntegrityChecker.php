@@ -12,6 +12,7 @@ use App\Models\Kitchen\ExceptionSubject;
 use App\Models\Kitchen\LineLink;
 use App\Models\Kitchen\MatchGroup;
 use App\Models\Kitchen\PrinterSnapshot;
+use App\Models\Kitchen\SalesLineHistory;
 use App\Models\Kitchen\SalesLineSnapshot;
 use App\Models\Kitchen\SourceLine;
 use App\Models\Kitchen\SourceOrder;
@@ -42,7 +43,7 @@ final class IntegrityChecker
 {
     /** Codes whose condition can stop holding. Coverage gaps, removals, routing and bursts are historical facts. */
     public const CLEARABLE = ['TXN_SALES_LINE_ORPHANED', 'TXN_EXPECTED_NOT_OBSERVED', 'TXN_PROBABLE_NOT_OBSERVED', 'TXN_POSSIBLE_NOT_OBSERVED', 'TXN_UNLOGGED_MOVE_CANDIDATE', 'TXN_GROUP_SHORT', 'TXN_DUPLICATE_KITCHEN_RECORD', 'TXN_QUANTITY_MISMATCH',
-        'TXN_LINK_LOW_CONFIDENCE', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_KITCHEN_LINE_MOVED_OUT', 'COL_COLLECTOR_STALE', 'TXN_ROUTING_UNCERTAIN'];
+        'TXN_LINK_LOW_CONFIDENCE', 'TXN_KITCHEN_LINE_UNLINKED', 'TXN_KITCHEN_LINE_MOVED_OUT', 'COL_COLLECTOR_STALE', 'TXN_ROUTING_UNCERTAIN', 'COL_KITCHEN_STREAM_DELAYED'];
 
     /** Codes folded into bursts. */
     /** Phase 6D reliability (P6): missing-record findings grouped per bill and incident (BILL_INCIDENT). */
@@ -93,6 +94,22 @@ final class IntegrityChecker
 
     private ?ConfigChangeLog $changeLog = null;
 
+    /** Phase 6E.4B: start of a pause of the scheduled collector by configuration, kept for the gap's reason (null: none) */
+    private ?string $pausedSince = null;
+
+    /**
+     * Phase 6E.4B (Part D): the shared delay of the kitchen-record stream measured at the start of this run.
+     *
+     * @var array{seconds: int, lag_seconds: ?int, pairs: int, silent_seconds: int, silent_bills: int, last_kitchen_seen_at: ?string, basis: ?string}
+     */
+    private array $streamDelay = ['seconds' => 0, 'lag_seconds' => null, 'pairs' => 0, 'silent_seconds' => 0, 'silent_bills' => 0, 'last_kitchen_seen_at' => null, 'basis' => null];
+
+    /** @var list<array{type: string, id: int, bill: int, item: string, lines: int, first_seen_at: string, verify_by: string}> waiting for verification */
+    private array $verification = [];
+
+    /** @var int items raised in this run after waiting the longest verification time while the shared delay persists */
+    private int $escalated = 0;
+
     /** The collector-state row in which the checker keeps its pending-evidence scope (no collector stream uses it). */
     public const STATE_STREAM = 'integrity_check';
 
@@ -122,7 +139,9 @@ final class IntegrityChecker
                 + $this->legacyActivity(SourceLine::query()->where('first_seen_at', '>=', $since))
                 + $this->recordsVsRouting(SourceLine::query()->where('first_seen_at', '>=', $since))
                 + $this->coverageGaps($since)
-                + $this->collectorStale();
+                + $this->collectorStale()
+                + $this->changedAfterClose($since)
+                + $this->streamDelayDetection();   // last: it reports what the checks above held for verification
 
             $skipped = $this->stats;   // before re-evaluation adds to the counters
             $results = ['created' => 0, 'observed' => 0, 'recurred' => 0];
@@ -174,10 +193,14 @@ final class IntegrityChecker
             'sales' => (bool) ((CollectorState::query()->find(SalesSync::LINES)?->extra ?? [])['backlog'] ?? false)];
         $this->pending = [];
         $this->detectedSubjects = [];
+        $this->pausedSince = (CollectorState::query()->find(self::STATE_STREAM)?->extra ?? [])['collector_paused_since'] ?? null;
+        $this->verification = [];
+        $this->escalated = 0;
+        $this->streamDelay = $this->measureStreamDelay();
         $this->changeLog = new ConfigChangeLog();
         $this->stats = ['outside_coverage' => 0, 'within_grace' => 0, 'excluded_by_rule' => 0, 'routing_basis_unavailable' => 0,
             'bill_voided' => 0, 'in_short_group' => 0, 'routing_changed_near_send' => 0, 'not_routed' => 0, 'not_routed_before_logged_change' => 0, 'kitchen_backlog' => 0,
-            'activity_backlog' => 0, 'sales_backlog' => 0, 'unlogged_move_candidate' => 0, 'short_group_move_candidate' => 0];
+            'activity_backlog' => 0, 'sales_backlog' => 0, 'unlogged_move_candidate' => 0, 'short_group_move_candidate' => 0, 'kitchen_stream_delayed' => 0];
     }
 
     private function skip(string $why): void
@@ -216,14 +239,257 @@ final class IntegrityChecker
     {
         $since = $this->pending === [] ? null : min($this->pending);
         $state = CollectorState::query()->find(self::STATE_STREAM);
-        $previous = ($state?->extra ?? [])['pending_since'] ?? null;
-        if ($since !== $previous && ($state !== null || $since !== null)) {
+        $extra = $state?->extra ?? [];
+        $previous = $extra['pending_since'] ?? null;
+        // Phase 6E.4B: the pause note (collector switched off by configuration) is kept until collection is current again
+        $pause = $this->pausedSince;
+        $changed = $since !== $previous || $pause !== ($extra['collector_paused_since'] ?? null);
+        if ($changed && ($state !== null || $since !== null || $pause !== null)) {
             $state ??= new CollectorState(['stream' => self::STATE_STREAM, 'consecutive_failures' => 0]);
-            $state->extra = ['pending_since' => $since, 'pending_subjects' => count($this->pending), 'updated_by_check_at' => $now];
+            $state->extra = ['pending_since' => $since, 'pending_subjects' => count($this->pending), 'updated_by_check_at' => $now]
+                + ($pause !== null ? ['collector_paused_since' => $pause] : []);
             $state->save();
         }
 
         return ['subjects' => count($this->pending), 'since' => $since, 'streams' => array_keys(array_filter($this->backlog))];
+    }
+
+    // ── Phase 6E.4B (Part C): bills changed after they closed ─────────────────────────
+
+    /**
+     * A bill that changed after the portal saw it close: reopened, or its lines or values changed while it stayed closed
+     * (found by the bounded closed-bill re-read). Always for a supervisor to review: nothing is corrected or backdated. The
+     * time of each change is when the portal first observed it; when it was made in Quinos is not recorded. Kitchen work
+     * already done is never changed by it (the work-item reconciler records its own events). One finding per bill and
+     * close, updated as further changes are observed; never cleared (it is a historical fact).
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function changedAfterClose(string $since): array
+    {
+        $lineRows = SalesLineHistory::query()->where('observed_at', '>=', $since)->orderBy('id')->get();
+        $billRows = BillHistory::query()->where('observed_at', '>=', $since)->orderBy('id')->get();
+        if ($lineRows->isEmpty() && $billRows->isEmpty()) {
+            return [];
+        }
+        $lines = SalesLineSnapshot::query()->whereIn('id', $lineRows->pluck('sales_line_snapshot_id')->unique())->get()->keyBy('id');
+        $byBill = [];
+        foreach ($lineRows as $h) {
+            $l = $lines->get($h->sales_line_snapshot_id);
+            if ($l === null) {
+                continue;
+            }
+            $bills = [(int) $l->quinos_sales_id];
+            if ($h->field === 'quinos_sales_id' && is_numeric($h->old_value)) {
+                $bills[] = (int) $h->old_value;   // a line moved off a bill changes that bill too
+            }
+            foreach (array_unique($bills) as $b) {
+                $byBill[$b][] = ['at' => $h->observed_at->format('Y-m-d H:i:s'), 'what' => 'line', 'line' => (int) $l->quinos_sales_line_id,
+                    'item' => (string) $l->description, 'field' => $h->field, 'old' => $h->old_value, 'new' => $h->new_value];
+            }
+        }
+        $snapIds = $billRows->pluck('bill_snapshot_id')->unique();
+        $snapBills = BillSnapshot::query()->whereIn('id', $snapIds)->pluck('quinos_sales_id', 'id');
+        foreach ($billRows as $h) {
+            $b = (int) ($snapBills[$h->bill_snapshot_id] ?? 0);
+            if ($b > 0) {
+                $byBill[$b][] = ['at' => $h->observed_at->format('Y-m-d H:i:s'), 'what' => 'bill', 'field' => $h->field, 'old' => $h->old_value, 'new' => $h->new_value];
+            }
+        }
+        $out = [];
+        foreach (BillSnapshot::query()->whereIn('quinos_sales_id', array_keys($byBill) ?: [0])->get() as $bill) {
+            $closedAt = $bill->closed_seen_at?->format('Y-m-d H:i:s');
+            $rows = $byBill[(int) $bill->quinos_sales_id];
+            $reopen = array_values(array_filter($rows, fn ($r) => $r['what'] === 'bill' && $r['field'] === 'closed' && (string) $r['old'] === '1' && (string) $r['new'] === '0'));
+            $whileClosed = $bill->closed && $closedAt !== null ? array_values(array_filter($rows, fn ($r) => $r['at'] > $closedAt)) : [];
+            if ($reopen === [] && $whileClosed === []) {
+                continue;
+            }
+            $changes = array_merge($reopen, $whileClosed);
+            usort($changes, fn ($a, $b) => $a['at'] <=> $b['at']);
+            $first = $changes[0]['at'];
+            $fp = 'TXN_CHANGED_AFTER_CLOSE|' . $bill->quinos_sales_id . '|' . ($whileClosed !== [] ? $closedAt : $reopen[0]['at']);
+            $kinds = array_unique(array_map(fn ($r) => self::changeKind($r), $changes));
+            $out[$fp] = ['code' => 'TXN_CHANGED_AFTER_CLOSE', 'origin' => 'integrity_check', 'fingerprint' => $fp,
+                'title' => sprintf('Bill %d changed after it closed: %s', $bill->quinos_sales_id, implode(', ', $kinds)),
+                'quinos_sales_id' => (int) $bill->quinos_sales_id, 'subject_at' => $first,
+                'subjects' => [['type' => 'bill', 'id' => (int) $bill->quinos_sales_id]],
+                'details' => ['bill' => (int) $bill->quinos_sales_id, 'closed_seen_at' => $closedAt, 'reopened' => $reopen !== [],
+                    'first_observed_at' => $first, 'changes' => array_slice($changes, 0, 40)],
+                'findings' => [['finding_code' => 'CHANGED_AFTER_CLOSE', 'evidence_class' => 'confirmed', 'source_kind' => 'portal_record',
+                    'summary' => sprintf('Bill %d was seen closed at %s. %d change(s) were first observed after that, the first at %s (%s). '
+                        . 'The time shown is when the portal observed the change; when it was made in Quinos is not recorded, and nothing is backdated.',
+                        $bill->quinos_sales_id, $closedAt ?? 'an unknown time', count($changes), $first, implode('; ', array_map(fn ($r) => self::changeText($r), array_slice($changes, 0, 5)))),
+                    'source_table' => 'kitchen_sales_line_history', 'source_at' => $first, 'observed_at' => $this->now],
+                    ['finding_code' => 'CHANGED_AFTER_CLOSE_REVIEW', 'evidence_class' => 'uncertain', 'source_kind' => 'rule',
+                        'summary' => 'Whether this was a correction, a late addition or a cancellation is for a supervisor to decide. Kitchen work already recorded is not changed by it.',
+                        'observed_at' => $this->now]]];
+        }
+
+        return $out;
+    }
+
+    private static function changeKind(array $r): string
+    {
+        return match (true) {
+            $r['what'] === 'bill' && $r['field'] === 'closed' => 'reopened',
+            $r['what'] === 'bill' => 'bill ' . str_replace('_', ' ', $r['field']),
+            $r['field'] === 'void_quantity' => 'cancellation',
+            $r['field'] === 'quantity' => 'quantity changed',
+            $r['field'] === 'quinos_sales_id' => 'line moved',
+            default => 'line ' . str_replace('_', ' ', $r['field']),
+        };
+    }
+
+    private static function changeText(array $r): string
+    {
+        $what = $r['what'] === 'line' ? sprintf('line %d %s', $r['line'], trim($r['item'])) : 'bill';
+
+        return sprintf('%s %s %s to %s', $what, str_replace('_', ' ', $r['field']), $r['old'] ?? 'none', $r['new'] ?? 'none');
+    }
+
+    // ── Phase 6E.4B (Part D): kitchen records delayed for everyone ──────────────────
+
+    /**
+     * How late the kitchen-record stream is relative to the sales lines, from two kinds of evidence that need no terminal
+     * clock correction:
+     *  1. lag: for kitchen records linked to their sales line and first read in the window, the time between reading the
+     *     sales line and reading its kitchen record, less the time between their own Quinos times (both written by the
+     *     same terminal, so the clock offset cancels). Normally both are read in the same cycle; a stalled or slow writer
+     *     shows here. The second largest of the 5 pairs read most recently (from at least 3): older normal pairs do not
+     *     hide a delay that is starting, and a single slow record does not make one.
+     *  2. silence: no kitchen record read at all for a while, although sales lines that need one were read on two or more
+     *     bills since the last one. Silence alone (a quiet period) proves nothing and is not used.
+     * Records read by reconciliation or catch-up (observed late) are not live evidence and are left out.
+     *
+     * @return array{seconds: int, lag_seconds: ?int, pairs: int, silent_seconds: int, silent_bills: int, last_kitchen_seen_at: ?string, basis: ?string}
+     */
+    private function measureStreamDelay(): array
+    {
+        $cfg = $this->cfg['integrity'];
+        $min = (int) ($cfg['stream_delay_min_seconds'] ?? 60);
+        $now = Carbon::parse($this->now);
+        $from = $now->copy()->subSeconds((int) ($cfg['stream_delay_window_seconds'] ?? 1200))->format('Y-m-d H:i:s');
+        $pairs = DB::connection((string) config('kitchen.app_connection'))->table('kitchen_line_links as l')
+            ->join('kitchen_source_lines as k', 'k.id', '=', 'l.source_line_id')
+            ->join('kitchen_sales_line_snapshots as s', 's.id', '=', 'l.sales_line_snapshot_id')
+            ->where('l.state', '!=', 'rejected')->where('l.link_kind', 'item')->where('k.observed_late', false)->where('s.observed_late', false)
+            ->whereBetween('k.first_seen_at', [$from, $this->now])->whereNotNull('k.source_created_at')->whereNotNull('s.source_created_at')
+            ->orderByDesc('k.first_seen_at')->orderByDesc('k.id')->limit(5)
+            ->get(['k.first_seen_at as kf', 's.first_seen_at as sf', 'k.source_created_at as kc', 's.source_created_at as sc']);
+        $lags = $pairs->map(fn ($p) => max(0, (strtotime((string) $p->kf) - strtotime((string) $p->sf)) - max(0, strtotime((string) $p->kc) - strtotime((string) $p->sc))))
+            ->sort()->values();
+        $lag = $lags->count() >= 3 ? (int) $lags[$lags->count() - 2] : null;   // the second largest: two late records, not one
+
+        $lastKitchen = SourceLine::query()->where('observed_late', false)->where('first_seen_at', '<=', $this->now)->max('first_seen_at');
+        $silent = 0;
+        $bills = 0;
+        if ($lastKitchen !== null && $now->diffInSeconds(Carbon::parse($lastKitchen), true) >= 2 * $min) {
+            // only sales lines read live: lines read by catch-up or reconciliation arrive in bulk after the kitchen backlog
+            // and say nothing about the kitchen stream (Phase 6E.4B regression on the 23-25 Dec catch-up)
+            $bills = SalesLineSnapshot::query()->where('observed_late', false)->where('first_seen_at', '>', Carbon::parse($lastKitchen)->addSeconds($min)->format('Y-m-d H:i:s'))
+                ->where('first_seen_at', '<=', $this->now)->where('type', 1)->whereNull('quinos_parent_id')->where('presence', 'present')
+                ->where('quantity', '>', 0)->whereNotNull('kds_printer_ids')->where('quinos_sales_id', '>', 0)->distinct()->count('quinos_sales_id');
+            $silent = $bills >= 2 ? (int) $now->diffInSeconds(Carbon::parse($lastKitchen), true) : 0;
+        }
+        $lagUsed = $lag !== null && $lag >= $min ? $lag : 0;
+        $seconds = max($lagUsed, $silent);
+
+        return ['seconds' => $seconds, 'lag_seconds' => $lag, 'pairs' => $lags->count(), 'silent_seconds' => $silent, 'silent_bills' => $bills,
+            'last_kitchen_seen_at' => $lastKitchen === null ? null : Carbon::parse($lastKitchen)->format('Y-m-d H:i:s'),
+            'basis' => $seconds === 0 ? null : ($silent >= $lagUsed ? 'silence' : 'lag')];
+    }
+
+    /**
+     * Hold a subject that would be raised as missing while the shared delay lasts and it has waited less than grace + the
+     * measured delay (capped at the escalation limit). Callers hold only subjects read live: a line read by catch-up is
+     * retrospective, and a delay of the live stream says nothing about it. It stays in scope and is held, never cleared, so a finding raised
+     * before the delay was seen keeps its state.
+     */
+    private function awaitingVerification(string $type, int $id, \DateTimeInterface $firstSeen, int $bill, string $item, int $lines): bool
+    {
+        $delay = (int) $this->streamDelay['seconds'];
+        if ($delay <= 0) {
+            return false;
+        }
+        $cap = (int) ($this->cfg['integrity']['stream_delay_escalation_seconds'] ?? 900);
+        $verifyBy = Carbon::instance($firstSeen)->addSeconds((int) $this->cfg['integrity']['grace_seconds'] + min($delay, $cap));
+        if ($verifyBy->format('Y-m-d H:i:s') <= $this->now) {
+            return false;   // waited the longest verification time: raised, with the delay noted
+        }
+        $this->skip('kitchen_stream_delayed');
+        $key = $type . ':' . $id;
+        $at = Carbon::instance($firstSeen)->format('Y-m-d H:i:s');
+        $this->pending[$key] = isset($this->pending[$key]) ? min($this->pending[$key], $at) : $at;
+        $this->verification[] = ['type' => $type, 'id' => $id, 'bill' => $bill, 'item' => mb_substr($item, 0, 80), 'lines' => $lines,
+            'first_seen_at' => $at, 'verify_by' => $verifyBy->format('Y-m-d H:i:s')];
+
+        return true;
+    }
+
+    /** A finding raised while the shared delay persists says so: it may still be a late record, and it clears if one arrives. */
+    private function noteEscalation(array &$d, \DateTimeInterface $firstSeen): void
+    {
+        $i = $this->cfg['integrity'];
+        $recent = Carbon::instance($firstSeen)->addSeconds((int) $i['grace_seconds'] + (int) ($i['stream_delay_escalation_seconds'] ?? 900)
+            + (int) ($i['stream_delay_window_seconds'] ?? 1200))->format('Y-m-d H:i:s') >= $this->now;
+        if ((int) $this->streamDelay['seconds'] <= 0 || ! $recent) {
+            return;   // no shared delay, or an older item the delay did not hold
+        }
+        $this->escalated++;
+        $d['findings'][] = ['finding_code' => 'KITCHEN_STREAM_DELAYED', 'evidence_class' => 'uncertain', 'source_kind' => 'portal_record',
+            'summary' => sprintf('Kitchen records were arriving late for all orders at the time (%s). This item waited the longest verification time and is raised so it is not hidden; it may still be a late record and clears by itself if one arrives.',
+                $this->delayText()),
+            'source_table' => 'kitchen_line_links', 'observed_at' => $this->now];
+    }
+
+    private function delayText(): string
+    {
+        $d = $this->streamDelay;
+
+        return $d['basis'] === 'silence'
+            ? sprintf('no kitchen record read for %s while orders on %d bills continued', ExceptionRecorder::duration((int) $d['silent_seconds']), $d['silent_bills'])
+            : sprintf('linked kitchen records read about %s after their sales lines, from %d recent records', ExceptionRecorder::duration((int) $d['lag_seconds']), $d['pairs']);
+    }
+
+    /**
+     * One system finding while items wait for verification because of the shared delay (none otherwise; it clears by
+     * itself when the delay is over). It lists the items waiting, at most 50, and when each will be raised if its kitchen
+     * record still has not arrived.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function streamDelayDetection(): array
+    {
+        $open = ExceptionCase::query()->where('code', 'COL_KITCHEN_STREAM_DELAYED')->whereNull('condition_cleared_at')->orderByDesc('id')->first(['fingerprint', 'subject_at']);
+        if ($this->verification === []) {
+            // one warning per delay: between two waves of orders nothing may be held for a check while records are still
+            // late (25 Dec replay: one stall gave two warnings 5 minutes apart). It ends when the delay itself ends.
+            if ($open === null || (int) $this->streamDelay['seconds'] <= 0) {
+                return [];
+            }
+        }
+        $since = $this->verification === [] ? Carbon::parse($open->subject_at)->format('Y-m-d H:i:s') : min(array_column($this->verification, 'first_seen_at'));
+        $fp = $open?->fingerprint ?? 'COL_KITCHEN_STREAM_DELAYED|' . $since;
+        $items = array_sum(array_column($this->verification, 'lines'));
+        $bills = count(array_unique(array_column($this->verification, 'bill')));
+        $latest = $this->verification === [] ? null : max(array_column($this->verification, 'verify_by'));
+        $waiting = $latest === null
+            ? 'No item is awaiting verification at the moment; items are held again if their records are late.'
+            : sprintf('%d item(s) on %d bill(s) are not yet reported as missing; each is checked again when its record arrives, and raised by %s at the latest if it has not.', $items, $bills,
+                Carbon::parse($latest)->format('H:i:s'));
+
+        return [$fp => ['code' => 'COL_KITCHEN_STREAM_DELAYED', 'origin' => 'collector', 'fingerprint' => $fp,
+            'title' => $latest === null ? 'Kitchen records arriving late: no item awaiting verification now'
+                : sprintf('Kitchen records arriving late: %d item(s) on %d bill(s) awaiting verification', $items, $bills),
+            'subject_at' => $since,
+            'details' => ['items' => $items, 'bills' => $bills, 'delay' => $this->streamDelay, 'verify_by_latest' => $latest,
+                'escalation_seconds' => (int) ($this->cfg['integrity']['stream_delay_escalation_seconds'] ?? 900),
+                'waiting' => array_slice($this->verification, 0, 50)],
+            'findings' => [['finding_code' => 'KITCHEN_STREAM_DELAYED', 'evidence_class' => 'inferred', 'source_kind' => 'portal_record',
+                'summary' => 'Kitchen records are arriving later than their orders: ' . $this->delayText() . '. ' . $waiting
+                    . ' A delay and a send failure look the same until then.',
+                'source_table' => 'kitchen_line_links', 'observed_at' => $this->now]]]];
     }
 
     // ── TXN_EXPECTED_NOT_OBSERVED ────────────────────────────────────────────────────
@@ -333,10 +599,16 @@ final class IntegrityChecker
                         $out[$d['fingerprint']] = $d;
                         continue;
                     }
+                    // Phase 6E.4B (Part D): kitchen records are measurably arriving late for every order (a shared delay), so
+                    // this one is not yet missing: it waits for verification, at most grace + escalation, then it is raised.
+                    if (! $s->observed_late && $this->awaitingVerification('sales_line', $s->id, $s->first_seen_at, (int) $s->quinos_sales_id, (string) $s->description, 1)) {
+                        continue;
+                    }
                     $d = match ($eval['level']) {
                         ExpectedRouting::CONFIRMED => $this->notObservedDetection($s, $eval),
                         default => $this->uncertainMissingDetection($s, $eval),
                     };
+                    $this->noteEscalation($d, $s->first_seen_at);
                     $out[$d['fingerprint']] = $d;
                 }
             });
@@ -845,6 +1117,11 @@ final class IntegrityChecker
                         $out[$d['fingerprint']] = $d;
                     }
                     $this->skip('short_group_move_candidate');
+                    continue;
+                }
+                // Phase 6E.4B (Part D): kitchen records are arriving late for everyone; the shortfall waits for verification
+                if ($sales->contains(fn ($x) => ! $x->observed_late)
+                    && $this->awaitingVerification('match_group', $g->id, Carbon::parse($newest), (int) $g->quinos_sales_id, (string) $desc, $sales->count())) {
                     continue;
                 }
             } elseif (($why = $this->evidencePending('match_group', $g->id, $g->updated_at, ['activity'])) !== null) {
@@ -1469,18 +1746,24 @@ final class IntegrityChecker
     private function coverageGaps(string $since): array
     {
         $out = [];
+        // Phase 6E.4B: every gap that ended in the window, with its original start however long ago it began (a 32-hour stop
+        // is one gap of 32 hours). The fingerprint is the start, so a gap is one exception however often it is seen.
         foreach ($this->coverage->gaps(KitchenSync::LINES, $since) as $g) {
             $secs = (int) Carbon::parse($g['to'])->diffInSeconds(Carbon::parse($g['from']), true);
             $fp = 'COL_COVERAGE_GAP|' . $g['from'];
+            $paused = $g['reason'] === CoverageTracker::REASON_DISABLED;
             $out[$fp] = ['code' => 'COL_COVERAGE_GAP', 'origin' => 'collector', 'fingerprint' => $fp,
-                'title' => sprintf('Monitoring gap %s – %s (%s)', Carbon::parse($g['from'])->format('d M H:i'),
+                'title' => sprintf($paused ? 'Monitoring paused by configuration %s – %s (%s)' : 'Monitoring gap %s – %s (%s)', Carbon::parse($g['from'])->format('d M H:i'),
                     Carbon::parse($g['to'])->format(Carbon::parse($g['to'])->isSameDay(Carbon::parse($g['from'])) ? 'H:i' : 'd M H:i'),
                     ExceptionRecorder::duration($secs)),
                 'subject_at' => $g['from'],
-                'details' => ['from' => $g['from'], 'to' => $g['to'], 'reason' => $g['reason'], 'seconds' => $secs],
+                'details' => ['from' => $g['from'], 'to' => $g['to'], 'reason' => $g['reason'], 'seconds' => $secs, 'state' => 'recovered'],
                 'findings' => [['finding_code' => 'COVERAGE_GAP', 'evidence_class' => 'outside_coverage', 'source_kind' => 'portal_record',
-                    'summary' => "Kitchen records were not monitored from {$g['from']} to {$g['to']} (" . ($g['reason'] ?? 'unknown') . '). Missing records in this period cannot be assessed.',
-                    'source_table' => 'kitchen_coverage_periods', 'source_at' => $g['from'], 'observed_at' => $g['to']]]];
+                    'summary' => "Kitchen records were not monitored from {$g['from']} to {$g['to']} (" . ($g['reason'] ?? 'unknown') . '). Missing records in this period cannot be assessed.'
+                        . ' Records from this period were read after it ended (catch-up), not by live monitoring.'
+                        . ($paused ? ' The scheduled collector was switched off by configuration: a planned pause, not a failure.' : ''),
+                    'source_table' => 'kitchen_coverage_periods', 'source_at' => $g['from'], 'observed_at' => $g['to']]]]
+                + ($paused ? ['severity' => 'info'] : []);
         }
 
         return $out;
@@ -1492,9 +1775,20 @@ final class IntegrityChecker
         $global = CollectorState::query()->find(CollectorStateRepository::GLOBAL);
         $last = $global?->last_success_at;
         $max = (int) $this->cfg['collector']['coverage_max_lag_seconds'];
+        $kept = (CollectorState::query()->find(self::STATE_STREAM)?->extra ?? [])['collector_paused_since'] ?? null;
         if ($last === null || Carbon::parse($this->now)->diffInSeconds($last, true) <= $max) {
+            $this->pausedSince = null;   // collection is current again: the pause note has done its work
+
             return [];
         }
+        // Phase 6E.4B: the scheduled collector switched off by configuration is a planned pause, not an outage. No error is
+        // raised; the note lets the gap be labelled when collection resumes, and System Health shows the pause meanwhile.
+        if (CoverageTracker::paused()) {
+            $this->pausedSince = is_string($kept) ? $kept : $last->format('Y-m-d H:i:s');
+
+            return [];
+        }
+        $this->pausedSince = is_string($kept) ? $kept : null;
         $fp = 'COL_COLLECTOR_STALE|' . $last->format('Y-m-d H:i:s');
 
         return [$fp => ['code' => 'COL_COLLECTOR_STALE', 'origin' => 'collector', 'fingerprint' => $fp,
@@ -1611,8 +1905,12 @@ final class IntegrityChecker
                 }
 
                 return 'The group outcome is now ' . ($g?->outcome ?? 'gone') . ($g && $g->state !== 'auto' ? ' (decided by a supervisor)' : '') . '.';
+            case 'COL_KITCHEN_STREAM_DELAYED':
+                return 'Kitchen records are arriving with their orders again: no item is waiting for verification. Items whose record still did not arrive are raised on their own.';
             case 'COL_COLLECTOR_STALE':
-                return 'Collection resumed.';
+                return CoverageTracker::paused()
+                    ? 'The scheduled collector was switched off by configuration: monitoring is paused on purpose, not failing. System Health shows the pause.'
+                    : 'Collection resumed.';
             case 'TXN_SALES_LINE_ORPHANED':
                 $s = SalesLineSnapshot::query()->find($primary?->subject_id);
 

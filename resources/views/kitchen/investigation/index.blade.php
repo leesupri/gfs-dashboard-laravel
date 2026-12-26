@@ -55,9 +55,9 @@
       <label for="oi-to" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">To</label>
       <input id="oi-to" type="datetime-local" name="to" value="{{ $to }}" class="{{ $field }}" style="{{ $fieldStyle }}">
     </div>
-    <p class="col-span-2 self-end text-[11px] sm:col-span-2 lg:col-span-2" style="color:var(--text-muted)">A reference needs no dates. Text searches cover at most {{ config('kitchen.investigation.max_range_days') }} days.</p>
+    <p class="col-span-2 self-end text-xs sm:col-span-2 lg:col-span-2" style="color:var(--text-muted)">A reference needs no dates. Text searches cover at most {{ config('kitchen.investigation.max_range_days') }} days.</p>
     <div class="col-span-2 flex items-end justify-end gap-2 sm:col-span-4 lg:col-span-2">
-      <a href="{{ route('kitchen.investigation') }}" class="rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Clear</a>
+      <a href="{{ route('kitchen.investigation') }}" class="inline-flex items-center rounded-xl border px-4 py-2 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-secondary)">Clear</a>
       <button type="submit" class="rounded-xl bg-green-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 active:scale-95">Search</button>
     </div>
   </form>
@@ -81,7 +81,7 @@
         <div class="overflow-x-auto">
           <table class="min-w-full text-sm">
             <thead>
-              <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
+              <tr class="border-b text-xs font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
                 <th class="px-4 py-2.5 text-left">Bill</th>
                 <th class="px-3 py-2.5 text-left">Table</th>
                 <th class="hidden px-3 py-2.5 text-left sm:table-cell">Opened</th>
@@ -96,13 +96,13 @@
                 <tr class="border-b align-top transition-colors last:border-b-0 hover:bg-gray-50/60" style="border-color:var(--card-border)">
                   <td class="px-4 py-3">
                     <a href="{{ route('kitchen.investigation.show', $row['sales_id']) }}" class="font-mono text-sm font-semibold text-green-700 hover:underline">#{{ $row['sales_id'] }}</a>
-                    @if ($b?->quinos_invoice_id)<div class="text-[11px]" style="color:var(--text-muted)">invoice {{ $b->quinos_invoice_id }}</div>@endif
-                    @if (! $b)<div class="text-[11px]" style="color:var(--text-muted)">no bill snapshot</div>@endif
+                    @if ($b?->quinos_invoice_id)<div class="text-xs" style="color:var(--text-muted)">invoice {{ $b->quinos_invoice_id }}</div>@endif
+                    @if (! $b)<div class="text-xs" style="color:var(--text-muted)">no bill snapshot</div>@endif
                   </td>
                   <td class="px-3 py-3" style="color:var(--text-primary)">{{ $b?->table_name ?? '—' }}
-                    @if ($b && $b->table_name_first_seen && $b->table_name_first_seen !== $b->table_name)<div class="text-[11px]" style="color:var(--text-muted)">was {{ $b->table_name_first_seen }}</div>@endif
+                    @if ($b && $b->table_name_first_seen && $b->table_name_first_seen !== $b->table_name)<div class="text-xs" style="color:var(--text-muted)">was {{ $b->table_name_first_seen }}</div>@endif
                   </td>
-                  <td class="hidden whitespace-nowrap px-3 py-3 text-xs sm:table-cell" style="color:var(--text-secondary)">{{ $b?->source_opened_at?->format('d M H:i') ?? '—' }}<div class="text-[11px]" style="color:var(--text-muted)">{{ $b?->opening_terminal }}</div></td>
+                  <td class="hidden whitespace-nowrap px-3 py-3 text-xs sm:table-cell" style="color:var(--text-secondary)">{{ $b?->source_opened_at?->format('d M H:i') ?? '—' }}<div class="text-xs" style="color:var(--text-muted)">{{ $b?->opening_terminal }}</div></td>
                   <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-secondary)">{{ $row['lines'] }}</td>
                   <td class="px-3 py-3 text-right tabular-nums" style="color:var(--text-secondary)">{{ $row['kitchen_orders'] }}</td>
                   <td class="px-3 py-3">

@@ -15,15 +15,15 @@
     <x-kitchen.section title="Assignments" :count="$p['adds']->count() + $p['ends']->count()">
       @foreach ($p['adds'] as $a)
         <div class="py-1 text-sm"><span class="{{ $chip }} bg-green-50 text-green-700 ring-green-200">In force from now</span>
-          <span class="ml-1 font-mono" style="color:var(--text-primary)">{{ RD::visible($a->quinos_printer_name) }}</span> <span class="text-[11px]" style="color:var(--text-muted)">#{{ $a->quinos_printer_id }} · {{ $roles[$a->role][0] ?? $a->role }}</span></div>
+          <span class="ml-1 font-mono" style="color:var(--text-primary)">{{ RD::visible($a->quinos_printer_name) }}</span> <span class="text-xs" style="color:var(--text-muted)">#{{ $a->quinos_printer_id }} · {{ $roles[$a->role][0] ?? $a->role }}</span></div>
       @endforeach
       @foreach ($p['ends'] as $a)
         <div class="py-1 text-sm"><span class="{{ $chip }} bg-red-50 text-red-700 ring-red-200">Ends now</span>
-          <span class="ml-1 font-mono" style="color:var(--text-primary)">{{ RD::visible($a->quinos_printer_name) }}</span> <span class="text-[11px]" style="color:var(--text-muted)">#{{ $a->quinos_printer_id }} · {{ $roles[$a->role][0] ?? $a->role }} · in force since {{ $a->valid_from?->format('d M Y H:i') }}</span></div>
+          <span class="ml-1 font-mono" style="color:var(--text-primary)">{{ RD::visible($a->quinos_printer_name) }}</span> <span class="text-xs" style="color:var(--text-muted)">#{{ $a->quinos_printer_id }} · {{ $roles[$a->role][0] ?? $a->role }} · in force since {{ $a->valid_from?->format('d M Y H:i') }}</span></div>
       @endforeach
       @if ($p['publishes'])<p class="mt-2 text-sm" style="color:var(--text-secondary)">The station is published (status Active).</p>@endif
       @if ($empty)<p class="text-sm" style="color:var(--text-muted)">There is nothing to apply.</p>@endif
-      <p class="mt-3 text-[11px]" style="color:var(--text-muted)">Kitchen records sent before now keep the assignments in force when they were sent.</p>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">Kitchen records sent before now keep the assignments in force when they were sent.</p>
     </x-kitchen.section>
 
     <x-kitchen.section title="Expected effect on configuration findings" hint="Station-dependent checks only, evaluated on the current snapshots.">
@@ -36,7 +36,7 @@
       @foreach ($p['raised'] as $d)
         <div class="py-1 text-sm"><span class="{{ $chip }} bg-amber-50 text-amber-700 ring-amber-200">New</span> <span style="color:var(--text-primary)">{{ $d['title'] }}</span></div>
       @endforeach
-      <p class="mt-3 text-[11px]" style="color:var(--text-muted)">Applying changes no exception. The next check run re-evaluates configuration exceptions on their own conditions; transaction exceptions and supervisor decisions are never changed by station configuration.</p>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">Applying changes no exception. The next check run re-evaluates configuration exceptions on their own conditions; transaction exceptions and supervisor decisions are never changed by station configuration.</p>
     </x-kitchen.section>
   </div>
 

@@ -37,7 +37,7 @@
             <div class="min-w-0">
               <span class="{{ $chip }} {{ $r->state === 'draft' ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-red-50 text-red-700 ring-red-200' }}">{{ $r->state === 'draft' ? 'Add' : 'End' }}</span>
               <span class="ml-1 text-sm" style="color:var(--text-primary)">{{ $r->label() }}</span>
-              <div class="text-[11px]" style="color:var(--text-muted)">#{{ $r->id }} · {{ $r->reason }} · {{ $r->creator->name ?? '—' }}</div>
+              <div class="text-xs" style="color:var(--text-muted)">#{{ $r->id }} · {{ $r->reason }} · {{ $r->creator->name ?? '—' }}</div>
             </div>
             @if ($canManage)
               <form method="POST" action="{{ route('kitchen.routing-rules.remove', $r->id) }}" class="flex shrink-0 items-center gap-2">@csrf
@@ -64,7 +64,7 @@
             <div class="min-w-0">
               <span class="{{ $chip }} {{ $actionChip[$r->action] ?? '' }}">{{ $actions[$r->action][0] ?? $r->action }}</span>
               <span class="ml-1 text-sm" style="color:var(--text-primary)">{{ $r->label() }}</span>
-              <div class="text-[11px]" style="color:var(--text-muted)">#{{ $r->id }} · since {{ $r->valid_from?->format('d M Y H:i') }} · {{ $r->reason }}
+              <div class="text-xs" style="color:var(--text-muted)">#{{ $r->id }} · since {{ $r->valid_from?->format('d M Y H:i') }} · {{ $r->reason }}
                 @if ($r->action === 'station' && $r->station?->status !== 'active')<span class="text-amber-700">· station not active: the printer mapping applies</span>@endif
                 @if ($r->end_pending)<span class="text-red-700">· end drafted</span>@endif</div>
             </div>
@@ -85,7 +85,7 @@
       @if ($canManage)
         <form method="POST" action="{{ route('kitchen.routing-rules.store') }}" class="{{ $card }} grid grid-cols-1 gap-3 p-5 sm:grid-cols-2" style="{{ $cardStyle }}">@csrf
           <div class="sm:col-span-2"><h2 class="text-sm font-semibold" style="color:var(--text-primary)">Add a rule to the draft</h2>
-            <p class="text-[11px]" style="color:var(--text-muted)">Items, categories and printers as last observed in Quinos, chosen by their Quinos id.</p></div>
+            <p class="text-xs" style="color:var(--text-muted)">Items, categories and printers as last observed in Quinos, chosen by their Quinos id.</p></div>
           <div><label for="rr-scope" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Applies to</label>
             <select id="rr-scope" name="scope" class="{{ $field }}" style="{{ $fieldStyle }}">
               <option value="category" @selected(old('scope', 'category') === 'category')>A category</option>
@@ -98,7 +98,7 @@
             </select></div>
           <div><label for="rr-item" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Item id (when one item)</label>
             <input id="rr-item" name="item" type="number" min="1" value="{{ old('item') }}" inputmode="numeric" class="{{ $field }}" style="{{ $fieldStyle }}">
-            <p class="mt-1 text-[11px]" style="color:var(--text-muted)">Find an id with the item search on this page.</p></div>
+            <p class="mt-1 text-xs" style="color:var(--text-muted)">Find an id with the item search on this page.</p></div>
           <div><label for="rr-printer" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Printer</label>
             <select id="rr-printer" name="printer" class="{{ $field }}" style="{{ $fieldStyle }}">
               <option value="">Any printer of the line</option>
@@ -117,14 +117,14 @@
             <select id="rr-resp" name="responsibility" class="{{ $field }}" style="{{ $fieldStyle }}" @disabled(! $extended)>
               @foreach ($responsibilities as $k => [$rl, $rh])<option value="{{ $k }}" title="{{ $rh }}" @selected(old('responsibility', 'preparation') === $k)>{{ $rl }}</option>@endforeach
             </select>
-            @unless ($extended)<p class="mt-1 text-[11px]" style="color:var(--text-muted)">Information only needs the routing responsibility migration (2027_01_02_000001); until then every rule is preparation.</p>@endunless</div>
+            @unless ($extended)<p class="mt-1 text-xs" style="color:var(--text-muted)">Information only needs the routing responsibility migration (2027_01_02_000001); until then every rule is preparation.</p>@endunless</div>
           <div><label for="rr-type" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Order type (optional)</label>
             <input id="rr-type" name="order_type" maxlength="40" list="rr-types" value="{{ old('order_type') }}" placeholder="Any order type" class="{{ $field }}" style="{{ $fieldStyle }}" @disabled(! $extended)>
             <datalist id="rr-types">@foreach ($orderTypes as $ot)<option value="{{ $ot }}">@endforeach</datalist>
-            <p class="mt-1 text-[11px]" style="color:var(--text-muted)">As recorded on the Quinos kitchen order. Lines without a recorded order type never match it.</p></div>
+            <p class="mt-1 text-xs" style="color:var(--text-muted)">As recorded on the Quinos kitchen order. Lines without a recorded order type never match it.</p></div>
           <div class="sm:col-span-2"><label for="rr-reason" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Reason</label>
             <input id="rr-reason" name="reason" required minlength="5" maxlength="500" value="{{ old('reason') }}" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
-          <dl class="grid grid-cols-1 gap-1 text-[11px] sm:col-span-2 sm:grid-cols-2" style="color:var(--text-muted)">
+          <dl class="grid grid-cols-1 gap-1 text-xs sm:col-span-2 sm:grid-cols-2" style="color:var(--text-muted)">
             @foreach ($actions as $k => [$al, $ah])<div><dt class="inline font-medium">{{ $al }}:</dt> <dd class="inline">{{ $ah }}</dd></div>@endforeach
             @foreach ($responsibilities as $k => [$rl, $rh])<div><dt class="inline font-medium">{{ $rl }}:</dt> <dd class="inline">{{ $rh }}</dd></div>@endforeach
             <div class="sm:col-span-2"><dt class="inline font-medium">Priority:</dt> <dd class="inline">an item rule over a category rule, then one printer over any printer, then one order type over any. Every rule at the winning priority applies; an exclusion together with a station rule is a conflict and leaves the line unresolved.</dd></div>
@@ -137,7 +137,7 @@
         @forelse ($past as $r)
           <div class="border-b py-2 text-sm first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
             <span style="color:var(--text-primary)">{{ $r->label() }}</span>
-            <span class="text-[11px]" style="color:var(--text-muted)">#{{ $r->id }} ·
+            <span class="text-xs" style="color:var(--text-muted)">#{{ $r->id }} ·
               {{ $r->state === 'discarded' ? 'draft discarded, never in force' : $r->valid_from?->format('d M Y H:i') . ' – ' . $r->valid_to?->format('d M Y H:i') }}</span>
           </div>
         @empty
@@ -157,9 +157,9 @@
           <ul class="mt-2 space-y-1 text-sm">
             @forelse ($found as $i)
               <li><span class="font-mono" style="color:var(--text-primary)">#{{ $i->quinos_item_id }}</span> <span style="color:var(--text-primary)">{{ $i->name }}</span>
-                <span class="text-[11px]" style="color:var(--text-muted)">{{ $i->category_id ? 'category #' . $i->category_id . (isset($categories[$i->category_id]) ? ' ' . $categories[$i->category_id] : '') : 'no category' }}{{ $i->is_modifier ? ' · modifier' : '' }}</span></li>
+                <span class="text-xs" style="color:var(--text-muted)">{{ $i->category_id ? 'category #' . $i->category_id . (isset($categories[$i->category_id]) ? ' ' . $categories[$i->category_id] : '') : 'no category' }}{{ $i->is_modifier ? ' · modifier' : '' }}</span></li>
             @empty
-              <li class="text-[11px]" style="color:var(--text-muted)">No current item matches.</li>
+              <li class="text-xs" style="color:var(--text-muted)">No current item matches.</li>
             @endforelse
           </ul>
         @endif
@@ -168,7 +168,7 @@
       <x-kitchen.section title="Legacy printers" :count="count($legacy)" hint="Classified on the printer page. Their historical records are kept as they were.">
         @forelse ($legacy as $id => $p)
           <div class="py-1 text-sm"><a href="{{ route('kitchen.printers.show', $id) }}" class="font-mono hover:underline" style="color:var(--text-primary)">{{ RD::visible($p->name) }}</a>
-            <span class="text-[11px]" style="color:var(--text-muted)">#{{ $id }} · legacy route, creates no station work</span></div>
+            <span class="text-xs" style="color:var(--text-muted)">#{{ $id }} · legacy route, creates no station work</span></div>
         @empty
           <p class="text-sm" style="color:var(--text-muted)">No printer is classified legacy.</p>
         @endforelse
@@ -178,7 +178,7 @@
         @forelse ($events as $e)
           <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
             <div class="text-sm" style="color:var(--text-primary)">{{ $e->summary }}</div>
-            <div class="text-[11px]" style="color:var(--text-muted)">{{ str_replace('_', ' ', $e->event) }} · {{ $e->actor->name ?? 'system' }} · {{ $e->created_at?->format('d M Y H:i:s') }}</div>
+            <div class="text-xs" style="color:var(--text-muted)">{{ str_replace('_', ' ', $e->event) }} · {{ $e->actor->name ?? 'system' }} · {{ $e->created_at?->format('d M Y H:i:s') }}</div>
           </div>
         @empty
           <p class="text-sm" style="color:var(--text-muted)">No changes recorded.</p>

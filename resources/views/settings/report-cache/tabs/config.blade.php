@@ -59,7 +59,7 @@
     <div class="overflow-x-auto">
       <table class="min-w-[640px] w-full text-sm">
         <thead>
-          <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+          <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap"
             style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
             <th class="px-4 py-3">Limit</th>
             <th class="px-4 py-3 w-28 text-right">Effective</th>
@@ -93,7 +93,7 @@
     <div class="border-b px-5 py-4" style="border-color:var(--card-border)">
       <h2 id="rc-adaptive" class="text-base font-bold" style="color:var(--text-primary)">
         Adaptive protection
-        <span class="ml-2 align-middle text-[10px] font-semibold uppercase tracking-wider" style="color:{{ $adaptive['enabled'] ? $good : $off }}">{{ $adaptive['enabled'] ? 'On' : 'Off' }}</span>
+        <span class="ml-2 align-middle text-[11px] font-semibold uppercase tracking-wider" style="color:{{ $adaptive['enabled'] ? $good : $off }}">{{ $adaptive['enabled'] ? 'On' : 'Off' }}</span>
       </h2>
       <p class="mt-0.5 text-xs" style="color:var(--text-muted)">
         Background work only, never a visitor's page. Classes come from each report's own recent calculation times and only ever make a report more restrictive than configured.
@@ -103,7 +103,7 @@
     <div class="overflow-x-auto">
       <table class="min-w-[640px] w-full text-sm">
         <thead>
-          <tr class="text-left text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap"
+          <tr class="text-left text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap"
             style="background:var(--content-bg); border-bottom:2px solid var(--card-border); color:var(--text-muted)">
             <th class="px-4 py-3">Setting</th>
             <th class="px-4 py-3 w-28 text-right">Effective</th>
@@ -195,7 +195,7 @@
             <dt class="font-medium" style="color:var(--text-primary)">
               {{ ucfirst(str_replace('_', ' ', $name)) }}
               @if(in_array($name, $o['windows'], true))
-                <span class="ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold" style="background:rgba(127,163,107,.18);color:var(--text-primary)">now</span>
+                <span class="ml-1 rounded-full px-1.5 py-0.5 text-[11px] font-semibold" style="background:rgba(127,163,107,.18);color:var(--text-primary)">now</span>
               @endif
             </dt>
             <dd class="tabular-nums" style="color:var(--text-secondary)">

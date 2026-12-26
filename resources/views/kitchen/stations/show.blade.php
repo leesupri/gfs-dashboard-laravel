@@ -40,8 +40,8 @@
             <div>
               <span class="{{ $chip }} {{ $r->state === 'draft' ? 'bg-green-50 text-green-700 ring-green-200' : 'bg-red-50 text-red-700 ring-red-200' }}">{{ $r->state === 'draft' ? 'Add' : 'Remove' }}</span>
               <span class="ml-1 font-mono text-sm" style="color:var(--text-primary)">{{ $l['name'] }}</span>
-              <span class="text-[11px]" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }}{{ $l['kds'] ? ' · Kitchen Display' : ' · paper only' }}{{ $l['active'] === false ? ' · inactive' : '' }}</span>
-              @if ($r->note)<div class="text-[11px]" style="color:var(--text-muted)">{{ $r->note }}</div>@endif
+              <span class="text-xs" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }}{{ $l['kds'] ? ' · Kitchen Display' : ' · paper only' }}{{ $l['active'] === false ? ' · inactive' : '' }}</span>
+              @if ($r->note)<div class="text-xs" style="color:var(--text-muted)">{{ $r->note }}</div>@endif
             </div>
             @if ($canManage && $r->state === 'draft')
               <form method="POST" action="{{ route('kitchen.stations.printers.remove', [$station->id, $r->id]) }}">@csrf<input type="hidden" name="version" value="{{ $station->version }}">
@@ -70,8 +70,8 @@
           <div class="flex flex-col gap-2 border-b py-2.5 first:pt-0 last:border-b-0 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--card-border)">
             <div>
               <a href="{{ route('kitchen.printers.show', $r->quinos_printer_id) }}" class="font-mono text-sm hover:underline" style="color:var(--text-primary)">{{ $l['name'] }}</a>
-              <span class="text-[11px]" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }} · since {{ $r->valid_from?->format('d M Y H:i') }}</span>
-              <div class="flex flex-wrap gap-1 text-[11px]">
+              <span class="text-xs" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }} · since {{ $r->valid_from?->format('d M Y H:i') }}</span>
+              <div class="flex flex-wrap gap-1 text-xs">
                 @if ($l['renamed'])<span class="text-amber-700">Renamed in Quinos: now "{{ $l['renamed'] }}"</span>@endif
                 @if ($l['gone'])<span class="text-red-700">No longer in the Quinos configuration</span>@endif
                 @if ($l['active'] === false)<span class="text-amber-700">Inactive in Quinos{{ $l['kds'] ? ' (still receives kitchen records)' : '' }}</span>@endif
@@ -93,7 +93,7 @@
         <form method="POST" action="{{ route('kitchen.stations.printers.store', $station->id) }}" class="{{ $card }} grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-4" style="{{ $cardStyle }}">@csrf
           <input type="hidden" name="version" value="{{ $station->version }}">
           <div class="sm:col-span-2 lg:col-span-4"><h2 class="text-sm font-semibold" style="color:var(--text-primary)">Add a printer to the draft</h2>
-            <p class="text-[11px]" style="color:var(--text-muted)">Printers as last observed in Quinos. Several printers can feed one station.</p></div>
+            <p class="text-xs" style="color:var(--text-muted)">Printers as last observed in Quinos. Several printers can feed one station.</p></div>
           <div class="sm:col-span-2"><label for="sp-printer" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Printer</label>
             <select id="sp-printer" name="printer" required class="{{ $field }}" style="{{ $fieldStyle }}">
               @foreach ($present as $id => $p)<option value="{{ $id }}">#{{ $id }} {{ RD::visible($p->name) }} — {{ $p->kitchen_display ? 'Kitchen Display' : 'paper only' }}{{ $p->active ? '' : ', inactive' }}</option>@endforeach
@@ -102,7 +102,7 @@
             <select id="sp-role" name="role" class="{{ $field }}" style="{{ $fieldStyle }}">@foreach ($roles as $k => [$rl, $rh])<option value="{{ $k }}" title="{{ $rh }}">{{ $rl }}</option>@endforeach</select></div>
           <div><label for="sp-note" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Note</label>
             <input id="sp-note" name="note" maxlength="255" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
-          <dl class="grid grid-cols-1 gap-1 text-[11px] sm:col-span-2 sm:grid-cols-2 lg:col-span-3" style="color:var(--text-muted)">
+          <dl class="grid grid-cols-1 gap-1 text-xs sm:col-span-2 sm:grid-cols-2 lg:col-span-3" style="color:var(--text-muted)">
             @foreach ($roles as $k => [$rl, $rh])<div><dt class="inline font-medium">{{ $rl }}:</dt> <dd class="inline">{{ $rh }}</dd></div>@endforeach
           </dl>
           <div class="flex items-end justify-end"><button class="rounded-xl bg-green-600 px-5 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-green-700 active:scale-95">Add to draft</button></div>
@@ -113,7 +113,7 @@
         @forelse ($past as $r)
           <div class="border-b py-2 text-sm first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
             <span class="font-mono" style="color:var(--text-primary)">{{ RD::visible($r->quinos_printer_name) }}</span>
-            <span class="text-[11px]" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }} ·
+            <span class="text-xs" style="color:var(--text-muted)">#{{ $r->quinos_printer_id }} · {{ $roles[$r->role][0] ?? $r->role }} ·
               {{ $r->state === 'discarded' ? 'draft discarded, never in force' : $r->valid_from?->format('d M Y H:i') . ' – ' . $r->valid_to?->format('d M Y H:i') }}</span>
           </div>
         @empty
@@ -129,7 +129,7 @@
           <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Details</h2>
           <div><label for="es-code" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Code</label>
             <input id="es-code" name="code" required maxlength="40" value="{{ old('code', $station->code) }}" @readonly($station->published_at !== null) class="{{ $field }} font-mono" style="{{ $fieldStyle }}">
-            @if ($station->published_at)<p class="mt-1 text-[11px]" style="color:var(--text-muted)">Fixed: the station is published.</p>@endif</div>
+            @if ($station->published_at)<p class="mt-1 text-xs" style="color:var(--text-muted)">Fixed: the station is published.</p>@endif</div>
           <div><label for="es-name" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Name</label>
             <input id="es-name" name="name" required minlength="2" maxlength="120" value="{{ old('name', $station->name) }}" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
           <div><label for="es-desc" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Description</label>
@@ -148,7 +148,7 @@
             <input type="hidden" name="version" value="{{ $station->version }}">
             <input type="hidden" name="status" value="{{ $station->status === 'active' ? 'inactive' : 'active' }}">
             <h2 class="text-sm font-semibold" style="color:var(--text-primary)">{{ $station->status === 'active' ? 'Deactivate' : 'Reactivate' }}</h2>
-            <p class="text-[11px]" style="color:var(--text-muted)">{{ $station->status === 'active' ? 'Ends every assignment in force now and discards the draft. Earlier kitchen records keep their station.' : 'Reactivates the station without printers; assign them again in a draft.' }}</p>
+            <p class="text-xs" style="color:var(--text-muted)">{{ $station->status === 'active' ? 'Ends every assignment in force now and discards the draft. Earlier kitchen records keep their station.' : 'Reactivates the station without printers; assign them again in a draft.' }}</p>
             <div><label for="ss-reason" class="mb-1 block text-xs font-medium" style="color:var(--text-muted)">Reason</label>
               <input id="ss-reason" name="reason" required minlength="5" maxlength="255" class="{{ $field }}" style="{{ $fieldStyle }}"></div>
             <div class="flex justify-end"><button class="{{ $btn }}" style="{{ $btnStyle }}">{{ $station->status === 'active' ? 'Deactivate station' : 'Reactivate station' }}</button></div>
@@ -157,7 +157,7 @@
       @else
         <x-kitchen.section title="Details">
           <p class="text-sm" style="color:var(--text-secondary)">{{ $station->description ?: 'No description.' }}</p>
-          <p class="mt-2 text-[11px]" style="color:var(--text-muted)">Created by {{ $station->creator->name ?? '—' }} · {{ $station->created_at?->format('d M Y') }}</p>
+          <p class="mt-2 text-xs" style="color:var(--text-muted)">Created by {{ $station->creator->name ?? '—' }} · {{ $station->created_at?->format('d M Y') }}</p>
         </x-kitchen.section>
       @endif
 
@@ -165,7 +165,7 @@
         @forelse ($events as $e)
           <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
             <div class="text-sm" style="color:var(--text-primary)">{{ $e->summary }}</div>
-            <div class="text-[11px]" style="color:var(--text-muted)">{{ str_replace('_', ' ', $e->event) }} · {{ $e->actor->name ?? 'system' }} · {{ $e->created_at?->format('d M Y H:i:s') }}</div>
+            <div class="text-xs" style="color:var(--text-muted)">{{ str_replace('_', ' ', $e->event) }} · {{ $e->actor->name ?? 'system' }} · {{ $e->created_at?->format('d M Y H:i:s') }}</div>
           </div>
         @empty
           <p class="text-sm" style="color:var(--text-muted)">No changes recorded.</p>

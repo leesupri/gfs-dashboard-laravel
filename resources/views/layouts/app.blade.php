@@ -73,7 +73,7 @@
     <div class="gfs-main-col flex min-w-0 flex-1 flex-col overflow-hidden">
 
       @isset($kitchenSimulation)
-        <div class="shrink-0 bg-amber-400 py-0.5 text-center text-[11px] font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
+        <div class="shrink-0 bg-amber-400 py-0.5 text-center text-xs font-semibold tracking-wide text-black" role="status">SIMULATION — synthetic data only. Not Quinos, not the portal database.</div>
       @endisset
       {{-- Header --}}
       {{-- The partial is the page's <header> landmark; this wrapper only positions it. --}}
@@ -235,7 +235,7 @@
         <button
           type="button"
           onclick="document.getElementById('today-restrict-dlg').close()"
-          class="rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold transition hover:bg-amber-600 active:scale-95"
+          class="min-h-11 rounded-xl bg-amber-500 px-5 py-2 text-sm font-semibold transition hover:bg-amber-600 active:scale-95"
           {{-- --gfs-on-warning (#1F2A1F): bg-amber-500 keeps #C4953E in both themes. 5.48:1, 4.61:1 on hover. White was 2.72:1. --}}
           style="color:var(--gfs-on-warning)"
         >

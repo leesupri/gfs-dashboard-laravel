@@ -5,8 +5,11 @@
 @php
   $chip = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-medium ring-1 ring-inset';
   $chipWrap = 'inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-medium ring-1 ring-inset';   // long text: wraps inside a narrow card
-  $t = $big ? ['desc' => 'text-lg sm:text-xl', 'head' => 'text-xl sm:text-2xl', 'meta' => 'text-sm', 'chip' => 'text-xs', 'btn' => 'min-h-12 px-5 text-base']
-            : ['desc' => 'text-sm', 'head' => 'text-base', 'meta' => 'text-[11px]', 'chip' => 'text-[11px]', 'btn' => 'min-h-9 px-3 text-sm'];
+  // Phase 6E.4 (RM-19, RM-09): item names lead (16 px), the table number is the card heading, modifiers, notes and void
+  // warnings ('mod') read at 13 px, metadata 12 px, compact chips 11 px; every action, tab and link is at least 44 px.
+  $t = $big ? ['desc' => 'text-lg sm:text-xl', 'head' => 'text-xl sm:text-2xl', 'meta' => 'text-sm', 'mod' => 'text-base', 'chip' => 'text-xs', 'btn' => 'min-h-12 px-5 text-base', 'tab' => 'min-h-12 px-4 text-base']
+            : ['desc' => 'text-base', 'head' => 'text-lg', 'meta' => 'text-xs', 'mod' => 'text-[13px]', 'chip' => 'text-[11px]', 'btn' => 'min-h-11 px-3 text-sm', 'tab' => 'min-h-11 px-3 text-sm'];
+  $lnk = $t['meta'] . ' inline-flex min-h-11 items-center underline';
   // Secondary action buttons (touch targets at least 48 px on station screens).
   $sbtn = $t['btn'] . ' shrink-0 rounded-xl border bg-white font-medium transition hover:bg-gray-50 active:scale-95 disabled:opacity-50';
   $statusTabs = [['active', 'Needs action'], ['waiting', 'Waiting'], ['preparing', 'In preparation'], ['ready', 'Ready'], ['cancel_notice', 'Cancellations'], ['all', 'All']];
@@ -74,12 +77,13 @@
 </div>
 
 {{-- Counts (items; modifiers and instructions follow their item and are not counted) --}}
-<div class="grid grid-cols-4 gap-2 sm:grid-cols-8">
+{{-- Phase 6E.4: eight across only from 1024 px; a long one-word label ("Cancellations") breaks instead of widening the page. --}}
+<div class="grid grid-cols-4 gap-2 lg:grid-cols-8">
   @foreach ([['waiting', 'Awaiting ack', ''], ['warning', 'Waiting long', 'text-amber-700'], ['overdue', 'Overdue', 'text-red-700'], ['scheduled', 'Scheduled', 'text-sky-700'],
     ['acknowledged', 'Acknowledged', 'text-green-700'], ['preparing', 'Preparing', 'text-indigo-700'], ['ready', 'Ready', 'text-green-800'], ['cancel_notice', 'Cancellations', 'text-red-700']] as [$k, $label, $tone])
     {{-- Phase 6E.2 (RM-08): a zero is muted (no colour, normal weight) so the tiles that need attention stand out --}}
-    <div class="rounded-2xl border bg-white px-3 py-2 shadow-sm" style="border-color:var(--card-border)" x-data="{ get n() { return counts().{{ $k }}; } }">
-      <div class="{{ $t['meta'] }}" style="color:var(--text-muted)">{{ $label }}</div>
+    <div class="min-w-0 rounded-2xl border bg-white px-2 py-2 shadow-sm sm:px-3" style="border-color:var(--card-border)" x-data="{ get n() { return counts().{{ $k }}; } }">
+      <div class="{{ $t['meta'] }} hyphens-auto [overflow-wrap:anywhere]" style="color:var(--text-muted)">{{ $label }}</div>
       <div class="{{ $big ? 'text-2xl' : 'text-lg' }} tabular-nums" :class="n > 0 ? 'font-semibold {{ $tone }}' : 'font-normal'"
         :style="n > 0 ? '{{ $tone ? '' : 'color:var(--text-primary)' }}' : 'color:var(--text-muted)'" x-text="n">0</div>
     </div>
@@ -89,13 +93,15 @@
 {{-- Status filter (cards are hidden, never deleted: ready and cancelled work stays in the station history) --}}
 <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Show cards">
   @foreach ($statusTabs as [$k, $label])
-    <button type="button" class="{{ $big ? 'min-h-12 px-4 text-base' : 'min-h-9 px-3 text-sm' }} rounded-xl border font-medium transition"
-      :class="status === '{{ $k }}' ? 'border-green-600 bg-green-50 text-green-800' : 'bg-white'" style="border-color:var(--card-border); color:var(--text-primary)"
+    {{-- Phase 6E.4: the selected tab shows its green border, text and weight (an inline colour used to hide them). --}}
+    <button type="button" class="{{ $t['tab'] }} rounded-xl border transition"
+      :class="status === '{{ $k }}' ? 'border-green-600 bg-green-50 font-semibold text-green-800' : 'bg-white font-medium'"
+      :style="status === '{{ $k }}' ? '' : 'border-color:var(--card-border); color:var(--text-primary)'"
       @click="setStatus('{{ $k }}')" :aria-pressed="status === '{{ $k }}'">{{ $label }}
       @if ($k === 'cancel_notice')<span class="ml-1 rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white" x-show="counts().cancel_notice" x-text="counts().cancel_notice"></span>@endif
     </button>
   @endforeach
-  <a x-show="cfgHistory" :href="cfgHistory" class="{{ $t['meta'] }} ml-auto underline" style="color:var(--text-muted)">Station history</a>
+  <a x-show="cfgHistory" :href="cfgHistory" class="{{ $lnk }} ml-auto" style="color:var(--text-secondary)">Station history</a>
 </div>
 
 {{-- Phase 6D: never a silent cut. Every card is on a page; live work and the oldest first. --}}
@@ -109,7 +115,8 @@
   </nav>
 </template>
 
-{{-- Cards --}}
+{{-- Cards (Phase 6E.4: a section heading for screen readers, so the card headings are not a skipped level) --}}
+<h2 class="sr-only">Orders</h2>
 <div class="grid grid-cols-1 gap-3 {{ $big ? 'md:grid-cols-2 xl:grid-cols-3 min-[137.5rem]:grid-cols-4' : 'md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 min-[137.5rem]:grid-cols-5' }}"
   :class="notCurrent() ? 'opacity-60 saturate-50' : ''">
   <template x-for="card in visibleCards()" :key="card.key">
@@ -204,27 +211,27 @@
                   <span :class="['full', 'bill_void'].includes(item.void.state) ? 'line-through' : ''" x-text="item.description"></span>
                 </div>
                 <template x-if="item.information_only">
-                  <div class="{{ $t['chip'] }} mt-0.5 font-semibold" style="color:var(--text-muted)" title="Routed here for information only: another station prepares it. Nothing is acknowledged or prepared here and Expo does not wait for this station.">For information: prepared at another station</div>
+                  <div class="{{ $t['meta'] }} mt-0.5 font-semibold" style="color:var(--text-muted)" title="Routed here for information only: another station prepares it. Nothing is acknowledged or prepared here and Expo does not wait for this station.">For information: prepared at another station</div>
                 </template>
                 <template x-if="['full', 'bill_void'].includes(item.void.state)">
-                  <div class="{{ $t['chip'] }} mt-0.5 font-semibold text-red-700" x-text="item.cancel && item.cancel.notice === 'acknowledged' ? 'VOID — cancellation confirmed by ' + item.cancel.ack_by + ' at ' + fmtTime(item.cancel.ack_at) : ((item.state === 'acknowledged' || item.ack) ? 'VOID: STOP — voided after acknowledgement' : (item.void.state === 'bill_void' ? 'VOID — whole bill voided in Quinos' : 'VOID — do not prepare'))"></div>
+                  <div class="{{ $t['mod'] }} mt-0.5 font-semibold text-red-700" x-text="item.cancel && item.cancel.notice === 'acknowledged' ? 'VOID — cancellation confirmed by ' + item.cancel.ack_by + ' at ' + fmtTime(item.cancel.ack_at) : ((item.state === 'acknowledged' || item.ack) ? 'VOID: STOP — voided after acknowledgement' : (item.void.state === 'bill_void' ? 'VOID — whole bill voided in Quinos' : 'VOID — do not prepare'))"></div>
                 </template>
                 <template x-if="item.void.state === 'partial'">
-                  <div class="{{ $t['chip'] }} mt-0.5 font-semibold text-amber-700" x-text="'QTY CHANGED ' + qty(item.quantity_sent) + ' → ' + qty(item.quantity_effective) + ' (voided in Quinos)'"></div>
+                  <div class="{{ $t['mod'] }} mt-0.5 font-semibold text-amber-700" x-text="'QTY CHANGED ' + qty(item.quantity_sent) + ' → ' + qty(item.quantity_effective) + ' (voided in Quinos)'"></div>
                 </template>
                 <template x-if="item.modifiers.length">
-                  <ul class="{{ $t['meta'] }} mt-0.5 space-y-0.5" style="color:var(--text-primary)">
+                  <ul class="{{ $t['mod'] }} mt-0.5 space-y-0.5" style="color:var(--text-primary)">
                     <template x-for="(m, mi) in item.modifiers" :key="mi"><li class="pl-3" x-text="'· ' + m"></li></template>
                   </ul>
                 </template>
                 <template x-for="child in item.children" :key="child.work_item_id">
-                  <div class="{{ $t['meta'] }} mt-0.5 pl-3" style="color:var(--text-primary)">
+                  <div class="{{ $t['mod'] }} mt-0.5 pl-3" style="color:var(--text-primary)">
                     <span x-text="'+ ' + qty(child.quantity_sent) + ' × ' + child.description" :class="['full', 'bill_void'].includes(child.void.state) ? 'line-through' : ''"></span>
                     <span class="opacity-60">(own kitchen line)</span>
                   </div>
                 </template>
                 <template x-for="ins in item.instructions" :key="ins.work_item_id">
-                  <div class="{{ $t['meta'] }} mt-0.5 pl-3 italic text-sky-800" x-text="'Note: ' + ins.description"></div>
+                  <div class="{{ $t['mod'] }} mt-0.5 pl-3 italic text-sky-800" x-text="'Note: ' + ins.description"></div>
                 </template>
                 <div class="mt-1 flex flex-wrap gap-1">
                   <template x-if="item.kind === 'instruction'"><span class="{{ $chip }} {{ $t['chip'] }} bg-sky-50 text-sky-700 ring-sky-200">instruction</span></template>
@@ -337,10 +344,10 @@
             :title="card.recovery.attempts.map(a => a.reference + ': ' + a.label).join('\n')"
             x-text="'Recovery: ' + recoveryText(card.recovery)"></a>
         </template>
-        <a x-show="card.links.recovery" :href="card.links.recovery" class="{{ $t['meta'] }} ml-auto underline" style="color:var(--text-muted)"
+        <a x-show="card.links.recovery" :href="card.links.recovery" class="{{ $lnk }} ml-auto" style="color:var(--text-secondary)"
           title="Open the Recovery Centre for this send. A request there needs supervisor authorisation before anything is printed.">Recovery</a>
-        <a x-show="card.links.investigation" :href="card.links.investigation" class="{{ $t['meta'] }} underline" :class="card.links.recovery ? '' : 'ml-auto'" style="color:var(--text-muted)">Investigate bill</a>
-        <a x-show="card.links.exceptions" :href="card.links.exceptions" class="{{ $t['meta'] }} underline" style="color:var(--text-muted)">Exceptions</a>
+        <a x-show="card.links.investigation" :href="card.links.investigation" class="{{ $lnk }}" :class="card.links.recovery ? '' : 'ml-auto'" style="color:var(--text-secondary)">Investigate bill</a>
+        <a x-show="card.links.exceptions" :href="card.links.exceptions" class="{{ $lnk }}" style="color:var(--text-secondary)">Exceptions</a>
       </footer>
     </article>
   </template>
@@ -420,7 +427,7 @@
     x-text="noticesWaiting.length === 1 ? '1 more notice waiting' : `${noticesWaiting.length} more notices waiting`"></p>
 </div>
 
-<p class="text-[11px]" style="color:var(--text-muted)">
+<p class="text-xs" style="color:var(--text-muted)">
   Acknowledgement, preparation and readiness are recorded in the portal only. They do not change Quinos, do not bump or complete anything there, and recording any of them is not proof that a paper ticket printed.
   A screen receiving an order is not an acknowledgement. Paper tickets remain the production system.
 </p>

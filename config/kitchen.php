@@ -82,6 +82,25 @@ return [
             'daily_after_days' => 14,
         ],
 
+        // Phase 6E.4B (Part C): bills already closed are re-read by primary key (tbl_sales PRIMARY), at most `per_cycle` a
+        // cycle, each when it is due: a quarter of its age since closing, at least `min_interval_seconds` and at most
+        // `max_interval_seconds` apart, for `lookback_hours` after closing. A changed version or values re-read its lines
+        // (tbl_sales_lines `sales_id` index); within `lines_within_seconds` of closing the lines are re-read on every
+        // check, because a line edit need not change the bill row. Candidates are the last `id_span` stored bills (unique
+        // index), so the selection never scans the whole table. When one bill is due, those due within `coalesce_seconds`
+        // are read with it, so the 5 s active cycle makes about one query a minute, not one per bill.
+        // docs/kitchen-operations/collector-reconciliation-policy.md
+        'closed_bill_recheck' => [
+            'enabled' => (bool) env('KITCHEN_CLOSED_BILL_RECHECK', true),
+            'lookback_hours' => 24,
+            'min_interval_seconds' => 300,
+            'max_interval_seconds' => 3600,
+            'per_cycle' => 25,
+            'lines_within_seconds' => 3600,
+            'id_span' => 2000,
+            'coalesce_seconds' => 60,
+        ],
+
         'slow_cycle_seconds' => 300,
 
         // Coverage ends when the time since the last successful cycle exceeds this.
@@ -108,6 +127,15 @@ return [
         // Phase 6C.2F: Quinos removes bumped kitchen orders after about this many days; a range read later than that is
         // never used to judge what existed (historical reassessment).
         'cleanup_days' => (int) env('KITCHEN_INTEGRITY_CLEANUP_DAYS', 7),
+        // Phase 6E.4B (Part D): a shared delay of the kitchen-record stream relative to the sales lines. When kitchen records
+        // are measurably arriving late (linked records seen at least `stream_delay_min_seconds` after their sales lines, or
+        // no kitchen record at all while orders on two or more bills continue), a missing record waits for verification
+        // for that delay, at most `stream_delay_escalation_seconds` beyond the grace period, and is then raised whatever
+        // the delay: a genuine send failure is never held longer than grace plus escalation. Measured over the last
+        // `stream_delay_window_seconds`.
+        'stream_delay_min_seconds' => (int) env('KITCHEN_STREAM_DELAY_MIN_SECONDS', 60),
+        'stream_delay_escalation_seconds' => (int) env('KITCHEN_STREAM_DELAY_ESCALATION_SECONDS', 900),
+        'stream_delay_window_seconds' => (int) env('KITCHEN_STREAM_DELAY_WINDOW_SECONDS', 1200),
     ],
 
     /*

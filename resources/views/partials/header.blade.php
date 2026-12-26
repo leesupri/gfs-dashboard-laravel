@@ -128,12 +128,12 @@
     $nextTick(() => { $el.classList.remove('opacity-0','-translate-y-2') });
     initClock();
   "
-  class="relative flex items-center justify-between gap-4 px-4 py-3 sm:px-6 opacity-0 -translate-y-2 transition-all duration-500"
+  class="relative flex items-center justify-between gap-2 px-3 py-2 sm:gap-4 sm:px-6 sm:py-3 opacity-0 -translate-y-2 transition-all duration-500"
   aria-label="App header"
 >
 
   {{-- Left: menu toggle + page title --}}
-  <div class="flex items-center gap-3">
+  <div class="flex min-w-0 items-center gap-2 sm:gap-3">
 
     {{-- Menu button: opens, collapses or hides the sidebar, depending on the navigation layout (resources/js/navigation.js) --}}
     <button
@@ -142,7 +142,7 @@
       aria-controls="gfs-sidebar"
       :aria-expanded="$store.nav.expanded() ? 'true' : 'false'"
       @click="$store.nav.toggle($el)"
-      class="gfs-nav-toggle items-center justify-center rounded-xl border border-gray-200 bg-white p-2 transition hover:bg-gray-50 active:scale-95"
+      class="gfs-nav-toggle h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white transition lg:h-9 lg:w-9 hover:bg-gray-50 active:scale-95"
     >
       <svg class="h-4 w-4 transition-transform duration-200" :class="$store.nav.rotated() ? 'rotate-90' : ''" aria-hidden="true"
         fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -151,8 +151,10 @@
     </button>
 
     {{-- Brand + page title --}}
-    <div class="leading-tight">
-      <p class="text-[10px] font-semibold uppercase tracking-widest" style="color:var(--text-muted)">
+    {{-- Phase 6E.4 (RM-19): the brand line is a compact label (11 px, DESIGN.md minimum for compact labels); 12 px
+         uppercase does not fit beside two 44 px buttons at 320 px. --}}
+    <div class="min-w-0 leading-tight [overflow-wrap:anywhere]">
+      <p class="text-[11px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">
         Gundaling Farmstead
       </p>
       <p class="text-sm font-bold" style="color:var(--text-primary)">{{ $pageTitle }}</p>
@@ -160,7 +162,7 @@
   </div>
 
   {{-- Right: clock + user menu --}}
-  <div class="flex items-center gap-3">
+  <div class="flex shrink-0 items-center gap-2 sm:gap-3">
 
     {{-- Light / dark mode --}}
     <button
@@ -172,7 +174,7 @@
       :aria-label="dark ? 'Switch to light mode' : 'Switch to dark mode'"
       :title="dark ? 'Light mode' : 'Dark mode'"
       aria-label="Switch to dark mode"
-      class="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white p-2 transition hover:bg-gray-50 active:scale-95"
+      class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-gray-200 bg-white transition hover:bg-gray-50 active:scale-95 lg:h-9 lg:w-9"
       style="color:var(--text-secondary)"
     >
       <svg x-show="!dark" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
@@ -186,7 +188,7 @@
     {{-- Live clock --}}
     <div class="hidden text-right lg:block">
       <p class="text-xs tabular-nums font-semibold leading-tight" style="color:var(--text-primary)" x-text="clock"></p>
-      <p class="text-[10px] leading-tight" style="color:var(--text-muted)">WIB · Asia/Jakarta</p>
+      <p class="text-xs leading-tight" style="color:var(--text-muted)">WIB · Asia/Jakarta</p>
     </div>
 
     {{-- Divider --}}
@@ -205,7 +207,7 @@
           <p class="text-xs font-semibold leading-tight" style="color:var(--text-primary)">
             {{ $currentStaffUser->name ?? 'Staff' }}
           </p>
-          <p class="text-[10px] leading-tight" style="color:var(--text-muted)">
+          <p class="text-xs leading-tight" style="color:var(--text-muted)">
             {{ $currentStaffUser->title ?? 'User' }}
           </p>
         </div>
@@ -324,8 +326,8 @@
                 $openCount = \App\Models\Ticket::where('status','open')->count();
               @endphp
               @if($openCount > 0)
-                <span class="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                  style="background:#6366f1">{{ $openCount }}</span>
+                <span class="rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums text-white"
+                  style="background:var(--gfs-primary)">{{ $openCount }}</span>
               @endif
             </a>
           @endif

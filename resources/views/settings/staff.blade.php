@@ -68,7 +68,7 @@
             </div>
             <div>
               <p class="text-xs font-semibold">Create New Staff</p>
-              <p class="text-[10px] {{ $isCreateMode ? 'text-green-100' : 'text-gray-400' }}">Add a new account</p>
+              <p class="text-xs {{ $isCreateMode ? 'text-green-100' : 'text-gray-400' }}">Add a new account</p>
             </div>
           </a>
 
@@ -88,13 +88,13 @@
               {{-- Info --}}
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-semibold">{{ $staff->name }}</p>
-                <p class="truncate text-[10px] {{ $isSelected ? 'text-white/60' : '' }}"
+                <p class="truncate text-xs {{ $isSelected ? 'text-white/80' : '' }}"
                   style="{{ !$isSelected ? 'color:var(--text-muted)' : '' }}">
                   {{ $staff->username }}@if($staff->title) · {{ $staff->title }}@endif
                 </p>
               </div>
               {{-- Status --}}
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold
                 {{ $staff->is_active
                   ? ($isSelected ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-700')
                   : ($isSelected ? 'bg-red-400/30 text-red-200'   : 'bg-red-100 text-red-600') }}">

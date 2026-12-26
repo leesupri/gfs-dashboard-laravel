@@ -48,14 +48,14 @@
     $lineTotal = $item->quantity * $item->unitPrice;
   @endphp
   @if($isModifier)
-    <div style="font-size:9px; color:#777; padding-left:3mm;">
+    <div style="font-size:10px; color:#333; padding-left:3mm; overflow-wrap:anywhere;">
       {{ ltrim($item->description, '~- ') }}
     </div>
   @else
     <table style="margin-bottom:1px">
       <tr>
-        <td style="font-size:10px; font-weight:bold; width:70%">{{ $item->description }}</td>
-        <td class="r bold" style="font-size:10px; width:30%">
+        <td style="font-size:11px; font-weight:bold; width:70%">{{ $item->description }}</td>
+        <td class="r bold" style="font-size:11px; width:30%">
           {{ $lineTotal > 0 ? number_format($lineTotal, 0, ',', '.') : '' }}
         </td>
       </tr>
@@ -118,7 +118,7 @@
 </div>
 @endforeach
 @if($change > 0)
-<div class="kpi-row" style="color:#16a34a">
+<div class="kpi-row" style="color:#15803d">
   <span>Change</span>
   <span class="kpi-val">{{ number_format($change, 0, ',', '.') }}</span>
 </div>

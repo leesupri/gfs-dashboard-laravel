@@ -21,16 +21,16 @@
               @php $include = ($r->effect ?? 'exclude') === 'include'; @endphp
               <div class="flex flex-wrap items-center gap-1.5 text-sm" style="color:var(--text-primary)">
                 <span class="font-mono text-xs" style="color:var(--text-muted)">{{ ['item_id' => 'item id', 'category_id' => 'category id', 'description_prefix' => 'description starts with'][$r->match_type] ?? $r->match_type }}</span> {{ $r->match_type === 'category_id' ? \App\Models\Kitchen\CategorySnapshot::label((int) $r->match_value, $categoryNames) : $r->match_value }}
-                @if ($include)<span class="rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 ring-1 ring-inset ring-sky-200">override: kept expected</span>
-                @elseif ($r->match_type === 'category_id')<span class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 ring-1 ring-inset ring-amber-200">whole category excluded</span>@endif
+                @if ($include)<span class="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-200">override: kept expected</span>
+                @elseif ($r->match_type === 'category_id')<span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">whole category excluded</span>@endif
               </div>
-              <div class="text-[11px]" style="color:var(--text-muted)">{{ $r->reason }} · {{ $r->creator->name ?? '—' }} · {{ $r->created_at?->format('d M Y') }}{{ $r->active ? '' : ' · deactivated ' . $r->deactivated_at?->format('d M Y') }}</div>
+              <div class="text-xs" style="color:var(--text-muted)">{{ $r->reason }} · {{ $r->creator->name ?? '—' }} · {{ $r->created_at?->format('d M Y') }}{{ $r->active ? '' : ' · deactivated ' . $r->deactivated_at?->format('d M Y') }}</div>
             </div>
             @if ($r->active)
               <form method="POST" action="{{ route('kitchen.rules.deactivate', $r->id) }}">@csrf
                 <button class="rounded-xl border bg-white px-3 py-1.5 text-sm font-medium transition hover:bg-gray-50" style="border-color:var(--card-border); color:var(--text-primary)">Deactivate</button></form>
             @else
-              <span class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">inactive</span>
+              <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">inactive</span>
             @endif
           </div>
         @empty
@@ -62,7 +62,7 @@
           <form method="GET" action="{{ route('kitchen.rules.preview') }}" class="{{ $card }} space-y-3 p-5" style="{{ $cardStyle }}">
             <div>
               <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Exclude a whole category</h2>
-              <p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">You review every affected item before the rule is applied. Items added to the category later are excluded too.</p>
+              <p class="mt-0.5 text-xs" style="color:var(--text-muted)">You review every affected item before the rule is applied. Items added to the category later are excluded too.</p>
             </div>
             <div><label for="kc-cat" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Quinos category</label>
               @if ($categoryNames)
@@ -83,7 +83,7 @@
             <input type="hidden" name="match_type" value="item_id"><input type="hidden" name="effect" value="include">
             <div>
               <h2 class="text-sm font-semibold" style="color:var(--text-primary)">Keep one item expected (override)</h2>
-              <p class="mt-0.5 text-[11px]" style="color:var(--text-muted)">The item stays expected at its Kitchen Display even though its category, or a description rule, excludes it.</p>
+              <p class="mt-0.5 text-xs" style="color:var(--text-muted)">The item stays expected at its Kitchen Display even though its category, or a description rule, excludes it.</p>
             </div>
             <div><label for="ko-item" class="mb-1.5 block text-xs font-medium" style="color:var(--text-muted)">Quinos item id</label>
               <input id="ko-item" name="match_value" required inputmode="numeric" pattern="\d+" class="{{ $field }} font-mono" style="{{ $fieldStyle }}"></div>
@@ -98,7 +98,7 @@
     <x-kitchen.section title="Detection settings" hint="From config/kitchen.php. The configuration evidence settings can be changed on the Monitor settings page.">
       <dl class="space-y-2 text-sm">
         @foreach ($settings as $k => $v)
-          <div><dt class="text-[11px]" style="color:var(--text-muted)">{{ $k }}</dt><dd style="color:var(--text-primary)">{{ $v }}</dd></div>
+          <div><dt class="text-xs" style="color:var(--text-muted)">{{ $k }}</dt><dd style="color:var(--text-primary)">{{ $v }}</dd></div>
         @endforeach
       </dl>
     </x-kitchen.section>

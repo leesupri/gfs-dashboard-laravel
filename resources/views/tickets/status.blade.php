@@ -1,80 +1,83 @@
 @extends('layouts.error')
 
+{{--
+  Public ticket status lookup. Phase 6E.4 (RM-17): portal tokens and components on the light public frame. The lookup
+  (number plus the submitter's email, posted), the result rules, the privacy note and "Forget this ticket" are unchanged.
+--}}
+@php
+  $field = 'block min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-base sm:text-sm transition focus:border-green-400';
+  $label = 'mb-1.5 block text-xs font-semibold uppercase tracking-wider';
+@endphp
+
 @section('content')
-<div class="w-full max-w-lg mx-auto text-left slide-up-1">
+<div class="slide-up-1 mx-auto w-full max-w-lg text-left">
 
-  {{-- Card --}}
-  <div class="rounded-2xl overflow-hidden" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);box-shadow:0 8px 32px rgba(0,0,0,0.3);">
+  <div class="gfs-card overflow-hidden">
 
-    {{-- Header --}}
-    <div class="px-8 py-6" style="border-bottom:1px solid rgba(255,255,255,0.08);">
-      <div class="flex items-center gap-3 mb-1">
-        <div class="flex h-9 w-9 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.15);">
-          <svg class="h-5 w-5" style="color:#A8C38E;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-          </svg>
-        </div>
-        <h1 class="text-lg font-semibold text-white">Check Ticket Status</h1>
+    <div class="flex items-start gap-3 border-b px-5 py-5 sm:px-8" style="border-color:var(--card-border); background:var(--content-bg)">
+      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600" aria-hidden="true">
+        <svg class="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
       </div>
-      <p class="text-sm" style="color:rgba(255,255,255,0.65);">Enter your ticket number and the email address you used when you submitted it.</p>
+      <div class="min-w-0">
+        <h1 class="text-xl font-semibold sm:text-2xl" style="color:var(--text-primary)">Check Ticket Status</h1>
+        <p class="mt-1 text-sm" style="color:var(--text-secondary)">Enter your ticket number and the email address you used when you submitted it.</p>
+      </div>
     </div>
 
-    {{-- Flash --}}
     @if(session('success'))
-      <div class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(168,195,142,0.15);border:1px solid rgba(168,195,142,0.3);color:#A8C38E;">
+      <div class="mx-5 mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 sm:mx-8" role="status">
         {{ session('success') }}
       </div>
     @endif
 
     {{-- RM-03: too many lookups (429) --}}
     @if(!empty($throttled))
-      <div role="alert" class="mx-8 mt-6 rounded-xl px-4 py-3 text-sm" style="background:rgba(184,90,67,0.15);border:1px solid rgba(184,90,67,0.3);color:#EDC2B6;">
+      <div role="alert" class="mx-5 mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:mx-8">
         {{ $throttled }}
       </div>
     @endif
 
     {{-- Lookup Form: the number and the submitter's email (RM-03). The email is posted, never put in the URL. --}}
-    <form method="POST" action="{{ route('tickets.statusCheck') }}" class="px-8 pt-6 pb-4 space-y-3">
+    <form method="POST" action="{{ route('tickets.statusCheck') }}" class="space-y-4 px-5 pb-4 pt-6 sm:px-8">
       @csrf
       @include('tickets._honeypot')
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      @php
+        // After a refused lookup, focus returns to the field to change and the message is tied to it.
+        $statusFocus = $errors->has('email') && ! $errors->hasAny(['ticket_number', 'lookup']) ? 'email' : 'ticket_number';
+        $statusAttrs = fn ($f) => $errors->any()
+          ? 'aria-describedby="status-errors"' . ($errors->hasAny([$f === 'email' ? 'email' : 'ticket_number', 'lookup']) ? ' aria-invalid="true"' : '') . ($statusFocus === $f ? ' autofocus' : '')
+          : '';
+      @endphp
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label for="ticket_number" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Ticket number</label>
-          @php
-            // After a refused lookup, focus returns to the field to change and the message is tied to it.
-            $statusFocus = $errors->has('email') && ! $errors->hasAny(['ticket_number', 'lookup']) ? 'email' : 'ticket_number';
-            $statusAttrs = fn ($f) => $errors->any()
-              ? 'aria-describedby="status-errors"' . ($errors->hasAny([$f === 'email' ? 'email' : 'ticket_number', 'lookup']) ? ' aria-invalid="true"' : '') . ($statusFocus === $f ? ' autofocus' : '')
-              : '';
-          @endphp
+          <label for="ticket_number" class="{{ $label }}" style="color:var(--text-muted)">Ticket number</label>
           <input type="text" id="ticket_number" name="ticket_number" required {!! $statusAttrs('ticket_number') !!}
             value="{{ old('ticket_number', $number) }}"
-            placeholder="e.g. TKT-202605-0001"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 font-mono uppercase transition"
-            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
+            placeholder="TKT-202605-0001" autocapitalize="characters" spellcheck="false"
+            class="{{ $field }} font-mono uppercase">
         </div>
         <div>
-          <label for="lookup_email" class="block text-xs font-semibold mb-1.5 uppercase tracking-wide" style="color:rgba(255,255,255,0.65);">Email used for the ticket</label>
+          <label for="lookup_email" class="{{ $label }}" style="color:var(--text-muted)">Email used for the ticket</label>
           <input type="email" id="lookup_email" name="email" required autocomplete="email" {!! $statusAttrs('email') !!}
             value="{{ old('email') }}"
-            placeholder="you@example.com"
-            class="w-full rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400 transition"
-            style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);">
+            placeholder="email@example.com"
+            class="{{ $field }}">
         </div>
+      </div>
+      <div id="status-errors" class="space-y-1">
+      @foreach (['ticket_number', 'email', 'lookup'] as $field_)
+        @error($field_)
+          <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">{{ $message }}</p>
+        @enderror
+      @endforeach
       </div>
       <div class="flex justify-end">
         <button type="submit"
-          class="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-all hover:-translate-y-0.5"
-          style="background:#30553A;" onmouseover="this.style.background='#284A31'" onmouseout="this.style.background='#30553A'">
-          Look Up
+          class="inline-flex min-h-11 items-center justify-center rounded-xl bg-green-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700">
+          Look up ticket
         </button>
-      </div>
-      <div id="status-errors">
-      @foreach (['ticket_number', 'email', 'lookup'] as $field)
-        @error($field)
-          <p class="text-xs" role="alert" style="color:#EDC2B6;">{{ $message }}</p>
-        @enderror
-      @endforeach
       </div>
     </form>
 
@@ -82,85 +85,70 @@
     @if($number !== '')
       @if($ticket)
         @php
-          $statusColors = [
-            'open'        => ['bg' => 'rgba(59,130,246,0.15)', 'border' => 'rgba(59,130,246,0.3)', 'text' => '#93c5fd', 'dot' => '#5089A0'],
-            'in_progress' => ['bg' => 'rgba(245,158,11,0.15)', 'border' => 'rgba(245,158,11,0.3)', 'text' => '#fcd34d', 'dot' => '#C4953E'],
-            'resolved'    => ['bg' => 'rgba(168,195,142,0.15)',  'border' => 'rgba(168,195,142,0.3)',  'text' => '#A8C38E', 'dot' => '#527C42'],
-            'closed'      => ['bg' => 'rgba(107,114,128,0.15)','border' => 'rgba(107,114,128,0.3)','text' => '#d1d5db', 'dot' => '#6b7280'],
+          // Text label first; the colour and the shape only repeat it.
+          $statusStyles = [
+            'open'        => 'border-blue-200 bg-blue-50 text-blue-700',
+            'in_progress' => 'border-amber-200 bg-amber-50 text-amber-800',
+            'resolved'    => 'border-green-200 bg-green-50 text-green-700',
+            'closed'      => 'border-gray-300 bg-gray-100 text-gray-700',
           ];
-          $sc = $statusColors[$ticket->status] ?? $statusColors['closed'];
+          $sc = $statusStyles[$ticket->status] ?? $statusStyles['closed'];
         @endphp
 
-        <div class="px-8 pb-8 space-y-4 slide-up-2">
+        <div class="slide-up-2 space-y-4 px-5 pb-6 sm:px-8">
 
-          {{-- Status badge prominent --}}
-          <div class="flex items-center gap-3 rounded-xl px-4 py-3"
-            style="background:{{ $sc['bg'] }};border:1px solid {{ $sc['border'] }};">
-            <span class="inline-block h-2.5 w-2.5 rounded-full flex-shrink-0" style="background:{{ $sc['dot'] }};"></span>
-            <span class="text-sm font-semibold" style="color:{{ $sc['text'] }};">
-              {{ $statusLabels[$ticket->status] ?? $ticket->status }}
-            </span>
-            <span class="ml-auto text-xs font-mono" style="color:rgba(255,255,255,0.4);">{{ $ticket->ticket_number }}</span>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 {{ $sc }}">
+            <span class="text-xs font-semibold uppercase tracking-wider">Status</span>
+            <span class="text-base font-semibold">{{ $statusLabels[$ticket->status] ?? $ticket->status }}</span>
+            <span class="ml-auto font-mono text-sm" style="color:var(--text-secondary)">{{ $ticket->ticket_number }}</span>
           </div>
 
-          {{-- Ticket info table --}}
-          <div class="rounded-xl overflow-hidden" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
-            @php
-              $rows = [
-                ['Subject',    $ticket->subject],
-                ['Category',   $categoryLabels[$ticket->category] ?? $ticket->category],
-                ['Submitted',  $ticket->created_at->format('d M Y, H:i')],
-                ['Last Updated', $ticket->updated_at->format('d M Y, H:i')],
-              ];
-              if ($ticket->resolved_at)
-                $rows[] = ['Resolved At', $ticket->resolved_at->format('d M Y, H:i')];
-            @endphp
-
-            @foreach($rows as $i => [$label, $value])
-              <div class="flex items-start px-4 py-3 {{ $i < count($rows)-1 ? '' : '' }}"
-                style="{{ $i < count($rows)-1 ? 'border-bottom:1px solid rgba(255,255,255,0.06);' : '' }}">
-                <span class="w-32 flex-shrink-0 text-xs font-semibold uppercase tracking-wide" style="color:rgba(255,255,255,0.4);">{{ $label }}</span>
-                <span class="text-sm" style="color:rgba(255,255,255,0.85);">{{ $value }}</span>
+          @php
+            $rows = [
+              ['Subject',      $ticket->subject],
+              ['Category',     $categoryLabels[$ticket->category] ?? $ticket->category],
+              ['Submitted',    $ticket->created_at->format('d M Y, H:i')],
+              ['Last updated', $ticket->updated_at->format('d M Y, H:i')],
+            ];
+            if ($ticket->resolved_at)
+              $rows[] = ['Resolved', $ticket->resolved_at->format('d M Y, H:i')];
+          @endphp
+          <dl class="divide-y overflow-hidden rounded-xl border bg-white" style="border-color:var(--card-border)">
+            @foreach($rows as [$rowLabel, $value])
+              <div class="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
+                <dt class="shrink-0 text-xs font-semibold uppercase tracking-wider sm:w-32" style="color:var(--text-muted)">{{ $rowLabel }}</dt>
+                <dd class="min-w-0 break-words text-sm" style="color:var(--text-primary)">{{ $value }}</dd>
               </div>
             @endforeach
-          </div>
+          </dl>
 
-          <p class="text-xs" style="color:rgba(255,255,255,0.3);">
+          <p class="text-sm" style="color:var(--text-secondary)">
             For privacy, ticket descriptions and replies are not shown here. Contact support if you need further assistance.
           </p>
 
           {{-- K-2: shared computers. The permission to see this ticket also ends by itself after a few minutes. --}}
-          <form method="POST" action="{{ route('tickets.forget') }}" class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <form method="POST" action="{{ route('tickets.forget') }}" class="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between" style="border-color:var(--card-border)">
             @csrf
             <input type="hidden" name="number" value="{{ $ticket->ticket_number }}">
-            <p class="text-xs flex-1 min-w-[12rem]" style="color:rgba(255,255,255,0.75);">On a shared computer, remove this ticket from the screen when you finish. It is removed automatically after {{ $viewMinutes }} minutes.</p>
+            <p class="min-w-0 flex-1 text-sm" style="color:var(--text-secondary)">On a shared computer, remove this ticket from the screen when you finish. It is removed automatically after {{ $viewMinutes }} minutes.</p>
             <button type="submit"
-              class="min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10 active:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-400"
-              style="border:1px solid rgba(255,255,255,0.35);">
+              class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold transition hover:bg-gray-50"
+              style="color:var(--text-primary)">
               Forget this ticket on this computer
             </button>
           </form>
         </div>
 
       @elseif(! $errors->any() && empty($throttled))
-        <div class="px-8 pb-8 slide-up-2">
-          <p class="text-xs" style="color:rgba(255,255,255,0.65);">To see the status of <span class="font-mono">{{ $number }}</span>, enter the email address used for the ticket and choose Look Up.</p>
+        <div class="slide-up-2 px-5 pb-6 sm:px-8">
+          <p class="text-sm" style="color:var(--text-secondary)">To see the status of <span class="font-mono">{{ $number }}</span>, enter the email address used for the ticket and choose Look up ticket.</p>
         </div>
       @endif
     @endif
 
-    {{-- Footer links --}}
-    <div class="px-8 py-4" style="border-top:1px solid rgba(255,255,255,0.06);">
-      <div class="flex items-center justify-between">
-        <a href="{{ route('login') }}" class="text-xs transition" style="color:rgba(255,255,255,0.35);"
-          onmouseover="this.style.color='rgba(255,255,255,0.65)'" onmouseout="this.style.color='rgba(255,255,255,0.35)'">
-          &larr; Back to login
-        </a>
-        <a href="{{ route('tickets.create') }}" class="text-xs transition" style="color:rgba(168,195,142,0.7);"
-          onmouseover="this.style.color='#A8C38E'" onmouseout="this.style.color='rgba(168,195,142,0.7)'">
-          Submit new ticket &rarr;
-        </a>
-      </div>
+    <div class="flex flex-col gap-1 border-t px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8" style="border-color:var(--card-border)">
+      <a href="{{ route('login') }}" class="inline-flex min-h-11 items-center text-sm hover:underline" style="color:var(--text-secondary)">Back to sign-in</a>
+      <a href="{{ route('tickets.create') }}" class="inline-flex min-h-11 items-center text-sm font-medium text-green-700 hover:underline">Submit a new ticket</a>
     </div>
 
   </div>

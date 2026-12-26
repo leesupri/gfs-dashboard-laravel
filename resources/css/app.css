@@ -160,16 +160,20 @@
   animation: float 3s ease-in-out infinite;
 }
 
-/* Page titles a touch larger (26px). Only h1 titles: KPI values also use
-   text-2xl and must keep their size to fit narrow cards. */
+/* Page titles (DESIGN.md type scale, Phase 6E.4 RM-19): 20 px semibold on phones, 24 px semibold from 640 px.
+   Only h1 titles: KPI values also use text-2xl and must keep their size to fit narrow cards. */
 @layer utilities {
-  .main-content h1.text-2xl { font-size: 1.625rem; line-height: 2.125rem; letter-spacing: -0.01em; }
+  .main-content h1.text-2xl { font-size: 1.25rem; line-height: 1.75rem; font-weight: 600; letter-spacing: -0.01em; }
+  @media (min-width: 640px) {
+    .main-content h1.text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  }
 }
 
 /* Phase 6E.2: the Kitchen evidence line and evidence-class badge, repeated hundreds of times on a bill
    investigation. One class each instead of the same utility list on every element (same rendering). */
 @layer components {
-  .k-ev { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; font-size: 11px; color: var(--text-muted); }
+  /* Phase 6E.4 (RM-19): the evidence line is secondary text, 12 px (DESIGN.md floor); the badge stays a compact 11 px. */
+  .k-ev { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; row-gap: 0.25rem; font-size: 12px; color: var(--text-muted); }
   .k-badge { display: inline-flex; flex-shrink: 0; align-items: center; gap: 0.25rem; white-space: nowrap; border-radius: 9999px;
     padding: 0.125rem 0.5rem; font-size: 11px; font-weight: 500;
     --tw-ring-shadow: inset 0 0 0 1px var(--tw-ring-color, currentcolor); box-shadow: var(--tw-ring-shadow); }
@@ -194,4 +198,29 @@
   .gfs-skip-link:focus { transform: none; outline: 3px solid var(--gfs-status-warn); outline-offset: 2px; }
   /* The skip target is a container, not a control: no ring when focus lands on it by script or link. */
   #main-content:focus:not(:focus-visible) { outline: none; }
+}
+
+/* Phase 6E.4 (RM-09, DESIGN.md "phone controls 44 px"): on phones and touch screens every button, button-like link,
+   text field and select in the page content has a 44 px hit area (buttons also 44 px wide, so icon-only buttons are
+   square). Desktop with a mouse keeps its compact sizes. Components layer: an explicit min-h-* utility on an element still
+   wins, and the Kitchen boards set their own larger sizes. Checkboxes, radios and switches keep their drawn size: their
+   label is the target. */
+@layer components {
+  @media (max-width: 639.98px), (pointer: coarse) {
+    .main-content :is(button:not([role="switch"]):not(.sr-only), [role="button"]) { min-height: 44px; min-width: 44px; }
+    .main-content a:is(.inline-flex, .flex, .inline-block, .block)[class*="rounded"] { min-height: 44px; }
+    .main-content .gfs-tab { min-height: 44px; }
+    /* Button-styled links written as plain inline anchors (rounded, padded, no display class): inline boxes ignore
+       min-height, so they become inline-flex here. A display utility on the element (sm:hidden and the like) still wins. */
+    .main-content a[class*="rounded"][class*="px-"]:not(.inline-flex, .flex, .inline-block, .block, .hidden, .sr-only) {
+      display: inline-flex; align-items: center; min-height: 44px;
+    }
+    .main-content :is(select, input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="range"], [type="color"], [type="file"])) { min-height: 44px; }
+  }
+}
+/* Touch screens of any width (tablets at the pass and on the floor): the compact desktop heights some links and tabs
+   set for mouse use (min-h-9, sm:min-h-9) give way to 44 px. Unlayered on purpose, so it wins over those utilities;
+   it only ever raises a control that already declares a minimum height. */
+@media (pointer: coarse) {
+  .main-content :is(a, button)[class*="min-h-"] { min-height: 44px; }
 }

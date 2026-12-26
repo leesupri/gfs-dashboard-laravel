@@ -262,7 +262,7 @@
     <div class="overflow-x-auto">
       <table class="w-full table-fixed" style="min-width:664px">
         <thead>
-          <tr class="whitespace-nowrap text-left text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted); background:var(--content-bg); border-bottom:1px solid var(--card-border)">
+          <tr class="whitespace-nowrap text-left text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted); background:var(--content-bg); border-bottom:1px solid var(--card-border)">
             <th class="w-[132px] py-3 pl-4 pr-3">Created</th>
             <th class="w-[128px] px-3 py-3 hidden xl:table-cell">Closed</th>
             <th class="w-[76px] px-3 py-3">Invoice</th>
@@ -297,7 +297,7 @@
                     {{ $r->paymentBucket ?? '-' }}
                   </span>
                   @if($r->paymentMethod)
-                    <span class="text-[11px] truncate" style="color:var(--text-muted)">{{ $r->paymentMethod }}</span>
+                    <span class="text-xs truncate" style="color:var(--text-muted)">{{ $r->paymentMethod }}</span>
                   @endif
                 </div>
               </td>
@@ -454,7 +454,7 @@
               <div class="max-h-[38vh] overflow-y-auto">
                 <table class="w-full">
                   <thead class="sticky top-0 bg-white" style="border-bottom:1px solid var(--card-border)">
-                    <tr class="text-left text-[11px] font-semibold uppercase tracking-wide" style="color:var(--text-muted)">
+                    <tr class="text-left text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">
                       <th class="w-12 px-4 py-2.5">Qty</th>
                       <th class="px-4 py-2.5">Description</th>
                       <th class="w-32 px-4 py-2.5 text-right">Amount</th>
@@ -561,7 +561,7 @@
                       <div class="text-right">
                         <span class="text-sm font-medium" style="color:var(--text-primary)" x-text="idr(p.amount)"></span>
                         <template x-if="Number(p.changeAmount) > 0">
-                          <p class="text-[11px]" style="color:var(--text-muted)" x-text="'Received ' + idr(p.received) + ' · change ' + idr(p.changeAmount)"></p>
+                          <p class="text-xs" style="color:var(--text-muted)" x-text="'Received ' + idr(p.received) + ' · change ' + idr(p.changeAmount)"></p>
                         </template>
                       </div>
                     </div>

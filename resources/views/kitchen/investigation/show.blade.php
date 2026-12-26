@@ -11,7 +11,7 @@
   $raw = $can['raw'];
   // Phase 6D reliability (P8): Quinos text that can carry an employee name is shown sanitised; the stored text stays in the raw evidence
   $qt = \App\Services\Kitchen\Privacy\QuinosText::instance();
-  $th = 'px-3 py-2 text-left text-[11px] font-medium';
+  $th = 'px-3 py-2 text-left text-xs font-medium';
   $td = 'px-3 py-2 align-top';
   $sections = ['summary' => 'Summary', 'identity' => 'Bill identity', 'items' => 'Sales items', 'routing' => 'Station routing', 'kitchen' => 'Kitchen records', 'prints' => 'Print activity',
     'recovery' => 'Recovery', 'movements' => 'Bill movements', 'cancellations' => 'Cancellations', 'timeline' => 'Timeline', 'findings' => 'Findings', 'incidents' => 'Exceptions & incidents'];
@@ -63,7 +63,7 @@
           <div class="rounded-xl border p-3" style="border-color:var(--card-border)">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <a href="{{ route('kitchen.investigation.show', $idn['sales_id']) }}" class="font-mono text-sm font-semibold {{ $idn['role'] === 'requested' ? '' : 'text-green-700 hover:underline' }}" style="{{ $idn['role'] === 'requested' ? 'color:var(--text-primary)' : '' }}">#{{ $idn['sales_id'] }}</a>
-              <span class="text-[11px]" style="color:var(--text-muted)">{{ $idn['role'] === 'requested' ? 'This bill' : 'Linked bill' }}</span>
+              <span class="text-xs" style="color:var(--text-muted)">{{ $idn['role'] === 'requested' ? 'This bill' : 'Linked bill' }}</span>
             </div>
             @if ($b)
               <dl class="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
@@ -98,18 +98,18 @@
                   <td class="{{ $td }} pl-4 font-mono text-xs sm:pl-5" style="color:var(--text-secondary)">{{ $s->quinos_sales_line_id }}</td>
                   <td class="{{ $td }}" style="color:var(--text-primary)">
                     <span class="{{ $i > 0 ? 'pl-4' : 'font-medium' }}">{{ $i > 0 ? '↳ ' : '' }}{{ $s->description }}</span>
-                    <span class="ml-1 text-[11px]" style="color:var(--text-muted)">{{ $row['type'] }}</span>
-                    @if ($s->remark)<div class="text-[11px]" style="color:var(--text-muted)">remark: {{ $s->remark }}</div>@endif
-                    @if ($s->ar_remark)@php $rk = $qt->remark($s->ar_remark); @endphp<div class="text-[11px]" style="color:var(--text-muted)">{{ $rk['text'] }}@if ($rk['withheld'] && $raw) · <a href="{{ route('kitchen.investigation.raw', ['type' => 'sales_line', 'id' => $s->id]) }}" class="underline">raw evidence</a>@endif</div>@endif
-                    @if ($s->presence === 'removed')<div class="text-[11px] text-red-700">removed from Quinos · local copy</div>@endif
+                    <span class="ml-1 text-xs" style="color:var(--text-muted)">{{ $row['type'] }}</span>
+                    @if ($s->remark)<div class="text-xs" style="color:var(--text-muted)">remark: {{ $s->remark }}</div>@endif
+                    @if ($s->ar_remark)@php $rk = $qt->remark($s->ar_remark); @endphp<div class="text-xs" style="color:var(--text-muted)">{{ $rk['text'] }}@if ($rk['withheld'] && $raw) · <a href="{{ route('kitchen.investigation.raw', ['type' => 'sales_line', 'id' => $s->id]) }}" class="underline">raw evidence</a>@endif</div>@endif
+                    @if ($s->presence === 'removed')<div class="text-xs text-red-700">removed from Quinos · local copy</div>@endif
                     <x-kitchen.evidence class="mt-1" :ev="$row['evidence']" :raw="$raw" :compact="true" />
                     @if (isset($dpLines[(int) $s->quinos_sales_line_id]))<div class="mt-1">{!! $dpNote() !!}</div>@endif
                   </td>
                   <td class="{{ $td }} text-right tabular-nums" style="color:var(--text-primary)">{{ $q($s->quantity) }}</td>
                   <td class="{{ $td }} text-right tabular-nums {{ $row['void'] ? 'text-red-700' : '' }}" style="{{ $row['void'] ? '' : 'color:var(--text-muted)' }}">{{ (float) $s->void_quantity > 0 ? $q($s->void_quantity) . ' ' . $row['void'] : '—' }}</td>
                   <td class="{{ $td }} text-right tabular-nums" style="color:var(--text-primary)">{{ $q($row['effective']) }}</td>
-                  <td class="{{ $td }} whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ $t($s->source_created_at) }}<div class="text-[11px]" style="color:var(--text-muted)">{{ $s->terminal ?? '—' }} · emp {{ $s->quinos_employee_id ?? '—' }}</div></td>
-                  <td class="{{ $td }} pr-4 font-mono text-xs sm:pr-5" style="color:var(--text-secondary)">{{ $s->quinos_sales_id }}@if ($row['moved'])<div class="text-[11px] text-indigo-700">from {{ $s->quinos_sales_id_first_seen }}</div>@endif</td>
+                  <td class="{{ $td }} whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ $t($s->source_created_at) }}<div class="text-xs" style="color:var(--text-muted)">{{ $s->terminal ?? '—' }} · emp {{ $s->quinos_employee_id ?? '—' }}</div></td>
+                  <td class="{{ $td }} pr-4 font-mono text-xs sm:pr-5" style="color:var(--text-secondary)">{{ $s->quinos_sales_id }}@if ($row['moved'])<div class="text-xs text-indigo-700">from {{ $s->quinos_sales_id_first_seen }}</div>@endif</td>
                 </tr>
               @endforeach
             @empty
@@ -134,33 +134,33 @@
           <div class="rounded-xl border p-3" style="border-color:var(--card-border)">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
               <div class="text-sm font-medium" style="color:var(--text-primary)"><span class="font-mono text-xs" style="color:var(--text-muted)">{{ $r['line']->quinos_sales_line_id }}</span> {{ $r['line']->description }}</div>
-              <div class="text-[11px]" style="color:var(--text-muted)">sent {{ $r['line']->source_created_at?->format('d M H:i:s') ?? '—' }} · terminal <span class="font-mono">{{ $vis($r['line']->terminal) }}</span></div>
+              <div class="text-xs" style="color:var(--text-muted)">sent {{ $r['line']->source_created_at?->format('d M H:i:s') ?? '—' }} · terminal <span class="font-mono">{{ $vis($r['line']->terminal) }}</span></div>
             </div>
             <div class="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-4">
               <div>
-                <div class="text-[11px] font-medium" style="color:var(--text-muted)">Expected Kitchen Display (at send)</div>
+                <div class="text-xs font-medium" style="color:var(--text-muted)">Expected Kitchen Display (at send)</div>
                 <div class="text-sm" style="color:var(--text-primary)">{{ $r['send_basis'] === 'snapshot_at_send' ? ($r['expected_kds_ids'] ? $r['expected_kds'] : 'No Kitchen Display route') : 'Unknown at send time' }}</div>
                 @if ($r['stations'])
-                  <div class="mt-0.5 text-[11px]" style="color:var(--text-secondary)">Station: @foreach ($r['stations'] as $st){{ $st['code'] }}{{ $st['basis'] === 'current_mapping' ? ' (current mapping, made after the send)' : '' }}@if (! $loop->last), @endif @endforeach</div>
+                  <div class="mt-0.5 text-xs" style="color:var(--text-secondary)">Station: @foreach ($r['stations'] as $st){{ $st['code'] }}{{ $st['basis'] === 'current_mapping' ? ' (current mapping, made after the send)' : '' }}@if (! $loop->last), @endif @endforeach</div>
                 @elseif ($r['expected_kds_ids'])
-                  <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">No portal station for this printer.</div>
+                  <div class="mt-0.5 text-xs" style="color:var(--text-muted)">No portal station for this printer.</div>
                 @endif
                 <x-kitchen.evidence class="mt-1" :ev="$r['expected_evidence']" :raw="$raw" />
               </div>
               <div>
-                <div class="text-[11px] font-medium" style="color:var(--text-muted)">Expected paper ticket (at send)</div>
+                <div class="text-xs font-medium" style="color:var(--text-muted)">Expected paper ticket (at send)</div>
                 <div class="text-sm" style="color:var(--text-primary)">{{ $r['expected_paper'] }}</div>
-                @if ($r['paper_route']['checker_printer_id'])<div class="text-[11px]" style="color:var(--text-muted)">Checker printer #{{ $r['paper_route']['checker_printer_id'] }} prints the order separately.</div>@endif
+                @if ($r['paper_route']['checker_printer_id'])<div class="text-xs" style="color:var(--text-muted)">Checker printer #{{ $r['paper_route']['checker_printer_id'] }} prints the order separately.</div>@endif
                 <x-kitchen.evidence class="mt-1" :ev="$r['paper_evidence']" />
                 {{-- Phase 6E.2: the same "not observable" evidence on every row is one plain line; the finding PAPER_NOT_OBSERVABLE@1 carries its evidence. --}}
-                <p class="mt-1 text-[11px]" style="color:var(--text-secondary)">Paper ticket: not observable.</p>
+                <p class="mt-1 text-xs" style="color:var(--text-secondary)">Paper ticket: not observable.</p>
               </div>
               <div>
-                <div class="text-[11px] font-medium" style="color:var(--text-muted)">Observed kitchen records</div>
+                <div class="text-xs font-medium" style="color:var(--text-muted)">Observed kitchen records</div>
                 @forelse ($r['observed'] as $o)
                   <div class="text-sm" style="color:var(--text-primary)"><span class="font-mono">"{{ $vis($o['kitchen']->station_raw) }}"</span> · line {{ $o['kitchen']->quinos_kitchen_order_line_id }}</div>
                   @if ($o['resolution'])
-                    <div class="mt-0.5 flex flex-wrap items-center gap-1 text-[11px]" style="color:var(--text-secondary)">
+                    <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs" style="color:var(--text-secondary)">
                       <span class="{{ $rchip }} {{ $resStyle[$o['resolution']['status']] ?? $resStyle['empty'] }}">{{ str_replace('_', ' ', $o['resolution']['status']) }}</span>
                       @foreach ($o['resolution']['stations'] as $st)<span>→ {{ $st['code'] }}{{ $st['basis'] === 'current_mapping' ? ' (current mapping)' : '' }}</span>@endforeach
                     </div>
@@ -172,11 +172,11 @@
                 @endforelse
               </div>
               <div>
-                <div class="text-[11px] font-medium" style="color:var(--text-muted)">Current configuration (not historical)</div>
+                <div class="text-xs font-medium" style="color:var(--text-muted)">Current configuration (not historical)</div>
                 @if ($r['current'])
                   <div class="text-sm" style="color:var(--text-primary)">Kitchen Display: {{ $r['current']['kds_ids'] ? $r['current']['kds'] : 'none' }}</div>
                   <div class="text-sm" style="color:var(--text-primary)">Paper: {{ $r['current']['paper'] }}</div>
-                  <div class="text-[11px]" style="color:var(--text-muted)">Item routing observed since {{ $r['current']['observed_from'] ? \Illuminate\Support\Carbon::parse($r['current']['observed_from'])->format('d M Y H:i') : '—' }}</div>
+                  <div class="text-xs" style="color:var(--text-muted)">Item routing observed since {{ $r['current']['observed_from'] ? \Illuminate\Support\Carbon::parse($r['current']['observed_from'])->format('d M Y H:i') : '—' }}</div>
                 @else
                   <div class="text-sm" style="color:var(--text-muted)">Item not in the configuration snapshots.</div>
                 @endif
@@ -204,7 +204,7 @@
           <div class="rounded-xl border p-3" style="border-color:var(--card-border)">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="text-sm font-medium" style="color:var(--text-primary)">Kitchen order {{ $o->quinos_kitchen_order_id }} <span class="font-normal" style="color:var(--text-muted)">· order no. {{ filled($o->order_no) ? $o->order_no : '—' }} · bill {{ $o->quinos_sales_id_at_send }} · table {{ filled($o->table_name_at_send) ? $o->table_name_at_send : '—' }}</span></div>
-              <div class="flex flex-wrap gap-1 text-[11px]">
+              <div class="flex flex-wrap gap-1 text-xs">
                 @if ($o->source_bumped)<span class="rounded-full bg-gray-100 px-2 py-0.5 text-gray-700">bumped {{ $t($o->source_bumped_at) }}</span>@endif
                 @if ($o->presence === 'removed')<span class="rounded-full bg-red-50 px-2 py-0.5 text-red-700 ring-1 ring-inset ring-red-200">removed from Quinos</span>@endif
                 @if ($o->observed_late)<span class="rounded-full bg-amber-50 px-2 py-0.5 text-amber-700">observed late</span>@endif
@@ -217,18 +217,18 @@
                 <li class="rounded-lg bg-gray-50 px-3 py-2">
                   <div class="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                     <span style="color:var(--text-primary)"><span class="font-mono text-xs" style="color:var(--text-muted)">{{ $line->quinos_kitchen_order_line_id }}</span> {{ $q($line->quantity_sent) }} × {{ $line->description }}</span>
-                    <span class="text-[11px]" style="color:var(--text-muted)">"{{ $line->station_raw }}" · routing {{ $line->routing_status ?? '—' }} · match {{ $line->match_status ?? '—' }}</span>
+                    <span class="text-xs" style="color:var(--text-muted)">"{{ $line->station_raw }}" · routing {{ $line->routing_status ?? '—' }} · match {{ $line->match_status ?? '—' }}</span>
                   </div>
-                  @if ($line->modifiers_raw)<div class="text-[11px]" style="color:var(--text-muted)">modifiers: {{ $line->modifiers_raw }}</div>@endif
-                  <div class="text-[11px]" style="color:var(--text-muted)">display {{ $t($line->source_display_at) }} · completed {{ $t($line->source_completed_at) }}</div>
+                  @if ($line->modifiers_raw)<div class="text-xs" style="color:var(--text-muted)">modifiers: {{ $line->modifiers_raw }}</div>@endif
+                  <div class="text-xs" style="color:var(--text-muted)">display {{ $t($line->source_display_at) }} · completed {{ $t($line->source_completed_at) }}</div>
                   @foreach ($kl['links'] as $lk)
-                    <div class="mt-0.5 text-[11px]" style="color:var(--text-secondary)">↔ sales line {{ $lk['sales']?->quinos_sales_line_id ?? 'snapshot #' . $lk['link']->sales_line_snapshot_id }}@if ($lk['sales'] && (int) $lk['sales']->quinos_sales_id !== (int) $o->quinos_sales_id_at_send) <span class="font-medium" style="color:var(--text-primary)">(now on bill {{ $lk['sales']->quinos_sales_id }})</span>@endif · {{ $lk['link']->link_kind }} · pass {{ $lk['link']->pass }} · {{ $lk['link']->confidence }}{{ $lk['link']->interchangeable ? ' · interchangeable' : '' }}{{ $lk['link']->quantity_matches ? '' : ' · quantity differs' }} · {{ $lk['link']->state }}{{ $lk['link']->time_delta_seconds !== null ? ' · Δ ' . $lk['link']->time_delta_seconds . ' s' : '' }}</div>
+                    <div class="mt-0.5 text-xs" style="color:var(--text-secondary)">↔ sales line {{ $lk['sales']?->quinos_sales_line_id ?? 'snapshot #' . $lk['link']->sales_line_snapshot_id }}@if ($lk['sales'] && (int) $lk['sales']->quinos_sales_id !== (int) $o->quinos_sales_id_at_send) <span class="font-medium" style="color:var(--text-primary)">(now on bill {{ $lk['sales']->quinos_sales_id }})</span>@endif · {{ $lk['link']->link_kind }} · pass {{ $lk['link']->pass }} · {{ $lk['link']->confidence }}{{ $lk['link']->interchangeable ? ' · interchangeable' : '' }}{{ $lk['link']->quantity_matches ? '' : ' · quantity differs' }} · {{ $lk['link']->state }}{{ $lk['link']->time_delta_seconds !== null ? ' · Δ ' . $lk['link']->time_delta_seconds . ' s' : '' }}</div>
                   @endforeach
-                  @if ($line->match_status === 'ambiguous')<div class="mt-0.5 text-[11px] text-amber-700">Candidates: {{ implode(', ', (array) $line->match_candidates) }}</div>@endif
+                  @if ($line->match_status === 'ambiguous')<div class="mt-0.5 text-xs text-amber-700">Candidates: {{ implode(', ', (array) $line->match_candidates) }}</div>@endif
                   <x-kitchen.evidence class="mt-1" :ev="$kl['evidence']" :raw="$raw" :compact="true" />
                   @if (! empty($kl['service']))
                     @php $sv = $kl['service']; $sl = $sv['line']; @endphp
-                    <div class="mt-1 rounded-md border px-2 py-1 text-[11px]" style="border-color:var(--card-border); color:var(--text-secondary)">
+                    <div class="mt-1 rounded-md border px-2 py-1 text-xs" style="border-color:var(--card-border); color:var(--text-secondary)">
                       <span class="font-medium" style="color:var(--text-primary)">Collection and service:</span>
                       @if ($sl)
                         {{ \App\Services\Kitchen\Service\ServicePolicy::LABELS[$sl->service_mode] ?? $sl->service_mode }} ({{ str_replace('_', ' ', $sl->service_basis) }}, workflow v{{ $sl->workflow_version }})
@@ -250,7 +250,7 @@
                   @endif
                   @foreach ($kl['monitor'] ?? [] as $mw)
                     @php $w = $mw['work']; @endphp
-                    <div class="mt-1 rounded-md border px-2 py-1 text-[11px]" style="border-color:var(--card-border); color:var(--text-secondary)">
+                    <div class="mt-1 rounded-md border px-2 py-1 text-xs" style="border-color:var(--card-border); color:var(--text-secondary)">
                       <span class="font-medium" style="color:var(--text-primary)">Monitor:</span>
                       {{ $w->station ? $w->station->code . ' · ' . $w->station->name : ($w->assignment === 'ignored' ? 'ignored printer role' : 'not assigned to a station') }}
                       · display eligible {{ $t($w->eligible_at) }} ({{ str_replace('_', ' ', $w->timing_basis) }}{{ $w->prep_delay_seconds ? ', +' . $w->prep_delay_seconds . ' s preparation time' : '' }})
@@ -322,7 +322,7 @@
             {{ $m['from'] ? 'bill ' . $m['from'] : '' }}{{ $m['from_table'] ? ' (table ' . $m['from_table'] . ')' : '' }} → {{ $m['to'] ? 'bill ' . $m['to'] : '' }}{{ $m['to_table'] ? ' (table ' . $m['to_table'] . ')' : '' }}
             @if ($m['line'])<span class="text-xs" style="color:var(--text-muted)">· line {{ $m['line']->quinos_sales_line_id }} {{ $m['line']->description }}</span>@endif
           </div>
-          @if ($m['description'] ?? null)<div class="text-[11px]" style="color:var(--text-muted)">{{ $m['description'] }}</div>@endif
+          @if ($m['description'] ?? null)<div class="text-xs" style="color:var(--text-muted)">{{ $m['description'] }}</div>@endif
           <x-kitchen.evidence class="mt-1" :ev="$m['evidence']" :raw="$raw" />
         </div>
       @empty
@@ -351,13 +351,13 @@
       <ol class="space-y-2.5">
         @foreach ($d['timeline'] as $e)
           <li class="flex gap-3">
-            <div class="w-28 shrink-0 text-right text-[11px] tabular-nums" style="color:var(--text-muted)">
+            <div class="w-28 shrink-0 text-right text-xs tabular-nums" style="color:var(--text-muted)">
               {{ $e['est']->format('d M H:i:s') }}
               <div>{{ $e['time_kind'] === 'source' ? ($e['corrected'] ? 'est. (clock corrected)' : 'source time') : 'observed at/before' }}</div>
             </div>
             <div class="min-w-0 flex-1 border-l pl-3" style="border-color:var(--card-border)">
               <div class="text-sm" style="color:var(--text-primary)">{{ $e['label'] }}</div>
-              <div class="flex flex-wrap gap-x-2 text-[11px]" style="color:var(--text-muted)">
+              <div class="flex flex-wrap gap-x-2 text-xs" style="color:var(--text-muted)">
                 @if ($e['terminal'])<span>{{ $e['terminal'] }}</span>@endif
                 @if ($e['corrected'])<span>recorded {{ $e['at']->format('H:i:s') }}</span>@endif
                 @if ($e['order_uncertain'])<span class="text-amber-700">order against the neighbouring event is uncertain (different terminal clocks)</span>@endif
@@ -373,7 +373,7 @@
     {{-- I. Findings --}}
     <x-kitchen.section id="findings" title="Investigation findings" :count="count($d['findings'])" hint="Each with its evidence class, source and observation time. Inferred and Uncertain findings name their rule.">
       <div class="mb-3 flex flex-wrap gap-1.5">
-        @foreach (Cat::EVIDENCE_CLASSES as $k => [$label, $help])<span class="inline-flex items-center gap-1 text-[11px]" style="color:var(--text-muted)"><x-kitchen.class-badge :class="$k" /> {{ $help }}</span>@endforeach
+        @foreach (Cat::EVIDENCE_CLASSES as $k => [$label, $help])<span class="inline-flex items-center gap-1 text-xs" style="color:var(--text-muted)"><x-kitchen.class-badge :class="$k" /> {{ $help }}</span>@endforeach
       </div>
       @foreach ($d['findings'] as $fi)
         <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
@@ -397,10 +397,10 @@
               <span class="font-mono text-xs font-semibold" style="color:var(--text-secondary)">{{ $e->reference }}</span>
             @endif
             <span class="text-sm" style="color:var(--text-primary)">{{ $e->title }}</span>
-            <div class="text-[11px]" style="color:var(--text-muted)">{{ $row['incident'] ? 'Staff report by ' . ($e->reporter->name ?? '—') : (Cat::ORIGINS[$e->origin] ?? $e->origin) }}
+            <div class="text-xs" style="color:var(--text-muted)">{{ $row['incident'] ? 'Staff report by ' . ($e->reporter->name ?? '—') : (Cat::ORIGINS[$e->origin] ?? $e->origin) }}
               · {{ $e->notes_count }} note(s){{ $e->assignee ? ' · → ' . $e->assignee->name : '' }}{{ $e->decided_at ? ' · decided by ' . ($e->decider->name ?? '—') . ' ' . $t($e->decided_at) : '' }}{{ $e->resolution_code ? ' · ' . (Cat::RESOLUTION_REASONS[$e->resolution_code] ?? $e->resolution_code) : '' }}</div>
             @php $dpKids = $e->code === 'BILL_INCIDENT' ? ($summary['direct_payment_parents'][$e->id] ?? 0) : 0; @endphp
-            @if (isset($dpEx[$e->id]) || $dpKids > 0)<div class="mt-1 flex flex-wrap items-center gap-2">{!! $dpNote() !!}@if ($dpKids > 0)<span class="text-[11px]" style="color:var(--text-secondary)">{{ $dpKids }} grouped finding(s) match; they stay open</span>@endif</div>@endif
+            @if (isset($dpEx[$e->id]) || $dpKids > 0)<div class="mt-1 flex flex-wrap items-center gap-2">{!! $dpNote() !!}@if ($dpKids > 0)<span class="text-xs" style="color:var(--text-secondary)">{{ $dpKids }} grouped finding(s) match; they stay open</span>@endif</div>@endif
           </div>
           <div class="flex shrink-0 gap-1.5"><x-kitchen.severity :severity="$e->severity" /><x-kitchen.status :status="$e->status" /></div>
         </div>

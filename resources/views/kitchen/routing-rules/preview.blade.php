@@ -14,28 +14,28 @@
     <x-kitchen.section title="Rules" :count="$p['adds']->count() + $p['ends']->count()">
       @foreach ($p['adds'] as $a)
         <div class="py-1 text-sm"><span class="{{ $chip }} bg-green-50 text-green-700 ring-green-200">In force when applied</span>
-          <span class="ml-1" style="color:var(--text-primary)">{{ $a->label() }}</span> <span class="text-[11px]" style="color:var(--text-muted)">#{{ $a->id }} · {{ $a->reason }}</span></div>
+          <span class="ml-1" style="color:var(--text-primary)">{{ $a->label() }}</span> <span class="text-xs" style="color:var(--text-muted)">#{{ $a->id }} · {{ $a->reason }}</span></div>
       @endforeach
       @foreach ($p['ends'] as $a)
         <div class="py-1 text-sm"><span class="{{ $chip }} bg-red-50 text-red-700 ring-red-200">Ends when applied</span>
-          <span class="ml-1" style="color:var(--text-primary)">{{ $a->label() }}</span> <span class="text-[11px]" style="color:var(--text-muted)">#{{ $a->id }} · in force since {{ $a->valid_from?->format('d M Y H:i') }}</span></div>
+          <span class="ml-1" style="color:var(--text-primary)">{{ $a->label() }}</span> <span class="text-xs" style="color:var(--text-muted)">#{{ $a->id }} · in force since {{ $a->valid_from?->format('d M Y H:i') }}</span></div>
       @endforeach
       @if ($empty)<p class="text-sm" style="color:var(--text-muted)">There is nothing to apply.</p>@endif
-      <p class="mt-3 text-[11px]" style="color:var(--text-muted)">Kitchen records sent before now keep the rules in force when they were sent, and work already created keeps its station.</p>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">Kitchen records sent before now keep the rules in force when they were sent, and work already created keeps its station.</p>
     </x-kitchen.section>
 
     <x-kitchen.section title="What would have moved" :hint="'Kitchen records of the last ' . $p['window']['days'] . ' days (' . $p['window']['lines'] . ($p['window']['truncated'] ? ', the first ones only' : '') . '), placed as if the draft had been in force.'">
       @forelse ($p['moves'] as $m)
         <div class="border-b py-2 first:pt-0 last:border-b-0" style="border-color:var(--card-border)">
           <div class="text-sm" style="color:var(--text-primary)"><span class="font-medium">{{ $m['lines'] }}</span> record(s): {{ $m['from'] }} → <span class="font-medium">{{ $m['to'] }}</span></div>
-          <ul class="mt-0.5 text-[11px]" style="color:var(--text-muted)">
+          <ul class="mt-0.5 text-xs" style="color:var(--text-muted)">
             @foreach ($m['examples'] as $x)<li>{{ $x['description'] }} · {{ $x['sent_at'] }} · kitchen line {{ $x['kitchen_line'] }}</li>@endforeach
           </ul>
         </div>
       @empty
         <p class="text-sm" style="color:var(--text-muted)">No recent kitchen record would be placed differently.</p>
       @endforelse
-      <p class="mt-3 text-[11px]" style="color:var(--text-muted)">A preview only: nothing was written. Records not linked to a sales line are never moved by a rule.</p>
+      <p class="mt-3 text-xs" style="color:var(--text-muted)">A preview only: nothing was written. Records not linked to a sales line are never moved by a rule.</p>
     </x-kitchen.section>
   </div>
 
@@ -43,12 +43,12 @@
   @if ($im)
     <x-kitchen.section title="Impact" :hint="'Of the ' . $p['window']['lines'] . ' kitchen records of the last ' . $p['window']['days'] . ' days, as if the draft had been in force. Nothing is written by the preview.'">
       <dl class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Records placed differently</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['lines'] }}</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Expo would wait for other stations</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['expo_changed'] }}</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Unassigned before → after</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['unassigned_before'] }} → {{ $im['unassigned_after'] }}</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Excluded by rule before → after</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['excluded_before'] }} → {{ $im['excluded_after'] }}</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Unresolved by a rule conflict</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['conflicts'] }}</dd></div>
-        <div><dt class="text-[11px]" style="color:var(--text-muted)">Open exceptions on these records</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['open_exceptions'] }} <span class="text-[11px] font-normal" style="color:var(--text-muted)">(kept as recorded)</span></dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Records placed differently</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['lines'] }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Expo would wait for other stations</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['expo_changed'] }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Unassigned before → after</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['unassigned_before'] }} → {{ $im['unassigned_after'] }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Excluded by rule before → after</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['excluded_before'] }} → {{ $im['excluded_after'] }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Unresolved by a rule conflict</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['conflicts'] }}</dd></div>
+        <div><dt class="text-xs" style="color:var(--text-muted)">Open exceptions on these records</dt><dd class="font-semibold tabular-nums" style="color:var(--text-primary)">{{ $im['open_exceptions'] }} <span class="text-xs font-normal" style="color:var(--text-muted)">(kept as recorded)</span></dd></div>
       </dl>
       @if ($im['responsibilities_added'] || $im['responsibilities_removed'])
         <div class="mt-3 grid grid-cols-1 gap-3 text-[12px] sm:grid-cols-2" style="color:var(--text-primary)">

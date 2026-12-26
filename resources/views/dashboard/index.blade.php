@@ -9,7 +9,7 @@
       <h1 class="text-2xl font-bold" style="color:var(--text-primary)">Dashboard</h1>
       <p class="mt-0.5 text-sm" style="color:var(--text-secondary)">
         {{ \Carbon\Carbon::parse($start)->format('d M Y') }} — {{ \Carbon\Carbon::parse($end)->format('d M Y') }}
-        <span class="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold text-green-700">
+        <span class="ml-1.5 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700">
           {{ $days }} day{{ $days > 1 ? 's' : '' }}
         </span>
       </p>
@@ -57,13 +57,13 @@
             ['Last Month', ['start' => now()->subMonth()->startOfMonth()->toDateString(),   'end' => now()->subMonth()->endOfMonth()->toDateString()]],
           ] as [$ql, $qp])
             <a href="{{ route('dashboard', $qp) }}"
-              class="rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium transition hover:border-green-400 hover:text-green-600"
+              class="inline-flex items-center rounded-lg border border-gray-200 px-3 py-1 text-xs font-medium transition hover:border-green-400 hover:text-green-600"
               style="color:var(--text-secondary)">{{ $ql }}</a>
           @endforeach
         </div>
         <div class="flex items-center gap-2">
           <a href="{{ route('dashboard') }}"
-            class="rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
+            class="inline-flex items-center rounded-xl border border-gray-200 bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-50"
             style="color:var(--text-secondary)">Reset</a>
           <button type="submit" @click="loading = true"
             class="rounded-xl bg-green-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-green-700 active:scale-95">
@@ -90,8 +90,8 @@
     {{-- Total Sales --}}
     <div class="gfs-card flex flex-col gap-2 p-5" style="background:var(--sidebar-bg)">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-green-200">Total Sales</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl" style="background:rgba(168,195,142,0.2)">
+        <span class="text-xs font-semibold uppercase tracking-wide text-green-200">Total Sales</span>
+        <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex" style="background:rgba(168,195,142,0.2)">
           <svg class="h-4 w-4 text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
           </svg>
@@ -100,14 +100,14 @@
       <p class="text-xl font-bold leading-tight text-green-400 tabular-nums">
         {{ number_format($total, 0, ',', '.') }}
       </p>
-      <p class="text-[10px]" style="color:rgba(255,255,255,0.8)">Gross: {{ number_format($grossSales, 0, ',', '.') }}</p>
+      <p class="text-xs" style="color:rgba(255,255,255,0.8)">Gross: {{ number_format($grossSales, 0, ',', '.') }}</p>
     </div>
 
     {{-- Transactions --}}
     <div class="gfs-card flex flex-col gap-2 p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Transactions</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100">
+        <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Transactions</span>
+        <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-blue-100">
           <svg class="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
           </svg>
@@ -116,14 +116,14 @@
       <p class="text-xl font-bold leading-tight tabular-nums" style="color:var(--text-primary)">
         {{ number_format($trx, 0, ',', '.') }}
       </p>
-      <p class="text-[10px]" style="color:var(--text-muted)">{{ $days > 1 ? number_format($trx / $days, 1).' / day' : 'Total orders' }}</p>
+      <p class="text-xs" style="color:var(--text-muted)">{{ $days > 1 ? number_format($trx / $days, 1).' / day' : 'Total orders' }}</p>
     </div>
 
     {{-- Avg Ticket --}}
     <div class="gfs-card flex flex-col gap-2 p-5">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Avg Ticket</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100">
+        <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Avg Ticket</span>
+        <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex bg-amber-100">
           <svg class="h-4 w-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/>
           </svg>
@@ -132,14 +132,14 @@
       <p class="text-xl font-bold leading-tight tabular-nums" style="color:var(--text-primary)">
         {{ number_format($avgTicket, 0, ',', '.') }}
       </p>
-      <p class="text-[10px]" style="color:var(--text-muted)">Per transaction</p>
+      <p class="text-xs" style="color:var(--text-muted)">Per transaction</p>
     </div>
 
     {{-- Discount --}}
     <div class="gfs-card flex flex-col gap-2 p-5 {{ $discount > 0 ? 'border-red-200' : '' }}">
       <div class="flex items-center justify-between">
-        <span class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">Discount</span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl {{ $discount > 0 ? 'bg-red-100' : 'bg-gray-100' }}">
+        <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">Discount</span>
+        <span class="hidden h-8 w-8 shrink-0 items-center justify-center rounded-xl sm:flex {{ $discount > 0 ? 'bg-red-100' : 'bg-gray-100' }}">
           <svg class="h-4 w-4 {{ $discount > 0 ? 'text-red-500' : 'text-gray-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/>
           </svg>
@@ -149,7 +149,7 @@
         @if(!$discount) style="color:var(--text-primary)" @endif>
         {{ number_format($discount, 0, ',', '.') }}
       </p>
-      <p class="text-[10px]" style="color:var(--text-muted)">
+      <p class="text-xs" style="color:var(--text-muted)">
         Net sales: {{ number_format($netSales, 0, ',', '.') }}
       </p>
     </div>
@@ -170,9 +170,9 @@
                          }],
     ] as [$label, $val, $sub])
       <div class="gfs-card px-4 py-3">
-        <p class="text-[10px] font-semibold uppercase tracking-wider" style="color:var(--text-muted)">{{ $label }}</p>
+        <p class="text-xs font-semibold uppercase tracking-wide" style="color:var(--text-muted)">{{ $label }}</p>
         <p class="mt-1 text-base font-bold tabular-nums" style="color:var(--text-primary)">{{ $val }}</p>
-        <p class="text-[10px]" style="color:var(--text-muted)">{{ $sub }}</p>
+        <p class="text-xs" style="color:var(--text-muted)">{{ $sub }}</p>
       </div>
     @endforeach
   </div>

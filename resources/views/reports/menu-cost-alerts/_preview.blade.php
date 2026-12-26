@@ -30,11 +30,11 @@
     @endforeach
   </div>
 
-  <p class="sm:hidden text-[10px]" style="color:var(--text-muted)">Swipe the table sideways to see all columns.</p>
+  <p class="sm:hidden text-xs" style="color:var(--text-muted)">Swipe the table sideways to see all columns.</p>
   <div class="overflow-x-auto rounded-xl border" style="border-color:var(--card-border)">
     <table class="min-w-full text-xs">
       <thead>
-        <tr class="border-b text-[10px] font-medium uppercase tracking-wide" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
+        <tr class="border-b text-xs font-medium uppercase tracking-wide" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
           <th class="px-3 py-2 text-left min-w-[10rem]">Item</th>
           <th class="px-2 py-2 text-right">Price</th>
           <th class="px-2 py-2 text-right whitespace-nowrap">Recipe cost</th>
@@ -50,31 +50,31 @@
           <tr class="border-b last:border-b-0 align-top" style="border-color:var(--card-border)">
             <td class="px-3 py-2">
               <div class="font-medium" style="color:var(--text-primary)">{{ $i['item_name'] }}</div>
-              <div class="text-[11px]" style="color:var(--text-muted)"><span class="font-mono">{{ $i['item_code'] }}</span> · {{ $i['category'] ?: 'No category' }}@if($i['class']) · {{ Svc::classLabel($i['class']) }}@endif</div>
-              <span class="mt-1 inline-flex rounded-full px-1.5 text-[10px] font-medium ring-1 ring-inset {{ $sevStyle[$i['severity']] }}">{{ MenuCostAlert::SEVERITIES[$i['severity']] }}</span>
+              <div class="text-xs" style="color:var(--text-muted)"><span class="font-mono">{{ $i['item_code'] }}</span> · {{ $i['category'] ?: 'No category' }}@if($i['class']) · {{ Svc::classLabel($i['class']) }}@endif</div>
+              <span class="mt-1 inline-flex rounded-full px-1.5 text-[11px] font-medium ring-1 ring-inset {{ $sevStyle[$i['severity']] }}">{{ MenuCostAlert::SEVERITIES[$i['severity']] }}</span>
             </td>
             <td class="px-2 py-2 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
               {{ $num($i['price']) }}
-              <div class="text-[10px] {{ $i['price_source'] === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i['price_source'] !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ $i['price_source'] === 'price1_fallback' ? 'Price 1 fallback' : 'Price ' . substr($i['price_source'], 5) }}</div>
+              <div class="text-xs {{ $i['price_source'] === 'price1_fallback' ? 'text-amber-800' : '' }}" @if($i['price_source'] !== 'price1_fallback') style="color:var(--text-muted)" @endif>{{ $i['price_source'] === 'price1_fallback' ? 'Price 1 fallback' : 'Price ' . substr($i['price_source'], 5) }}</div>
             </td>
             <td class="px-2 py-2 text-right tabular-nums whitespace-nowrap" style="color:var(--text-primary)">
               {{ Svc::costText($i['cost'], $i['complete']) }}
-              <div class="text-[10px] {{ $i['complete'] ? '' : 'text-amber-800' }}" @if($i['complete']) style="color:var(--text-muted)" @endif>{{ Svc::costSourceShort($i['cost_source'] ?? null) }}</div>
+              <div class="text-xs {{ $i['complete'] ? '' : 'text-amber-800' }}" @if($i['complete']) style="color:var(--text-muted)" @endif>{{ Svc::costSourceShort($i['cost_source'] ?? null) }}</div>
               @if (!empty($i['previous']['cost_change_pct']))
-                <div class="text-[10px] {{ $i['previous']['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i['previous']['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i['previous']['cost_change_pct']) }}</div>
+                <div class="text-xs {{ $i['previous']['cost_change_pct'] > 0 ? 'text-red-600' : 'text-green-700' }}">{{ $i['previous']['cost_change_pct'] > 0 ? '+' : '' }}{{ $pct($i['previous']['cost_change_pct']) }}</div>
               @endif
             </td>
             <td class="px-2 py-2 text-right tabular-nums font-medium {{ $i['severity'] === 'critical' ? 'text-red-600' : '' }}" @if($i['severity'] !== 'critical') style="color:var(--text-primary)" @endif>{{ $i['complete'] ? $pct($i['cost_pct']) : '—' }}</td>
             <td class="px-2 py-2 text-right tabular-nums {{ $i['complete'] && ($withSales ? $i['cm_unit'] : $i['margin']) < 0 ? 'text-red-600' : '' }}">{{ $i['complete'] ? $num($withSales && $i['cm_unit'] !== null ? $i['cm_unit'] : $i['margin']) : '—' }}</td>
             @if ($withSales)<td class="px-2 py-2 text-right tabular-nums" style="color:var(--text-primary)">{{ $num($i['qty'], 0) }}</td>@endif
-            <td class="px-2 py-2 whitespace-nowrap text-[11px]" style="color:var(--text-secondary)" title="Warning: {{ $i['thresholds']['source']['warning'] }} · High: {{ $i['thresholds']['source']['high'] }}">
+            <td class="px-2 py-2 whitespace-nowrap text-xs" style="color:var(--text-secondary)" title="Warning: {{ $i['thresholds']['source']['warning'] }} · High: {{ $i['thresholds']['source']['high'] }}">
               {{ Svc::thresholdLabel($i['thresholds']) }}
-              <div class="text-[10px]" style="color:var(--text-muted)">{{ \Illuminate\Support\Str::limit($i['thresholds']['source']['warning'], 22) }}</div>
+              <div class="text-xs" style="color:var(--text-muted)">{{ \Illuminate\Support\Str::limit($i['thresholds']['source']['warning'], 22) }}</div>
             </td>
-            <td class="px-3 py-2 text-[11px]" style="color:var(--text-secondary)">
+            <td class="px-3 py-2 text-xs" style="color:var(--text-secondary)">
               {{ collect($i['reasons'])->reject(fn ($r) => $r === 'negative_margin')->map(fn ($r) => Ev::reasonLabel($r))->implode('; ') ?: 'Below alert thresholds' }}
               @if (!$i['complete'] && ($evidence = Ev::evidence($i)))
-                <ul class="mt-1 space-y-0.5 text-[10px]" style="color:var(--text-muted)">
+                <ul class="mt-1 space-y-0.5 text-xs" style="color:var(--text-muted)">
                   @foreach (array_slice($evidence, 0, 3) as $e)<li class="break-words">{{ Ev::evidenceText($e, '') }}</li>@endforeach
                   @if (count($evidence) > 3)<li>and {{ count($evidence) - 3 }} more</li>@endif
                 </ul>
@@ -85,7 +85,7 @@
       </tbody>
     </table>
   </div>
-  <p class="text-[11px] leading-snug" style="color:var(--text-muted)">
+  <p class="text-xs leading-snug" style="color:var(--text-muted)">
     Recipe cost is the current calculated recipe cost (at the time above), not the actual historical cost of past sales.
     {{ $withSales ? 'Contribution / unit = average net sold price in the period − current recipe cost.' : 'Margin = price − current recipe cost.' }}
     Incomplete calculations are data issues, not zero-cost items.

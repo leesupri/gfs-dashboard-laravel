@@ -42,7 +42,7 @@
   $btnStyle = 'background:var(--card-bg);color:var(--text-primary);border:1px solid var(--card-border)';
   $field      = 'rounded-lg px-2.5 py-1.5 text-xs outline-none tabular-nums';
   $fieldStyle = 'background:var(--content-bg);color:var(--text-primary);border:1px solid var(--card-border)';
-  $label    = 'text-[10px] font-semibold uppercase tracking-wider';
+  $label    = 'text-xs font-semibold uppercase tracking-wide';
 
   $tabLabels = [
       'overview' => 'Overview',

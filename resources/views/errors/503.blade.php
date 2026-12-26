@@ -80,7 +80,7 @@
     .text { margin: 12px auto 0; max-width: 30rem; font-size: 14px; line-height: 1.65; color: rgba(255,255,255,0.6); }
     .thanks { margin: 10px auto 0; max-width: 30rem; font-size: 14px; color: rgba(255,255,255,0.5); }
     .actions { margin-top: 32px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-    .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; padding: 10px 20px; border: 0;
+    .btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 12px; padding: 10px 20px; border: 0;
       font: inherit; font-size: 14px; font-weight: 600; color: #fff; cursor: pointer; text-decoration: none;
       background: linear-gradient(135deg, #527C42, #30553A); box-shadow: 0 4px 20px rgba(168,195,142,0.3);
       transition: transform .15s ease; }
@@ -89,9 +89,9 @@
     .btn:focus-visible { outline: 2px solid #A8C38E; outline-offset: 3px; }
     .btn svg { width: 16px; height: 16px; }
 
-    footer { padding: 16px 24px; text-align: center; font-size: 12px; line-height: 1.7; color: rgba(255,255,255,0.35);
+    footer { padding: 16px 24px; text-align: center; font-size: 12px; line-height: 1.7; color: rgba(255,255,255,0.6);
       border-top: 1px solid rgba(255,255,255,0.07); }
-    footer strong { color: rgba(255,255,255,0.6); font-weight: 600; }
+    footer strong { color: rgba(255,255,255,0.8); font-weight: 600; }
 
     .up-1, .up-2, .up-3, .up-4 { animation: slideUp .5s cubic-bezier(0.16,1,0.3,1) both; }
     .up-2 { animation-delay: .1s; } .up-3 { animation-delay: .2s; } .up-4 { animation-delay: .3s; }
@@ -130,7 +130,7 @@
     <div class="mascot up-1" aria-hidden="true">
       <span class="gear gear-1"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></span>
       <span class="gear gear-2"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg></span>
-      <div class="float"><img src="/images/brand/53-480.png" alt=""></div>
+      <div class="float"><img src="/images/brand/53-480.png" alt="" width="480" height="480"></div>
     </div>
 
     <div class="code up-2">503</div>

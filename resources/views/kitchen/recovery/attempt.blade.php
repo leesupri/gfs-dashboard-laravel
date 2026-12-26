@@ -32,7 +32,7 @@
 
   @if (session('error'))<div role="alert" class="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{{ session('error') }}</div>@endif
 
-  <ol class="flex flex-wrap gap-1.5 text-[11px]" aria-label="Recovery lifecycle">
+  <ol class="flex flex-wrap gap-1.5 text-xs" aria-label="Recovery lifecycle">
     @foreach ($steps as $s)
       <li class="rounded-full px-2.5 py-1 ring-1 ring-inset {{ isset($reached[$s]) ? 'bg-green-50 text-green-800 ring-green-200' : 'bg-white text-gray-500 ring-gray-200' }}">{{ R::STATUSES[$s] }}</li>
     @endforeach
@@ -75,7 +75,7 @@
         <div class="pt-1 text-xs">Frozen document:
           @foreach ([58, 80] as $w)<a class="underline" target="_blank" rel="noopener" href="{{ route('kitchen.recovery.document', [$x->id, 'width' => $w]) }}">{{ $w }} mm</a>@if (! $loop->last) · @endif @endforeach</div>
       @endif
-      <p class="text-[11px]" style="color:var(--text-muted)">Physical printing is {{ $physical ? 'enabled for supervised use' : 'disabled: handoffs are simulated' }}.</p>
+      <p class="text-xs" style="color:var(--text-muted)">Physical printing is {{ $physical ? 'enabled for supervised use' : 'disabled: handoffs are simulated' }}.</p>
     </section>
   </div>
 

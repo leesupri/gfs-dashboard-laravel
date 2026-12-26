@@ -55,14 +55,14 @@
               </div>
               <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-semibold">{{ $staff->name }}</p>
-                <p class="truncate text-[10px]" style="{{ $isSelected ? 'color:rgba(255,255,255,0.55)' : 'color:var(--text-muted)' }}">
+                <p class="truncate text-xs" style="{{ $isSelected ? 'color:rgba(255,255,255,0.8)' : 'color:var(--text-muted)' }}">
                   {{ $staff->username }}@if($staff->title) · {{ $staff->title }}@endif
                 </p>
-                <p class="mt-0.5 text-[10px]" style="{{ $isSelected ? 'color:rgba(255,255,255,0.5)' : 'color:var(--text-muted)' }}">
+                <p class="mt-0.5 text-xs" style="{{ $isSelected ? 'color:rgba(255,255,255,0.8)' : 'color:var(--text-muted)' }}">
                   {{ $permCount }} route(s) allowed
                 </p>
               </div>
-              <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold
+              <span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold
                 {{ $staff->is_active
                   ? ($isSelected ? 'bg-green-400/30 text-green-200' : 'bg-green-100 text-green-700')
                   : ($isSelected ? 'bg-red-400/30 text-red-200'   : 'bg-red-100 text-red-600') }}">
@@ -123,7 +123,7 @@
                   style="width:{{ $totalRoutes > 0 ? number_format($grantedCount / $totalRoutes * 100, 1) : 0 }}%">
                 </div>
               </div>
-              <p class="mt-1 text-[10px]" style="color:var(--text-muted)">
+              <p class="mt-1 text-xs" style="color:var(--text-muted)">
                 {{ $totalRoutes > 0 ? number_format($grantedCount / $totalRoutes * 100, 0) : 0 }}% access
               </p>
             </div>
@@ -135,7 +135,7 @@
 
             @foreach($routeGroups as $groupName => $routes)
               <div>
-                <h3 class="mb-3 text-[10px] font-bold uppercase tracking-widest" style="color:var(--text-muted)">
+                <h3 class="mb-3 text-xs font-bold uppercase tracking-wider" style="color:var(--text-muted)">
                   {{ $groupName }}
                 </h3>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -147,7 +147,7 @@
                         class="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-green-600 focus:ring-green-500">
                       <div class="min-w-0">
                         <p class="text-sm font-medium leading-snug" style="color:var(--text-primary)">{{ $label }}</p>
-                        <p class="font-mono text-[10px] leading-snug" style="color:var(--text-muted)">{{ $routeName }}</p>
+                        <p class="font-mono text-xs leading-snug" style="color:var(--text-muted)">{{ $routeName }}</p>
                       </div>
                     </label>
                   @endforeach

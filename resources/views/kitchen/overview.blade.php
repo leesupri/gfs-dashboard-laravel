@@ -36,9 +36,9 @@
     ] as [$label, $value, $sub, $queue])
       @php $tag = $queue ? 'a' : 'div'; @endphp
       <{{ $tag }} @if ($queue) href="{{ route('kitchen.exceptions', ['queue' => $queue]) }}" @endif class="{{ $card }} p-3.5 {{ $queue ? 'transition hover:shadow-md' : '' }}" style="{{ $cardStyle }}">
-        <div class="text-[11px] font-medium" style="color:var(--text-muted)">{{ $label }}</div>
+        <div class="text-xs font-medium" style="color:var(--text-muted)">{{ $label }}</div>
         <div class="mt-1 text-xl font-semibold tabular-nums" style="color:var(--text-primary)">{{ $n($value) }}</div>
-        @if ($sub)<div class="text-[11px]" style="color:var(--text-muted)">{{ $sub }}</div>@endif
+        @if ($sub)<div class="text-xs" style="color:var(--text-muted)">{{ $sub }}</div>@endif
       </{{ $tag }}>
     @endforeach
   </div>
@@ -59,43 +59,43 @@
   @endphp
   <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}" data-overview-card="connection">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Quinos connection</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Quinos connection</div>
       <div class="mt-1 flex items-center gap-2 text-sm font-semibold" style="color:var(--text-primary)">
         <span class="h-2.5 w-2.5 rounded-full {{ $tone[$s['connection']['state']] }}" aria-hidden="true"></span>{{ $s['connection']['label'] }}
       </div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">{{ $s['connection']['detail'] }} Recorded by the collector; no live check.</div>
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">{{ $s['connection']['detail'] }} Recorded by the collector; no live check.</div>
     </div>
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}" data-overview-card="collector">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Last successful collection</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Last successful collection</div>
       <div class="mt-1 text-sm font-semibold" style="color:var(--text-primary)">{{ $last ? Carbon::parse($last)->diffForHumans(['parts' => 2]) : 'Never' }}</div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">
         {{ $last ? Carbon::parse($last)->format('d M Y, H:i:s') . ' WIB.' : 'The collector has not completed a cycle.' }}
         {{ $s['collector_enabled'] ? 'Automatic collection is switched on.' : 'Automatic collection is switched off here, so nothing new arrives until it runs.' }}@if (($col['consecutive_failures'] ?? 0) > 0) {{ $col['consecutive_failures'] }} failure(s) since.@endif
       </div>
     </div>
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}" data-overview-card="live-coverage">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Live monitoring coverage</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Live monitoring coverage</div>
       <div class="mt-1 flex items-center gap-2 text-sm font-semibold" style="color:var(--text-primary)">
         <span class="h-2.5 w-2.5 rounded-full {{ $s['coverage']['active'] ? 'bg-green-500' : 'bg-amber-500' }}" aria-hidden="true"></span>{{ $s['coverage']['active'] ? 'Watching live' : 'Not watching live' }}
       </div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">
         Kitchen lines watched live {{ $livePct }}% of the last 24 h ({{ $dur($lines['covered_seconds_24h'] ?? 0) }}) · {{ $s['coverage']['gaps_24h'] }} gap(s).
         A share of time, not of orders.
       </div>
     </div>
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}" data-overview-card="collected">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Kitchen data collected</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Kitchen data collected</div>
       <div class="mt-1 text-sm font-semibold tabular-nums" style="color:var(--text-primary)">{{ $n($got['kitchen_orders']) }} kitchen orders</div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">
         {{ $n($got['kitchen_lines']) }} kitchen lines{{ $got['first_at'] ? ', sent ' . $day($got['first_at']) . ' – ' . $day($got['last_at']) : '' }}.
         @if ($got['observed_late_orders'] > 0){{ $n($got['observed_late_orders']) }} order(s) were read from Quinos afterwards, not while watching live.@endif
         @if ($currentStaffUser->hasAccess('kitchen.analytics.view'))<a href="{{ route('kitchen.analytics') }}" class="font-medium text-green-700 hover:underline">Gaps by period in Analytics</a>@endif
       </div>
     </div>
     <div class="{{ $card }} p-4" style="{{ $cardStyle }}" data-overview-card="operating-mode">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Operating mode</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Operating mode</div>
       <div class="mt-1 text-sm font-semibold" style="color:var(--text-primary)">{{ $modeHead }}</div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">
         @if ($modes['active_stations'] === 0)
           No active station. New stations start in {{ strtolower($modeLabel[$modes['system']['value']]) }}.
         @else
@@ -104,9 +104,9 @@
       </div>
     </div>
     <a href="{{ route('kitchen.exceptions', ['queue' => 'recurred']) }}" class="{{ $card }} p-4 transition hover:shadow-md" style="{{ $cardStyle }}">
-      <div class="text-[11px] font-medium" style="color:var(--text-muted)">Recurred, awaiting review</div>
+      <div class="text-xs font-medium" style="color:var(--text-muted)">Recurred, awaiting review</div>
       <div class="mt-1 text-sm font-semibold tabular-nums" style="color:var(--text-primary)">{{ $n($s['recurrence']['awaiting_review']) }}</div>
-      <div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">@if ($s['recurrence']['recurred_30d'] > 0){{ $n($s['recurrence']['recurred_30d']) }} exception(s) recurred in 30 days, {{ $n($s['recurrence']['recurrences_30d']) }} time(s) in all @else No recurrence in the last 30 days @endif</div>
+      <div class="mt-0.5 text-xs" style="color:var(--text-muted)">@if ($s['recurrence']['recurred_30d'] > 0){{ $n($s['recurrence']['recurred_30d']) }} exception(s) recurred in 30 days, {{ $n($s['recurrence']['recurrences_30d']) }} time(s) in all @else No recurrence in the last 30 days @endif</div>
     </a>
   </div>
   @if ($livePct < 100 && $got['kitchen_orders'] > 0)
@@ -144,7 +144,7 @@
                 </span>
                 <span class="flex flex-wrap items-center gap-1.5">
                   <x-kitchen.severity :severity="$e->severity" /><x-kitchen.status :status="$e->status" />
-                  <span class="text-[11px]" style="color:var(--text-muted)">{{ $e->last_observed_at->diffForHumans() }}</span>
+                  <span class="text-xs" style="color:var(--text-muted)">{{ $e->last_observed_at->diffForHumans() }}</span>
                 </span>
               </a>
             </li>

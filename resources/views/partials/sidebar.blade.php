@@ -22,7 +22,7 @@
   <div class="gfs-sb-head">
     <a href="{{ route('welcome') }}" class="gfs-sb-logo" data-tip="Home" @click="if ($store.nav.follow($event)) loading = true">
       <img src="{{ asset('images/brand/Logo_GUNDALING_full-color_tall_on-white.png') }}"
-        alt="Gundaling Farmstead"
+        alt="Gundaling Farmstead" width="1458" height="1667"
         class="h-8 w-auto opacity-0 scale-90 transition-all duration-500 ease-gfs"
         x-init="$nextTick(() => { $el.classList.remove('opacity-0','scale-90') })" />
     </a>

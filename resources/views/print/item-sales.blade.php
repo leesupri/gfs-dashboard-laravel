@@ -39,7 +39,7 @@
 
 {{-- Items by department → category --}}
 @foreach($byDept as $dept => $categories)
-  <div class="bold" style="font-size:10px; margin:1.5mm 0 0.5mm; text-transform:uppercase; letter-spacing:.5px">
+  <div class="bold" style="font-size:11px; margin:1.5mm 0 0.5mm; text-transform:uppercase; letter-spacing:.5px; break-after:avoid; page-break-after:avoid">
     {{ $dept }}
   </div>
 
@@ -52,9 +52,9 @@
       @foreach($items as $item)
         @if($item->quantity == 0 && $item->subtotal == 0) @continue @endif
         <tr>
-          <td style="font-size:9.5px; width:54%; padding-left:3mm">{{ $item->name }}</td>
-          <td class="r" style="font-size:9.5px; width:15%">{{ number_format($item->quantity, 0) }}</td>
-          <td class="r" style="font-size:9.5px; width:31%">{{ number_format($item->subtotal, 0, ',', '.') }}</td>
+          <td style="font-size:10.5px; width:54%; padding-left:3mm">{{ $item->name }}</td>
+          <td class="r" style="font-size:10.5px; width:15%">{{ number_format($item->quantity, 0) }}</td>
+          <td class="r" style="font-size:10.5px; width:31%; padding-left:2mm">{{ number_format($item->subtotal, 0, ',', '.') }}</td>
         </tr>
       @endforeach
     </table>
@@ -66,13 +66,13 @@
 {{-- Grand total footer --}}
 <table>
   <tr>
-    <td class="bold" style="font-size:10.5px; width:54%">GRAND TOTAL</td>
-    <td class="r bold" style="font-size:10.5px; width:15%">{{ number_format($totals['qty'], 0) }}</td>
-    <td class="r bold" style="font-size:10.5px; width:31%">{{ number_format($totals['subtotal'], 0, ',', '.') }}</td>
+    <td class="bold" style="font-size:11.5px; width:54%">GRAND TOTAL</td>
+    <td class="r bold" style="font-size:11.5px; width:15%">{{ number_format($totals['qty'], 0) }}</td>
+    <td class="r bold" style="font-size:11.5px; width:31%; padding-left:2mm">{{ number_format($totals['subtotal'], 0, ',', '.') }}</td>
   </tr>
 </table>
 
 {{-- Column legend --}}
-<div class="small c" style="color:#999; margin-top:1.5mm">Qty | Revenue</div>
+<div class="small c" style="color:#333; margin-top:1.5mm">Qty | Revenue</div>
 
 @endsection

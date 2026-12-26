@@ -369,7 +369,7 @@ final class AnalyticsDashboard
         $states = [];
         if (in_array($vm['collector']['status'], ['never_run', 'not_migrated'], true)) {
             $states[] = 'collector_unavailable';
-        } elseif (in_array($vm['collector']['status'], ['stale', 'failing', 'circuit_open'], true)) {
+        } elseif (in_array($vm['collector']['status'], ['stale', 'paused', 'failing', 'circuit_open'], true)) {
             $states[] = 'stale_evidence';
         }
         if ($vm['coverage_state'] === 'none') {

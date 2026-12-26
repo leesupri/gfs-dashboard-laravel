@@ -46,7 +46,7 @@
     @foreach (['unresolved' => ['Unresolved', $unresolved]] + collect(MenuCostAlert::WORKFLOW)->map(fn ($l, $k) => [$l, $counts[$k] ?? 0])->all() as $k => [$l, $n])
       <a href="{{ route('reports.menuCostAlerts', $f['workflow'] === $k ? [] : ['workflow' => $k]) }}"
         class="{{ $card }} p-3.5 transition hover:shadow-md {{ $f['workflow'] === $k ? 'ring-2 ring-green-500' : '' }}" style="{{ $cardStyle }}">
-        <div class="text-[11px] font-medium" style="color:var(--text-muted)">{{ $l }}</div>
+        <div class="text-xs font-medium" style="color:var(--text-muted)">{{ $l }}</div>
         <div class="mt-1 text-lg font-semibold tabular-nums" style="color:var(--text-primary)">{{ $num($n) }}</div>
       </a>
     @endforeach
@@ -82,7 +82,7 @@
       <div class="overflow-x-auto">
         <table class="min-w-full text-sm">
           <thead>
-            <tr class="border-b text-[11px] font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
+            <tr class="border-b text-xs font-medium" style="background:var(--content-bg); border-color:var(--card-border); color:var(--text-muted)">
               <th class="px-4 py-2.5 text-left">Reference</th>
               <th class="px-3 py-2.5 text-left">Severity</th>
               <th class="px-3 py-2.5 text-left">Items</th>
@@ -97,15 +97,15 @@
               <tr class="border-b last:border-b-0 transition-colors hover:bg-gray-50/60" style="border-color:var(--card-border)">
                 <td class="px-4 py-3">
                   <a href="{{ route('reports.menuCostAlerts.show', $a) }}" class="font-mono text-xs font-semibold text-green-700 hover:underline">{{ $a->reference }}</a>
-                  <div class="text-[11px]" style="color:var(--text-muted)">{{ MenuCostAlert::TYPES[$a->type] ?? $a->type }} · {{ $a->created_at->timezone($tz)->format('d M Y, H:i') }}</div>
+                  <div class="text-xs" style="color:var(--text-muted)">{{ MenuCostAlert::TYPES[$a->type] ?? $a->type }} · {{ $a->created_at->timezone($tz)->format('d M Y, H:i') }}</div>
                 </td>
                 <td class="px-3 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $sevStyle[$a->severity] ?? '' }}">{{ MenuCostAlert::SEVERITIES[$a->severity] ?? $a->severity }}</span></td>
-                <td class="px-3 py-3 text-xs" style="color:var(--text-primary)">{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::after($a->subject, ' · '), 60) }}<div class="text-[11px]" style="color:var(--text-muted)">{{ $num($a->item_count) }} item(s)</div></td>
+                <td class="px-3 py-3 text-xs" style="color:var(--text-primary)">{{ \Illuminate\Support\Str::limit(\Illuminate\Support\Str::after($a->subject, ' · '), 60) }}<div class="text-xs" style="color:var(--text-muted)">{{ $num($a->item_count) }} item(s)</div></td>
                 <td class="px-3 py-3 whitespace-nowrap text-xs" style="color:var(--text-secondary)">{{ $a->period_from ? $a->period_from->format('d M') . ' – ' . $a->period_to->format('d M Y') : '—' }}</td>
                 <td class="px-3 py-3"><span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $deliveryStyle[$a->delivery_status] ?? '' }}">{{ MenuCostAlert::DELIVERY[$a->delivery_status] ?? $a->delivery_status }}</span></td>
                 <td class="px-3 py-3">
                   <span class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset {{ $workflowStyle[$a->workflow_status] ?? '' }}">{{ MenuCostAlert::WORKFLOW[$a->workflow_status] ?? $a->workflow_status }}</span>
-                  @if ($a->assignee)<div class="mt-0.5 text-[11px]" style="color:var(--text-muted)">→ {{ $a->assignee->name }}</div>@endif
+                  @if ($a->assignee)<div class="mt-0.5 text-xs" style="color:var(--text-muted)">→ {{ $a->assignee->name }}</div>@endif
                 </td>
                 <td class="px-3 py-3 text-xs" style="color:var(--text-secondary)">{{ $a->source === 'schedule' ? 'System' : ($a->sender->name ?? $a->sender_name) }}</td>
               </tr>

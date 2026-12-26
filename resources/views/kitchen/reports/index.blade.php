@@ -46,7 +46,7 @@
                 <span class="min-w-0">
                   <span class="block text-sm font-semibold" style="color:var(--text-secondary)">{{ $r['title'] }}</span>
                   <span class="mt-0.5 block text-xs leading-snug" style="color:var(--text-muted)">{{ $r['summary'] }}</span>
-                  <span class="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                  <span class="mt-1.5 inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
                     <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 2a4 4 0 00-4 4v2H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-1V6a4 4 0 00-4-4zm2 6V6a2 2 0 10-4 0v2h4z" clip-rule="evenodd"/></svg>
                     {{ $r['blocked'] }}
                   </span>
@@ -59,7 +59,7 @@
     </section>
   @endforeach
 
-  <p class="text-[11px]" style="color:var(--text-muted)">
+  <p class="text-xs" style="color:var(--text-muted)">
     Every figure is read from the portal's kitchen records and calculated by the same service as the Kitchen Analytics dashboard, so a report and the dashboard agree for the same selection.
     Paper printing is never observable. Historical imports and observation-only stations never describe staff performance. Excel exports are not available yet.
   </p>

@@ -50,6 +50,7 @@ Each stream keeps a watermark in `kitchen_collector_state`. The times shown are 
 | 6 | Changed bills | `SELECT id, sales_id, quantity, voidQuantity, voidReason, arRemark, … FROM tbl_sales_lines WHERE sales_id IN (…)`, only for bills whose `version` changed, plus bills that just left the open list | `sales_id` | 0.5 ms |
 | 7 | Activity log | `SELECT id, date, description, salesId, employee_id, location, type FROM tbl_activity_logs WHERE id > ? ORDER BY id LIMIT 1000` | PK range | 15.7 ms (1,000 rows) |
 | 8 | Configuration (slow cycle) | `tbl_printers` (15 rows), `tbl_items` routing columns, never `image` (3,420 rows), and `tbl_stations` printer columns. A snapshot is written only when the hash changes. | full read of small tables | 0.4 ms / 21.9 ms |
+| 9 | Recently closed bills (Phase 6E.4B) | The existing by-id bill read (`… FROM tbl_sales WHERE id IN (…)`, the same columns as the other bill reads), joined to the bills already read by id that cycle, for bills closed in the last 24 h and due by a widening schedule (age ÷ 4, 5 to 60 min, due bills within 60 s coalesced), plus stream 6 for their lines in the first hour or when new activity names them | PK list; `sales_id` | Not timed separately; 10 extra queries in the 23 to 25 Dec catch-up |
 
 **The first run** sets each watermark to `MAX(id)` (a PK lookup) and does not backfill. An optional one-time backfill of recent kitchen orders is allowed only after check P3 has counted them, and only **outside 08:30–18:00 WIB**.
 
@@ -230,6 +231,16 @@ The production rule "no heavy Quinos queries 08:30–18:00 WIB" stands. The coll
 - **Index finding (SQLite self-test of the MariaDB harness; not MariaDB evidence):** the dashboard does not use the four indexes; only `activity()` does, and no page calls it yet. With all four: `activity()` 30 d 300 → 236 ms, 1 d 129 → 8.5 ms; inserts 222 → 343 ms per 20,000 rows; the `ready_at` index is never chosen.
 - **MariaDB benchmark prepared, not run:** it needs an approved database `gfs_kitchen_analytics_bench` and a restricted account (section 15.9). `gfs_kitchen_conc_disposable` was not touched.
 - **Simulation isolation:** the analytics profile writes only `storage/app/kitchen-simulation-analytics`; the operational simulation files were not modified by it.
+
+## 4J. Phase 6E.4B status
+
+- **Closed-bill re-read (stream 9).** Bounded by count (25 per query), age (24 h) and interval (at least 5 minutes per bill). Never a scan of `tbl_sales`. Estimated from the real 25 Dec close times at the 5-second cycle: 1,251 bill queries and 370 line queries a day, at most 41 bill queries in the busiest hour and about one of each kind per minute ([collector-reconciliation-policy.md](collector-reconciliation-policy.md), section 5). Can be switched off with `KITCHEN_CLOSED_BILL_RECHECK=false`.
+- **Measured** (23 to 25 Dec catch-up, local Quinos copy, isolated SQLite): Quinos queries 244 → 246, application queries 3,728 → 3,781, wall time 18.7 → 20.5 s, peak memory 53.2 → 53.3 MB (final code).
+- **Measured** (25 Dec live-style replay, isolated copies): collector cycle median 87.9 ms (6E.4A) → 87.2 ms with the re-read on; at lunchtime (11:00 to 12:30) 36.1 ms off, 37.5 ms on, 0.8 extra Quinos queries a minute. A bill first stored already closed by a catch-up is aged from when it opened, so a long catch-up does not make old bills look just closed (before that rule the cycle median was 139 ms).
+- **Integrity check.** The stream-delay measurement adds three small reads of the application database per check; no Quinos query. Monitoring interruptions are read from `kitchen_coverage_periods` only.
+- **System Health.** The interruption list is paginated (10 per page) with a date range.
+- **Workers.** 5 vs 6 vs 8 PHP workers estimated by replaying measured screen requests with the slow report pages ([phase6e4b-christmas-reliability.md](phase6e4b-christmas-reliability.md), section 9.4). No worker count changed.
+- **Not measured:** MySQL 5.0.21 query cost and the production schema (G1, M6); the check and cycle on the Docker host (M2).
 
 ## 5. Character set notes
 
